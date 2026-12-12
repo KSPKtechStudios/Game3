@@ -58,3 +58,7 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     **lisää elämää aarnimetsään**: harvakseltaan nuoria kuusia, konkeloita ja kelopuita. Vapauksia saa ottaa.
 23. **Auringonsäteitä hieman vähemmän.** **Kuva puuroutuu** (myös pelissä, ei vain kuvakaappauksessa).
 24. **Ota terävöitys pois**, ei huulipunaa sialle: korjaa sumeuden varsinainen syy, älä peitä sitä efektillä.
+25. **Pelaajahahmo Blenderissä**: muodoiltaan melko oikean näköinen, pieni kantikkuus ei haittaa, ja tekstuureista pikselisempiä.
+    Kädet olivat liian kapeat ja tikkumaiset, joten suunnaksi otettiin **raavas viikinkityyppinen ukko**.
+    *Huom:* käyttäjän Blender MCP on käyttäjän koneella. Remote Control on päällä (kone "Sampan_kone"), mutta kone ei tarjoa kansioita
+    pilvi-istunnoille (syy epävarma: sovelluksen päivitys, komentojen esto tai kansion sijainti). Hahmo tehtiin siksi pilven Blenderillä.

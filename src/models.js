@@ -23,6 +23,7 @@ import juurakkoGlb from '../assets/models/juurakko.glb';
 import kekoGlb from '../assets/models/keko.glb';
 import sienetGlb from '../assets/models/sienet.glb';
 import matasGlb from '../assets/models/matas.glb';
+import pelaajaGlb from '../assets/models/pelaaja.glb';
 
 // Blenderissä tehdyt puumallit (tools/blender/make_trees.py -> assets/models/*.glb), upotettu pakettiin
 export const treeModels = {};
@@ -61,8 +62,21 @@ function prepGlbPart(mesh, kind, isFoliage, seed) {
   return g.index ? g.toNonIndexed() : g;
 }
 
+// Pelaajahahmo (tools/blender/make_player.py): nivelhierarkia säilytetään, materiaalit vaihdetaan nimen perusteella
+export let playerModel = null;
+
 export async function loadTreeModels() {
   const loader = new GLTFLoader();
+  try {
+    const b = pelaajaGlb;
+    const g = await loader.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '');
+    g.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const uv = o.geometry.attributes.uv;
+      if (uv) for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+    });
+    playerModel = g.scene;
+  } catch (e) { console.warn('Pelaajamalli ei latautunut, käytetään varamallia', e); }
   for (const [name, [bytes, kind]] of Object.entries(GLBS)) {
     const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     const gltf = await loader.parseAsync(buf, '');

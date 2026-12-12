@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.9.0] — 2026-12-12
+### Lisätty
+- Uusi pelaajahahmo Blenderissä: raavas viikinkityyppinen mies, nivelet (polvet, kyynärpäät), pikselitekstuurit.
+
 ## [0.8.2] — 2026-12-12
 ### Korjattu
 - Sumea kuva skaalatuilla näytöillä: renderöinti näytön todellisella pikselitiheydellä (max 2×), ei pixelated-venytystä.

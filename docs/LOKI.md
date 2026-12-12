@@ -308,3 +308,27 @@ Bloom levittää yhdenkin NaN-pikselin koko kuvaan, joten koko ruutu muuttuu mus
   kankaan koko on CSS-koko × dpr.
 - Kehittäjätyökalujen infossa näkyy renderöintiresoluutio, näytön resoluutio ja dpr.
 - **Opetus:** korjaa juurisyy, älä lisää kompensoivaa efektiä. Testaa myös korkealla dpr:llä.
+
+## 2026-12-12 — Sessio 1, jatko: pelaajahahmo Blenderissä (v0.9.0)
+- **Malli** `tools/blender/make_player.py` → `assets/models/pelaaja.glb` / `.blend` (noin 940 monikulmiota): raavas rautakautinen mies, noin 1,85 m.
+  - leveät hartiat (puolileveys 0,26 m), rintakehä, paksu niska, pullistuvat hauis ja kyynärvarret, nahkaiset rannesuojat ja isot kädet
+  - paksut reidet ja pohkeet, säärikääreet ja nahkakengät
+  - pellavapaita, jossa nauhakoristeet helmassa, kauluksessa ja hihansuissa
+  - leveä vyö, jossa solki, laukku ja puukko
+  - turkisviitta harteilla ja selässä, pitkät vaaleat hiukset hartioille, tuuhea parta rintaan ja viikset
+  - partakirves oikeassa kädessä
+- **Rakenne:** osat ovat elliptisistä poikkileikkauksista loftattuja (10–14 sivua, pieni kantikkuus). Jokaisen raajan osan origo on
+  nivelessä, ja osat on liitetty hierarkiaksi: torso → head, arm*_upper → arm*_lower → axe, leg*_upper → leg*_lower.
+  Materiaalien nimet viedään GLB:hen (`export_materials='EXPORT'`) ja vaihdetaan pelissä pikselitekstuureiksi.
+- **Pikselitekstuurit** (`PLAYER_TEX` textures.js:ssä):
+  - kasvot 32×16 (silmät, kulmat, posket)
+  - pellava 32×32 (kudos, punainen ja sininen nauhakuvio helmassa ja kauluksessa)
+  - hiha 16×32 (hihansuun nauha)
+  - housut, säärikääreet (vinoraidat), nahka, turkis, hiukset, rauta ja puu, kukin 8–16 px
+- **Animaatio:**
+  - polvet koukistuvat kävelyssä, kun jalka on takana, ja ilmassa
+  - kyynärpäät ovat hieman koukussa, ja oikea kyynärpää koukistuu kirveen noston aikana
+  - pää pysyy suorassa juostessa
+  - uinnissa polvet ja kyynärpäät mukana
+- **Testaus:** Blenderin oma renderöijä ei toimi kontissa ilman GPU:ta, joten mallia esikatseltiin three.js-katselimella (edestä, takaa ja poseerattuna)
+  ja pelissä. Konsolissa ei virheitä.

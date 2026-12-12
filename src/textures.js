@@ -514,6 +514,45 @@ export function grassBladeTexture() {
   }, { mip: false });
 }
 
+// ---------- Pelaajahahmo (Blender-malli): pikselimäiset, pienet tekstuurit ----------
+// UV-sopimus: u kiertää osan ympäri (u = 0,5 edessä), v kulkee pituussuunnassa (v = 0 alhaalla / olkapäässä).
+export const PLAYER_TEX = {
+  skin: () => pixelArt(8, 8, (put) => { const r = rng(301); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) put(x, y, hex(r() < 0.2 ? '#cf9a76' : '#dba882')); }),
+  face: () => pixelArt(32, 16, (put) => {
+    const r = rng(302);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 32; x++) put(x, y, hex(r() < 0.15 ? '#cf9a76' : '#dba882'));
+    for (const ex of [13, 18]) { put(ex, 7, hex('#f2ebe0')); put(ex + 1, 7, hex('#3a5a8a')); put(ex, 6, hex('#a0703a')); put(ex + 1, 6, hex('#a0703a')); } // silmät ja kulmat
+    put(15, 9, hex('#c48a66')); put(16, 9, hex('#c48a66'));                                   // nenänvarjo
+    for (const cx of [12, 20]) put(cx, 9, hex('#e0a08a'));                                     // posket
+  }),
+  hair: () => pixelArt(16, 16, (put) => {
+    const C = ['#8a6224', '#a87c34', '#c49a4c', '#dcb868'].map(hex); const r = rng(303);
+    for (let x = 0; x < 16; x++) { const off = (r() * 4) | 0; for (let y = 0; y < 16; y++) put(x, y, C[((y + off) % 5 === 0) ? 0 : (x % 3 === 0 ? 1 : 2 + (r() < 0.25 ? 1 : 0))]); }
+  }),
+  tunic: () => pixelArt(32, 32, (put) => {
+    const r = rng(304), L = ['#c2b490', '#cfc29e', '#dacdaa'].map(hex), R = hex('#a4302a'), B = hex('#2c3e6e'), Y = hex('#d8a83c');
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) put(x, y, L[((x + y) % 2) + (r() < 0.15 ? 1 : 0)]);
+    const band = (y0, h) => { for (let y = y0; y < y0 + h; y++) for (let x = 0; x < 32; x++) put(x, y, R); for (let x = 0; x < 32; x++) { put(x, y0 + 1 + ((x >> 1) % 2), B); if (x % 4 === 0) put(x, y0 + h - 1, Y); } };
+    band(29, 3);   // helma (v ≈ 0)
+    band(0, 3);    // kaulus (v ≈ 1)
+    for (let y = 3; y < 9; y++) put(16, y, R);          // kaula-aukon halkio edessä (u = 0,5)
+  }),
+  sleeve: () => pixelArt(16, 32, (put) => {
+    const r = rng(305), L = ['#c2b490', '#cfc29e', '#dacdaa'].map(hex), R = hex('#a4302a'), B = hex('#2c3e6e');
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) put(x, y, L[((x + y) % 2) + (r() < 0.15 ? 1 : 0)]);
+    for (let y = 1; y < 4; y++) for (let x = 0; x < 16; x++) put(x, y, y === 2 && x % 2 ? B : R);   // hihansuu (v ≈ 0,9–0,97)
+  }),
+  trousers: () => pixelArt(16, 16, (put) => { const C = ['#33394a', '#3d4558', '#485166'].map(hex); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) put(x, y, C[(x + y * 2) % 3]); }),
+  wraps: () => pixelArt(16, 16, (put) => {
+    const C = ['#4a4034', '#6a5c48', '#837258', '#9a8868'].map(hex);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = (x + y) % 8, e = (x - y + 32) % 8; put(x, y, C[d < 1 || e < 1 ? 0 : d < 4 ? 2 : 1 + (e < 4 ? 2 : 0) % 3]); }
+  }),
+  leather: () => pixelArt(16, 16, (put) => { const C = ['#3e2614', '#52331c', '#664226'].map(hex); const r = rng(306); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) put(x, y, C[(r() * 3) | 0]); }),
+  fur: () => pixelArt(16, 16, (put) => { const C = ['#4a3422', '#634630', '#7c5a3c', '#967048'].map(hex); const r = rng(307); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) put(x, y, C[Math.min(3, ((r() * 3) | 0) + (y % 4 === 0 ? 1 : 0))]); }),
+  iron: () => pixelArt(8, 8, (put) => { const C = ['#7c828a', '#9aa0a8', '#b8bec6'].map(hex); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) put(x, y, C[y < 2 ? 2 : (x + y) % 2]); }),
+  wood: () => pixelArt(8, 16, (put) => { const C = ['#5a3c22', '#6e4c2c', '#825c36'].map(hex); for (let y = 0; y < 16; y++) for (let x = 0; x < 8; x++) put(x, y, C[(x + (y >> 2)) % 3]); }),
+};
+
 // ---------- Hahmot ----------
 export function tunicTexture() {
   const r = rng(91);

@@ -1,6 +1,8 @@
 // Pelaajahahmo: palikkamalli, animaatiot ja liikkumisen fysiikka.
 import * as THREE from 'three';
 import { WATER_LEVEL, WORLD_RADIUS } from './terrain.js';
+import { PLAYER_TEX } from './textures.js';
+import { playerModel } from './models.js';
 import { tunicTexture, pantsTexture, furTexture, leatherTexture, skinTexture, hairTexture, barkTexture } from './textures.js';
 
 const wrapAngle = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -62,10 +64,35 @@ function buildModel() {
   return { root, inner, armL, armR, legL, legR };
 }
 
+// Blender-hahmo: kloonataan nivelhierarkia ja vaihdetaan materiaalit pikselitekstuureiksi
+function buildBlenderModel() {
+  const mats = {};
+  for (const k in PLAYER_TEX) mats[k] = new THREE.MeshLambertMaterial({ map: PLAYER_TEX[k]() });
+  const model = playerModel.clone(true);
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    const pick = (m) => mats[m.name] || mats.skin;
+    o.material = Array.isArray(o.material) ? o.material.map(pick) : pick(o.material);
+    o.castShadow = true;
+  });
+  const root = new THREE.Group();
+  const inner = new THREE.Group();
+  inner.position.y = 0.9;               // uinnin kallistus ja keinunta lantion ympäri
+  model.position.y = -0.9;
+  inner.add(model);
+  root.add(inner);
+  const n = (name) => model.getObjectByName(name);
+  return {
+    root, inner, head: n('head'),
+    armL: n('armL_upper'), armR: n('armR_upper'), foreL: n('armL_lower'), foreR: n('armR_lower'),
+    legL: n('legL_upper'), legR: n('legR_upper'), shinL: n('legL_lower'), shinR: n('legR_lower'),
+  };
+}
+
 export class Player {
   constructor(scene, world) {
     this.world = world;
-    this.model = buildModel();
+    this.model = playerModel ? buildBlenderModel() : buildModel();
     scene.add(this.model.root);
     this.pos = new THREE.Vector3();
     this.vel = new THREE.Vector3();
@@ -224,6 +251,7 @@ export class Player {
       const sw = Math.sin(this.time * 5);
       m.armL.rotation.x = -1.6 + sw * 1.2; m.armR.rotation.x = -1.6 - sw * 1.2;
       m.legL.rotation.x = sw * 0.5; m.legR.rotation.x = -sw * 0.5;
+      if (m.shinL) { m.shinL.rotation.x = 0.3 + Math.max(0, sw) * 0.5; m.shinR.rotation.x = 0.3 + Math.max(0, -sw) * 0.5; m.foreL.rotation.x = -0.3; m.foreR.rotation.x = -0.3; }
       return;
     }
     m.inner.rotation.x += ((sprinting ? 0.18 : 0) - m.inner.rotation.x) * ease;
@@ -234,11 +262,22 @@ export class Player {
       m.legL.rotation.x = s * amp; m.legR.rotation.x = -s * amp;
     }
     m.armL.rotation.x = -s * amp * 0.8;
+    let foreR = -0.25;
     if (this.swingT >= 0) {
       const t = this.swingT / 0.45;
       m.armR.rotation.x = t < 0.35 ? -0.3 - (t / 0.35) * 2.6 : -2.9 + Math.pow((t - 0.35) / 0.65, 0.5) * 2.5;
+      foreR = t < 0.35 ? -0.25 - (t / 0.35) * 0.9 : -1.15 + Math.pow((t - 0.35) / 0.65, 0.5) * 1.0; // kyynärpää koukistuu nostossa
     } else {
       m.armR.rotation.x = s * amp * 0.8 - 0.15;
+    }
+    // Nivelet: polvi koukistuu, kun jalka liikkuu taaksepäin; kyynärpäät hieman koukussa
+    if (m.shinL) {
+      const air = !this.onGround;
+      m.shinL.rotation.x = air ? 0.9 : Math.max(0, -Math.sin(this.walkPhase - 0.5)) * amp * 1.6 + 0.05;
+      m.shinR.rotation.x = air ? 0.4 : Math.max(0, Math.sin(this.walkPhase - 0.5)) * amp * 1.6 + 0.05;
+      m.foreL.rotation.x = -0.2 - Math.max(0, s) * amp * 0.6;
+      m.foreR.rotation.x = foreR;
+      if (m.head) m.head.rotation.x = -m.inner.rotation.x * 0.6;   // katse pysyy eteenpäin juostessa
     }
   }
 }
