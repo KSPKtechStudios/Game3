@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.8.2] — 2026-12-12
+### Korjattu
+- Sumea kuva skaalatuilla näytöillä: renderöinti näytön todellisella pikselitiheydellä (max 2×), ei pixelated-venytystä.
+### Poistettu
+- Terävöitysefekti (peitti vian, ei korjannut).
+
 ## [0.8.1] — 2026-12-12
 ### Korjattu
 - Kuvan puuroutuminen: kevyempi SSAO, terävöitys viimeisenä vaiheena, anisotrooppinen suodatus 16.

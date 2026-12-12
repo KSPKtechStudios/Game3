@@ -60,7 +60,9 @@ class Game {
 
   resize() {
     const w = innerWidth, h = innerHeight;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5) / this.pixelScale);
+    // Näytön todellinen pikselitiheys (enintään 2×): muuten selain venyttää pienemmän kuvan ja se näyttää sumealta
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2) / this.pixelScale);
+    this.canvas.style.imageRendering = this.pixelScale > 1 ? 'pixelated' : 'auto';
     this.renderer.setSize(w, h);
     if (this.post) this.post.setSize(w, h);
     this.camera.aspect = w / h;

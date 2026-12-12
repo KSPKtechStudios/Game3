@@ -236,22 +236,6 @@ const DOF_FS = `
     gl_FragColor = vec4(clamp(acc / w, 0.0, 60.0), 1.0);
   }`;
 
-// Kevyt terävöitys (contrast adaptive sharpening -tyyliin) viimeisenä vaiheena: palauttaa SMAA:n ja
-// puolikkaan resoluution efektien pehmentämät yksityiskohdat ilman rakeisuutta.
-const SHARPEN_FS = `
-  uniform sampler2D tDiffuse; uniform float amount; varying vec2 vUv;
-  void main(){
-    vec2 px = 1.0 / vec2(textureSize(tDiffuse, 0));
-    vec3 c = textureLod(tDiffuse, vUv, 0.0).rgb;
-    vec3 n = textureLod(tDiffuse, vUv + vec2(0.0, px.y), 0.0).rgb, s = textureLod(tDiffuse, vUv - vec2(0.0, px.y), 0.0).rgb;
-    vec3 e = textureLod(tDiffuse, vUv + vec2(px.x, 0.0), 0.0).rgb, w = textureLod(tDiffuse, vUv - vec2(px.x, 0.0), 0.0).rgb;
-    vec3 mn = min(c, min(min(n, s), min(e, w))), mx = max(c, max(max(n, s), max(e, w)));
-    vec3 amp = sqrt(clamp(min(mn, 1.0 - mx) / max(mx, 1e-4), 0.0, 1.0));   // vähemmän terävöitystä jo kontrastisissa kohdissa
-    vec3 wgt = -amp * amount * 0.2;
-    vec3 outc = (c + (n + s + e + w) * wgt) / (1.0 + 4.0 * wgt);
-    gl_FragColor = vec4(clamp(outc, 0.0, 1.0), 1.0);
-  }`;
-
 const GRADE_FS = `
   uniform sampler2D tDiffuse; uniform float night; uniform float forest; uniform float time; uniform float grain; uniform float ca;
   varying vec2 vUv;
@@ -328,8 +312,6 @@ export class Post {
     this.composer.addPass(this.grade);
     this.composer.addPass(new OutputPass());
     this.composer.addPass(this.smaa);
-    this.sharpen = new ShaderPass({ uniforms: { tDiffuse: { value: null }, amount: { value: 0.9 } }, vertexShader: VS, fragmentShader: SHARPEN_FS });
-    this.composer.addPass(this.sharpen);
     this.v = new THREE.Vector3();
     this.focus = 7;
   }

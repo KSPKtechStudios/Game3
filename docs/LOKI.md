@@ -298,3 +298,13 @@ Bloom levittää yhdenkin NaN-pikselin koko kuvaan, joten koko ruutu muuttuu mus
   2. SMAA ja puolikkaan resoluution efektit pehmensivät kuvaa. Viimeiseksi vaiheeksi lisättiin **kontrastiadaptiivinen terävöitys**
      (CAS-tyylinen, vähemmän terävöitystä jo valmiiksi kontrastisissa kohdissa).
   3. Maaston tekstuurit sumenivat viistossa kulmassa. **Anisotrooppinen suodatus** on nyt 16 (oli 4), ja three rajaa sen laitteen maksimiin.
+
+## 2026-12-12 — Sessio 1, jatko: sumeuden juurisyy (v0.8.2)
+- **Terävöitys poistettu.** Käyttäjä huomautti aivan oikein, että se peitti vian eikä korjannut sitä.
+- **Juurisyy:** renderöinnin pikselisuhde oli rajattu `min(devicePixelRatio, 1.5)`:een, ja kankaalla oli `image-rendering: pixelated`.
+  Näytöillä, joiden skaalaus on yli 150 % (tai selaimen zoomaus käytössä), kuva piirrettiin pienempänä ja venytettiin epätasaisesti
+  lähimmän naapurin menetelmällä, mikä näytti puurolta. Headless-testeissä dpr = 1, joten vika ei näkynyt.
+- **Korjaus:** pikselisuhde on nyt `min(devicePixelRatio, 2)`, ja `pixelated` on käytössä vain P-pikselitilassa. Tarkistettu dpr 1 / 1,25 / 2:
+  kankaan koko on CSS-koko × dpr.
+- Kehittäjätyökalujen infossa näkyy renderöintiresoluutio, näytön resoluutio ja dpr.
+- **Opetus:** korjaa juurisyy, älä lisää kompensoivaa efektiä. Testaa myös korkealla dpr:llä.
