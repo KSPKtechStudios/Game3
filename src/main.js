@@ -51,7 +51,7 @@ class Game {
     this.camera.updateProjectionMatrix();
   }
 
-  hasSave() { return !!localStorage.getItem(SAVE_KEY); }
+  hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch { return false; } }
   loadSave() {
     try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.v === 1 ? d : null; } catch { return null; }
   }
@@ -122,7 +122,7 @@ class Game {
   start(cont) {
     this.sfx.init();
     if (!cont) {
-      localStorage.removeItem(SAVE_KEY);
+      try { localStorage.removeItem(SAVE_KEY); } catch { /* ei tallennustilaa */ }
       this.setupWorld((Math.random() * 1e9) | 0, null);
     }
     this.state = 'play';

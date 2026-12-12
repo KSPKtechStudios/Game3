@@ -19,8 +19,15 @@ export class UI {
     this.buildHotbar();
     this.buildCompass();
     this.$('btn-continue').onclick = () => game.start(true);
-    this.$('btn-new').onclick = () => {
-      if (game.hasSave() && !confirm('Aloitetaanko uusi peli? Nykyinen tallennus korvataan.')) return;
+    const btnNew = this.$('btn-new');
+    btnNew.onclick = () => {
+      // Kaksivaiheinen vahvistus (confirm() ei toimi kaikissa upotuksissa)
+      if (game.hasSave() && !btnNew.dataset.armed) {
+        btnNew.dataset.armed = '1';
+        btnNew.textContent = 'Korvaa tallennus?';
+        setTimeout(() => { delete btnNew.dataset.armed; btnNew.textContent = 'Uusi peli'; }, 4000);
+        return;
+      }
       game.start(false);
     };
     this.$('pause').onclick = () => game.resume();
