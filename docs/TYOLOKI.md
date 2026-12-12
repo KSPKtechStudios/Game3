@@ -5,6 +5,14 @@ kesken jääneet asiat ja seuraavat askeleet.
 
 ---
 
+## 2026-12-12 – Istunto 1 (jatko): moottorivertailu
+**Tehty**
+- Vertailtu selain / Unreal / Godot käyttäjän tyylitoiveen pohjalta, suositeltu Godot 4:ää.
+- Päivitetty `docs/PAATOKSET.md`, `docs/PYYNNOT.md`.
+
+**Seuraavaksi**
+- Käyttäjän päätös moottorista → projektin runko.
+
 ## 2026-12-12 – Istunto 1: projektin aloitus
 **Tehty**
 - Luotu kirjanpitorakenne, jotta työ jatkuu saumattomasti myös uudessa chatissa.
