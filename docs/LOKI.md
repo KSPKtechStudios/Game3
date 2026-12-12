@@ -32,3 +32,9 @@ Tähän kirjataan, mitä kussakin sessiossa tehtiin, mitä päätettiin ja miksi
 - Headless Chromiumilla: valikko, pelin aloitus, liikkuminen, seidan herätys, yö, nuotio, hiidet,
   kaato, louhinta, poiminta ja syöminen. Konsolissa ei ollut virheitä.
 - Ei vielä testattu oikealla näytönohjaimella eikä mitattu suorituskykyä (FPS).
+
+## 2026-12-12 — Sessio 1, jatko: pelauslinkki
+- Peli yhdistettiin `main`-haaraan (fast-forward haarasta `claude/saraja-peli`), koska raw.githack ei toimi
+  luotettavasti haaranimillä, joissa on kauttaviiva.
+- README:n alkuun lisättiin pelauslinkki: https://raw.githack.com/KSPKtechStudios/game3/main/dist/saraja.html
+- **Muista**: aja `npm run build` ja commitoi `dist/saraja.html` jokaisen muutoksen jälkeen, muuten linkki näyttää vanhaa versiota.

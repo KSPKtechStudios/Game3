@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.1.1] — 2026-12-12
+### Lisätty
+- Pelauslinkki (raw.githack) README:hen; peli `main`-haarassa.
+### Korjattu
+- Upotettu käyttö: oma vahvistuspainike `confirm()`-ikkunan tilalle, `localStorage`-virheiden käsittely.
+
 ## [0.1.0] — 2026-12-12
 ### Lisätty
 - Sarajan ensimmäinen pelattava versio (three.js, offline-yksitiedostoversio `dist/saraja.html`).

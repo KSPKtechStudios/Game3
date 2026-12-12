@@ -19,3 +19,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
    pelaajahahmon malli ja muinaissuomalaiset mytologiaelementit.
 4. **Repositorio**: Kloonaa `KSPKtechStudios/Game3` ja vie peli sinne. Kaikki Unreal-tiedostot saa poistaa.
    *Huom:* kloonatussa repossa oli vain `README.md`, eikä siinä ollut Unreal-tiedostoja poistettavaksi.
+5. **Pelauslinkki GitHubiin**: Peli pitää saada pelattavaksi raw.githackin kautta, ja pelauslinkin pitää näkyä GitHubissa.
+   → Peli vietiin `main`-haaraan, ja linkki lisättiin README:n alkuun.

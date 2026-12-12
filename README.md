@@ -1,5 +1,7 @@
 # Saraja
 
+### ▶ [PELAA SELAIMESSA](https://raw.githack.com/KSPKtechStudios/game3/main/dist/saraja.html)
+
 **Saraja** on selaimessa toimiva kolmannen persoonan seikkailu- ja selviytymispeli, joka ammentaa
 muinaissuomalaisesta mytologiasta. Tyyli yhdistää pikseligrafiikan ja low-poly-3D:n, eli matalaresoluutioisen
 renderöinnin, dynaamisen valaistuksen, varjot, sumun, vuorokausirytmin ja revontulet.
@@ -9,7 +11,10 @@ renderöinnin, dynaamisen valaistuksen, varjot, sumun, vuorokausirytmin ja revon
 
 ## Pelaaminen
 
-Avaa `dist/saraja.html` selaimessa. Tiedosto on täysin itsenäinen eikä tarvitse verkkoyhteyttä tai
+**Pelaa heti:** https://raw.githack.com/KSPKtechStudios/game3/main/dist/saraja.html
+(linkki näyttää aina `main`-haaran uusimman version; jos muutos ei näy heti, githackin välimuisti päivittyy muutamassa minuutissa).
+
+Voit myös ladata tiedoston `dist/saraja.html` ja avata sen selaimessa. Tiedosto on täysin itsenäinen eikä tarvitse verkkoyhteyttä tai
 palvelinta. Peli tallentuu automaattisesti selaimen `localStorage`en.
 
 | Näppäin | Toiminto |
