@@ -3,61 +3,67 @@ import * as THREE from 'three';
 import { Terrain, BIOME, smooth, WATER_LEVEL } from './terrain.js';
 import { hash2, makeRng } from './noise.js';
 import * as M from './models.js';
-import { detailTexture, waterNormalTexture, runeTexture } from './textures.js';
+import { waterNormalTexture, runeTexture } from './textures.js';
+import { makeVegetationMaterials, makeTerrainMaterial } from './materials.js';
 import { GODS } from './lore.js';
 
 export const CHUNK = 48;
-const RES = 2;
+const RES = 1.5;
 const CELL = 3;
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export const TYPES = {
-  kuusi: { geo: 'spruce', r: 0.45, hp: 4, drop: ['puu', 3], tree: true },
-  koivu: { geo: 'birch', r: 0.3, hp: 3, drop: ['puu', 2], tree: true },
-  manty: { geo: 'pine', r: 0.38, hp: 4, drop: ['puu', 3], tree: true },
-  kivi: { geo: 'rock', r: 0.85, hp: 4, drop: ['kivi', 2], rock: true },
-  mustikka: { geo: 'bush', r: 0, pick: ['mustikka', 3] },
-  lakka: { geo: 'lakka', r: 0, pick: ['lakka', 2] },
-  heina: { geo: 'grass', deco: true },
+  kuusi: { geo: 'spruce', mats: ['bark', 'needles'], r: 0.42, hp: 4, drop: ['puu', 3], tree: true, top: 12 },
+  koivu: { geo: 'birch', mats: ['birchBark', 'birchLeaves'], r: 0.28, hp: 3, drop: ['puu', 2], tree: true, top: 9 },
+  manty: { geo: 'pine', mats: ['pineBark', 'needles'], r: 0.36, hp: 4, drop: ['puu', 3], tree: true, top: 11 },
+  kivi: { geo: 'rock', mats: ['rock'], r: 0.85, hp: 4, drop: ['kivi', 2], rock: true },
+  mustikka: { geo: 'bush', mats: ['bushLeaves', 'solid'], r: 0, pick: ['mustikka', 3] },
+  lakka: { geo: 'lakka', mats: ['bushLeaves', 'solid'], r: 0, pick: ['lakka', 2] },
 };
 
+// Ruoho hoidetaan grass.js:ssä, joten taulukossa on vain esineet
 const TABLE = {
-  [BIOME.NIITTY]: [['koivu', 0.04], ['kuusi', 0.012], ['kivi', 0.01], ['mustikka', 0.012], ['heina', 0.5]],
-  [BIOME.HAVU]: [['kuusi', 0.2], ['manty', 0.03], ['koivu', 0.025], ['kivi', 0.018], ['mustikka', 0.045], ['heina', 0.06]],
-  [BIOME.SUO]: [['manty', 0.05], ['koivu', 0.03], ['lakka', 0.035], ['heina', 0.35]],
-  [BIOME.RANTA]: [['manty', 0.02], ['kivi', 0.03], ['heina', 0.08]],
-  [BIOME.TUNTURI]: [['kivi', 0.05], ['koivu', 0.015], ['heina', 0.04]],
+  [BIOME.NIITTY]: [['koivu', 0.035], ['kuusi', 0.012], ['kivi', 0.01], ['mustikka', 0.012]],
+  [BIOME.HAVU]: [['kuusi', 0.16], ['manty', 0.03], ['koivu', 0.02], ['kivi', 0.018], ['mustikka', 0.045]],
+  [BIOME.SUO]: [['manty', 0.045], ['koivu', 0.03], ['lakka', 0.035]],
+  [BIOME.RANTA]: [['manty', 0.02], ['kivi', 0.03]],
+  [BIOME.TUNTURI]: [['kivi', 0.05], ['koivu', 0.015]],
   [BIOME.MERI]: [],
 };
 
 const C = (hex) => new THREE.Color(hex);
 const COL = {
-  sand: C(0xc2b280), wetsand: C(0x8f8160), grass: C(0x5f8a32), grass2: C(0x7f9e3c),
-  forest: C(0x3b5a2a), needles: C(0x55502c), moss: C(0x6a7a34), peat: C(0x5e4c32),
-  rock: C(0x6d6a66), rock2: C(0x85826f), snow: C(0xe8eef2), lichen: C(0x9a9466), under: C(0x6a6045),
+  sand: C(0xcdb98a), wetsand: C(0x8a7c5c), grass: C(0x6a9636), grass2: C(0x93ab46), dry: C(0xa8a050),
+  forest: C(0x4c5a2c), needles: C(0x6e5a38), moss: C(0x6f8236), peat: C(0x5a4630),
+  rock: C(0x8a8884), lichen: C(0x9a9670), snow: C(0xf0f4f8), under: C(0x5e5442),
 };
 
-function terrainColor(T, x, z, h, ny, out) {
+// Pinnan väri (palautetaan out-parametrissa) ja tekstuurien sekoituspainot [ruoho, kivi, maa]
+export function surface(T, x, z, h, ny, out) {
   const b = T.biome(x, z, h);
-  const v = hash2(Math.floor(x), Math.floor(z), 3);
-  let snow = false;
-  if (h < 0.15) {
-    out.copy(COL.under).lerp(COL.wetsand, smooth(-3, 0.15, h));
-    if (h < -3) out.multiplyScalar(0.8);
+  const n1 = T.nDetail(x * 0.045, z * 0.045) * 0.5 + 0.5;
+  const n2 = T.nDetail(x * 0.19 + 31, z * 0.19) * 0.5 + 0.5;
+  let g = 1, r = 0, s = 0, snow = false;
+  if (h < 0.2) {
+    out.copy(COL.under).lerp(COL.wetsand, smooth(-3, 0.2, h)); g = 0; s = 1;
   } else if (b === BIOME.SUO) {
-    out.copy(COL.moss).lerp(COL.peat, T.nDetail(x * 0.07, z * 0.07) > 0.2 ? 0.8 : 0.1 * v);
+    out.copy(COL.moss).lerp(COL.peat, smooth(0.45, 0.7, n1)); g = 0.5; s = 0.5;
   } else if (b === BIOME.RANTA) {
-    out.copy(COL.sand).lerp(COL.grass2, smooth(0.9, 1.4, h));
+    const t = smooth(0.9, 1.4, h); out.copy(COL.sand).lerp(COL.grass2, t); s = 1 - t; g = t;
   } else if (b === BIOME.TUNTURI) {
-    if (h > 46 && ny > 0.7) { out.copy(COL.snow); snow = true; }
-    else out.copy(COL.lichen).lerp(COL.rock2, v);
+    if (h > 46) { out.copy(COL.snow); snow = true; g = 0.3; s = 0.7; }
+    else { out.copy(COL.lichen).lerp(COL.rock, n1); r = 0.55; g = 0.45; }
   } else if (b === BIOME.HAVU) {
-    out.copy(COL.forest).lerp(COL.needles, v * 0.5);
+    out.copy(COL.forest).lerp(COL.needles, smooth(0.35, 0.75, n1)); g = 0.35; s = 0.65;
   } else {
-    out.copy(COL.grass).lerp(COL.grass2, v * 0.6 + (T.nDetail(x * 0.02, z * 0.02) * 0.5 + 0.5) * 0.4);
+    out.copy(COL.grass).lerp(COL.grass2, n1 * 0.8).lerp(COL.dry, smooth(0.7, 0.95, n2) * 0.5);
   }
-  if (!snow && ny < 0.8 && h > 0.3) out.lerp(COL.rock, smooth(0.8, 0.62, ny));
-  out.multiplyScalar(0.92 + v * 0.16);
+  if (h > 0.3) {
+    const rw = smooth(0.84, 0.66, ny) * (snow ? 0.6 : 1);
+    if (rw > 0) { out.lerp(COL.rock, rw); r = r + (1 - r) * rw; g *= 1 - rw; s *= 1 - rw; }
+  }
+  out.multiplyScalar(0.92 + n2 * 0.14);
+  return [g, r, s];
 }
 
 export class World {
@@ -70,11 +76,11 @@ export class World {
     this.queue = [];
     this.viewRadius = 5;
     this.lastCenter = null;
-    this.terrainMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: detailTexture() });
-    this.vegMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.terrainMat = makeTerrainMaterial();
+    this.mats = makeVegetationMaterials();
     this.geos = {
       spruce: M.makeSpruce(), birch: M.makeBirch(), pine: M.makePine(), rock: M.makeRock(),
-      bush: M.makeBush(0x2a3a8a), lakka: M.makeBush(0xe8962a), grass: M.makeGrass(),
+      bush: M.makeBush(0x2a3a9a), lakka: M.makeBush(0xf09a2a),
     };
     this.makeWater();
     this.makeSeitas();
@@ -89,8 +95,8 @@ export class World {
     const geo = new THREE.PlaneGeometry(1400, 1400);
     geo.rotateX(-Math.PI / 2);
     this.water = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({
-      color: 0x2d5f7a, transparent: true, opacity: 0.8, shininess: 90, specular: 0x9fc4d8,
-      normalMap: tex, normalScale: new THREE.Vector2(0.7, 0.7),
+      color: 0x1f4a58, transparent: true, opacity: 0.86, shininess: 140, specular: 0xd8e8f0,
+      normalMap: tex, normalScale: new THREE.Vector2(0.5, 0.5),
     }));
     this.water.position.y = WATER_LEVEL;
     this.water.renderOrder = 1;
@@ -118,10 +124,10 @@ export class World {
       if (!best) best = { x: 20 + k * 6, z: 20, h: T.height(20 + k * 6, 20) };
       const group = new THREE.Group();
       group.position.set(best.x, best.h - 0.2, best.z);
-      const rock = new THREE.Mesh(stones, this.vegMat);
+      const rock = new THREE.Mesh(stones, this.mats.rock);
       rock.castShadow = rock.receiveShadow = true;
       group.add(rock);
-      const runeMat = new THREE.MeshBasicMaterial({ map: runeTexture(god.id), transparent: true, color: god.color, side: THREE.DoubleSide, fog: false });
+      const runeMat = new THREE.MeshBasicMaterial({ map: runeTexture(god.id), transparent: true, color: new THREE.Color(god.color).multiplyScalar(2.5), side: THREE.DoubleSide, fog: false });
       for (let i = 0; i < 4; i++) {
         const rune = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), runeMat);
         const a = i * Math.PI / 2;
@@ -142,7 +148,7 @@ export class World {
     s.awake = true;
     s.beam.material.color.set(0xffd27a);
     s.beam.material.opacity = 0.45;
-    s.runeMat.color.set(0xffd27a);
+    s.runeMat.color.set(0xffd27a).multiplyScalar(3);
   }
 
   // ---------- Lohkot ----------
@@ -191,43 +197,37 @@ export class World {
 
   buildChunk(cx, cz) {
     const T = this.terrain;
-    const n = CHUNK / RES, W = n + 1;
+    const n = CHUNK / RES, W = n + 1, B = W + 2;
     const x0 = cx * CHUNK, z0 = cz * CHUNK;
-    const H = new Float32Array(W * W);
-    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) H[j * W + i] = T.height(x0 + i * RES, z0 + j * RES);
-
-    const pos = new Float32Array(n * n * 18), col = new Float32Array(n * n * 18), uv = new Float32Array(n * n * 12);
-    let pi = 0, ui = 0;
+    // Korkeudet reunuksen kanssa, jotta normaalit jatkuvat saumattomasti lohkosta toiseen
+    const H = new Float32Array(B * B);
+    for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) H[j * B + i] = T.height(x0 + (i - 1) * RES, z0 + (j - 1) * RES);
+    const pos = new Float32Array(W * W * 3), nor = new Float32Array(W * W * 3), col = new Float32Array(W * W * 3), spl = new Float32Array(W * W * 3);
     const c = new THREE.Color();
-    const tri = (ax, ay, az, bx, by, bz, qx, qy, qz) => {
-      const ux = bx - ax, uy = by - ay, uz = bz - az, vx = qx - ax, vy = qy - ay, vz = qz - az;
-      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-      const nyN = Math.abs(ny / Math.hypot(nx, ny, nz));
-      terrainColor(T, (ax + bx + qx) / 3, (az + bz + qz) / 3, (ay + by + qy) / 3, nyN, c);
-      pos[pi] = ax; pos[pi + 1] = ay; pos[pi + 2] = az;
-      pos[pi + 3] = bx; pos[pi + 4] = by; pos[pi + 5] = bz;
-      pos[pi + 6] = qx; pos[pi + 7] = qy; pos[pi + 8] = qz;
-      for (let k = 0; k < 3; k++) { col[pi + k * 3] = c.r; col[pi + k * 3 + 1] = c.g; col[pi + k * 3 + 2] = c.b; }
-      pi += 9;
-      uv[ui] = ax / 3; uv[ui + 1] = az / 3; uv[ui + 2] = bx / 3; uv[ui + 3] = bz / 3; uv[ui + 4] = qx / 3; uv[ui + 5] = qz / 3;
-      ui += 6;
-    };
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+      const k = j * W + i, hb = (j + 1) * B + (i + 1);
+      const x = x0 + i * RES, z = z0 + j * RES, h = H[hb];
+      let nx = H[hb - 1] - H[hb + 1], ny = 2 * RES, nz = H[hb - B] - H[hb + B];
+      const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+      pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z;
+      nor[k * 3] = nx; nor[k * 3 + 1] = ny; nor[k * 3 + 2] = nz;
+      const w = surface(T, x, z, h, ny, c);
+      col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+      spl[k * 3] = w[0]; spl[k * 3 + 1] = w[1]; spl[k * 3 + 2] = w[2];
+    }
+    const idx = new Uint16Array(n * n * 6);
+    let ii = 0;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const xa = x0 + i * RES, xb = xa + RES, za = z0 + j * RES, zb = za + RES;
-      const ha = H[j * W + i], hb = H[j * W + i + 1], hc = H[(j + 1) * W + i], hd = H[(j + 1) * W + i + 1];
-      if ((i + j) & 1) {
-        tri(xa, ha, za, xa, hc, zb, xb, hb, za);
-        tri(xb, hb, za, xa, hc, zb, xb, hd, zb);
-      } else {
-        tri(xa, ha, za, xa, hc, zb, xb, hd, zb);
-        tri(xa, ha, za, xb, hd, zb, xb, hb, za);
-      }
+      const a = j * W + i, b2 = a + 1, c2 = a + W, d = c2 + 1;
+      if ((i + j) & 1) { idx.set([a, c2, b2, b2, c2, d], ii); } else { idx.set([a, c2, d, a, d, b2], ii); }
+      ii += 6;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    geo.computeVertexNormals();
+    geo.setAttribute('splat', new THREE.BufferAttribute(spl, 3));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, this.terrainMat);
     mesh.receiveShadow = true;
@@ -252,7 +252,7 @@ export class World {
       for (const [t, p] of TABLE[b]) { acc += p; if (r < acc) { type = t; break; } }
       if (!type) continue;
       const def = TYPES[type];
-      if (!def.deco && !def.rock && T.normal(x, z).y < 0.82) continue;
+      if (!def.rock && T.normal(x, z).y < 0.82) continue;
       const id = gx + ':' + gz;
       if (this.removed.has(id)) continue;
       let s = 0.8 + hash2(gx, gz, seed + 3) * 0.5;
@@ -260,31 +260,27 @@ export class World {
       let sy = s;
       if (type === 'kivi') { s = 0.5 + hash2(gx, gz, seed + 3) * 1.1; sy = s * (0.7 + hash2(gx, gz, seed + 5) * 0.4); }
       const tint = new THREE.Color(1, 1, 1);
-      if (type === 'heina') {
-        if (b === BIOME.SUO) { tint.setRGB(1.5, 1.3, 0.7); sy *= 1.7; }
-        else if (b === BIOME.RANTA || b === BIOME.TUNTURI) tint.setRGB(1.3, 1.2, 0.8);
-      } else {
-        const t = 0.88 + hash2(gx, gz, seed + 6) * 0.24;
-        tint.setRGB(t, t * (0.95 + hash2(gx, gz, seed + 7) * 0.1), t);
-      }
+      const t = 0.85 + hash2(gx, gz, seed + 6) * 0.3;
+      tint.setRGB(t * (0.95 + hash2(gx, gz, seed + 8) * 0.1), t * (0.95 + hash2(gx, gz, seed + 7) * 0.1), t);
       q.setFromAxisAngle(up, hash2(gx, gz, seed + 4) * Math.PI * 2);
-      p3.set(x, h - 0.15, z);
+      p3.set(x, h - (def.tree ? 0.3 : 0.15), z);
       s3.set(s, sy, s);
       m4.compose(p3, q, s3);
-      const item = def.deco ? null : { type, x, y: h, z, r: (def.r || 0) * s, hp: def.hp || 1, id, alive: true };
+      const item = { type, x, y: h, z, r: (def.r || 0) * s, hp: def.hp || 1, id, alive: true };
       (lists[type] ||= []).push({ m: m4.clone(), c: tint, item });
       if (item) items.push(item);
     }
     const inst = [];
     for (const type in lists) {
       const arr = lists[type], def = TYPES[type];
-      const im = new THREE.InstancedMesh(this.geos[def.geo], this.vegMat, arr.length);
+      const mats = def.mats.map((m) => this.mats[m]);
+      const im = new THREE.InstancedMesh(this.geos[def.geo], mats.length > 1 ? mats : mats[0], arr.length);
       arr.forEach((e, k) => {
         im.setMatrixAt(k, e.m);
         im.setColorAt(k, e.c);
         if (e.item) { e.item.mesh = im; e.item.index = k; }
       });
-      im.castShadow = !def.deco;
+      im.castShadow = true;
       im.receiveShadow = true;
       im.computeBoundingSphere();
       this.scene.add(im);

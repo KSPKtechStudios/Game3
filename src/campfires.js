@@ -1,6 +1,7 @@
 // Nuotiot: valo, lämpö, lepopaikka ja suoja hiisiltä.
 import * as THREE from 'three';
 import { makeFireStones } from './models.js';
+import { terrainRockTexture } from './textures.js';
 
 export class Campfires {
   constructor(scene, world, particles) {
@@ -13,9 +14,9 @@ export class Campfires {
       this.lights.push(l);
     }
     this.stoneGeo = makeFireStones();
-    this.stoneMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    this.flameMat1 = new THREE.MeshBasicMaterial({ color: 0xff7a1a });
-    this.flameMat2 = new THREE.MeshBasicMaterial({ color: 0xffd23a });
+    this.stoneMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: terrainRockTexture() });
+    this.flameMat1 = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 1.4, 0.25), transparent: true, opacity: 0.9 });
+    this.flameMat2 = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 3.6, 1.2) });
     this.flameGeo = new THREE.ConeGeometry(0.32, 0.9, 5);
     this.t = 0;
   }
@@ -61,7 +62,7 @@ export class Campfires {
       const f = sorted[i];
       if (!f) { l.intensity = 0; return; }
       l.position.set(f.x, f.y + 1.3, f.z);
-      l.intensity = (14 + night * 26) * (0.85 + Math.sin(this.t * 11 + f.seed) * 0.1 + Math.sin(this.t * 17 + f.seed) * 0.05);
+      l.intensity = (7 + night * 14) * (0.85 + Math.sin(this.t * 11 + f.seed) * 0.1 + Math.sin(this.t * 17 + f.seed) * 0.05);
     });
   }
 }

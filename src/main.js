@@ -11,6 +11,9 @@ import { Sfx } from './audio.js';
 import { UI } from './ui.js';
 import { Input } from './input.js';
 import { GODS, INTRO, ITEM_NAMES } from './lore.js';
+import { Post } from './post.js';
+import { Grass } from './grass.js';
+import { wind } from './materials.js';
 
 const SAVE_KEY = 'saraja-save-v1';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -21,8 +24,12 @@ class Game {
     this.canvas = document.getElementById('game');
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.BasicShadowMap;
-    this.pixelScale = 3;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.pixelScale = 1;
+    this.quality = true;
+    this.post = new Post(this.renderer);
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 800);
     this.sfx = new Sfx();
     this.ui = new UI(this);
@@ -45,8 +52,9 @@ class Game {
 
   resize() {
     const w = innerWidth, h = innerHeight;
-    this.renderer.setPixelRatio(1 / this.pixelScale);
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5) / this.pixelScale);
     this.renderer.setSize(w, h);
+    if (this.post) this.post.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -81,12 +89,15 @@ class Game {
 
   setupWorld(seed, save) {
     if (this.world) this.world.dispose();
+    if (this.grass) this.grass.dispose();
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0x9fb4c4, 60, 225);
+    // Sumu tehdään jälkikäsittelyssä; tavallinen sumu vain matalalla laatutasolla
+    this.scene.fog = this.quality ? null : new THREE.Fog(0x9fb4c4, 60, 225);
     this.sky = new Sky(this.scene);
     this.particles = new Particles(this.scene);
     this.world = new World(this.scene, seed, new Set(save?.removed || []));
     this.player = new Player(this.scene, this.world);
+    this.grass = new Grass(this.scene, this.world);
     this.hiisi = new HiisiManager(this.scene, this.world, this.particles, this.sfx);
     this.campfires = new Campfires(this.scene, this.world, this.particles);
     this.inv = { puu: 0, kivi: 0, mustikka: 0, lakka: 0 };
@@ -383,6 +394,15 @@ class Game {
     this.saveTimer += dt;
     if (this.saveTimer > 15) { this.saveTimer = 0; this.save(); }
 
+    // Ilmassa leijuvaa siitepölyä päivällä, tulikärpäsiä yöllä
+    if (Math.random() < dt * 10) {
+      const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 14;
+      const x = p.pos.x + Math.cos(a) * r, z = p.pos.z + Math.sin(a) * r, y = T.height(x, z) + 0.4 + Math.random() * 2.5;
+      if (y > 0.5) {
+        if (this.sky.isNight) { if (this.biome !== 4 && Math.random() < 0.5) this.particles.emit(x, y, z, 1, 0xc8ff50, { speed: 0.4, up: 0.2, grav: 0, life: 5, spread: 0, glow: 5 }); }
+        else this.particles.emit(x, y, z, 1, 0xfff2c8, { speed: 0.25, up: 0.15, grav: -0.02, life: 6, spread: 0, glow: 1.4 });
+      }
+    }
     this.biome = T.biome(p.pos.x, p.pos.z, p.pos.y);
     this.ui.info(`Päivä ${this.sky.day} · ${this.sky.timeName()} · ${BIOME_NAMES[this.biome]}`);
     this.ui.bars(p);
@@ -426,14 +446,14 @@ class Game {
     for (const it of this.world.nearbyItems(tx, tz, this.camDist + 2)) {
       const def = TYPES[it.type];
       if (!def?.tree) continue;
-      const fr = it.r * 2.4, px = it.x - tx, pz = it.z - tz, L2 = ox * ox + oz * oz;
+      const fr = it.r * 4.5, px = it.x - tx, pz = it.z - tz, L2 = ox * ox + oz * oz;
       if (L2 < 1e-4) continue;
       const t = (px * ox + pz * oz) / L2;
       if (t < 1 || t > dist) continue;
       const qx = ox * t - px, qz = oz * t - pz;
       if (qx * qx + qz * qz > fr * fr) continue;
       const y = ty + oy * t, s = it.r / def.r;
-      if (y < it.y + 1.2 * s || y > it.y + 7 * s) continue;
+      if (y < it.y + 1.5 * s || y > it.y + def.top * s) continue;
       dist = Math.max(2, t - fr);
     }
     this.curDist = dist < this.curDist ? dist : this.curDist + (dist - this.curDist) * Math.min(1, dt * 4);
@@ -448,11 +468,20 @@ class Game {
     const inp = this.input;
     if (inp.consume('KeyP')) { this.pixelScale = this.pixelScale >= 4 ? 1 : this.pixelScale + 1; this.resize(); this.ui.toast(`Pikselikoko: ${this.pixelScale}`); }
     if (inp.consume('KeyM')) this.ui.toast(this.sfx.toggleMute() ? 'Äänet pois' : 'Äänet päällä');
+    if (inp.consume('KeyG')) {
+      this.quality = !this.quality;
+      this.scene.fog = this.quality ? null : new THREE.Fog(this.sky.fogColor.getHex(), 60, 225);
+      this.grass.radius = this.quality ? 46 : 26;
+      this.grass.last = null;
+      this.ui.toast(this.quality ? 'Grafiikka: korkea (sumu, valonsäteet, bloom)' : 'Grafiikka: kevyt');
+    }
+    wind.value += dt;
     const playing = this.state === 'play' && !this.paused;
     if (playing) this.updateGame(dt);
     else if (this.state === 'dead') this.hiisi.update(dt, this.player, this.sky.isNight, this.campfires.list, this);
     this.sky.update(this.paused ? 0 : dt, this.player.pos, this.camera);
     this.world.update(this.player.pos.x, this.player.pos.z, this.paused ? 0 : dt);
+    this.grass.update(this.player.pos.x, this.player.pos.z);
     this.updateCamera(dt);
     this.particles.update(dt);
     this.campfires.update(dt, this.player.pos.x, this.player.pos.z, this.sky.night);
@@ -461,7 +490,8 @@ class Game {
       e.t -= dt;
       if (e.t <= 0) { this.scene.remove(e.obj); e.obj.geometry.dispose(); this.effects.splice(i, 1); }
     }
-    this.renderer.render(this.scene, this.camera);
+    if (this.quality) this.post.render(this.scene, this.camera, this.sky);
+    else this.renderer.render(this.scene, this.camera);
     inp.endFrame();
   }
 }

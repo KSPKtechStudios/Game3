@@ -25,8 +25,18 @@ void main(){
   vec3 col = mix(hor, top, pow(h, 0.55));
   if (d.y < 0.0) col = mix(hor, hor*0.55, min(-d.y*3.0, 1.0));
   float s = max(dot(d, sunDir), 0.0);
-  col += vec3(1.0,0.75,0.45) * pow(s, 10.0) * 0.4 * (1.0-night);
-  col += vec3(1.0,0.96,0.85) * smoothstep(0.9975, 0.999, s) * (1.0-night);
+  col += vec3(1.0,0.75,0.45) * pow(s, 8.0) * 0.6 * (1.0-night);
+  col += vec3(1.0,0.9,0.7) * pow(s, 64.0) * 1.5 * (1.0-night);
+  col += vec3(1.0,0.96,0.85) * smoothstep(0.9975, 0.999, s) * 12.0 * (1.0-night);
+  // Pilvet
+  if (d.y > 0.0) {
+    vec2 cuv = d.xz / (d.y + 0.12) * 0.9 + vec2(time * 0.004, time * 0.0015);
+    float c = vnoise(cuv * 1.5) * 0.5 + vnoise(cuv * 3.1) * 0.3 + vnoise(cuv * 6.7) * 0.2;
+    c = smoothstep(0.48, 0.78, c) * smoothstep(0.0, 0.18, d.y);
+    vec3 cc = mix(hor * 1.15, vec3(1.0, 0.98, 0.95), 0.55 * (1.0 - night)) * (1.0 - night * 0.85);
+    cc += vec3(1.0, 0.7, 0.4) * pow(s, 4.0) * 0.8 * (1.0 - night);
+    col = mix(col, cc, c * 0.75);
+  }
   float m = max(dot(d, -sunDir), 0.0);
   col += vec3(0.85,0.9,1.0) * smoothstep(0.9988, 0.9994, m) * night;
   float st = step(0.9965, hash(floor(d*160.0)));
@@ -71,13 +81,16 @@ export class Sky {
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     const sc = this.sun.shadow.camera;
-    sc.left = sc.bottom = -55; sc.right = sc.top = 55; sc.near = 1; sc.far = 320;
-    this.sun.shadow.bias = -0.0005;
-    this.sun.shadow.normalBias = 0.08;
+    sc.left = sc.bottom = -70; sc.right = sc.top = 70; sc.near = 1; sc.far = 360;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.06;
+    this.sun.shadow.radius = 3;
     scene.add(this.sun, this.sun.target);
     this.hemi = new THREE.HemisphereLight(0xbfd8ff, 0x4a4030, 1);
     scene.add(this.hemi);
     this.sunDir = new THREE.Vector3();
+    this.fogColor = new THREE.Color(); this.fogSun = new THREE.Color(); this.rayColor = new THREE.Color();
+    this.fogDensity = 0.006; this.mist = 0.3;
     this.isNight = false;
     this.night = 0;
     this.update(0, new THREE.Vector3(), null);
@@ -114,21 +127,28 @@ export class Sky {
     this.uniforms.night.value = night;
     this.uniforms.time.value = this.elapsed;
     this.uniforms.aurora.value = night * (0.5 + 0.5 * this.auroraBoost);
-    if (this.scene.fog) this.scene.fog.color.copy(hor).lerp(top, 0.15);
+    // Sumu: horisontin väri, sinertävä varjopuolella; auringon puolella lämmin hehku
+    this.fogColor.copy(hor).lerp(new THREE.Color(0.32, 0.45, 0.55), 0.35 * (1 - night)).lerp(top, 0.1);
+    this.fogSun.setRGB(1.0, 0.78 - dusk * 0.2, 0.5 - dusk * 0.25).multiplyScalar((1 - night) * 1.3).lerp(this.fogColor, night);
+    this.fogDensity = 0.0045 + night * 0.004 + dusk * 0.002;
+    this.mist = 0.1 + dusk * 0.45 + night * 0.25;
+    if (sd.y > 0) this.rayColor.setRGB(1.0, 0.82 - dusk * 0.2, 0.55 - dusk * 0.25).multiplyScalar(2.6);
+    else this.rayColor.setRGB(0.35, 0.45, 0.75).multiplyScalar(0.5 * night);
+    if (this.scene.fog) this.scene.fog.color.copy(this.fogColor);
 
     const cx = Math.round(center.x / 2) * 2, cz = Math.round(center.z / 2) * 2;
     if (sd.y > 0) {
-      this.sun.position.set(cx + sd.x * 150, center.y + sd.y * 150, cz + sd.z * 150);
+      this.sun.position.set(cx + sd.x * 170, center.y + sd.y * 170, cz + sd.z * 170);
       this.sun.color.setRGB(1, 0.92 - dusk * 0.25, 0.8 - dusk * 0.4);
-      this.sun.intensity = 2.4 * smooth(0, 0.12, sd.y);
+      this.sun.intensity = 3.2 * smooth(0, 0.12, sd.y);
     } else {
-      this.sun.position.set(cx - sd.x * 150, center.y - sd.y * 150, cz - sd.z * 150);
+      this.sun.position.set(cx - sd.x * 170, center.y - sd.y * 170, cz - sd.z * 170);
       this.sun.color.setRGB(0.55, 0.65, 1.0);
       this.sun.intensity = 0.6 * smooth(0, 0.12, -sd.y);
     }
     this.sun.target.position.set(cx, center.y, cz);
     this.flash = Math.max(0, this.flash - dt * 4);
-    this.hemi.intensity = 1.15 - night * 0.8 + this.flash * 3;
+    this.hemi.intensity = 1.0 - night * 0.62 + this.flash * 3;
     this.hemi.color.setRGB(0.75, 0.84, 1.0).lerp(new THREE.Color(0.3, 0.4, 0.75), night);
     this.hemi.groundColor.setRGB(0.3, 0.26, 0.18).lerp(new THREE.Color(0.05, 0.06, 0.1), night);
     if (camera) this.dome.position.copy(camera.position);

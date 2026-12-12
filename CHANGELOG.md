@@ -2,6 +2,17 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.2.0] — 2026-12-12
+### Muutettu
+- Grafiikka Valheim-tyyliseksi: täysi resoluutio, pikselimäiset tekstuurit, jälkikäsittely
+  (sumu, usva, valonsäteet, bloom, värimäärittely, ACES), pehmeät varjot.
+- Maasto pehmeästi varjostettu ja teksturoitu (ruoho/kivi/maa).
+- Puut korkeammiksi ja teksturoiduiksi, tuulessa heiluva lehvästö.
+- Pelaajan ja hiiden mallit uusittu.
+### Lisätty
+- Tiheä tuulessa heiluva ruohikko, pilvet, siitepöly ja tulikärpäset.
+- Näppäin G: kevyt grafiikkatila.
+
 ## [0.1.1] — 2026-12-12
 ### Lisätty
 - Pelauslinkki (raw.githack) README:hen; peli `main`-haarassa.

@@ -9,7 +9,13 @@
 - [x] Mytologiaelementit: seidat, jumalat, hiidet, Sampo, revontulet
 - [x] Resurssien keruu, nuotio, tallennus
 
+## Valmis (v0.2.0)
+- [x] Valheim-tyylinen grafiikka: pikselitekstuurit, jälkikäsittely, ruohikko, uudet puut ja hahmot
+
 ## Seuraavaksi (ehdotus)
+- [ ] Suorituskyvyn mittaus ja optimointi (puiden LOD, varjojen kaskadit)
+- [ ] Vesi: heijastukset, rantavaahto ja aallot
+- [ ] Hahmoille luustoanimaatio tai hienompi malli (valinnainen)
 - [ ] Testaus oikealla koneella: suorituskyky, ohjausten tuntuma ja valaistuksen säätö
 - [ ] Rakentaminen: hirsiseinät, katot, **savusauna** lepopaikaksi
 - [ ] Askartelu: parempi kirves, jousi, keihäs ja panssari (karhuntalja)

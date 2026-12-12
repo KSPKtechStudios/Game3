@@ -3,8 +3,8 @@
 ### ▶ [PELAA SELAIMESSA](https://raw.githack.com/KSPKtechStudios/game3/main/dist/saraja.html)
 
 **Saraja** on selaimessa toimiva kolmannen persoonan seikkailu- ja selviytymispeli, joka ammentaa
-muinaissuomalaisesta mytologiasta. Tyyli yhdistää pikseligrafiikan ja low-poly-3D:n, eli matalaresoluutioisen
-renderöinnin, dynaamisen valaistuksen, varjot, sumun, vuorokausirytmin ja revontulet.
+muinaissuomalaisesta mytologiasta. Grafiikka on Valheimin hengessä: 3D-maailma täydellä resoluutiolla ja pikselimäiset
+tekstuurit. Tunnelman luovat valonsäteet, usva, pehmeät varjot, tiheä tuulessa heiluva ruohikko, vuorokausirytmi ja revontulet.
 
 > Pohjolan rajamailla lepää Saraja, saari jonka seitakivissä vanhat jumalat nukkuvat. Sampo on vaiennut,
 > ja pimeän tullen hiidet nousevat korvesta. Etsi viisi seitaa, herätä niiden haltijat ja anna Sammon jauhaa jälleen.
@@ -29,7 +29,8 @@ palvelinta. Peli tallentuu automaattisesti selaimen `localStorage`en.
 | B | rakenna nuotio (5 puuta + 3 kiveä) |
 | F | syö marja (lakka ensin) |
 | Q | Väinämöisen laulu (siunauksen jälkeen) |
-| P | vaihda pikselikokoa (1–4) |
+| G | grafiikka: korkea / kevyt (jos peli nykii) |
+| P | koko näkymän pikselöinti (1–4) |
 | M | äänet päälle/pois |
 | Esc | tauko |
 
@@ -63,6 +64,8 @@ Lähdekoodi on kansiossa `src/`:
 | `sky.js` | taivas, aurinko, kuu, tähdet, revontulet |
 | `campfires.js`, `particles.js` | nuotiot ja hiukkaset |
 | `audio.js` | syntetisoidut äänitehosteet (Web Audio) |
+| `post.js` | jälkikäsittely: sumu, valonsäteet, bloom, värimäärittely |
+| `grass.js`, `materials.js` | ruohikko, tuulimateriaalit, maaston tekstuurisekoitus |
 | `ui.js`, `index.html` | käyttöliittymä |
 | `lore.js` | jumalat, säkeet, tarinatekstit |
 

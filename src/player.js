@@ -1,55 +1,64 @@
 // Pelaajahahmo: palikkamalli, animaatiot ja liikkumisen fysiikka.
 import * as THREE from 'three';
 import { WATER_LEVEL, WORLD_RADIUS } from './terrain.js';
-import { tunicTexture, pantsTexture, furTexture, faceTexture } from './textures.js';
+import { tunicTexture, pantsTexture, furTexture, leatherTexture, skinTexture, hairTexture, barkTexture } from './textures.js';
 
 const wrapAngle = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 
+// Pelaaja: pyöreähköt muodot (kapselit, pallot) ja pikseliset vaatetekstuurit
 function buildModel() {
+  const lam = (o) => new THREE.MeshLambertMaterial(o);
   const mats = {
-    tunic: new THREE.MeshLambertMaterial({ map: tunicTexture() }),
-    pants: new THREE.MeshLambertMaterial({ map: pantsTexture() }),
-    fur: new THREE.MeshLambertMaterial({ map: furTexture() }),
-    skin: new THREE.MeshLambertMaterial({ color: 0xe2b48c }),
-    face: new THREE.MeshLambertMaterial({ map: faceTexture() }),
-    hair: new THREE.MeshLambertMaterial({ color: 0xc8a050 }),
-    wood: new THREE.MeshLambertMaterial({ color: 0x6a4a2a }),
-    iron: new THREE.MeshLambertMaterial({ color: 0x9aa0a8 }),
-    belt: new THREE.MeshLambertMaterial({ color: 0x3a2618 }),
+    tunic: lam({ map: tunicTexture() }), pants: lam({ map: pantsTexture() }), fur: lam({ map: furTexture() }),
+    skin: lam({ map: skinTexture() }), hair: lam({ map: hairTexture() }), leather: lam({ map: leatherTexture() }),
+    wood: lam({ map: barkTexture([120, 86, 56], 44) }), iron: lam({ color: 0xa8aeb6 }), eye: lam({ color: 0x1a2430 }),
   };
   const root = new THREE.Group();
   const inner = new THREE.Group();
   inner.position.y = 0.9;
   root.add(inner);
-  const B = (w, h, d, m, x, y, z, parent = inner) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  const M = (geo, m, x, y, z, parent = inner) => {
+    const mesh = new THREE.Mesh(geo, m);
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
     parent.add(mesh);
     return mesh;
   };
-  B(0.56, 0.72, 0.32, mats.tunic, 0, 0.25, 0);
-  B(0.6, 0.1, 0.36, mats.belt, 0, -0.06, 0);
-  B(0.62, 0.32, 0.36, mats.fur, 0, 0.5, -0.02); // turkisviitta harteilla
-  // Pää: kasvot edessä (+Z), muilla sivuilla iho/hiukset
-  const head = B(0.4, 0.4, 0.4, [mats.skin, mats.skin, mats.hair, mats.skin, mats.face, mats.hair], 0, 0.84, 0);
-  B(0.44, 0.12, 0.44, mats.hair, 0, 0.18, 0, head);
-  B(0.44, 0.3, 0.1, mats.hair, 0, -0.03, -0.19, head);
+  const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 3, 10);
+  M(cap(0.2, 0.4), mats.tunic, 0, 0.3, 0).scale.set(1.25, 1, 0.78);
+  M(new THREE.CylinderGeometry(0.25, 0.3, 0.28, 12), mats.tunic, 0, -0.02, 0);
+  M(new THREE.CylinderGeometry(0.255, 0.26, 0.07, 12), mats.leather, 0, 0.1, 0);
+  M(new THREE.SphereGeometry(0.3, 12, 8), mats.fur, 0, 0.56, -0.03).scale.set(1.25, 0.45, 0.85);
+  // Pää
+  const head = new THREE.Group();
+  head.position.set(0, 0.88, 0.01);
+  inner.add(head);
+  M(new THREE.SphereGeometry(0.16, 14, 10), mats.skin, 0, 0, 0, head).scale.set(1, 1.08, 1);
+  M(new THREE.SphereGeometry(0.172, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), mats.hair, 0, 0.012, -0.012, head).rotation.x = -0.25;
+  M(new THREE.CapsuleGeometry(0.06, 0.14, 2, 6), mats.hair, 0, -0.1, -0.13, head); // niskatukka
+  M(new THREE.ConeGeometry(0.11, 0.24, 8), mats.hair, 0, -0.15, 0.08, head).rotation.x = Math.PI + 0.35; // parta
+  M(new THREE.BoxGeometry(0.04, 0.05, 0.05), mats.skin, 0, -0.01, 0.16, head);
+  M(new THREE.BoxGeometry(0.03, 0.025, 0.02), mats.eye, -0.055, 0.03, 0.145, head);
+  M(new THREE.BoxGeometry(0.03, 0.025, 0.02), mats.eye, 0.055, 0.03, 0.145, head);
   const pivot = (x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); inner.add(g); return g; };
-  const armL = pivot(-0.37, 0.55, 0), armR = pivot(0.37, 0.55, 0);
-  B(0.16, 0.62, 0.18, mats.tunic, 0, -0.28, 0, armL);
-  B(0.16, 0.62, 0.18, mats.tunic, 0, -0.28, 0, armR);
-  B(0.14, 0.12, 0.14, mats.skin, 0, -0.64, 0, armL);
-  B(0.14, 0.12, 0.14, mats.skin, 0, -0.64, 0, armR);
+  const armL = pivot(-0.32, 0.52, 0), armR = pivot(0.32, 0.52, 0);
+  for (const a of [armL, armR]) {
+    M(cap(0.075, 0.22), mats.tunic, 0, -0.15, 0, a);
+    M(cap(0.068, 0.2), mats.leather, 0, -0.4, 0, a);
+    M(new THREE.SphereGeometry(0.07, 8, 6), mats.skin, 0, -0.58, 0, a);
+  }
   // Kirves oikeassa kädessä
   const axe = new THREE.Group();
-  axe.position.set(0, -0.66, 0.05);
+  axe.position.set(0, -0.6, 0.03);
   armR.add(axe);
-  B(0.05, 0.05, 0.75, mats.wood, 0, 0, 0.25, axe);
-  B(0.05, 0.22, 0.16, mats.iron, 0, 0.1, 0.58, axe);
-  const legL = pivot(-0.14, -0.1, 0), legR = pivot(0.14, -0.1, 0);
-  B(0.2, 0.8, 0.22, mats.pants, 0, -0.4, 0, legL);
-  B(0.2, 0.8, 0.22, mats.pants, 0, -0.4, 0, legR);
+  M(new THREE.CylinderGeometry(0.025, 0.03, 0.78, 6), mats.wood, 0, 0, 0.25, axe).rotation.x = Math.PI / 2;
+  M(new THREE.BoxGeometry(0.04, 0.22, 0.14), mats.iron, 0, 0.08, 0.6, axe);
+  M(new THREE.BoxGeometry(0.045, 0.06, 0.1), mats.iron, 0, -0.04, 0.62, axe);
+  const legL = pivot(-0.12, -0.08, 0), legR = pivot(0.12, -0.08, 0);
+  for (const l of [legL, legR]) {
+    M(cap(0.095, 0.44), mats.pants, 0, -0.33, 0, l);
+    M(cap(0.1, 0.1), mats.leather, 0, -0.7, 0.04, l).rotation.x = Math.PI / 2;
+  }
   return { root, inner, armL, armR, legL, legR };
 }
 

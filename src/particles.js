@@ -15,15 +15,15 @@ export class Particles {
     this.colAttr = new THREE.BufferAttribute(this.col, 3);
     geo.setAttribute('position', this.posAttr);
     geo.setAttribute('color', this.colAttr);
-    this.points = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.2, vertexColors: true }));
+    this.points = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.07, vertexColors: true }));
     this.points.frustumCulled = false;
     scene.add(this.points);
     this.i = 0;
     this.c = new THREE.Color();
   }
 
-  emit(x, y, z, count, color, { speed = 2, up = 2, grav = -9, life = 0.8, spread = 0.3 } = {}) {
-    this.c.set(color);
+  emit(x, y, z, count, color, { speed = 2, up = 2, grav = -9, life = 0.8, spread = 0.3, glow = 1 } = {}) {
+    this.c.set(color).multiplyScalar(glow);
     for (let k = 0; k < count; k++) {
       const i = this.i++ % this.n, j = i * 3;
       this.pos[j] = x + (Math.random() - 0.5) * spread;

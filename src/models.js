@@ -1,102 +1,128 @@
-// Low-poly-mallit kasvillisuudelle ja kiville. Värit tallennetaan verteksiväreinä,
-// jolloin jokainen kolmio on yhtä väriä (flat shading -> pikselimäinen ilme).
+// Kasvillisuuden ja kivien mallit. Mallit ovat low-poly-geometriaa, jossa on pikseliset tekstuurit,
+// pehmeät (lehvästöillä pallomaiset) normaalit sekä verteksiväri sävyvaihtelua varten.
+// Puut koostuvat kahdesta ryhmästä: 0 = runko, 1 = lehvästö (eri materiaalit).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash2 } from './noise.js';
 
 function prep(geo, color, o = {}) {
-  const { jitter = 0, vary = 0.08, seed = 1, tx = 0, ty = 0, tz = 0, sx = 1, sy = 1, sz = 1, rz = 0, spots = 0, spotColor = 0x1a1a1a } = o;
-  const g = geo.index ? geo.toNonIndexed() : geo;
+  const {
+    jitter = 0, vary = 0.06, seed = 1, tx = 0, ty = 0, tz = 0, sx = 1, sy = 1, sz = 1, ry = 0, rz = 0,
+    smooth = false, sphere = null, uvScale = null, planar = 0, jitterY = 0.6,
+  } = o;
+  let g = geo;
   g.scale(sx, sy, sz);
   if (rz) g.rotateZ(rz);
+  if (ry) g.rotateY(ry);
   g.translate(tx, ty, tz);
-  if (g.attributes.uv) g.deleteAttribute('uv');
-  const p = g.attributes.position;
+  let p = g.attributes.position;
   if (jitter) {
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
       const k = (Math.round(x * 100) * 7 + Math.round(y * 100) * 13 + Math.round(z * 100) * 31) | 0;
-      p.setXYZ(i,
-        x + (hash2(k, 1, seed) - 0.5) * jitter,
-        y + (hash2(k, 2, seed) - 0.5) * jitter * 0.6,
-        z + (hash2(k, 3, seed) - 0.5) * jitter);
+      p.setXYZ(i, x + (hash2(k, 1, seed) - 0.5) * jitter, y + (hash2(k, 2, seed) - 0.5) * jitter * jitterY, z + (hash2(k, 3, seed) - 0.5) * jitter);
     }
   }
-  const c = new THREE.Color(color), sc = new THREE.Color(spotColor);
+  if (smooth && g.index) { g.computeVertexNormals(); g = g.toNonIndexed(); }
+  else { if (g.index) g = g.toNonIndexed(); g.computeVertexNormals(); }
+  p = g.attributes.position;
+  const nrm = g.attributes.normal;
+  if (sphere) {
+    const [cx, cy, cz, up = 0.4] = sphere;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.set(p.getX(i) - cx, p.getY(i) - cy, p.getZ(i) - cz).normalize();
+      v.y += up;
+      v.normalize();
+      nrm.setXYZ(i, v.x, v.y, v.z);
+    }
+  }
+  if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(p.count * 2), 2));
+  const uv = g.attributes.uv;
+  if (uvScale) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * uvScale[0], uv.getY(i) * uvScale[1]);
+  if (planar) for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) * 0.7 + p.getZ(i) * 0.7) * planar, p.getY(i) * planar);
+  const c = new THREE.Color(color);
   const cols = new Float32Array(p.count * 3);
   for (let f = 0; f < p.count / 3; f++) {
     const v = 1 + (hash2(f, seed, 99) - 0.5) * vary * 2;
-    const useSpot = spots && hash2(f, seed, 7) < spots;
-    const cc = useSpot ? sc : c;
     for (let k = 0; k < 3; k++) {
       const i = (f * 3 + k) * 3;
-      cols[i] = cc.r * v; cols[i + 1] = cc.g * v; cols[i + 2] = cc.b * v;
+      cols[i] = c.r * v; cols[i + 1] = c.g * v; cols[i + 2] = c.b * v;
     }
   }
   g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-  g.computeVertexNormals();
   return g;
 }
 
+const two = (a, b) => mergeGeometries([mergeGeometries(a), mergeGeometries(b)], true);
+
+// Kuusi (~12 m): oksakerroksia kartioina, alareunassa roikkuvat neulaset
 export function makeSpruce() {
-  const parts = [prep(new THREE.CylinderGeometry(0.14, 0.24, 2.2, 5), 0x4a3222, { ty: 1.1, seed: 1 })];
-  const tiers = [[1.7, 2.4, 1.9], [1.35, 2.1, 3.1], [1.0, 1.9, 4.2], [0.65, 1.6, 5.2], [0.32, 1.1, 6.1]];
-  tiers.forEach(([r, h, y], i) => parts.push(prep(new THREE.ConeGeometry(r, h, 7, 1), 0x24452a, { ty: y, jitter: 0.25, seed: 10 + i, vary: 0.14 })));
-  return mergeGeometries(parts);
+  const trunk = [prep(new THREE.CylinderGeometry(0.14, 0.36, 12, 8, 4), 0xffffff, { ty: 6, smooth: true, uvScale: [2, 5], seed: 1 })];
+  const tiers = [];
+  const N = 14;
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1);
+    const r = 2.5 * Math.pow(1 - t, 0.9) + 0.3, h = r * 1.15 + 0.6, y = 1.6 + t * 10.2 - h * 0.35;
+    tiers.push(prep(new THREE.ConeGeometry(r, h, 11, 2, true), 0xffffff, {
+      ty: y + h / 2, ry: i * 1.7, jitter: 0.45, jitterY: 1.2, seed: 10 + i, vary: 0.08,
+      sphere: [0, y + h * 0.2, 0, 0.55], uvScale: [3, 1],
+    }));
+  }
+  return two(trunk, tiers);
 }
 
+// Koivu (~9 m): valkoinen runko, pyöreä ilmava latvus
 export function makeBirch() {
-  const parts = [prep(new THREE.CylinderGeometry(0.1, 0.16, 4.6, 6, 4), 0xdcd8cc, { ty: 2.3, seed: 2, spots: 0.3, vary: 0.05 })];
-  [[0, 4.7, 0, 1.3], [0.6, 4.0, 0.3, 1.0], [-0.55, 4.2, -0.35, 1.0], [0.1, 3.5, -0.5, 0.8]].forEach(([x, y, z, r], i) =>
-    parts.push(prep(new THREE.IcosahedronGeometry(r, 0), 0x74a03c, { tx: x, ty: y, tz: z, jitter: 0.3, seed: 20 + i, vary: 0.15 })));
-  return mergeGeometries(parts);
+  const trunk = [prep(new THREE.CylinderGeometry(0.11, 0.22, 8, 7, 4), 0xffffff, { ty: 4, smooth: true, uvScale: [1, 4], jitter: 0.06, seed: 2 })];
+  const crown = [];
+  const blobs = [[0, 7.6, 0, 1.6], [0.9, 6.6, 0.4, 1.4], [-0.8, 6.9, -0.5, 1.4], [0.2, 5.6, -0.9, 1.2], [-0.5, 5.4, 0.8, 1.2], [0.6, 8.3, -0.3, 1.0], [-0.2, 4.6, 0.1, 1.0]];
+  blobs.forEach(([x, y, z, r], i) => crown.push(prep(new THREE.IcosahedronGeometry(r, 1), 0xffffff, {
+    tx: x, ty: y, tz: z, jitter: 0.5, seed: 20 + i, vary: 0.1, sphere: [0, 6.4, 0, 0.3], uvScale: [2, 2],
+  })));
+  return two(trunk, crown);
 }
 
+// Mänty (~11 m): pitkä oranssinruskea runko, latvus ylhäällä
 export function makePine() {
-  const parts = [prep(new THREE.CylinderGeometry(0.13, 0.22, 5.6, 6), 0x8a5a35, { ty: 2.8, seed: 3 })];
-  [[0, 5.8, 0, 1.25], [0.85, 5.2, 0.2, 0.9], [-0.75, 5.4, -0.3, 0.95], [0.1, 4.8, 0.8, 0.7]].forEach(([x, y, z, r], i) =>
-    parts.push(prep(new THREE.IcosahedronGeometry(r, 0), 0x2f5530, { tx: x, ty: y, tz: z, sy: 0.6, jitter: 0.25, seed: 30 + i, vary: 0.14 })));
-  return mergeGeometries(parts);
+  const trunk = [prep(new THREE.CylinderGeometry(0.15, 0.32, 10.5, 7, 4), 0xffffff, { ty: 5.25, smooth: true, uvScale: [2, 5], jitter: 0.1, seed: 3 })];
+  const crown = [];
+  [[0, 10.4, 0, 1.6], [1.3, 9.4, 0.4, 1.3], [-1.2, 9.7, -0.5, 1.3], [0.3, 8.6, 1.2, 1.1], [-0.4, 8.4, -1.2, 1.0]].forEach(([x, y, z, r], i) =>
+    crown.push(prep(new THREE.IcosahedronGeometry(r, 1), 0xd8f0c8, {
+      tx: x, ty: y, tz: z, sy: 0.55, jitter: 0.45, seed: 30 + i, vary: 0.1, sphere: [0, 9.4, 0, 0.6], uvScale: [3, 2],
+    })));
+  return two(trunk, crown);
 }
 
 export function makeRock() {
-  return prep(new THREE.DodecahedronGeometry(1, 0), 0x77756f, { sy: 0.75, ty: 0.35, jitter: 0.45, seed: 4, vary: 0.12 });
+  return prep(new THREE.IcosahedronGeometry(1, 1), 0xb0aea8, { sy: 0.7, ty: 0.3, jitter: 0.5, seed: 4, vary: 0.1, planar: 0.45 });
 }
 
+// Varvikko: lehvästö (ryhmä 0) + marjat (ryhmä 1)
 export function makeBush(berryColor) {
-  const parts = [
-    prep(new THREE.IcosahedronGeometry(0.55, 0), 0x3d5e2c, { ty: 0.4, sx: 1.3, jitter: 0.2, seed: 5 }),
-  ];
-  [[0.4, 0.55, 0.3], [-0.35, 0.6, 0.25], [0.1, 0.75, -0.35], [-0.2, 0.4, -0.45], [0.5, 0.35, -0.1], [0.0, 0.85, 0.2]].forEach(([x, y, z], i) =>
-    parts.push(prep(new THREE.OctahedronGeometry(0.09, 0), berryColor, { tx: x, ty: y, tz: z, seed: 50 + i, vary: 0.05 })));
-  return mergeGeometries(parts);
-}
-
-export function makeGrass() {
-  const parts = [];
-  [[0, 0], [0.18, 0.1], [-0.12, 0.15], [0.05, -0.17]].forEach(([x, z], i) =>
-    parts.push(prep(new THREE.ConeGeometry(0.07, 0.6, 3), 0x6b8a35, { tx: x, ty: 0.28, tz: z, rz: (i - 1.5) * 0.15, seed: 60 + i, vary: 0.15 })));
-  return mergeGeometries(parts);
+  const leaves = [[0, 0.35, 0, 0.55], [0.45, 0.3, 0.2, 0.42], [-0.4, 0.28, -0.25, 0.45]].map(([x, y, z, r], i) =>
+    prep(new THREE.IcosahedronGeometry(r, 1), 0x7a9a6a, { tx: x, ty: y, tz: z, sy: 0.7, jitter: 0.2, seed: 40 + i, sphere: [0, 0, 0, 0.5] }));
+  const berries = [[0.4, 0.5, 0.3], [-0.35, 0.55, 0.25], [0.1, 0.62, -0.35], [-0.2, 0.42, -0.45], [0.55, 0.35, -0.1], [0.0, 0.66, 0.2], [-0.55, 0.4, 0.05]].map(([x, y, z], i) =>
+    prep(new THREE.OctahedronGeometry(0.075, 0), berryColor, { tx: x, ty: y, tz: z, seed: 50 + i, vary: 0.1 }));
+  return two(leaves, berries);
 }
 
 export function makeSeitaStones() {
   return mergeGeometries([
-    prep(new THREE.DodecahedronGeometry(1.4, 0), 0x6f6c66, { ty: 1.0, sy: 0.8, jitter: 0.4, seed: 70 }),
-    prep(new THREE.DodecahedronGeometry(1.0, 0), 0x7d7a72, { ty: 2.5, sy: 0.9, tx: 0.15, jitter: 0.3, seed: 71 }),
-    prep(new THREE.DodecahedronGeometry(0.6, 0), 0x8a867c, { ty: 3.5, tx: -0.1, jitter: 0.2, seed: 72 }),
+    prep(new THREE.IcosahedronGeometry(1.4, 1), 0x9c9a94, { ty: 1.0, sy: 0.8, jitter: 0.5, seed: 70, planar: 0.4 }),
+    prep(new THREE.IcosahedronGeometry(1.0, 1), 0xa8a69e, { ty: 2.5, sy: 0.9, tx: 0.15, jitter: 0.35, seed: 71, planar: 0.4 }),
+    prep(new THREE.IcosahedronGeometry(0.6, 1), 0xb4b0a6, { ty: 3.5, tx: -0.1, jitter: 0.25, seed: 72, planar: 0.4 }),
   ]);
 }
 
 export function makeFireStones() {
   const parts = [];
-  for (let i = 0; i < 8; i++) {
-    const a = i / 8 * Math.PI * 2;
-    parts.push(prep(new THREE.DodecahedronGeometry(0.22, 0), 0x6d6a66, { tx: Math.cos(a) * 0.7, tz: Math.sin(a) * 0.7, ty: 0.1, jitter: 0.08, seed: 80 + i }));
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * Math.PI * 2;
+    parts.push(prep(new THREE.IcosahedronGeometry(0.22, 0), 0x9a9890, { tx: Math.cos(a) * 0.7, tz: Math.sin(a) * 0.7, ty: 0.1, jitter: 0.08, seed: 80 + i, planar: 1.5 }));
   }
   for (let i = 0; i < 3; i++) {
-    const g = new THREE.BoxGeometry(0.16, 0.16, 1.1);
-    g.rotateY(i / 3 * Math.PI);
-    parts.push(prep(g, 0x5a3a22, { ty: 0.15 + i * 0.06, seed: 90 + i }));
+    parts.push(prep(new THREE.CylinderGeometry(0.08, 0.09, 1.1, 6), 0x6a4a32, { rz: Math.PI / 2, ry: i / 3 * Math.PI, ty: 0.15 + i * 0.07, seed: 90 + i, planar: 2 }));
   }
   return mergeGeometries(parts);
 }
