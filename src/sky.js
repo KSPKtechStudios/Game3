@@ -45,7 +45,7 @@ void main(){
     vec2 uv = d.xz / (d.y + 0.25) * 1.4;
     float w = vnoise(uv*1.3 + vec2(time*0.04, 0.0))*4.0;
     float a = sin(uv.x*1.7 + uv.y*0.6 + time*0.08 + w);
-    a = smoothstep(0.55, 1.0, a) * smoothstep(0.03, 0.3, d.y) * smoothstep(0.95, 0.45, d.y);
+    a = smoothstep(0.55, 1.0, a) * smoothstep(0.03, 0.3, d.y) * (1.0 - smoothstep(0.45, 0.95, d.y));
     float curtain = 0.6 + 0.4*vnoise(vec2(uv.x*8.0, time*0.3));
     col += vec3(0.15, 1.0, 0.55) * a * curtain * aurora * 0.55;
     col += vec3(0.55, 0.15, 0.85) * a * a * aurora * 0.25;

@@ -35,6 +35,8 @@ export class UI {
     this.runeTimer = null;
     this.$('btn-settings').onclick = (e) => { e.stopPropagation(); this.toggleSettings(true); };
     this.$('btn-settings-close').onclick = () => this.toggleSettings(false);
+    this.$('btn-quality').onclick = () => game.setQuality(!game.quality);
+    this.qualityLabel(game.quality);
     const names = { volumetric: 'Volumetrinen valo (god rays)', ssao: 'Ympäristön varjostus (SSAO)', ssr: 'Heijastukset vedessä (SSR)',
       dof: 'Syväterävyys (DOF)', bloom: 'Hehku (bloom)', smaa: 'Reunanpehmennys (SMAA)', grain: 'Filmirae ja linssivirhe' };
     this.$('gfx-list').innerHTML = Object.keys(names).map((k) => `<label>${names[k]}<input type="checkbox" data-k="${k}"></label>`).join('');
@@ -95,6 +97,10 @@ export class UI {
   hideMenu() {
     this.$('menu').classList.add('hidden');
     this.$('hud').classList.remove('hidden');
+  }
+  qualityLabel(q) {
+    const b = this.$('btn-quality');
+    if (b) b.textContent = 'Grafiikka: ' + (q ? 'korkea' : 'kevyt');
   }
   toggleSettings(v) {
     const el = this.$('settings');

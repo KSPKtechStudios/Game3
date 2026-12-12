@@ -30,16 +30,18 @@ const COMMON = `
 // ---------- SSAO ----------
 const AO_FS = COMMON + `
   uniform sampler2D tDepth; uniform mat4 proj; uniform vec2 res; uniform vec3 kernel[12]; uniform float radius;
-  vec3 vp(vec2 uv){ return viewAt(uv, texture2D(tDepth, uv).x); }
+  vec3 vp(vec2 uv){ return viewAt(uv, textureLod(tDepth, uv, 0.0).x); }
   void main(){
-    float z = texture2D(tDepth, vUv).x;
+    float z = textureLod(tDepth, vUv, 0.0).x;
     if (z >= 0.99999) { gl_FragColor = vec4(1.0); return; }
     vec3 p = vp(vUv);
     vec2 px = 1.0 / res;
     vec3 r = vp(vUv + vec2(px.x, 0.0)) - p, l = p - vp(vUv - vec2(px.x, 0.0));
     vec3 u = vp(vUv + vec2(0.0, px.y)) - p, d = p - vp(vUv - vec2(0.0, px.y));
     vec3 dx = abs(r.z) < abs(l.z) ? r : l, dy = abs(u.z) < abs(d.z) ? u : d;
-    vec3 n = normalize(cross(dx, dy));
+    vec3 cr = cross(dx, dy);
+    if (dot(cr, cr) < 1e-14) { gl_FragColor = vec4(1.0); return; }
+    vec3 n = normalize(cr);
     float a = ign(gl_FragCoord.xy) * 6.2831;
     vec3 rv = vec3(cos(a), sin(a), 0.0);
     vec3 t = normalize(rv - n * dot(rv, n)); vec3 b = cross(n, t);
@@ -56,7 +58,7 @@ const AO_FS = COMMON + `
     }
     float ao = 1.0 - occ / 12.0;
     ao = mix(ao, 1.0, smoothstep(50.0, 90.0, -p.z));
-    gl_FragColor = vec4(vec3(pow(ao, 1.6)), 1.0);
+    gl_FragColor = vec4(vec3(pow(clamp(ao, 0.0, 1.0), 1.6)), 1.0);
   }`;
 
 // ---------- Volumetrinen valo ----------
@@ -67,7 +69,7 @@ const VOL_FS = COMMON + `
   #define STEPS 40
   float hg(float c, float g){ float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }
   void main(){
-    float z = texture2D(tDepth, vUv).x;
+    float z = textureLod(tDepth, vUv, 0.0).x;
     vec3 wp = worldAt(vUv, z);
     vec3 rd = wp - camPos; float L = length(rd); rd /= L;
     if (z >= 0.99999) L = maxDist;
@@ -80,23 +82,23 @@ const VOL_FS = COMMON + `
       vec3 s = sc.xyz / sc.w;
       float lit = 1.0;
       if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0 && s.z < 1.0)
-        lit = step(s.z - 0.0015, unpackRGBAToDepth(texture2D(tShadow, s.xy)));
+        lit = step(s.z - 0.0015, unpackRGBAToDepth(textureLod(tShadow, s.xy, 0.0)));
       float hfall = exp(-max(pos.y - camPos.y + 3.0, 0.0) * 0.035);   // tiheämpää maan lähellä
       acc += lit * hfall;
       pos += rd * stepL;
     }
     float c = dot(rd, lightDir);
     float phase = mix(hg(c, gAniso), 0.0796, 0.35);
-    gl_FragColor = vec4(lightColor * acc * stepL * density * phase * 12.566, 1.0);
+    gl_FragColor = vec4(clamp(lightColor * acc * stepL * density * phase * 12.566, 0.0, 20.0), 1.0);
   }`;
 
 // Erotettava 9-näytteen gaussinen sumennus (AO / volumetriikka)
 const BLUR_FS = `
   uniform sampler2D tInput; uniform vec2 dir; varying vec2 vUv;
   void main(){
-    vec4 s = texture2D(tInput, vUv) * 0.2270270270;
-    s += (texture2D(tInput, vUv + dir * 1.3846153846) + texture2D(tInput, vUv - dir * 1.3846153846)) * 0.3162162162;
-    s += (texture2D(tInput, vUv + dir * 3.2307692308) + texture2D(tInput, vUv - dir * 3.2307692308)) * 0.0702702703;
+    vec4 s = textureLod(tInput, vUv, 0.0) * 0.2270270270;
+    s += (textureLod(tInput, vUv + dir * 1.3846153846, 0.0) + textureLod(tInput, vUv - dir * 1.3846153846, 0.0)) * 0.3162162162;
+    s += (textureLod(tInput, vUv + dir * 3.2307692308, 0.0) + textureLod(tInput, vUv - dir * 3.2307692308, 0.0)) * 0.0702702703;
     gl_FragColor = s;
   }`;
 
@@ -106,7 +108,7 @@ const COMP_FS = COMMON + `
   uniform mat4 viewProj; uniform float time; uniform float aoStrength; uniform float ssr;
   uniform vec3 fogColor; uniform vec3 fogSun; uniform float fogDensity; uniform float mist;
   uniform vec3 lightDir; uniform vec3 lightColor; uniform vec3 skyTop;
-  float distAt(vec2 uv){ float z = texture2D(tDepth, uv).x; return z >= 0.99999 ? 1e5 : length(worldAt(uv, z) - camPos); }
+  float distAt(vec2 uv){ float z = textureLod(tDepth, uv, 0.0).x; return z >= 0.99999 ? 1e5 : length(worldAt(uv, z) - camPos); }
   vec2 waveGrad(vec2 p){
     vec2 g = vec2(0.0);
     g += normalize(vec2(1.0, 0.3)) * cos(dot(normalize(vec2(1.0, 0.3)), p) * 0.35 + time * 0.9) * 0.35 * 0.06;
@@ -125,13 +127,13 @@ const COMP_FS = COMMON + `
     return mix(col, fc, fog);
   }
   void main(){
-    vec3 col = texture2D(tScene, vUv).rgb;
-    float z = texture2D(tDepth, vUv).x;
+    vec3 col = textureLod(tScene, vUv, 0.0).rgb;
+    float z = textureLod(tDepth, vUv, 0.0).x;
     bool sky = z >= 0.99999;
     vec3 wp = worldAt(vUv, z);
     vec3 rd = normalize(wp - camPos);
     float dist = sky ? 1e5 : length(wp - camPos);
-    if (!sky) col *= mix(1.0, texture2D(tAO, vUv).r, aoStrength);
+    if (!sky) col *= mix(1.0, textureLod(tAO, vUv, 0.0).r, aoStrength);
 
     float tw = waterT(camPos, rd);
     if (tw < dist) {
@@ -141,7 +143,7 @@ const COMP_FS = COMMON + `
       vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
       float under = dist - tw;
       vec2 ruv = vUv + n.xz * 0.025 * min(under, 1.0);
-      vec3 refr = distAt(ruv) > tw ? texture2D(tScene, ruv).rgb : col;
+      vec3 refr = distAt(ruv) > tw ? textureLod(tScene, ruv, 0.0).rgb : col;
       if (sky) under = 60.0;
       vec3 trans = exp(-under * vec3(0.55, 0.16, 0.12));
       vec3 deep = fogColor * vec3(0.12, 0.3, 0.34);
@@ -162,12 +164,12 @@ const COMP_FS = COMMON + `
           if (qd > sd && qd - sd < stepL * 2.5 + 0.6) {
             vec2 e = abs(suv * 2.0 - 1.0);
             float fade = 1.0 - smoothstep(0.8, 1.0, max(e.x, e.y));
-            refl = mix(refl, texture2D(tScene, suv).rgb, fade);
+            refl = mix(refl, textureLod(tScene, suv, 0.0).rgb, fade);
             lastSky = vec2(-1.0);
             break;
           }
         }
-        if (lastSky.x >= 0.0) refl = texture2D(tScene, lastSky).rgb;
+        if (lastSky.x >= 0.0) refl = textureLod(tScene, lastSky, 0.0).rgb;
       }
       float F = 0.02 + 0.98 * pow(1.0 - max(dot(n, -rd), 0.0), 5.0);
       col = mix(waterCol, refl, F);
@@ -177,9 +179,9 @@ const COMP_FS = COMMON + `
       wp = P; dist = tw; sky = false;
     }
     if (!sky) col = applyFog(col, wp, dist, rd);
-    vec3 vol = texture2D(tVol, vUv).rgb;
+    vec3 vol = textureLod(tVol, vUv, 0.0).rgb;
     col += vol / (1.0 + 0.6 * vol);   // pehmeä kompressio: sironta ei koskaan puhkaise kuvaa valkoiseksi
-    gl_FragColor = vec4(col, min(dist, 6e4));
+    gl_FragColor = vec4(clamp(col, 0.0, 60.0), clamp(dist, 0.0, 6e4));   // rajaus: yksikään virhe ei pääse bloomiin
   }`;
 
 // ---------- Syväterävyys ----------
@@ -187,11 +189,12 @@ const DOF_FS = `
   uniform sampler2D tInput; uniform vec2 res; uniform float focus; uniform float maxR; uniform float enabled; varying vec2 vUv;
   float coc(float d){
     float far = smoothstep(focus + 45.0, focus + 220.0, d);
-    float near = smoothstep(focus * 0.25, 0.2, d);
+    float near = 1.0 - smoothstep(0.2, max(focus * 0.25, 0.3), d);
     return max(far, near) * maxR;
   }
   void main(){
-    vec4 c = texture2D(tInput, vUv);
+    vec4 c = textureLod(tInput, vUv, 0.0);
+    c.rgb = clamp(c.rgb, 0.0, 60.0);
     if (enabled < 0.5) { gl_FragColor = vec4(c.rgb, 1.0); return; }
     float r0 = coc(c.a);
     if (r0 < 0.5) { gl_FragColor = vec4(c.rgb, 1.0); return; }
@@ -201,11 +204,11 @@ const DOF_FS = `
       float rr = sqrt(fi / 24.0) * r0;
       float a = fi * 2.39996;
       vec2 o = vec2(cos(a), sin(a)) * rr / res;
-      vec4 s = texture2D(tInput, vUv + o);
+      vec4 s = textureLod(tInput, vUv + o, 0.0);
       float sw = smoothstep(rr - 1.0, rr + 1.0, coc(s.a) + 0.5 * step(s.a, c.a + 0.5) * r0);
       acc += s.rgb * sw; w += sw;
     }
-    gl_FragColor = vec4(acc / w, 1.0);
+    gl_FragColor = vec4(clamp(acc / w, 0.0, 60.0), 1.0);
   }`;
 
 const GRADE_FS = `
@@ -214,7 +217,7 @@ const GRADE_FS = `
   void main(){
     vec2 dc = vUv - 0.5;
     vec2 off = dc * ca * 0.0012;
-    vec3 c = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
+    vec3 c = vec3(textureLod(tDiffuse, vUv + off, 0.0).r, textureLod(tDiffuse, vUv, 0.0).g, textureLod(tDiffuse, vUv - off, 0.0).b);
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c = mix(c, c * vec3(0.84, 0.98, 1.1), (1.0 - smoothstep(0.0, 0.35, l)) * 0.22);
     c = mix(c, c * vec3(1.1, 1.0, 0.86), smoothstep(0.35, 1.4, l) * 0.16 * (1.0 - night));

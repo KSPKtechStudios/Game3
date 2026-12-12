@@ -30,6 +30,7 @@ class Game {
     this.renderer.toneMappingExposure = 1.05;
     this.pixelScale = 1;
     this.quality = true;
+    try { this.quality = localStorage.getItem('saraja-quality') !== 'kevyt'; } catch { /* oletus */ }
     this.post = new Post(this.renderer);
     this.gfx = { ...DEFAULT_GFX };
     try { Object.assign(this.gfx, JSON.parse(localStorage.getItem('saraja-gfx2') || '{}')); } catch { /* oletukset */ }
@@ -158,6 +159,18 @@ class Game {
   onLockChange(locked) {
     if (!locked && this.state === 'play' && !this.input.noLock) { this.paused = true; this.ui.showPause(true); this.save(); }
     if (locked) { this.paused = false; this.ui.showPause(false); }
+  }
+
+  setQuality(q) {
+    this.quality = q;
+    this.scene.fog = q ? null : new THREE.Fog(this.sky.fogColor.getHex(), 60, 225);
+    this.grass.radius = q ? 46 : 26;
+    this.grass.last = null;
+    this.world.water.visible = !q;
+    this.renderer.toneMappingExposure = 1.05;
+    try { localStorage.setItem('saraja-quality', q ? 'korkea' : 'kevyt'); } catch { /* ei tallennustilaa */ }
+    this.ui.qualityLabel(q);
+    if (this.state !== 'menu') this.ui.toast(q ? 'Grafiikka: korkea' : 'Grafiikka: kevyt (ei jälkikäsittelyä)');
   }
 
   setGfx(key, val) {
@@ -506,14 +519,7 @@ class Game {
     if (inp.consume('KeyP')) { this.pixelScale = this.pixelScale >= 4 ? 1 : this.pixelScale + 1; this.resize(); this.ui.toast(`Pikselikoko: ${this.pixelScale}`); }
     if (inp.consume('KeyM')) this.ui.toast(this.sfx.toggleMute() ? 'Äänet pois' : 'Äänet päällä');
     if (inp.consume('KeyO')) this.ui.toggleSettings();
-    if (inp.consume('KeyG')) {
-      this.quality = !this.quality;
-      this.scene.fog = this.quality ? null : new THREE.Fog(this.sky.fogColor.getHex(), 60, 225);
-      this.grass.radius = this.quality ? 46 : 26;
-      this.world.water.visible = !this.quality;
-      this.grass.last = null;
-      this.ui.toast(this.quality ? 'Grafiikka: korkea (sumu, valonsäteet, bloom)' : 'Grafiikka: kevyt');
-    }
+    if (inp.consume('KeyG')) this.setQuality(!this.quality);
     wind.value += dt;
     const playing = this.state === 'play' && !this.paused;
     if (playing) this.updateGame(dt);
@@ -530,11 +536,32 @@ class Game {
       if (e.t <= 0) { this.scene.remove(e.obj); e.obj.geometry.dispose(); this.effects.splice(i, 1); }
     }
     this.post.focus = this.curDist;
-    if (this.quality) this.post.render(this.scene, this.camera, this.sky);
-    else this.renderer.render(this.scene, this.camera);
+    if (this.quality) {
+      try { this.post.render(this.scene, this.camera, this.sky); }
+      catch (e) {
+        // Jos raskas renderöinti kaatuu tällä näytönohjaimella, vaihdetaan kevyeen tilaan eikä jäädä mustaan ruutuun
+        reportError('Korkea grafiikka kaatui, vaihdettiin kevyeen tilaan: ' + (e && e.message));
+        this.setQuality(false);
+      }
+    } else this.renderer.render(this.scene, this.camera);
     inp.endFrame();
   }
 }
+
+// Virheet näkyviin ruudulle (helpottaa vianetsintää eri näytönohjaimilla)
+function reportError(msg) {
+  const box = document.getElementById('errbox');
+  if (!box) return;
+  box.classList.remove('hidden');
+  const line = document.createElement('div');
+  line.textContent = String(msg).slice(0, 400);
+  box.appendChild(line);
+  while (box.children.length > 6) box.removeChild(box.children[1]);
+}
+addEventListener('error', (e) => reportError(e.message));
+addEventListener('unhandledrejection', (e) => reportError(e.reason && e.reason.message ? e.reason.message : e.reason));
+const origError = console.error.bind(console);
+console.error = (...a) => { origError(...a); reportError(a.map((x) => (x && x.message) || String(x)).join(' ').slice(0, 400)); };
 
 // Puumallit (Blender -> GLB) puretaan ennen maailman luontia
 loadTreeModels().catch((e) => console.error('Puumallien lataus epäonnistui, käytetään varamalleja', e))

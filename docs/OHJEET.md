@@ -42,3 +42,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     paremmat, tarkemmat ja siistit pikselitekstuurit.**
     *Huom:* käyttäjän kuvakaappauksissa näkyi vanha versio (v0.1–v0.3). Syy oli raw.githackin välimuisti: haaralinkki tarjosi
     yhä ensimmäistä versiota. Korjattu commit-linkillä ja versionumerolla valikossa.
+14. **Peli on bugissa, näkyy vain mustaa** (v0.5.0 käyttäjän koneella, oikea näytönohjain).

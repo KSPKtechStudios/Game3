@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.5.1] — 2026-12-12
+### Korjattu
+- Musta ruutu oikeilla näytönohjaimilla: jälkikäsittelyn shaderit DirectX/ANGLE-yhteensopiviksi (textureLod),
+  NaN-lähteet korjattu ja tulokset rajattu.
+### Lisätty
+- Virheilmoitukset ruudulle, automaattinen siirtyminen kevyeen tilaan virheessä, laatuvalinta päävalikossa.
+
 ## [0.5.0] — 2026-12-12
 ### Muutettu
 - Kuuset, aarnikuuset, männyt ja hongat mallinnettu uudelleen Blenderissä (oikeat oksamuodot, tupsut) + LOD-mallit.

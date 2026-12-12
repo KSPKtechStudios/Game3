@@ -28,6 +28,10 @@
     background:#2a1e14; border:3px solid #6b5236; box-shadow:0 0 0 2px #050403, 4px 4px 0 #050403; padding:12px 26px; margin:6px; cursor:pointer; }
   .btn:hover { background:var(--red); border-color:#e0a070; }
   .btn:active { transform:translate(2px,2px); box-shadow:0 0 0 2px #050403, 2px 2px 0 #050403; }
+  .btn.small { font-size:13px; padding:8px 16px; }
+  #errbox { position:fixed; left:10px; top:10px; z-index:50; max-width:60vw; background:rgba(60,8,8,.92); color:#ffd8d0;
+    font-size:12px; padding:8px 12px; border:2px solid #d0463a; pointer-events:none; }
+  #errbox div { margin-top:4px; }
   .ver { font-size:11px; color:#8a8070; margin-top:4px; letter-spacing:.2em; }
   .controls { display:grid; grid-template-columns: auto auto auto auto; gap:6px 18px; justify-content:center; margin-top:24px; font-size:13px; color:#b8b0a0; text-align:left; }
   .controls b { color:var(--gold); }
@@ -90,6 +94,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="errbox" class="hidden"><b>Virhe – kerro tästä kehittäjälle (G = kevyt grafiikka):</b></div>
 
 <div id="hud" class="hidden">
   <div id="compass" class="panel"></div>
@@ -113,13 +118,14 @@
   <div class="inner panel">
     <h1>SARAJA</h1>
     <div class="sub">Muinaisten jumalten saari</div>
-    <div class="ver">versio 0.5.0</div>
+    <div class="ver">versio 0.5.1</div>
     <div class="ornament"></div>
     <p class="intro" id="intro"></p>
     <div>
       <button class="btn" id="btn-continue">Jatka</button>
       <button class="btn" id="btn-new">Uusi peli</button>
     </div>
+    <div><button class="btn small" id="btn-quality">Grafiikka: korkea</button></div>
     <div class="controls">
       <span><b>WASD</b> liiku</span><span><b>Shift</b> juokse</span><span><b>Välilyönti</b> hyppää</span><span><b>Hiiri</b> katso / isku</span>
       <span><b>E</b> poimi / herätä</span><span><b>B</b> rakenna nuotio</span><span><b>F</b> syö marja</span><span><b>Rulla</b> zoomaa</span>

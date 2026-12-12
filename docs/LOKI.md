@@ -173,3 +173,23 @@ Käyttäjän mukaan efektejä oli liikaa. Muutokset:
 - Tavalliset puut kasvavat vain shakkilautaruutuihin eivätkä yli 4,5 m:n päähän jättipuusta.
 
 **Testattu:** headless Chromium: aarnimetsä, havumetsä ja lähikuva. Konsolissa ei virheitä.
+
+## 2026-12-12 — Sessio 1, jatko: musta ruutu oikealla näytönohjaimella (v0.5.1)
+**Oire:** käyttäjällä näkyi vain mustaa. Täällä headless-testissä (SwiftShader) kaikki toimi, koska ohjelmistorenderöinti
+käsittelee alla olevat tapaukset eri tavalla kuin oikea GPU.
+
+**Todennäköiset syyt (kaikki tulivat mukaan v0.4:n jälkikäsittelyssä):**
+1. `texture2D` silmukoissa, joissa on `break` (volumetriikka, SSAO, SSR, DOF). Windowsin Chrome kääntää GLSL:n
+   DirectX-muotoon (ANGLE). Implisiittiset gradientit dynaamisessa silmukassa voivat kaataa shaderin käännöksen, ja silloin vaihe piirtää mustaa.
+2. Väärinpäin oleva `smoothstep(edge0 > edge1)` DOF:ssa: GLSL:n mukaan tulos on määrittelemätön (voi olla NaN).
+3. SSAO:ssa `normalize(cross(...))` nollavektorille antaa NaN:n.
+Bloom levittää yhdenkin NaN-pikselin koko kuvaan, joten koko ruutu muuttuu mustaksi.
+
+**Korjaukset:**
+- Kaikki jälkikäsittelyn tekstuurihaut ovat nyt `textureLod(..., 0.0)` (18 kpl). Väärät smoothstepit on korjattu (myös taivaan revontulissa),
+  ja SSAO:n nollanormaali on suojattu.
+- Jokaisen vaiheen tulos rajataan (clamp), joten mikään yksittäinen virhe ei pääse bloomiin.
+- **Virheet näkyvät ruudulla** (punainen laatikko vasemmassa yläkulmassa: shader-virheet, JS-virheet).
+- Jos korkean laadun renderöinti heittää poikkeuksen, peli **vaihtaa automaattisesti kevyeen tilaan**.
+- Päävalikossa on **Grafiikka: korkea/kevyt** -valinta, joka tallentuu (`saraja-quality`).
+- **Opetus:** SwiftShader-testi ei riitä GPU-shadereille. Vältä implisiittisiä gradientteja silmukoissa ja määrittelemättömiä GLSL-funktioita.
