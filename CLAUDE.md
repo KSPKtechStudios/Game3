@@ -35,8 +35,13 @@ Tarkempi visio: `docs/PROJEKTI.md`.
 - Pidä muutokset pieninä ja commitoi usein, selkeillä viesteillä.
 
 ## Tekninen pohja
-- **Unreal Engine 5, C++-projekti** (Third Person -pohja). Claude kirjoittaa C++-logiikan
-  (`Source/`); käyttäjä tekee editorityön (kentät, materiaalit, Blueprintit) Clauden ohjeilla.
+- **Unreal Engine 5.8, C++-projekti** kansiossa **`game3/`** (Third Person -pohja).
+- **Työtapa: Claude tekee kaiken koodilla** – pelilogiikka C++:lla (`game3/Source/game3/`),
+  tasot, materiaalit ja actorit editorin Python-skripteillä (`game3/Content/Python/`;
+  `init_unreal.py` ajetaan automaattisesti editorin käynnistyessä). Käyttäjä vain pullaa,
+  käynnistää editorin uudelleen ja hyväksyy rebuildin. Älä anna käsin tehtäviä
+  editoriohjeita, jos asian voi tehdä koodilla/skriptillä.
+- Python-skriptit kirjoitetaan idempotenteiksi (eivät riko mitään, jos ajetaan uudelleen).
 - Claude ei voi ajaa Unrealia tässä ympäristössä → koodi testataan käyttäjän koneella.
   Pyydä käyttäjältä käännösvirheet/lokit tekstinä.
 - Binääriassetit (.uasset, .umap, .blend, .fbx, .png...) Git LFS:llä (`.gitattributes`).

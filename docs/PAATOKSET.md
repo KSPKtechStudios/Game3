@@ -7,6 +7,8 @@
 | 2026-12-12 | Tyyli: pikselitekstuurit + moderni valaistus (Valheim-henki) | Käyttäjän toive |
 | 2026-12-12 | **Pelimoottori: Unreal Engine 5, C++-projekti (Third Person -pohja)** | Tunnelmagrafiikka (Lumen, volumetrinen sumu, Niagara) on pelin ydin; käyttäjä kokee Unrealin helpoksi, Godot oli hankala. C++ on tekstiä → Claude kirjoittaa logiikan. Riskit: raskas kone, käännösympäristö, Claude ei voi ajaa peliä itse. |
 | 2026-12-12 | Binääriassetit Git LFS:llä | Unrealin .uasset/.umap ovat isoja binäärejä. Huom: GitHubin ilmainen LFS-kiintiö on pieni. |
+| 2026-12-12 | **Työtapa: Claude tekee myös editorisisällön koodilla** – C++ + editorin Python-skriptit (`Content/Python/`, `init_unreal.py` ajetaan editorin käynnistyessä). Käyttäjä vain pullaa ja käynnistää editorin uudelleen. | Käyttäjän aiempi kokemus kahdesta Unreal-pelistä; käsin tehtävä editorityö minimiin. |
+| 2026-12-12 | Testimaasto: proseduraalinen low-poly-maasto (`ATerrainGenerator`, ProceduralMeshComponent, flat shading + vertex-värit) eikä Unrealin Landscape | Low-poly-tyyli, täysin koodilla hallittava, pohja myöhemmälle proseduraaliselle maailmalle. |
 | 2026-12-12 | Dokumentaatio suomeksi, koodi englanniksi | Selkeys, alan käytäntö |
 
 ## Avoimet kysymykset

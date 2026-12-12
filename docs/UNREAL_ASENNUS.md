@@ -37,3 +37,10 @@ Commit → Push. Sen jälkeen Claude näkee projektin ja voi kirjoittaa C++-kood
 - Texture Group: **2D Pixels (unfiltered)** (tai Filter: Nearest + Mip Gen: NoMipmaps)
 - Compression: **UserInterface2D (RGBA)**
 - Tuo tekstuurit kokoina 16/32/64 px.
+
+## Päivittäinen työtapa (Claude tekee muutokset)
+1. GitHub Desktop → **Fetch / Pull** (haara `claude/upbeat-allen-v9uarm`).
+2. Sulje editori, avaa `game3/game3.uproject` uudelleen.
+3. Jos kysyy *"modules are missing or built with a different engine version – rebuild?"* → **Yes**.
+4. Editori ajaa `Content/Python/init_unreal.py`:n → tasot/materiaalit syntyvät.
+5. Virheet: **Window → Output Log** → kopioi punaiset rivit Claudelle.

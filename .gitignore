@@ -26,3 +26,7 @@ desktop.ini
 # Blenderin varmuuskopiot
 *.blend1
 *.blend2
+
+# Python
+__pycache__/
+*.pyc
