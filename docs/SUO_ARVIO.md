@@ -38,8 +38,8 @@ suofiilis, eikä se tunnu vaikeakulkuiselta. Puita ei saa olla vedessä, koska l
 **Tila v0.24.0:** kaikki 7 kohtaa toteutettu.
 - Mitattu kahlaus: jänteellä ei upota (vauhti 100 %), rimmessä upottaa 0,20 m (vauhti 56 %), suonsilmässä 0,65 m
   (vauhti 25 %, kestävyys kuluu).
-- Rakenne näytteistettynä (suo-alueella): jänteitä noin 45 %, kuivempaa rimpeä noin 23 %, vetistä rimpeä noin 13 %
-  ja avoimia lampareita noin 19 % (vaihtelee märkyyden mukaan).
+- Rakenne näytteistettynä (siemen 424242, suo-alueella): jänteitä noin 43 %, kuivempaa rimpeä noin 26 %, vetistä
+  saran täyttämää rimpeä noin 22 % ja avoimia lampareita noin 9 % (vaihtelee märkyyden mukaan).
 
 Seuraavaksi harkittavaksi:
 - pitkospuut
