@@ -2,6 +2,11 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.11.0] — 2026-12-12
+### Lisätty
+- Mobiiliohjaus: automaattinen laitetunnistus, virtuaalitatti, kameran kääntö raahaamalla, nipistyszoomaus
+  ja painikkeet (lyö, hyppy, toiminto, nuotio, syö, laulu, juoksu, tauko). Mobiilissa oletuksena kevyt grafiikka.
+
 ## [0.10.2] — 2026-12-12
 ### Lisätty
 - Lepoanimaatio: hengitys, käsien hento liike ja painonsiirto; pitkään paikallaan ollessa ukko katselee ympärilleen.

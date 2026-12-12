@@ -402,3 +402,16 @@ tarkistamaan, saako sen julkaista julkisessa repossa ja verkkopelissä.
 - Lepoasento: jalat suoristuvat riggauksen perusasentoon (lantion levyinen haara-asento) eivätkä jää kävelyn välivaiheeseen.
 - Lepoanimaatio: hengitys noin 4 s välein (rintakehä ja hartiat), kevyt käsien heilunta ja painonsiirto.
   20 s paikallaan olon jälkeen pää kääntyy satunnaiseen suuntaan 2,5–6,5 s välein (kaula 40 %, pää 60 %), ja välillä katse laskee maahan.
+
+## v0.11.0 — Mobiiliohjaus
+
+- `src/touch.js`: laite tunnistetaan automaattisesti (karkea osoitin eli sormi, tai kosketus ilman hiirtä).
+  Pakotus onnistuu osoitteella `?mobiili=1` / `?mobiili=0`.
+- Vasen puoli: virtuaalitatti ilmestyy peukalon kohdalle. Liike on analoginen: pieni veto kävelee hitaasti.
+- Oikea puoli: raahaus kääntää kameraa, ja kahden sormen nipistys zoomaa.
+- Painikkeet: LYÖ (pito lyö toistuvasti), HYPPY, E, NUOTIO, SYÖ, LAULU, JUOKSU (kytkin) ja tauko (II).
+  Tauolta jatketaan napauttamalla.
+- Mobiilissa grafiikka on oletuksena kevyt (vaihdettavissa valikosta), pikselitiheys enintään 1,5×.
+  Pelin alkaessa pyydetään koko näyttö ja vaakasuunta (iPhonen Safari ei tue tätä).
+- HUD tiivistyy: palkit ja ilmoitukset ylös, pienempi pikapalkki. Pystyasennossa näytetään kehotus kääntää puhelin.
+- Testattu Playwrightin Pixel 7 -emuloinnilla: liike, kameran kääntö, isku, tauko ja jatko. Tietokoneversio on ennallaan.

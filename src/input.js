@@ -1,4 +1,6 @@
-// Näppäimistö ja hiiri. Osoittimen lukitus; jos sitä ei saa (esim. iframe), kamera
+import { isTouchDevice } from './touch.js';
+
+// Näppäimistö ja hiiri (mobiilissa kosketusohjaus, ks. touch.js). Osoittimen lukitus; jos sitä ei saa (esim. iframe), kamera
 // käännetään raahaamalla hiiren oikealla painikkeella.
 export class Input {
   constructor(canvas, game) {
@@ -8,6 +10,9 @@ export class Input {
     this.pressed = new Set();
     this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0;
     this.locked = false; this.rmb = false; this.noLock = false;
+    this.moveX = 0; this.moveZ = 0; this.moveMag = 0;   // virtuaalitatti (analoginen)
+    this.touch = isTouchDevice();
+    if (this.touch) this.noLock = true;
 
     addEventListener('keydown', (e) => {
       if (!this.keys.has(e.code)) this.pressed.add(e.code);
@@ -44,6 +49,8 @@ export class Input {
     } catch { this.noLock = true; }
   }
 
+  press(code) { if (!this.keys.has(code)) this.pressed.add(code); this.keys.add(code); }
+  release(code) { this.keys.delete(code); }
   down(code) { return this.keys.has(code); }
   consume(code) { if (this.pressed.has(code)) { this.pressed.delete(code); return true; } return false; }
   endFrame() { this.pressed.clear(); this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0; }

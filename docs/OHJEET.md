@@ -72,3 +72,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     koko ajan levällään**: paikallaan ne roikkuvat kuin tavallisella ihmisellä. **Jalat hieman ohuet.** **Kävely aivan liian
     vikkelä.** **Pieni lepoanimaatio**: hento hengitys ja käsien liike näkyvät koko ajan, pään kääntely vasta noin 20 s
     paikallaan olon jälkeen (tai muu sopiva aika).
+29. **Laitteen tunnistus, jotta peliä voi testata mobiilissa.**

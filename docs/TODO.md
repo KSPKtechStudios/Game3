@@ -33,4 +33,5 @@
 - [ ] Musiikki (kantele, jouhikko) proseduraalisesti
 - [ ] Sää: sade, lumi ja ukkonen
 - [ ] Asetusvalikko: hiiren herkkyys, näkösäde, pikselikoko
-- [ ] Mobiili-/kosketusohjaus (valinnainen)
+- [x] Mobiili-/kosketusohjaus (v0.11)
+- [ ] Mobiili: testaus oikeilla puhelimilla (suorituskyky, painikkeiden koko ja sijainti)

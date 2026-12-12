@@ -10,6 +10,7 @@ import { Campfires } from './campfires.js';
 import { Sfx } from './audio.js';
 import { UI } from './ui.js';
 import { Input } from './input.js';
+import { TouchControls, isTouchDevice } from './touch.js';
 import { GODS, INTRO, ITEM_NAMES } from './lore.js';
 import { Post, DEFAULT_GFX } from './post.js';
 import { Grass } from './grass.js';
@@ -32,7 +33,11 @@ class Game {
     this.renderer.toneMappingExposure = 1.05;
     this.pixelScale = 1;
     this.quality = true;
-    try { this.quality = localStorage.getItem('saraja-quality') !== 'kevyt'; } catch { /* oletus */ }
+    const touchDev = isTouchDevice();
+    try {
+      const qs = localStorage.getItem('saraja-quality');
+      this.quality = qs ? qs !== 'kevyt' : !touchDev;   // mobiilissa oletuksena kevyt grafiikka
+    } catch { this.quality = !touchDev; }
     this.post = new Post(this.renderer);
     this.gfx = { ...DEFAULT_GFX };
     try { Object.assign(this.gfx, JSON.parse(localStorage.getItem('saraja-gfx3') || '{}')); } catch { /* oletukset */ }
@@ -42,6 +47,7 @@ class Game {
     this.ui = new UI(this);
     this.dev = new DevTools(this);
     this.input = new Input(this.canvas, this);
+    this.touch = this.input.touch ? new TouchControls(this) : null;
     this.state = 'menu';
     this.paused = false;
     this.camYaw = 0.6; this.camPitch = 0.35; this.camDist = 7; this.curDist = 7;
@@ -61,7 +67,8 @@ class Game {
   resize() {
     const w = innerWidth, h = innerHeight;
     // Näytön todellinen pikselitiheys (enintään 2×): muuten selain venyttää pienemmän kuvan ja se näyttää sumealta
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2) / this.pixelScale);
+    // (mobiilissa enintään 1,5×: puhelimen 3× tiheys kolminkertaistaisi työn ilman näkyvää hyötyä pienellä näytöllä)
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.input?.touch ? 1.5 : 2) / this.pixelScale);
     this.canvas.style.imageRendering = this.pixelScale > 1 ? 'pixelated' : 'auto';
     this.renderer.setSize(w, h);
     if (this.post) this.post.setSize(w, h);
@@ -152,7 +159,7 @@ class Game {
     }
     this.state = 'play';
     this.ui.hideMenu();
-    this.input.requestLock();
+    if (this.touch) this.touch.enterFullscreen(); else this.input.requestLock();
     this.ui.toast(cont ? `Palaat Sarajaan. Päivä ${this.sky.day}.` : 'Heräät Sarajan niityltä. Etsi seitakivien valopylväät.', 'myth');
     if (!cont) setTimeout(() => this.ui.toast('Kaada puita ja kerää kiviä. Nuotio (B) suojaa yöltä.'), 1500);
     this.save();
@@ -583,6 +590,7 @@ class Game {
   }
 
   loop() {
+    if (this.touch) this.touch.update();
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const inp = this.input;
     if (inp.consume('KeyP')) { this.pixelScale = this.pixelScale >= 4 ? 1 : this.pixelScale + 1; this.resize(); this.ui.toast(`Pikselikoko: ${this.pixelScale}`); }

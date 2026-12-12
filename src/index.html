@@ -2,7 +2,9 @@
 <html lang="fi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Saraja</title>
 <meta name="claude:search" content="Saraja on selaimessa pelattava kolmannen persoonan selviytymis- ja seikkailupeli muinaissuomalaisen mytologian saarella. Pelaaja kaataa puita, rakentaa nuotioita, torjuu öisin hiisiä ja herättää viisi seitakiveä jumalineen. Pikselöity low-poly-3D-grafiikka, vuorokausirytmi ja revontulet. Valheimin kaltainen survival-peli.">
 <style>
@@ -101,6 +103,48 @@
   #settings input { width:20px; height:20px; accent-color:#a3302a; cursor:pointer; }
   #settings .note { font-size:12px; color:#9a9080; }
   #win h2 { color:var(--gold); }
+
+  /* Kosketusohjaus (mobiili) */
+  #touch { position:fixed; inset:0; z-index:15; touch-action:none; -webkit-touch-callout:none; }
+  #t-stick { position:absolute; width:112px; height:112px; border-radius:50%; border:3px solid rgba(239,227,196,.35); background:rgba(12,14,20,.25); pointer-events:none; }
+  #t-knob { position:absolute; left:31px; top:31px; width:50px; height:50px; border-radius:50%; background:rgba(239,227,196,.45); border:2px solid rgba(0,0,0,.4); }
+  .t-btn { position:absolute; font-family:inherit; font-weight:bold; font-size:11px; letter-spacing:.06em; color:var(--bone);
+    background:rgba(12,14,20,.55); border:2px solid rgba(107,82,54,.9); border-radius:50%; width:54px; height:54px; padding:0;
+    touch-action:none; -webkit-tap-highlight-color:transparent; text-shadow:1px 1px 0 #000; }
+  .t-btn.on { background:rgba(163,48,42,.7); border-color:var(--gold); }
+  .t-btn.big { width:84px; height:84px; font-size:15px; }
+  .t-btn.mid { width:64px; height:64px; }
+  #t-buttons { position:absolute; right:calc(14px + env(safe-area-inset-right)); bottom:calc(14px + env(safe-area-inset-bottom)); width:220px; height:220px; }
+  #t-attack { right:0; bottom:0; }
+  #t-jump { right:96px; bottom:4px; }
+  #t-use { right:12px; bottom:98px; }
+  #t-run { right:96px; bottom:84px; font-size:9px; }
+  #t-fire { right:160px; bottom:12px; font-size:9px; }
+  #t-eat { right:160px; bottom:76px; }
+  #t-song { right:74px; bottom:150px; }
+  #t-pause { left:calc(12px + env(safe-area-inset-left)); top:calc(12px + env(safe-area-inset-top)); width:42px; height:42px; border-radius:6px; }
+  #t-rotate { display:none; position:absolute; top:40%; left:50%; transform:translateX(-50%); padding:8px 12px; background:rgba(12,14,20,.8);
+    border:2px solid var(--wood); font-size:13px; pointer-events:none; }
+  @media (orientation: portrait) { #t-rotate { display:block; } }
+  body.touch #help { display:none; }
+  body.touch #bars { left:64px; top:10px; bottom:auto; width:200px; padding:6px 8px; }
+  body.touch .bar { height:12px; margin:3px 0; }
+  body.touch .bar span { font-size:9px; }
+  body.touch #status { left:64px; top:72px; bottom:auto; }
+  body.touch #toasts { left:12px; top:96px; bottom:auto; flex-direction:column; }
+  body.touch .toast { font-size:11px; max-width:300px; }
+  body.touch #compass { width:min(300px, 40vw); }
+  body.touch #info { font-size:10px; }
+  body.touch #blessings { top:auto; bottom:250px; }
+  body.touch #hotbar { bottom:6px; gap:3px; padding:3px; }
+  body.touch .slot { width:42px; height:42px; }
+  body.touch .slot canvas { width:28px; height:28px; }
+  body.touch .slot .label { font-size:7px; }
+  body.touch #prompt { top:auto; bottom:64px; font-size:12px; }
+  body.touch .controls { display:none; }
+  .tcontrols { display:none; font-size:12px; margin:8px 0; color:#c8bfa8; }
+  body.touch .tcontrols { display:block; }
+  @media (max-height: 500px) { body.touch #menu .inner { transform:scale(.8); } body.touch .intro { display:none; } }
 </style>
 </head>
 <body>
@@ -129,7 +173,7 @@
   <div class="inner panel">
     <h1>SARAJA</h1>
     <div class="sub">Muinaisten jumalten saari</div>
-    <div class="ver">versio 0.10.2</div>
+    <div class="ver">versio 0.11.0</div>
     <div class="ornament"></div>
     <p class="intro" id="intro"></p>
     <div>
@@ -141,11 +185,12 @@
       <span><b>WASD</b> liiku</span><span><b>Shift</b> juokse</span><span><b>Välilyönti</b> hyppää</span><span><b>Hiiri</b> katso / isku</span>
       <span><b>E</b> poimi / herätä</span><span><b>B</b> rakenna nuotio</span><span><b>F</b> syö marja</span><span><b>Rulla</b> zoomaa</span>
     </div>
+    <div class="tcontrols"><b>Vasen peukalo</b> liiku · <b>oikea puoli</b> katso · <b>nipistys</b> zoomaa · painikkeet oikeassa reunassa</div>
     <div class="ornament"></div>
   </div>
 </div>
 
-<div id="pause" class="overlay hidden"><h2>TAUKO</h2><p>Klikkaa jatkaaksesi. Peli tallentuu automaattisesti selaimeen.</p>
+<div id="pause" class="overlay hidden"><h2>TAUKO</h2><p>Klikkaa tai napauta jatkaaksesi. Peli tallentuu automaattisesti selaimeen.</p>
   <button class="btn" id="btn-settings">Grafiikka-asetukset (O)</button></div>
 <div id="settings" class="panel hidden">
   <h3>GRAFIIKKA</h3>

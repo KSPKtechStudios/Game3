@@ -192,6 +192,8 @@ export class Player {
 
     let ix = (input.down('KeyD') ? 1 : 0) - (input.down('KeyA') ? 1 : 0);
     let iz = (input.down('KeyW') ? 1 : 0) - (input.down('KeyS') ? 1 : 0);
+    let analog = 1;
+    if (!ix && !iz && input.moveMag > 0) { ix = input.moveX; iz = input.moveZ; analog = 0.3 + 0.7 * input.moveMag; }   // kosketustatti
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
     const rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     let mx = fx * iz + rx * ix, mz = fz * iz + rz * ix;
@@ -210,6 +212,7 @@ export class Player {
       speed = ahti ? 6 : 2.8;
       if (!ahti && len > 0) { this.stamina -= 6 * dt; this.stDelay = 1; }
     }
+    speed *= analog;
     if (this.swingT >= 0) speed *= 0.5;
     const dev = game.dev;
     if (dev) speed *= dev.speed * (dev.fly ? 2 : 1);
