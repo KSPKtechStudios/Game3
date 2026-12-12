@@ -62,3 +62,6 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     Kädet olivat liian kapeat ja tikkumaiset, joten suunnaksi otettiin **raavas viikinkityyppinen ukko**.
     *Huom:* käyttäjän Blender MCP on käyttäjän koneella. Remote Control on päällä (kone "Sampan_kone"), mutta kone ei tarjoa kansioita
     pilvi-istunnoille (syy epävarma: sovelluksen päivitys, komentojen esto tai kansion sijainti). Hahmo tehtiin siksi pilven Blenderillä.
+26. **Fotoskannattu hahmo pohjaksi** (käyttäjän toimittama Renderpeople "Nathan", animoitu kävely): tee siitä pikseliskin ja
+    "huononna" mallia paikoitellen. Malli oli liian korkealaatuinen, joten siitä haluttiin karkeampi. Referensseinä Valheimin hahmo
+    (isot pikselit vaatteissa, sileä iho) ja Poly Pizzan low-poly-hahmo (tasainen, veistetty varjostus).

@@ -1,0 +1,105 @@
+"""Pikseliskin fotoskannatulle hahmomallille (Renderpeople "Nathan").
+
+Ajo: python3 tools/rp_pixelskin.py <tex-kansio> <ulostulo.png>
+Lähdetiedostot (FBX, tekstuurit) EIVÄT ole repossa lisenssisyistä; ne annetaan polkuna.
+
+Vaiheet:
+ 1. Uudelleenväritys aikakauteen sopivaksi:
+    - paita (mask01) -> pellava
+    - farkut (mask02) -> villahousut
+    - kengät (iso tumma alue) -> nahka; tavaramerkkimäiset raidat häviävät
+    - tummat hiukset ja parta -> vaaleat
+ 2. UV-saarten ulkopuoli täytetään saarten väreillä (ei tummia saumoja pienennettäessä).
+ 3. Valheim-tyylinen pikselöinti: vaatteissa isot pikselit, iho sileä; 128x128, 24 väriä.
+"""
+import sys
+import numpy as np
+from PIL import Image
+
+src, out = sys.argv[1], sys.argv[2]
+N = 1024
+pre = src.rstrip('/') + '/rp_nathan_animated_003_'
+dif = np.asarray(Image.open(pre + 'dif.jpg').convert('RGB').resize((N, N), Image.BOX)).astype(np.float32) / 255
+shirt = np.asarray(Image.open(pre + 'mask01.jpg').convert('L').resize((N, N), Image.BOX)) > 128
+jeans = np.asarray(Image.open(pre + 'mask02.jpg').convert('L').resize((N, N), Image.BOX)) > 128
+
+r, g, b = dif[..., 0], dif[..., 1], dif[..., 2]
+mx, mn = dif.max(-1), dif.min(-1)
+v = mx
+s = (mx - mn) / (mx + 1e-6)
+d = mx - mn + 1e-6
+h = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
+lum = dif @ np.array([0.3, 0.59, 0.11], np.float32)
+
+
+def grow(m, n):   # dilataatio n pikseliä (max-suodin siirroilla)
+    o = m.copy()
+    for _ in range(n):
+        o = o | np.roll(o, 1, 0) | np.roll(o, -1, 0) | np.roll(o, 1, 1) | np.roll(o, -1, 1)
+    return o
+
+
+def shrink(m, n):
+    return ~grow(~m, n)
+
+
+# Maskit ovat hieman saaria pienemmät: kasvatetaan värin perusteella (vaaleansininen paita, sininen farkku)
+shirt = shirt | (grow(shirt, 10) & (h > 185) & (h < 235) & (s < 0.4) & (v > 0.45))
+jeans = jeans | (grow(jeans, 10) & ~shirt & (h > 195) & (h < 235) & (s > 0.15) & (v > 0.18) & (v < 0.75))
+bg = (~shirt) & (~jeans) & (h > 200) & (h < 245) & (s > 0.2) & (v > 0.1) & (v < 0.42)
+rest = ~shirt & ~jeans & ~bg
+dark = rest & (v < 0.2) & (s < 0.2)      # kengät ovat lähes harmaan mustia; hiukset ruskeampia
+shoes = grow(shrink(dark, 3), 16) & rest            # isot tummat alueet = kengät (pupillit yms. karsiutuvat)
+shoes = shoes | (grow(shoes, 14) & rest & (s < 0.18) & (v > 0.5))   # kenkien valkoiset raidat ja reunat nahaksi
+hair = rest & ~shoes & (h > 5) & (h < 50) & (s > 0.18) & (v < 0.38)
+
+o = dif.copy()
+# Iho sileäksi (valokuvan läiskät pois) ja tummat partasänget/kulmat selkeäksi ruskeaksi
+skin = rest & ~shoes & ~hair & (h < 45) & (s > 0.18) & (v > 0.32)
+if skin.any():
+    from PIL import ImageFilter as _F
+    sm = np.asarray(Image.fromarray((dif * 255).astype(np.uint8)).filter(_F.GaussianBlur(6))).astype(np.float32) / 255
+    o[skin] = sm[skin] * 0.7 + dif[skin] * 0.3
+beard = rest & ~shoes & ~skin & grow(skin, 4) & (v < 0.45)
+o[beard] = np.array([0.42, 0.28, 0.17], np.float32) * np.clip(0.8 + lum[beard], 0.8, 1.2)[:, None]
+lin = np.array([0.80, 0.73, 0.57], np.float32)
+o[shirt] = lin * np.clip(lum[shirt] / 0.72, 0.45, 1.15)[:, None]
+wool = np.array([0.36, 0.31, 0.25], np.float32)
+o[jeans] = wool * np.clip(lum[jeans] / 0.33, 0.5, 1.4)[:, None]
+lea = np.array([0.36, 0.22, 0.12], np.float32)
+o[shoes] = lea * (0.85 + 0.2 * np.clip(lum[shoes], 0, 1))[:, None]   # tasainen nahka: raidat häviävät
+blond = np.array([0.74, 0.56, 0.28], np.float32)
+o[hair] = blond * np.clip(0.55 + lum[hair] * 2.2, 0.5, 1.25)[:, None]
+
+# 2. Täytetään tausta saarten väreillä (reunat eivät tummu pienennettäessä)
+known = ~bg
+o[bg] = 0
+for _ in range(40):
+    acc = np.zeros_like(o); cnt = np.zeros(known.shape, np.float32)
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        k = np.roll(known, (dy, dx), (0, 1))
+        acc += np.roll(o, (dy, dx), (0, 1)) * k[..., None]
+        cnt += k
+    fill = (~known) & (cnt > 0)
+    o[fill] = acc[fill] / cnt[fill][:, None]
+    known = known | fill
+
+# 3. Pikselöinti Valheimin tapaan:
+#    - vaatteet: isot, selvästi erottuvat pikselit (noin kolme kertaa karkeampi ruudukko) ja kevyt kudosvaihtelu
+#    - iho ja kasvot: tasainen, sileä sävy (vähän yksityiskohtia), jotta valaistus tekee muodot
+from PIL import ImageFilter
+SIZE = int(sys.argv[3]) if len(sys.argv) > 3 else 128
+COLORS = int(sys.argv[4]) if len(sys.argv) > 4 else 24
+BLOCK = 3
+full = Image.fromarray((np.clip(o, 0, 1) * 255).astype(np.uint8))
+fine = np.asarray(full.resize((SIZE, SIZE), Image.BOX).filter(ImageFilter.GaussianBlur(0.45))).astype(np.float32)
+coarse = np.asarray(full.resize((SIZE // BLOCK, SIZE // BLOCK), Image.BOX).resize((SIZE, SIZE), Image.NEAREST)).astype(np.float32)
+rng = np.random.default_rng(7)
+weave = rng.uniform(0.9, 1.08, (SIZE // BLOCK + 1, SIZE // BLOCK + 1)).repeat(BLOCK, 0).repeat(BLOCK, 1)[:SIZE, :SIZE]
+cloth = np.asarray(Image.fromarray(((shirt | jeans | shoes) * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.NEAREST)) > 127
+cloth = cloth | np.asarray(Image.fromarray((((shirt | jeans | shoes) & ~bg) * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.BOX)) > 60
+outp = np.where(cloth[..., None], coarse * weave[..., None], fine)
+img = Image.fromarray(np.clip(outp, 0, 255).astype(np.uint8))
+img = img.quantize(colors=COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
+img.save(out)
+print('pikseliskin', out, img.size, 'paita', shirt.mean().round(3), 'housut', jeans.mean().round(3), 'kengät', shoes.mean().round(3), 'hiukset', hair.mean().round(3))

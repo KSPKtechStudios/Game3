@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.10.0] — 2026-12-12
+### Muutettu
+- Pelaajahahmo fotoskannatusta mallista: karsittu noin 1 800 kolmioon, Valheim-tyylinen pikseliskin, tasainen low-poly-varjostus, luurankoanimaatio (kävely) + kirveen isku.
+
 ## [0.9.0] — 2026-12-12
 ### Lisätty
 - Uusi pelaajahahmo Blenderissä: raavas viikinkityyppinen mies, nivelet (polvet, kyynärpäät), pikselitekstuurit.

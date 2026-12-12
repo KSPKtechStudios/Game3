@@ -332,3 +332,33 @@ Bloom levittää yhdenkin NaN-pikselin koko kuvaan, joten koko ruutu muuttuu mus
   - uinnissa polvet ja kyynärpäät mukana
 - **Testaus:** Blenderin oma renderöijä ei toimi kontissa ilman GPU:ta, joten mallia esikatseltiin three.js-katselimella (edestä, takaa ja poseerattuna)
   ja pelissä. Konsolissa ei virheitä.
+
+## 2026-12-12 — Sessio 1, jatko: fotoskannattu pelaajahahmo Valheim / low-poly-tyyliin (v0.10.0)
+**Lähde:** käyttäjän lataama Renderpeople "rp_nathan_animated_003_walking" (FBX, 21 506 kolmiota, 88 luuta, kävelyanimaatio
+69 ruutua @ 30 fps, 8K-tekstuurit). **Alkuperäiset tiedostot eivät ole repossa.** Renderpeoplen ehdot tyypillisesti kieltävät
+mallitiedostojen jakamisen. Repossa on vain pelikäyttöön muokattu johdannainen `assets/models/pelaaja_rp.glb`. Käyttäjää on pyydetty
+tarkistamaan, saako sen julkaista julkisessa repossa ja verkkopelissä.
+
+**Pikseliskin** (`tools/rp_pixelskin.py`, numpy + PIL):
+1. Uudelleenväritys aikakauteen sopivaksi maskien (mask01 = paita, mask02 = farkut) ja väriluokittelun avulla:
+   - paita → pellava, farkut → villahousut
+   - tennarit → tasainen nahka (raidat katoavat)
+   - iho tasoitetaan (valokuvan läiskät pois)
+   - partasänki ja kulmat → selkeä ruskea
+   Maskeja kasvatetaan värin perusteella, ja UV-saarten ulkopuoli täytetään saumattomuuden vuoksi.
+2. Valheim-tyyli: vaatteet karkeassa ruudukossa (kolmen pikselin lohkot, kevyt kudosvaihtelu), iho sileämpi, 128×128 ja 24 väriä.
+
+**Malli** (`tools/blender/make_rp_player.py`):
+- Decimate-karsinta 21 506 → 1 800 kolmioon. Karsintasuhde haetaan puolitushaulla.
+- Vertex-ryhmällä pää karsitaan kevyemmin (paino 0,3, vartalo 1,0), jotta kasvot pysyvät ehjinä.
+- Materiaali on pikseliskin (Closest), ja luuranko ja animaatio viedään GLB:hen.
+
+**Pelissä** (`player.js`, `models.js`):
+- Pinnoissa tasainen varjostus (`flatShading`): veistetty low-poly-ilme.
+- Kävelyanimaatiosta poistetaan eteenpäin siirtymä: root/hip x/z-liikkeestä vähennetään lineaarinen kulku, ja pystykeinunta säilyy.
+- Animaation vaihe seuraa liikenopeutta (askelpituus noin 3,2 m/sykli).
+- Paikallaan liu'utaan lepoasentoon. Se on kävelyn kohta, jossa jalat ovat lähimpänä toisiaan, ja se haetaan latauksessa.
+- Kirveen isku lisätään luurankoanimaation päälle kiertämällä oikean olkavarren ja kyynärvarren luita hahmon sivuttaisakselin ympäri
+  (riippumatta riggauksen luiden omista akseleista).
+- Kirves on liitetty käden luuhun.
+- Blender-viikinkimalli (v0.9.0) jää varamalliksi.

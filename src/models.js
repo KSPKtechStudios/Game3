@@ -24,6 +24,7 @@ import kekoGlb from '../assets/models/keko.glb';
 import sienetGlb from '../assets/models/sienet.glb';
 import matasGlb from '../assets/models/matas.glb';
 import pelaajaGlb from '../assets/models/pelaaja.glb';
+import pelaajaRpGlb from '../assets/models/pelaaja_rp.glb';
 
 // Blenderissä tehdyt puumallit (tools/blender/make_trees.py -> assets/models/*.glb), upotettu pakettiin
 export const treeModels = {};
@@ -64,6 +65,21 @@ function prepGlbPart(mesh, kind, isFoliage, seed) {
 
 // Pelaajahahmo (tools/blender/make_player.py): nivelhierarkia säilytetään, materiaalit vaihdetaan nimen perusteella
 export let playerModel = null;
+// Fotoskannattu, karsittu ja pikseliskinillä varustettu hahmo (tools/blender/make_rp_player.py), kävelyanimaatio mukana
+export let playerRP = null;
+
+// Poistetaan animaatiosta eteenpäin siirtymä (root motion): x/z-liike miinus lineaarinen kulku, y (keinunta) säilyy
+function inPlace(clip) {
+  for (const t of clip.tracks) {
+    if (!/(_root|_hip)\.position$/.test(t.name)) continue;
+    const v = t.values, n = v.length / 3;
+    for (const c of [0, 2]) {
+      const a = v[c], b = v[(n - 1) * 3 + c];
+      for (let i = 0; i < n; i++) v[i * 3 + c] -= a + (b - a) * (i / (n - 1));
+    }
+  }
+  return clip;
+}
 
 export async function loadTreeModels() {
   const loader = new GLTFLoader();
@@ -77,6 +93,17 @@ export async function loadTreeModels() {
     });
     playerModel = g.scene;
   } catch (e) { console.warn('Pelaajamalli ei latautunut, käytetään varamallia', e); }
+  try {
+    const b = pelaajaRpGlb;
+    const g = await loader.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '');
+    g.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const map = o.material.map;
+      map.magFilter = THREE.NearestFilter; map.minFilter = THREE.NearestMipmapLinearFilter; map.needsUpdate = true;
+      o.material = new THREE.MeshLambertMaterial({ map, flatShading: true }); // tasainen varjostus: veistetty low-poly-ilme
+    });
+    playerRP = { scene: g.scene, clip: inPlace(g.animations[0]) };
+  } catch (e) { console.warn('Fotoskannattu hahmo ei latautunut', e); }
   for (const [name, [bytes, kind]] of Object.entries(GLBS)) {
     const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     const gltf = await loader.parseAsync(buf, '');

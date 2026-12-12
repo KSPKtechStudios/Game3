@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { WATER_LEVEL, WORLD_RADIUS } from './terrain.js';
 import { PLAYER_TEX } from './textures.js';
-import { playerModel } from './models.js';
+import { playerModel, playerRP } from './models.js';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { tunicTexture, pantsTexture, furTexture, leatherTexture, skinTexture, hairTexture, barkTexture } from './textures.js';
 
 const wrapAngle = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -89,10 +90,59 @@ function buildBlenderModel() {
   };
 }
 
+// Fotoskannattu hahmo: luurankoanimaatio (kävely) + proseduraalinen kirveen isku luiden päälle
+function buildRPModel() {
+  const model = SkeletonUtils.clone(playerRP.scene);
+  model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  const bone = (suffix) => { let f = null; model.traverse((o) => { if (o.isBone && o.name.endsWith(suffix)) f = o; }); return f; };
+  const mixer = new THREE.AnimationMixer(model);
+  const action = mixer.clipAction(playerRP.clip);
+  action.play();
+  const dur = playerRP.clip.duration;
+  // Lepoasento: kävelyn kohta, jossa jalat ovat lähimpänä toisiaan
+  const fl = bone('_foot_l'), fr = bone('_foot_r'), a = new THREE.Vector3(), b = new THREE.Vector3();
+  let idleT = 0, best = Infinity;
+  for (let i = 0; i < 46; i++) {
+    const t = i / 46 * dur; mixer.setTime(t); model.updateMatrixWorld(true);
+    const dd = fl && fr ? fl.getWorldPosition(a).distanceTo(fr.getWorldPosition(b)) : 0;
+    if (dd < best) { best = dd; idleT = t; }
+  }
+  mixer.setTime(idleT); model.updateMatrixWorld(true);
+  // Kirves oikeaan käteen: asetetaan maailmaan lepoasennossa ja liitetään käden luuhun
+  const hand = bone('_hand_r');
+  const axe = new THREE.Group();
+  const wood = new THREE.MeshLambertMaterial({ color: 0x6a4a2c }), iron = new THREE.MeshLambertMaterial({ color: 0xa6acb4 });
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.78, 6), wood);
+  handle.rotation.x = Math.PI / 2; handle.position.z = 0.22; axe.add(handle);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.16), iron);
+  head.position.set(0, 0.06, 0.58); axe.add(head);
+  for (const m of axe.children) m.castShadow = true;
+  if (hand) { hand.getWorldPosition(a); axe.position.copy(a).add(new THREE.Vector3(0, -0.04, 0.02)); model.add(axe); model.updateMatrixWorld(true); hand.attach(axe); }
+  const root = new THREE.Group();
+  const inner = new THREE.Group();
+  inner.position.y = 0.9;
+  model.position.y = -0.9;
+  inner.add(model);
+  root.add(inner);
+  return { root, inner, rp: { model, mixer, action, dur, idleT, upR: bone('_upperarm_r'), loR: bone('_lowerarm_r'), head: bone('_head') } };
+}
+
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3();
+// Kierretään luuta hahmon omaan sivuttaisakseliin nähden (riippumatta riggauksen luukohtaisista akseleista)
+function rotateBoneAboutSide(boneObj, rootObj, angle) {
+  rootObj.getWorldQuaternion(_q);
+  _ax.set(1, 0, 0).applyQuaternion(_q);
+  boneObj.parent.getWorldQuaternion(_q2);
+  const qWorld = new THREE.Quaternion().setFromAxisAngle(_ax, angle);
+  const qLocal = _q2.clone().invert().multiply(qWorld).multiply(_q2);
+  boneObj.quaternion.premultiply(qLocal);
+}
+
 export class Player {
   constructor(scene, world) {
     this.world = world;
-    this.model = playerModel ? buildBlenderModel() : buildModel();
+    this.model = playerRP ? buildRPModel() : playerModel ? buildBlenderModel() : buildModel();
+    this.rpTime = this.model.rp ? this.model.rp.idleT : 0;
     scene.add(this.model.root);
     this.pos = new THREE.Vector3();
     this.vel = new THREE.Vector3();
@@ -241,6 +291,7 @@ export class Player {
     const m = this.model;
     m.root.position.copy(this.pos);
     m.root.rotation.y = this.facing;
+    if (m.rp) { this.animateRP(dt, hs, sprinting); return; }
     this.walkPhase += dt * hs * 2.2;
     const amp = Math.min(1, hs / 5) * 0.75;
     const s = Math.sin(this.walkPhase);
@@ -278,6 +329,34 @@ export class Player {
       m.foreL.rotation.x = -0.2 - Math.max(0, s) * amp * 0.6;
       m.foreR.rotation.x = foreR;
       if (m.head) m.head.rotation.x = -m.inner.rotation.x * 0.6;   // katse pysyy eteenpäin juostessa
+    }
+  }
+
+  // Fotoskannattu hahmo: kävelyanimaation vaihe seuraa liikettä; paikallaan ollessa liu'utaan lepoasentoon
+  animateRP(dt, hs, sprinting) {
+    const m = this.model, rp = m.rp, ease = Math.min(1, dt * 10);
+    const tilt = this.swimming ? 1.3 : sprinting ? 0.12 : 0;
+    m.inner.rotation.x += (tilt - m.inner.rotation.x) * ease;
+    m.inner.position.y = 0.9 + (this.swimming ? Math.sin(this.time * 2) * 0.05 : 0);
+    if (hs > 0.3 || this.swimming) {
+      // animaation askelpituus noin 3,2 m / sykli
+      const rate = this.swimming ? 0.45 : hs / 3.2;
+      this.rpTime = (this.rpTime + dt * rate * rp.dur) % rp.dur;
+    } else {
+      // lepoasentoon lyhintä reittiä syklin sisällä
+      let d = rp.idleT - this.rpTime;
+      if (d > rp.dur / 2) d -= rp.dur; if (d < -rp.dur / 2) d += rp.dur;
+      this.rpTime = (this.rpTime + d * Math.min(1, dt * 4) + rp.dur) % rp.dur;
+    }
+    rp.mixer.setTime(this.rpTime);
+    if (this.swingT >= 0 && rp.upR) {
+      const t = this.swingT / 0.45;
+      const up = t < 0.35 ? -(t / 0.35) * 2.7 : -2.7 + Math.pow((t - 0.35) / 0.65, 0.5) * 2.7;
+      const elbow = t < 0.35 ? -(t / 0.35) * 0.9 : -0.9 + Math.pow((t - 0.35) / 0.65, 0.5) * 0.9;
+      m.root.updateMatrixWorld(true);
+      rotateBoneAboutSide(rp.upR, m.root, up);
+      rp.upR.updateMatrixWorld(true);
+      if (rp.loR) rotateBoneAboutSide(rp.loR, m.root, elbow);
     }
   }
 }
