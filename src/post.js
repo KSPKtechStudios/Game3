@@ -186,8 +186,8 @@ const COMP_FS = COMMON + `
 const DOF_FS = `
   uniform sampler2D tInput; uniform vec2 res; uniform float focus; uniform float maxR; uniform float enabled; varying vec2 vUv;
   float coc(float d){
-    float far = smoothstep(focus + 14.0, focus + 130.0, d);
-    float near = smoothstep(focus * 0.45, 0.4, d);
+    float far = smoothstep(focus + 45.0, focus + 220.0, d);
+    float near = smoothstep(focus * 0.25, 0.2, d);
     return max(far, near) * maxR;
   }
   void main(){
@@ -213,16 +213,16 @@ const GRADE_FS = `
   varying vec2 vUv;
   void main(){
     vec2 dc = vUv - 0.5;
-    vec2 off = dc * ca * 0.0022;
+    vec2 off = dc * ca * 0.0012;
     vec3 c = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    c = mix(c, c * vec3(0.84, 0.98, 1.1), (1.0 - smoothstep(0.0, 0.35, l)) * 0.4);
-    c = mix(c, c * vec3(1.1, 1.0, 0.86), smoothstep(0.35, 1.4, l) * 0.3 * (1.0 - night));
-    c = mix(vec3(l), c, 1.15 - night * 0.25 - forest * 0.18);
+    c = mix(c, c * vec3(0.84, 0.98, 1.1), (1.0 - smoothstep(0.0, 0.35, l)) * 0.22);
+    c = mix(c, c * vec3(1.1, 1.0, 0.86), smoothstep(0.35, 1.4, l) * 0.16 * (1.0 - night));
+    c = mix(vec3(l), c, 1.06 - night * 0.18 - forest * 0.1);
     c = mix(c, c * vec3(0.92, 1.0, 0.97), forest * 0.4);
-    c *= 1.0 - 0.4 * pow(length(dc * vec2(1.1, 1.3)), 2.2);
+    c *= 1.0 - 0.22 * pow(length(dc * vec2(1.1, 1.3)), 2.4);
     float n = fract(sin(dot(vUv * 1000.0 + time, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-    c += n * grain * 0.035 * (0.4 + l);
+    c += n * grain * 0.018 * (0.4 + l);
     gl_FragColor = vec4(max(c, 0.0), 1.0);
   }`;
 
@@ -246,7 +246,7 @@ class FramePass extends Pass {
   render(renderer, writeBuffer) { this.post.buildFrame(renderer, writeBuffer); }
 }
 
-export const DEFAULT_GFX = { volumetric: true, ssao: true, ssr: true, dof: true, bloom: true, smaa: true, grain: true };
+export const DEFAULT_GFX = { volumetric: true, ssao: true, ssr: true, dof: true, bloom: true, smaa: true, grain: false };
 
 export class Post {
   constructor(renderer) {
@@ -267,7 +267,7 @@ export class Post {
     this.blurMat = mk(BLUR_FS, { tInput: { value: null }, dir: { value: new THREE.Vector2() } });
     this.compMat = mk(COMP_FS, {
       ...cu(), tScene: { value: this.rtScene.texture }, tDepth: { value: depth }, tAO: { value: this.white }, tVol: { value: this.black },
-      viewProj: { value: new THREE.Matrix4() }, time: { value: 0 }, aoStrength: { value: 0.9 }, ssr: { value: 1 },
+      viewProj: { value: new THREE.Matrix4() }, time: { value: 0 }, aoStrength: { value: 0.6 }, ssr: { value: 1 },
       fogColor: { value: new THREE.Color() }, fogSun: { value: new THREE.Color() }, fogDensity: { value: 0.005 }, mist: { value: 0.2 },
       lightDir: { value: new THREE.Vector3() }, lightColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() },
     });
@@ -276,7 +276,7 @@ export class Post {
 
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new FramePass(this));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.3, 0.6, 0.9);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.16, 0.5, 1.0);
     this.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, night: { value: 0 }, forest: { value: 0 }, time: { value: 0 }, grain: { value: 1 }, ca: { value: 1 } }, vertexShader: VS, fragmentShader: GRADE_FS });
     this.smaa = new SMAAPass(W, H);
     this.composer.addPass(this.bloom);
@@ -346,7 +346,7 @@ export class Post {
     vu.lightDir.value.copy(lightDir);
     vu.lightColor.value.copy(lightCol);
     // Avoimessa maastossa vain häivähdys sirontaa; metsässä latvuston varjot piirtävät säteet näkyviin
-    vu.density.value = (0.0006 + sky.forest * 0.003 + sky.deep * 0.026) * (1 + sky.mist * 0.5);
+    vu.density.value = (0.0003 + sky.forest * 0.002 + sky.deep * 0.015) * (1 + sky.mist * 0.4);
     vu.gAniso.value = 0.5 + sky.deep * 0.2;
 
     const cu = this.compMat.uniforms;
@@ -359,7 +359,7 @@ export class Post {
     cu.skyTop.value.copy(sky.uniforms.top.value);
 
     this.dofMat.uniforms.focus.value = this.focus;
-    this.dofMat.uniforms.maxR.value = 4 * this.renderer.getPixelRatio();
+    this.dofMat.uniforms.maxR.value = 2.5 * this.renderer.getPixelRatio();
     const gr = this.grade.uniforms;
     gr.night.value = sky.night; gr.forest.value = sky.forest; gr.time.value = sky.elapsed % 100;
     gr.grain.value = this.gfx.grain ? 1 : 0; gr.ca.value = this.gfx.grain ? 1 : 0;

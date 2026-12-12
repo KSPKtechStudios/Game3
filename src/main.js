@@ -32,7 +32,7 @@ class Game {
     this.quality = true;
     this.post = new Post(this.renderer);
     this.gfx = { ...DEFAULT_GFX };
-    try { Object.assign(this.gfx, JSON.parse(localStorage.getItem('saraja-gfx') || '{}')); } catch { /* oletukset */ }
+    try { Object.assign(this.gfx, JSON.parse(localStorage.getItem('saraja-gfx2') || '{}')); } catch { /* oletukset */ }
     this.post.setGfx(this.gfx);
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 800);
     this.sfx = new Sfx();
@@ -163,7 +163,7 @@ class Game {
   setGfx(key, val) {
     this.gfx[key] = val;
     this.post.setGfx(this.gfx);
-    try { localStorage.setItem('saraja-gfx', JSON.stringify(this.gfx)); } catch { /* ei tallennustilaa */ }
+    try { localStorage.setItem('saraja-gfx2', JSON.stringify(this.gfx)); } catch { /* ei tallennustilaa */ }
   }
 
   applyBlessings() {
@@ -432,7 +432,7 @@ class Game {
     this.sky.forest += ((this.forestTarget || 0) - this.sky.forest) * Math.min(1, dt * 0.6);
     // Aarnimetsään astuessa näkymä hämärtyy pehmeästi parin sekunnin aikana
     this.sky.deep += ((this.deepTarget || 0) - this.sky.deep) * Math.min(1, dt * 0.45);
-    this.renderer.toneMappingExposure = 1.05 - this.sky.deep * 0.32 * (1 - this.sky.night);
+    this.renderer.toneMappingExposure = 1.05 - this.sky.deep * 0.22 * (1 - this.sky.night);
     if (this.biome !== this.lastBiome) {
       if (this.biome === BIOME.AARNI && !this.aarniSeen) {
         this.aarniSeen = true;

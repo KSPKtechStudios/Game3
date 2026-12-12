@@ -132,8 +132,8 @@ export class Sky {
     // Sumu: horisontin väri, sinertävä varjopuolella; auringon puolella lämmin hehku
     this.fogColor.copy(hor).lerp(new THREE.Color(0.32, 0.45, 0.55), 0.35 * (1 - night)).lerp(top, 0.1);
     this.fogSun.setRGB(1.0, 0.78 - dusk * 0.2, 0.5 - dusk * 0.25).multiplyScalar((1 - night) * 1.3).lerp(this.fogColor, night);
-    this.fogDensity = 0.0034 + night * 0.004 + dusk * 0.002;
-    this.mist = 0.07 + dusk * 0.4 + night * 0.25;
+    this.fogDensity = 0.0024 + night * 0.003 + dusk * 0.0015;
+    this.mist = 0.04 + dusk * 0.25 + night * 0.15;
     if (sd.y > 0) this.rayColor.setRGB(1.0, 0.82 - dusk * 0.2, 0.55 - dusk * 0.25).multiplyScalar(2.6);
     else this.rayColor.setRGB(0.35, 0.45, 0.75).multiplyScalar(0.5 * night);
     // Metsän sisällä: sakeampi, viileämpi ja tummempi usva; voimakkaammat valonsäteet latvuston aukoista
@@ -142,8 +142,8 @@ export class Sky {
     this.fogSun.lerp(this.fogColor, F * 0.3);
     // Usva vain kevyesti: aarnimetsä hämärtyy valosta, ei paksusta sumusta
     const D = this.deep;
-    this.fogDensity += F * 0.004 + D * 0.0045;
-    this.mist += F * 0.2 + D * 0.25;
+    this.fogDensity += F * 0.0015 + D * 0.0025;
+    this.mist += F * 0.08 + D * 0.12;
     this.rayColor.multiplyScalar(1 + F * 0.8 + D * 1.2);
     if (this.scene.fog) this.scene.fog.color.copy(this.fogColor);
 

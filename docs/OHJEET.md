@@ -37,3 +37,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     ei 4K-malleja, vaan suhteellisen realistisia, joissa saa olla pientä kantikkuutta. Tekstuurit luovat lopullisen vaikutelman.
     *Huom:* käyttäjän Blender MCP on auki käyttäjän omalla koneella, eikä pilvi-istunto tavoita sitä. Siksi Blender (5.3) asennettiin
     Python-moduulina (`pip install bpy`) ja mallit tehtiin skriptillä `tools/blender/make_trees.py`.
+12. **Efektejä liikaa**: v0.4.0:n efektit olivat yhdessä liian voimakkaita. Ne pitää hillitä.

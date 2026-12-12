@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.4.1] — 2026-12-12
+### Muutettu
+- Efektit hillitymmiksi: filmirae ja kromaattinen aberraatio oletuksena pois, kevyempi DOF, bloom, SSAO, sumu ja värimäärittely.
+
 ## [0.4.0] — 2026-12-12
 ### Lisätty
 - Nykyaikainen renderöinti: volumetrinen valo varjokartasta (aidot valonsäteet), SSAO, SSR-vesiheijastukset,

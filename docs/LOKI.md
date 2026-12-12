@@ -138,3 +138,12 @@ piirtävät normaalit uudelleen ilman alphatestiä, jolloin lehvästökortit nä
 
 **Testattu:** headless Chromium: aarnimetsä, havumetsä, ranta ja vesi sekä asetusvalikon kaikki valinnat pois ja takaisin päälle.
 Konsolissa ei virheitä. **FPS:ää ei ole vielä mitattu oikealla koneella**, ja ketju on raskas. Raskaimmat ovat volumetriikka ja SSAO.
+
+## 2026-12-12 — Sessio 1, jatko: efektien hillintä (v0.4.1)
+Käyttäjän mukaan efektejä oli liikaa. Muutokset:
+- Filmirae ja kromaattinen aberraatio ovat oletuksena pois (saa O-valikosta), ja ne ovat päälläkin puolet heikompia.
+- DOF pehmentää vain hyvin kaukaista taustaa (yli 45 m tarkennuksesta, max 2,5 px), ja lähisumennus on lähes pois.
+- Bloom 0.3 → 0.16 (kynnys 1.0), SSAO 0.9 → 0.6, vinjetti 0.4 → 0.22, värimäärittely ja kylläisyys noin puolet aiemmasta.
+- Volumetrisen valon tiheys noin puolet aiemmasta.
+- Sumu ja usva noin 30–50 % kevyempiä, myös metsässä. Aarnimetsän hämärtyminen 0,32 → 0,22.
+- Asetusten tallennusavain on nyt `saraja-gfx2`, jotta uudet oletukset tulevat voimaan myös vanhoille tallennuksille.
