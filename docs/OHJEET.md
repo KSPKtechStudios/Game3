@@ -43,3 +43,7 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     *Huom:* käyttäjän kuvakaappauksissa näkyi vanha versio (v0.1–v0.3). Syy oli raw.githackin välimuisti: haaralinkki tarjosi
     yhä ensimmäistä versiota. Korjattu commit-linkillä ja versionumerolla valikossa.
 14. **Peli on bugissa, näkyy vain mustaa** (v0.5.0 käyttäjän koneella, oikea näytönohjain).
+15. **Palaute v0.5.1:stä:** männyissä liian vähän havuja, kuusen rungon tekstuuri kamala, koivun lehvästöön oksia,
+    aarnimetsästä puuttuu pimeä tunnelma (liian vähän puita) ja sumu tekee koko paikasta sumean.
+16. **Referenssit:** Valheimin mäntymetsä, jossa korkeat tummat rungot, korkea latvus, auringon suunnassa lämmin oranssi usva
+    ja varjon puolella sinivihreä.

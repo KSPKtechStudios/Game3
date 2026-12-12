@@ -193,3 +193,18 @@ Bloom levittää yhdenkin NaN-pikselin koko kuvaan, joten koko ruutu muuttuu mus
 - Jos korkean laadun renderöinti heittää poikkeuksen, peli **vaihtaa automaattisesti kevyeen tilaan**.
 - Päävalikossa on **Grafiikka: korkea/kevyt** -valinta, joka tallentuu (`saraja-quality`).
 - **Opetus:** SwiftShader-testi ei riitä GPU-shadereille. Vältä implisiittisiä gradientteja silmukoissa ja määrittelemättömiä GLSL-funktioita.
+
+## 2026-12-12 — Sessio 1, jatko: tuuheammat männyt, Blender-koivu, tiheämpi aarnimetsä (v0.6.0)
+- **Männyt ja hongat (Blender):** tupsuja 0,42 m välein, 4 korttia per tupsu, kolme sivuhaaraa per oksa (kussakin 3 tupsua) ja tiheä latva.
+  Tupsutekstuurissa 16 versoa (aiemmin 9) ja pidemmät neulaset. Kolmioita: mänty 2376 / LOD 724, honka 3554 / LOD 1018.
+- **Koivu (Blender, uusi):** 11 latvaoksaa, rauduskoivun riippuvat lehtiverhot (kortit roikkuvat oksista) ja ohuet varvut.
+  Uusi `birchLeafCardTexture`, jossa 18 riippuvaa varpua ja vuorottelevat kolmiolehdet. 1016 / LOD 382 kolmiota.
+- **Kuusen kaarna:** uusi `spruceBarkTexture`, jossa jitteröity solukuvio (pienet epäsäännölliset hilseet), osa rajoista rakoja
+  ja yläreunassa valo. Tiilirivit poistettu.
+- **Aarnimetsä:** jättipuuruutu 6,5 m (aiemmin 8 m), todennäköisyys 0,82 ja vähimmäisväli noin 3,3 m. Hämärä palautettu (valotus −34 %,
+  taivasvalo −50 %), mutta **sumu ja volumetrinen sironta selvästi pienemmiksi**, jotta kuva ei ole sumea.
+- **Sumun värit Valheimin tapaan:** auringon suunnassa lämmin kultainen hehku (leviää metsässä laajemmalle, `sunSpread`),
+  varjon puolella sinivihreä.
+- **DOF oletuksena pois** (sumensi kuvaa). Asetusavain on nyt `saraja-gfx3`.
+- **Suorituskyky:** aarnimetsässä näkösäteellä noin 1,6 M kolmiota puissa (lähellä 0,9 M täysmalleina, kaukana 0,74 M LOD-malleina) ja
+  0,25 M maastossa. Kohtuullinen nykyiselle GPU:lle. Headless SwiftShader on hidas (ruutu yli 30 s), joten testeissä pitkä aikakatkaisu.

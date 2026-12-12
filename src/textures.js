@@ -342,17 +342,17 @@ export function birchLeafCardTexture() {
       for (let j = 0; j < s; j++) for (let i = -(s - j) >> 1; i <= (s - j) >> 1; i++) put(x + i, y + j, P[Math.min(5, ci + (i < 0 ? 1 : 0))]);
       put(x, y + s, P[Math.max(0, ci - 2)]);
     };
-    for (let k = 0; k < 11; k++) {
-      let x = 8 + k * 11 + (r() - 0.5) * 6, y = 2 + r() * 8;
+    for (let k = 0; k < 18; k++) {
+      let x = 4 + k * 7 + (r() - 0.5) * 5, y = 2 + r() * 10;
       const len = 70 + r() * 52, sway = (r() - 0.5) * 0.25;
       const shade = 1 + Math.floor(r() * 3);
       for (let s = 0; s < len; s++) {
         const nx = x + sway * s * 0.3 + Math.sin(s * 0.08 + k) * 1.2;
         put(nx, y + s, TW);
-        if (s > 4 && s % 5 === 0) {
-          const side = (s / 5) % 2 ? 1 : -1;
-          leaf(nx + side * 3, y + s - 1, 4 + Math.floor(r() * 3), Math.min(5, shade + Math.floor(r() * 2)));
-          if (r() < 0.5) leaf(nx - side * 2, y + s + 2, 3, Math.max(0, shade - 1));
+        if (s > 3 && s % 3 === 0) {
+          const side = (s / 3) % 2 ? 1 : -1;
+          leaf(nx + side * 3, y + s - 1, 5 + Math.floor(r() * 3), Math.min(5, shade + Math.floor(r() * 2)));
+          if (r() < 0.7) leaf(nx - side * 3, y + s + 1, 4, Math.max(0, shade - 1));
         }
       }
     }

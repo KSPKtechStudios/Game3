@@ -2,6 +2,11 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.6.0] — 2026-12-12
+### Muutettu
+- Männyt ja hongat paljon tuuheammiksi; uusi Blender-koivu riippuvine lehtiverhoineen; uusi hilseinen kuusen kaarna.
+- Aarnimetsä tiheämmäksi ja hämärämmäksi, mutta vähemmän sumua; lämmin/sinivihreä suuntautuva usva; DOF oletuksena pois.
+
 ## [0.5.1] — 2026-12-12
 ### Korjattu
 - Musta ruutu oikeilla näytönohjaimilla: jälkikäsittelyn shaderit DirectX/ANGLE-yhteensopiviksi (textureLod),
