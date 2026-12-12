@@ -44,11 +44,13 @@ for v in mesh.data.vertices:
     wa = sm(0.16, 0.3, ax) * sm(1.28, 1.4, z)                 # käsivarsialue
     if wa > 0:
         # Rannekellon patti pois (valokuvamallin oikeassa ranteessa): säde rajataan ranteen normaaliin paksuuteen
-        wr = sm(0.54, 0.58, ax) * (1 - sm(0.69, 0.72, ax))
+        # Kello on vasemmassa ranteessa |x| 0,71-0,76 (tunnistettu tekstuurin ei-ihonvärisistä pikseleistä); säde
+        # rajataan ranteen normaaliin paksuuteen (mediaani noin 2,8 cm). Molemmat ranteet varmuuden vuoksi.
+        wr = sm(0.685, 0.70, ax) * (1 - sm(0.765, 0.78, ax))
         if wr > 0:
             ry, rz = y - AY, z - AZ
             rr = (ry * ry + rz * rz) ** 0.5
-            lim = 0.036
+            lim = 0.032
             if rr > lim:
                 k_ = 1 + (lim / rr - 1) * wr
                 y, z = AY + ry * k_, AZ + rz * k_
@@ -86,11 +88,6 @@ for v in mesh.data.vertices:
             d.z -= 0.014 * wb * sm(1.64, 1.59, z) * sm(-0.03, -0.07, y) # parta roikkuu leuan alle
             wj = sm(1.565, 1.6, z) * (1 - sm(1.66, 1.7, z))
             d.x += x * 0.08 * wj                                       # leveämpi, kulmikkaampi leuka
-        # Korvat esiin: leuan levennys ja poskiparta jättivät ne upoksiin. Korvaa siirretään sivulle ja sen takareunaa
-        # käännetään irti päästä (korvalehti erottuu siluetissa).
-        if ax > 0.058 and 1.655 < z < 1.775 and -0.04 < y < 0.05:
-            we = sm(0.058, 0.07, ax) * sm(1.655, 1.67, z) * (1 - sm(1.76, 1.775, z)) * sm(-0.04, -0.025, y) * (1 - sm(0.04, 0.05, y))
-            d.x += sg * (0.009 + 0.018 * sm(-0.015, 0.025, y)) * we
         wbw = sm(-0.05, -0.075, y) * sm(1.718, 1.73, z) * (1 - sm(1.75, 1.765, z)) * (1 - sm(0.055, 0.07, ax))
         d.y -= 0.003 * wbw                                             # kulmakaari hieman esiin
         # Silmäkuopat täytetään loivaksi pinnaksi: valokuvamallin hymyilevät, siristävät silmät ja karsinta tekivät
@@ -150,7 +147,7 @@ print('KORVA ennen karsintaa', len(_e), 'max|x|', round(max((abs(p.x) for p in _
 # Käsivarsien paksuusprofiili: alkuperäisessä mallissa löysä hiha (säde ~5 cm) vaihtui äkisti paljaaseen
 # käsivarteen (~3,5 cm), ja silotus kutisti hihaosan. Säde normalisoidaan jokaisessa 1 cm:n viipaleessa tasaisesti
 # kapenevaan profiiliin (hartia -> kyynärpää -> kyynärvarren lihas -> ranne); poikkileikkauksen muoto säilyy.
-PROF = [(0.27, 0.07), (0.33, 0.064), (0.40, 0.058), (0.47, 0.05), (0.53, 0.046), (0.58, 0.05), (0.66, 0.042), (0.73, 0.035), (0.79, 0.032)]   # roteva: hartia, hauis, kyynärvarsi
+PROF = [(0.27, 0.07), (0.33, 0.064), (0.40, 0.058), (0.47, 0.05), (0.53, 0.046), (0.58, 0.05), (0.66, 0.042), (0.73, 0.035), (0.79, 0.032), (0.84, 0.031)]   # roteva: hartia, hauis, kyynärvarsi
 def prof(ax):
     if ax <= PROF[0][0]: return PROF[0][1]
     for (x0, r0), (x1, r1) in zip(PROF, PROF[1:]):
@@ -208,7 +205,7 @@ def normalize_arms(own, lim_):
             return [a0[j] + (a1[j] - a0[j]) * t for j in range(3)]
         for v, p in pts:
             ax = p.x * sg
-            w = sm(0.27, 0.33, ax) * (1 - sm(0.75, 0.79, ax))
+            w = sm(0.27, 0.33, ax) * (1 - sm(0.81, 0.85, ax))   # ranteen (kellon kohta) yli, häivytys kämmenen alkuun
             if w <= 0: continue
             cy, cz, med = at(ax)
             # Uusi säde = profiili x (vain 30 % poikkileikkauksen omasta vaihtelusta): hihansuun reunus ja kankaan
@@ -336,6 +333,30 @@ for f in new_faces:
             src_v = lp.vert if lp.vert in inv else vmap.get(lp.vert, lp.vert)
             lf_ = next((l2 for l2 in src_v.link_loops if l2.face in bset), None)
             if lf_: lp[uvl_].uv = lf_[uvl_].uv
+# ---------- Korvalehdet ----------
+# Skannatut korvat ovat litteinä pään myötäisesti. Korvan pinnat kopioidaan ja käännetään etureunan pystysaranasta
+# 26 astetta irti päästä; kopio on kaksipuolinen (ohut korvalehti). Pään muoto ei muutu.
+from math import sin as _sin, cos as _cos
+def in_ear(p):
+    return abs(p.x) > 0.06 and 1.664 < p.z < 1.762 and -0.034 < p.y < 0.022
+efaces = [f for f in bm.faces if f not in bset and all(in_ear(wpos(vv)) for vv in f.verts)]
+eret = bmesh.ops.duplicate(bm, geom=efaces)
+emap = {o_: n_ for o_, n_ in eret['vert_map'].items() if isinstance(o_, bmesh.types.BMVert)}
+efn = [g_ for g_ in eret['geom'] if isinstance(g_, bmesh.types.BMFace)]
+ANG = 0.32
+for ov, nv in emap.items():
+    p = wpos(ov)
+    sgx = 1 if p.x > 0 else -1
+    yb = p.y + 0.034                                   # etäisyys saranasta (korvan etureuna)
+    hz = sm(1.664, 1.68, p.z) * (1 - sm(1.748, 1.762, p.z))   # ylä- ja alareuna kiinni päässä pehmeästi
+    a_ = ANG * (0.55 + 0.45 * hz)
+    q = Vector((p.x + sgx * yb * _sin(a_) + sgx * 0.002, -0.034 + yb * _cos(a_), p.z))
+    nv.co = mwi @ q
+back = bmesh.ops.duplicate(bm, geom=efn)            # takapuoli: sama muoto, käännetyt normaalit
+bfn = [g_ for g_ in back['geom'] if isinstance(g_, bmesh.types.BMFace)]
+bmesh.ops.reverse_faces(bm, faces=bfn)
+for f in efn + bfn: f.smooth = True
+print('KORVALEHDET', len(efaces), 'pintaa')
 bm.to_mesh(mesh.data); bm.free()
 print('PARTA', len(bfaces), 'pintaa kopioitu')
 after = sum(len(p.vertices) - 2 for p in mesh.data.polygons)

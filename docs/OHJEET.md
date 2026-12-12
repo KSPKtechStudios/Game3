@@ -90,3 +90,7 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 35. **Naama hämärän mallinen**: silmät ovat syvällä ja erikoisesti. **Hyppyanimaatio**: ei liian korkea hyppy, vaan
     sopiva perus videopelin hyppy, ja hyvä animaatio.
 36. **Korvat oudosti upoksissa.**
+37. **Toimintatapa:** Claude tekee itse havainnot ja listan, ja muutokset tehdään listan pohjalta (`docs/HAHMO_ARVIO.md`).
+    Käyttäjän havainnot: korvien kohdalta koko pää on koholla; kulmakarvat ovat erikoisen muotoiset; sixpack ja selkä
+    näyttävät kynällä piirretyiltä; jalat ovat seistessä liian lähellä toisiaan. Työn aikana lisäksi: hypyssä jalat eivät
+    ole tasan (toinen jalka nousee), ja kellon patti on kädessä edelleen.

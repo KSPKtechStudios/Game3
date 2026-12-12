@@ -2,6 +2,15 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.18.0] — 2026-12-12
+### Korjattu
+- Korvat omina korvalehtinään (pää ei enää koholla), rannekellon patti ja tumma hihna pois.
+- Hyppy tasajaloin.
+### Muutettu
+- Kulmakarvat piirrettyinä muotoina, luonnollinen hiusraja, hennot leveät lihasvarjot ilman viivoja.
+- Leveämpi seisoma-asento; suora vyölinja edessä; siistimmät kengät, polvipaikat ja rintakarvat.
+- Uusi `docs/HAHMO_ARVIO.md`: havainnot, syyt ja korjaukset listana.
+
 ## [0.17.1] — 2026-12-12
 ### Korjattu
 - Korvat eivät enää ole upoksissa: korvalehti kääntyy irti päästä, ohuempi pulisonki, korvan varjostus.

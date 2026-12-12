@@ -575,3 +575,16 @@ varjo sekä pitkät selkälihakset.
   siluetissa. Pulisonkiparta on korvan edessä 75 % ohuempi.
 - Tekstuuri: korvalehden reuna on vaalea, kuppi tumma ja korvan ja pään välissä on ääriviiva. Korva-alue on rajattu
   valokuvan perusteella (iho y < 0,024; sen takana alkaa tukka).
+
+## v0.18.0 — Arviokierros 1 (docs/HAHMO_ARVIO.md)
+
+Ensimmäinen kierros uudella toimintatavalla: käyttäjän ja Clauden havainnot listattiin syineen ja korjauksineen
+tiedostoon `docs/HAHMO_ARVIO.md`. Korjattiin 13 kohtaa, yksi korjattiin osittain ja kolme jäi avoimiksi.
+Keskeisimmät:
+- **Korvalehdet omana geometrianaan:** korvan pinnat kopioidaan ja käännetään etureunan saranasta 18° irti päästä
+  (kaksipuolinen). Pään muoto ei muutu.
+- **Rannekello:** paikka tunnistettiin tekstuurin väreistä (vasen ranne, 0,71–0,76 m). Muoto, väri ja käsivarren
+  profiili korjattiin.
+- **Lihakset:** vain leveät, matalakontrastiset muodot, ei viivoja.
+- **Kulmakarvat:** piirretty muoto (kaari, suippeneva ulkopää). **Hiusraja** on luonnollinen.
+- **Asennot:** seisoma-asento on leveämpi, ja hyppy on tasajalkainen.

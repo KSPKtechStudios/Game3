@@ -135,6 +135,18 @@ function buildRPModel() {
   model.traverse((o) => { if (o.isBone) all.push(o); });
   const idleQ = all.map((bb) => bb.quaternion.clone());
   legs.forEach((bb, k) => { idleQ[all.indexOf(bb)] = legBind[k].clone(); });
+  // Seisoma-asento leveämmäksi: reidet hieman ulos (paksut reidet koskettivat toisiaan), jalkaterät oikaistaan
+  {
+    const save = all.map((bb) => bb.quaternion.clone());
+    all.forEach((bb, i) => bb.quaternion.copy(idleQ[i]));
+    model.updateMatrixWorld(true);
+    for (const [th, ft, sg] of [['_upperleg_l', '_foot_l', 1], ['_upperleg_r', '_foot_r', -1]]) {
+      const t = bone(th), f = bone(ft);
+      if (t) rotateBoneAboutSide(t, model, 0.075 * sg, 0, 0, 1);
+      if (f) rotateBoneAboutSide(f, model, -0.075 * sg, 0, 0, 1);
+    }
+    all.forEach((bb, i) => { idleQ[i] = bb.quaternion.clone(); bb.quaternion.copy(save[i]); });
+  }
   const idleHip = hip ? hip.position.clone() : null;
   // Juoksun luut: [reisi, sääri, jalkaterä] molemmille puolille, olka- ja kyynärvarret, ylin selkänikama
   const runBones = ['_upperleg_l', '_lowerleg_l', '_foot_l', '_upperleg_r', '_lowerleg_r', '_foot_r',
@@ -235,11 +247,11 @@ function mixPose(a, b, t) {
   const m = (x, y) => Array.isArray(x) ? x.map((v, i) => m(v, y[i])) : x + (y - x) * t;
   return { leg: m(a.leg, b.leg), arm: m(a.arm, b.arm), spine: m(a.spine, b.spine) };
 }
-// Hyppy: noustessa johtava jalka polvi ylhäällä, toinen koukussa, kädet ylös eteen; laskeutuessa jalat ojentuvat
-// alas kohti maata ja kädet levenevät tasapainoksi; alastulossa polvet joustavat ja selkä taipuu eteen.
-const JUMP_RISE = { leg: [[-1.0, 1.55, 0.35], [-0.15, 0.75, 0.3]], arm: [[0.25, -0.85, -0.75], [0.25, -0.55, -0.6]], spine: 0.05 };
-const JUMP_FALL = { leg: [[-0.5, 0.65, -0.05], [-0.25, 0.45, -0.05]], arm: [[0.7, -0.35, -0.45], [0.7, -0.3, -0.45]], spine: 0.1 };
-const LAND = { leg: [[-0.8, 1.4, 0], [-0.65, 1.25, 0]], arm: [[0.3, -0.45, -0.6], [0.3, -0.4, -0.6]], spine: 0.32 };
+// Hyppy: jalat yhdessä ja tasan (molemmat polvet koukistuvat yhtä paljon), kädet ylös eteen; laskeutuessa jalat
+// ojentuvat alas kohti maata ja kädet levenevät tasapainoksi; alastulossa polvet joustavat ja selkä taipuu eteen.
+const JUMP_RISE = { leg: [[-0.6, 1.2, 0.3], [-0.6, 1.2, 0.3]], arm: [[0.3, -0.8, -0.7], [0.3, -0.8, -0.7]], spine: 0.06 };
+const JUMP_FALL = { leg: [[-0.3, 0.5, -0.05], [-0.3, 0.5, -0.05]], arm: [[0.65, -0.35, -0.45], [0.65, -0.35, -0.45]], spine: 0.1 };
+const LAND = { leg: [[-0.75, 1.35, 0], [-0.75, 1.35, 0]], arm: [[0.3, -0.45, -0.6], [0.3, -0.45, -0.6]], spine: 0.32 };
 
 export class Player {
   constructor(scene, world) {
@@ -336,7 +348,7 @@ export class Player {
       if (input.consume('Space') && this.onGround && this.stamina > 8) {
         // Perushyppy: noin 0,8 m korkea, noin 0,5 s ilmassa (oli 1,45 m)
         vel.y = 6.4; this.stamina -= 8; this.stDelay = 0.8; this.onGround = false;
-        this.jumped = true; this.airT = 0; this.jumpLead = !this.jumpLead;
+        this.jumped = true; this.airT = 0;
       }
     }
 
@@ -498,7 +510,6 @@ export class Player {
     if (rp.airW > 0.01) {
       const f = Math.max(-1, Math.min(1, this.vel.y / 6.4));
       const P = mixPose(JUMP_FALL, JUMP_RISE, (f + 1) / 2);
-      if (this.jumpLead) P.leg.reverse();
       applyPose(rp, m.root, rp.airW, P);
     }
     if (this.landT !== undefined && this.landT < 0.45 && this.onGround) {

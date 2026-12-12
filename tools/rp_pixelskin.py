@@ -86,6 +86,13 @@ X, Y, Z = (np.nan_to_num(Ps[..., i], nan=9.0) for i in range(3))
 AX = np.abs(X)
 SG = np.where(X > 0, 1.0, -1.0)
 SH, JE, SO = down_mask(shirt), down_mask(jeans), down_mask(shoes)
+SO = SO & (np.nan_to_num(Ps[..., 2], nan=9.0) < 0.35)   # kengät vain maan lähellä (rannekellon tumma hihna tulkittiin kengäksi)
+# Vyötärö korkeuden mukaan (maskien raja oli repaleinen): kaikki vyön yläreunan alapuolella on housua
+_z0 = np.nan_to_num(Ps[..., 2], nan=9.0)
+ZMAX0 = float(np.percentile(_z0[JE & (_z0 < 1.3)], 99.5))
+_waist = SH & (_z0 < ZMAX0) & (_z0 > 0.8) & (np.abs(np.nan_to_num(Ps[..., 0], nan=9.0)) < 0.25)
+JE = JE | _waist
+SH = SH & ~_waist
 L = down_val(lumb)
 LF = down_val(blur(lum, 16))   # kasvoille vielä pehmeämpi muotovarjostus (ei valokuvan läiskiä)
 rng = np.random.default_rng(11)
@@ -136,28 +143,19 @@ front_t = tor & (Y < -0.03)
 back_t = tor & (Y > 0.03)
 mus = np.zeros((SIZE, SIZE), np.float32)
 def gauss(d, w): return np.exp(-(d / w) ** 2)
-# Rintalihakset: alareunan varjo ja yläpuolen kumpu
+# Vain leveitä, matalakontrastisia muotoja (2-4 cm): ei kapeita uurteita, jotka näyttivät kynällä piirretyiltä
 pecl = 1.255 - 0.06 * (AX / 0.14) ** 2
-mus += np.where(front_t & (AX < 0.15), -0.9 * gauss(Z - (pecl - 0.008), 0.009) + 0.5 * gauss(Z - (pecl + 0.035), 0.03), 0)
-# Vatsalihakset: keskiviiva ja kolme poikittaista uurretta, kumpujen yläosa hieman vaalea
-abz = front_t & (AX < 0.065) & (Z > 1.03) & (Z < 1.23)
-fade = ss(0.065, 0.045, AX) * ss(1.03, 1.06, Z)
-grid = gauss(AX, 0.005) + sum(gauss(Z - zr, 0.006) for zr in (1.2, 1.15, 1.1))
-mus += np.where(abz, (-0.55 * np.minimum(grid, 1) + 0.25 * gauss(((Z - 1.075) % 0.05) - 0.035, 0.01)) * fade, 0)
-mus += np.where(front_t, -0.5 * gauss(AX - 0.07, 0.008) * ss(1.04, 1.08, Z) * ss(1.24, 1.2, Z), 0)   # vatsan sivuraja
-# Selkä: selkäranka (uurre + nikamien kummut), lapaluut (sisäreunan varjo, pinnan valo), pitkät selkälihakset
-spine = back_t & (AX < 0.03)
-mus += np.where(spine, -0.7 * gauss(AX, 0.006) * ss(1.0, 1.08, Z), 0)
-mus += np.where(back_t & (Z > 1.38), 0.35 * gauss(AX, 0.006) * gauss(((Z - 1.38) % 0.028) - 0.014, 0.005), 0)
+mus += np.where(front_t & (AX < 0.16), -0.6 * gauss(Z - (pecl - 0.012), 0.022) + 0.45 * gauss(Z - (pecl + 0.04), 0.035), 0)
+mus += np.where(front_t, -0.35 * gauss(AX, 0.018) * ss(1.02, 1.08, Z) * ss(1.3, 1.24, Z), 0)       # keskilinjan hento painauma
+mus += np.where(front_t, 0.3 * gauss(AX - 0.032, 0.02) * gauss(Z - 1.14, 0.05), 0)                   # vatsalihasten kummut
+mus += np.where(front_t, -0.45 * gauss(AX - 0.085, 0.022) * gauss(Z - 1.1, 0.08), 0)                 # kyljet
+mus += np.where(back_t, -0.45 * gauss(AX, 0.014) * ss(1.0, 1.1, Z), 0)                               # selkärangan painauma
 for sx in (1, -1):
     bx = X * sx
-    med = 0.055 + (Z - 1.36) * 0.25                                                   # lapaluun sisäreuna kallistuu
-    blade = back_t & (bx > 0) & (Z > 1.3) & (Z < 1.5)
-    mus += np.where(blade, -0.55 * gauss(bx - med, 0.008) * ss(1.3, 1.34, Z) * ss(1.5, 1.46, Z), 0)
-    mus += np.where(blade, 0.45 * gauss(bx - med - 0.04, 0.025) * gauss(Z - 1.42, 0.04), 0)
-    mus += np.where(back_t & (bx > 0), -0.32 * gauss(Z - 1.3 + (bx - 0.07) * 0.4, 0.008) * gauss(bx - 0.08, 0.03), 0)   # alakulma
-    mus += np.where(back_t & (bx > 0) & (Z < 1.28), 0.3 * gauss(bx - 0.035, 0.012) * ss(1.0, 1.06, Z), 0)  # selkälihakset
-lvl = np.where(mus < -0.3, 0.94, np.where(mus < -0.12, 0.97, np.where(mus > 0.22, 1.025, 1.0)))
+    mus += np.where(back_t & (bx > 0), 0.5 * gauss(bx - 0.095, 0.035) * gauss(Z - 1.41, 0.05), 0)    # lapaluiden valo
+    mus += np.where(back_t & (bx > 0), -0.35 * gauss(bx - 0.05, 0.02) * gauss(Z - 1.4, 0.06), 0)     # lapaluiden ja rangan väli
+    mus += np.where(back_t & (bx > 0), 0.3 * gauss(bx - 0.035, 0.02) * gauss(Z - 1.15, 0.09), 0)     # pitkät selkälihakset
+lvl = np.where(mus < -0.28, 0.965, np.where(mus > 0.25, 1.02, 1.0))
 o[tor] *= lvl[tor][:, None]
 
 # Rinta: nännipihat ja nännit, napa (paidan alueen 3D-paikka vastaa rintakehän pintaa)
@@ -171,12 +169,18 @@ paint(torso & (Y < -0.06) & (AX < 0.008) & (np.abs(Z - 1.075) < 0.007), (0.52, 0
 # Karvoitus: harvat tummat pikselit rintakehän keskellä, navan alla (vatsakarvat) ja kyynärvarsissa
 HAIRY = np.array((0.5, 0.34, 0.22), np.float32)
 dots = rng.random((SIZE, SIZE))
-chest = torso & (Y < -0.05) & (AX < 0.075) & (Z > 1.2) & (Z < 1.38) & (dots < 0.13 * (1 - ss(0.025, 0.07, AX)))
-trail = torso & (Y < -0.05) & (AX < 0.014) & (Z > 0.99) & (Z < 1.16) & (dots < 0.22)
-fore = valid & ~JE & ~SO & (AX > 0.42) & (AX < 0.66) & (Z > 1.45) & (dots < 0.04)
+chest_a = torso & (Y < -0.05) & (AX < 0.07) & (Z > 1.21) & (Z < 1.37)
+o[chest_a & valid] *= (1 - 0.035 * (1 - ss(0.03, 0.07, AX[chest_a & valid])))[:, None]          # hento tummuus
+short = (np.roll(dots, 1, 0) < 0.04) | (dots < 0.04)                                                   # lyhyet 2 px karvat
+chest = chest_a & short & (AX < 0.055)
+trail = torso & (Y < -0.05) & (AX < 0.01) & (Z > 0.99) & (Z < 1.15) & short
+fore = valid & ~JE & ~SO & (AX > 0.42) & (AX < 0.66) & (Z > 1.45) & (dots < 0.012)
 for mm in (chest, trail, fore):
-    o[mm & valid] = o[mm & valid] * 0.7 + HAIRY * 0.3
+    o[mm & valid] = o[mm & valid] * 0.78 + HAIRY * 0.22
 
+# Rannekellon kohta (vasen ranne |x| 0,70-0,78): tasainen iho ilman valokuvan tummaa hihnaa
+wrist = valid & ~JE & ~SO & (AX > 0.69) & (AX < 0.785) & (Z > 1.4) & (Z < 1.66)
+paint(wrist, SKIN, None, 0.015)
 # ---------- 4. Kasvot, tukka ja parta ----------
 # Kasvojen iho: pehmeämpi varjostus ja tasaiset sävyportaat
 face_skin = head & ~SH
@@ -230,10 +234,14 @@ edge_b = beard & ~(np.roll(beard, 1, 0) & np.roll(beard, -1, 0) & np.roll(beard,
 o[edge_b & (Z > top - 0.01) & valid] = o[edge_b & (Z > top - 0.01) & valid] * 0.5 + SKIN_ARR * 0.5 * 0.8   # pehmeä yläraja
 
 # Kulmat: kiehkurat ulospäin, tumma alareuna
-arch = 1.73 + 0.008 * (1 - ss(0.0, 0.05, np.abs(AX - 0.033)))
-brow = head & (Y < -0.07) & (AX > 0.009) & (AX < 0.06) & (Z > arch - 0.004) & (Z < arch + 0.011)
-locks(brow, Z + AX * 0.12, AX, 0.0045, 0.01, -0.05, 1)
-paint(brow & (Z < arch - 0.0015), PAL[0], None, 0.0)
+# Kulmakarvat piirrettynä muotona: kaari, paksu sisäpää, ohueksi suippeneva ulkopää; kolme sävyä ja vinot karvat
+tb = np.clip((AX - 0.011) / 0.05, 0, 1)
+arch = 1.7335 + 0.0055 * np.sin(np.pi * np.clip(tb * 1.15, 0, 1)) - 0.002 * tb
+thick = 0.0105 - 0.0058 * tb
+brow = head & (Y < -0.07) & (AX > 0.011) & (AX < 0.061) & (np.abs(Z - arch) < thick / 2)
+paint(brow, PAL[1], None, 0.0)
+paint(brow & ((np.floor(AX * 700) + np.floor(Z * 500)) % 3 == 0), PAL[2], None, 0.0)
+paint(brow & (Z < arch - thick / 2 + 0.0016), PAL[0], None, 0.0)
 
 # Silmät: valkuainen, iiris, pupilli ja valopiste; yläluomen tumma ripsiviiva ja kulmien varjo
 eyes = np.zeros_like(valid)
@@ -271,15 +279,19 @@ for nx_ in (0.0105, -0.0105):
 o[head & valid & (np.abs(AX - 0.016) < 0.0035) & (Z > 1.672) & (Z < 1.71) & (Y < -0.1)] *= 0.9
 
 # Tukka: kiehkurat säteittäin päälaelta (taakse kammattu), tumma hiusraja; korvat jäävät näkyviin
-hline = np.where(Y < -0.07, 1.8, 1.785)
+hn = np.asarray(Image.fromarray((hrng.random((SIZE // 2, SIZE // 2)) * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.NEAREST)) / 255.0
+hline_f = 1.803 - 0.004 * np.cos(np.clip(AX / 0.045, 0, 1) * np.pi) + 0.006 * ss(0.03, 0.05, AX) - 0.03 * ss(0.05, 0.068, AX)
+hline = np.where(Y < -0.05, hline_f + (hn - 0.5) * 0.003, 1.785)
 hairm = head & ~ear & ~beard & ~brow & ~eyes & ((Z > hline) | (Y > 0.02) & (Z > 1.67) | (Y > -0.035) & (Z > 1.755) & (AX > 0.055))
+stray = head & ~hairm & ~brow & ~eyes & (Y < -0.05) & (Z > hline - 0.004) & (Z <= hline) & (hn > 0.75)   # harvat karvat rajan alla
 cx_, cy_, cz_ = 0.0, 0.035, 1.87
 phi = np.arctan2(X - cx_, -(Y - cy_))
 dist = np.sqrt((X - cx_) ** 2 + (Y - cy_) ** 2 + (Z - cz_) ** 2)
 theta = np.arccos(np.clip((Z - cz_) / np.maximum(dist, 1e-6) * -1, -1, 1))
 locks(hairm, phi * np.maximum(np.sin(theta), 0.25) * 0.1, dist, 0.014, 0.035)
 edge_h = hairm & ~(np.roll(hairm, 1, 0) & np.roll(hairm, -1, 0) & np.roll(hairm, 1, 1) & np.roll(hairm, -1, 1))
-paint(edge_h & (Z < 1.83), PAL[1], None, 0.0)
+paint(edge_h & (Z < 1.83), PAL[2], None, 0.0)
+paint(stray, PAL[2], None, 0.0)
 
 # ---------- 5. Housut ----------
 WOOL = np.array((0.5, 0.39, 0.27), np.float32)   # pelin valaistuksessa tummuu, joten pohjasävy on vaalea
@@ -292,7 +304,7 @@ paint(pants & (Z < 0.98) & (np.abs(th - 0.24) < 0.08) & ((Z * 160).astype(int) %
 kz = np.abs(Z - 0.52)
 patch = pants & (kz < 0.065) & (th > 0.75) & (th < 2.35)                                     # polvipaikat
 pedge = patch & ((kz > 0.05) | (th < 0.88) | (th > 2.22))
-paint(patch, (0.64, 0.47, 0.3), lambda m: shade(m, (0.85, 0.97, 1.05)), 0.03)
+paint(patch, (0.44, 0.32, 0.21), lambda m: shade(m, (0.85, 0.95, 1.02)), 0.03)   # tummempi nahka, ei tarramainen
 paint(pedge & ((np.floor(Z * 220) + np.floor(th * 30)) % 2 == 0), (0.74, 0.62, 0.44), None, 0.0)
 # Housujen elävyys: epätasainen villa (nypyt ja vaaleammat langat), kuluneet kohdat, rypyt, takasauma, istuinpaikka
 slub = np.asarray(Image.fromarray((rng.random((SIZE // 3, SIZE // 3)) * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.NEAREST)) / 255.0
@@ -336,7 +348,9 @@ paint(wrap & ((np.abs(cr - 0.5) < 0.06) | (np.abs(cr2 - 0.5) < 0.06)) & (Z > 0.1
 boots = SO & valid
 paint(boots, (0.46, 0.29, 0.16), lambda m: shade(m, (0.76, 0.9, 1.02)), 0.03)
 paint(boots & (Z < 0.022), (0.17, 0.11, 0.07), None, 0.0)
-paint(boots & (Y < -0.03) & (Z > 0.05) & (np.abs(X - SG * 0.106) < 0.03) & ((Z * 120).astype(int) % 2 == 0), (0.62, 0.5, 0.34), None, 0.0)
+lz = (Z * 110 + np.abs(X - SG * 0.106) * 60) % 1.0
+paint(boots & (Y < -0.03) & (Z > 0.05) & (np.abs(X - SG * 0.106) < 0.022) & (lz < 0.2), (0.2, 0.12, 0.07), None, 0.0)   # tummat nauhat
+paint(boots & (Z > 0.022) & (Z < 0.028) & ((np.floor(np.arctan2(Y, X - SG * 0.106) * 30)) % 2 == 0), (0.62, 0.5, 0.34), None, 0.0)  # ommeltu rantti
 
 # ---------- 7. Taustan täyttö (saarten reunat eivät tummu) ----------
 kn = valid.copy()
