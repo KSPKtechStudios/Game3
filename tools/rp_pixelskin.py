@@ -62,10 +62,14 @@ if skin.any():
     o[skin] = sm[skin] * 0.7 + dif[skin] * 0.3
 beard = rest & ~shoes & ~skin & grow(skin, 4) & (v < 0.45)
 o[beard] = np.array([0.42, 0.28, 0.17], np.float32) * np.clip(0.8 + lum[beard], 0.8, 1.2)[:, None]
-lin = np.array([0.80, 0.73, 0.57], np.float32)
-o[shirt] = lin * np.clip(lum[shirt] / 0.72, 0.45, 1.15)[:, None]
-wool = np.array([0.36, 0.31, 0.25], np.float32)
-o[jeans] = wool * np.clip(lum[jeans] / 0.33, 0.5, 1.4)[:, None]
+# Paita -> paljas iho (paidan laskokset pehmeänä varjostuksena), farkut -> alkukantaiset nahkahousut
+skin0 = rest & (h < 40) & (s > 0.2) & (v > 0.45) & ~grow(jeans, 2)
+skin_col = (dif[skin0].mean(0) if skin0.any() else np.array([0.82, 0.6, 0.46], np.float32)) * 0.4 + np.array([0.88, 0.66, 0.5], np.float32) * 0.6   # lämmin, vaalea iho
+from PIL import ImageFilter as _F0
+lumb = np.asarray(Image.fromarray((lum * 255).astype(np.uint8)).filter(_F0.GaussianBlur(10))).astype(np.float32) / 255
+o[shirt] = skin_col * np.clip(0.88 + (lumb[shirt] - lumb[shirt].mean()) * 0.9, 0.72, 1.12)[:, None]
+hide = np.array([0.30, 0.24, 0.18], np.float32)   # tumma harmaanruskea nahka erottuu ihosta
+o[jeans] = hide * np.clip(lum[jeans] / 0.33, 0.55, 1.35)[:, None]
 lea = np.array([0.36, 0.22, 0.12], np.float32)
 o[shoes] = lea * (0.85 + 0.2 * np.clip(lum[shoes], 0, 1))[:, None]   # tasainen nahka: raidat häviävät
 blond = np.array([0.74, 0.56, 0.28], np.float32)
@@ -96,8 +100,7 @@ fine = np.asarray(full.resize((SIZE, SIZE), Image.BOX).filter(ImageFilter.Gaussi
 coarse = np.asarray(full.resize((SIZE // BLOCK, SIZE // BLOCK), Image.BOX).resize((SIZE, SIZE), Image.NEAREST)).astype(np.float32)
 rng = np.random.default_rng(7)
 weave = rng.uniform(0.9, 1.08, (SIZE // BLOCK + 1, SIZE // BLOCK + 1)).repeat(BLOCK, 0).repeat(BLOCK, 1)[:SIZE, :SIZE]
-cloth = np.asarray(Image.fromarray(((shirt | jeans | shoes) * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.NEAREST)) > 127
-cloth = cloth | np.asarray(Image.fromarray((((shirt | jeans | shoes) & ~bg) * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.BOX)) > 60
+cloth = np.asarray(Image.fromarray(((jeans | shoes) * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.NEAREST)) > 127   # paljas iho sileänä
 outp = np.where(cloth[..., None], coarse * weave[..., None], fine)
 img = Image.fromarray(np.clip(outp, 0, 255).astype(np.uint8))
 img = img.quantize(colors=COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')

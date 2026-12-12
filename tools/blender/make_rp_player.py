@@ -18,6 +18,42 @@ bpy.ops.import_scene.fbx(filepath=fbx)
 mesh = next(o for o in bpy.data.objects if o.type == 'MESH')
 tris = sum(len(p.vertices) - 2 for p in mesh.data.polygons)
 
+# ---------- Vartalon muokkaus raavaammaksi (lepoasennossa, T-asento) ----------
+# Leveämpi rintakehä ja hartiat, paksummat käsivarret ja niska. Käsivarsien luut siirretään samassa suhteessa,
+# jotta animaatio (luiden kierrot) toimii edelleen oikein. Pituus säädetään pelissä (skaalaus).
+from mathutils import Vector
+arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+def sm(a, b, x):
+    t = min(1.0, max(0.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
+AZ, AY, DX = 1.523, 0.017, 0.065          # käsivarren akseli (maailma) ja hartioiden levennys per puoli
+mw, mwi = mesh.matrix_world, mesh.matrix_world.inverted()
+for v in mesh.data.vertices:
+    x, y, z = mw @ v.co
+    ax, sg = abs(x), (1 if x > 0 else -1)
+    ft = sm(0.98, 1.45, z) * (1 - sm(1.56, 1.64, z))          # rintakehä levenee kohti hartioita
+    fn = sm(1.50, 1.55, z) * (1 - sm(1.60, 1.66, z))          # niska
+    nx = x * (1 + 0.2 * ft) * (1 + 0.15 * fn)
+    ny = y * (1 + 0.1 * ft) * (1 + 0.12 * fn)
+    nz = z
+    wa = sm(0.16, 0.3, ax) * sm(1.28, 1.4, z)                 # käsivarsialue
+    if wa > 0:
+        thick = 1.0 + 0.32 * (1 - sm(0.6, 0.82, ax))          # olka- ja kyynärvarsi paksummiksi, käsi vähemmän
+        nx = nx * (1 - wa) + (x + sg * DX) * wa
+        ny = ny * (1 - wa) + ((y - AY) * thick + AY) * wa
+        nz = nz * (1 - wa) + ((z - AZ) * thick + AZ) * wa
+    v.co = mwi @ Vector((nx, ny, nz))
+bpy.context.view_layer.objects.active = arm
+bpy.ops.object.mode_set(mode='EDIT')
+aw, awi = arm.matrix_world, arm.matrix_world.inverted()
+for eb in arm.data.edit_bones:
+    hw = aw @ eb.head
+    if abs(hw.x) > 0.15 and hw.z > 1.3:                        # käsivarsiketju (olka-, kyynär-, kämmen-, sormiluut)
+        d = Vector(((1 if hw.x > 0 else -1) * DX, 0, 0))
+        eb.head = awi @ (aw @ eb.head + d)
+        eb.tail = awi @ (aw @ eb.tail + d)
+bpy.ops.object.mode_set(mode='OBJECT')
+bpy.context.view_layer.objects.active = mesh
+
 # Karsinta (ennen armature-muokkainta, jotta painot säilyvät)
 bpy.context.view_layer.objects.active = mesh
 dec = mesh.modifiers.new('Decimate', 'DECIMATE')

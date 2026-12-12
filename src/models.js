@@ -70,10 +70,16 @@ export let playerRP = null;
 
 // Poistetaan animaatiosta eteenpäin siirtymä (root motion): x/z-liike miinus lineaarinen kulku, y (keinunta) säilyy
 function inPlace(clip) {
+  // Vain juuri ja lantio saavat sijaintiraidat: muut luut pysyvät mallin (levennetyissä) lepopaikoissaan,
+  // animaatio kiertää niitä. Muuten alkuperäiset sijainnit vetäisivät siirretyt käsivarsiluut takaisin ja malli vääntyisi.
+  clip.tracks = clip.tracks.filter((t) => !t.name.endsWith('.position') || /(_root|_hip)\.position$/.test(t.name));
   for (const t of clip.tracks) {
     if (!/(_root|_hip)\.position$/.test(t.name)) continue;
     const v = t.values, n = v.length / 3;
-    for (const c of [0, 2]) {
+    // juuriluun kulku on sen omalla Y-akselilla (riggauksen eteenpäin-suunta): poistetaan kaikilta akseleilta;
+    // lantiosta vain vaakasuunta, jotta pystykeinunta säilyy
+    const cols = /_root\.position$/.test(t.name) ? [0, 1, 2] : [0, 2];
+    for (const c of cols) {
       const a = v[c], b = v[(n - 1) * 3 + c];
       for (let i = 0; i < n; i++) v[i * 3 + c] -= a + (b - a) * (i / (n - 1));
     }
@@ -102,7 +108,11 @@ export async function loadTreeModels() {
       map.magFilter = THREE.NearestFilter; map.minFilter = THREE.NearestMipmapLinearFilter; map.needsUpdate = true;
       o.material = new THREE.MeshLambertMaterial({ map, flatShading: true }); // tasainen varjostus: veistetty low-poly-ilme
     });
-    playerRP = { scene: g.scene, clip: inPlace(g.animations[0]) };
+    // Animaation ensimmäinen ruutu on riggauksen T-asento (ei kävelyä): leikataan pois, muuten hahmo välähtää T-asennossa
+    const full = g.animations[0];
+    const fps = 30, frames = Math.round(full.duration * fps);
+    const clip = THREE.AnimationUtils.subclip(full, 'kavely', 2, frames, fps);
+    playerRP = { scene: g.scene, clip: inPlace(clip) };
   } catch (e) { console.warn('Fotoskannattu hahmo ei latautunut', e); }
   for (const [name, [bytes, kind]] of Object.entries(GLBS)) {
     const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);

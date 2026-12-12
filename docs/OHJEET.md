@@ -65,3 +65,6 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 26. **Fotoskannattu hahmo pohjaksi** (käyttäjän toimittama Renderpeople "Nathan", animoitu kävely): tee siitä pikseliskin ja
     "huononna" mallia paikoitellen. Malli oli liian korkealaatuinen, joten siitä haluttiin karkeampi. Referensseinä Valheimin hahmo
     (isot pikselit vaatteissa, sileä iho) ja Poly Pizzan low-poly-hahmo (tasainen, veistetty varjostus).
+27. **Animaatio bugissa** (käyttäjän video: T-asento välähti kävelyssä, hahmo vääntyi). **Hahmon olemus ei sovi pelin henkeen**:
+    leveämmät hartiat, vähän karpaasimainen etukyyry, hieman pidempi. Perusvaatetus ilman haarniskaa: **paljas iho ja
+    alkukantaiset housut**, ettei ukon tarvitse olla alasti.

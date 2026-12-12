@@ -93,6 +93,7 @@ function buildBlenderModel() {
 // Fotoskannattu hahmo: luurankoanimaatio (kävely) + proseduraalinen kirveen isku luiden päälle
 function buildRPModel() {
   const model = SkeletonUtils.clone(playerRP.scene);
+  model.scale.setScalar(1.06);   // pidempi, noin 1,98 m
   model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   const bone = (suffix) => { let f = null; model.traverse((o) => { if (o.isBone && o.name.endsWith(suffix)) f = o; }); return f; };
   const mixer = new THREE.AnimationMixer(model);
@@ -124,14 +125,15 @@ function buildRPModel() {
   model.position.y = -0.9;
   inner.add(model);
   root.add(inner);
-  return { root, inner, rp: { model, mixer, action, dur, idleT, upR: bone('_upperarm_r'), loR: bone('_lowerarm_r'), head: bone('_head') } };
+  return { root, inner, rp: { model, mixer, action, dur, idleT, upR: bone('_upperarm_r'), loR: bone('_lowerarm_r'), head: bone('_head'),
+    upL: bone('_upperarm_l'), sp2: bone('_spine_02'), sp3: bone('_spine_03'), neck: bone('_neck') } };
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3();
 // Kierretään luuta hahmon omaan sivuttaisakseliin nähden (riippumatta riggauksen luukohtaisista akseleista)
-function rotateBoneAboutSide(boneObj, rootObj, angle) {
+function rotateBoneAboutSide(boneObj, rootObj, angle, ax = 1, ay = 0, az = 0) {
   rootObj.getWorldQuaternion(_q);
-  _ax.set(1, 0, 0).applyQuaternion(_q);
+  _ax.set(ax, ay, az).applyQuaternion(_q);
   boneObj.parent.getWorldQuaternion(_q2);
   const qWorld = new THREE.Quaternion().setFromAxisAngle(_ax, angle);
   const qLocal = _q2.clone().invert().multiply(qWorld).multiply(_q2);
@@ -348,7 +350,21 @@ export class Player {
       if (d > rp.dur / 2) d -= rp.dur; if (d < -rp.dur / 2) d += rp.dur;
       this.rpTime = (this.rpTime + d * Math.min(1, dt * 4) + rp.dur) % rp.dur;
     }
+    // Mixer kirjoittaa luun arvon vain, kun se muuttuu: palautetaan ensin animaation oma asento,
+    // muuten alla olevat korjaukset kertautuisivat joka ruudulla paikallaan seistessä
+    const bones = [rp.sp2, rp.sp3, rp.neck, rp.head, rp.upL, rp.upR, rp.loR].filter(Boolean);
+    if (!rp.base) rp.base = bones.map((b) => b.quaternion.clone());
+    else bones.forEach((b, i) => b.quaternion.copy(rp.base[i]));
     rp.mixer.setTime(this.rpTime);
+    bones.forEach((b, i) => rp.base[i].copy(b.quaternion));
+    // Raatajan asento: selkä kumarassa eteenpäin, kaula ja pää kompensoivat (katse eteen), kädet irti kyljistä
+    m.root.updateMatrixWorld(true);
+    if (rp.sp2) { rotateBoneAboutSide(rp.sp2, m.root, 0.19); rp.sp2.updateMatrixWorld(true); }
+    if (rp.sp3) { rotateBoneAboutSide(rp.sp3, m.root, 0.15); rp.sp3.updateMatrixWorld(true); }
+    if (rp.neck) { rotateBoneAboutSide(rp.neck, m.root, -0.2); rp.neck.updateMatrixWorld(true); }
+    if (rp.head) { rotateBoneAboutSide(rp.head, m.root, -0.12); }
+    if (rp.upL) { rotateBoneAboutSide(rp.upL, m.root, 0.14, 0, 0, 1); rp.upL.updateMatrixWorld(true); }
+    if (rp.upR && this.swingT < 0) { rotateBoneAboutSide(rp.upR, m.root, -0.14, 0, 0, 1); }
     if (this.swingT >= 0 && rp.upR) {
       const t = this.swingT / 0.45;
       const up = t < 0.35 ? -(t / 0.35) * 2.7 : -2.7 + Math.pow((t - 0.35) / 0.65, 0.5) * 2.7;

@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.10.1] — 2026-12-12
+### Korjattu
+- Kävelyanimaation T-asennon välähdys ja hahmon siirtymä irti paikaltaan (juuriluun kulku).
+- Paikallaan seistessä kädet kiersivät pään yli (asentokorjaukset kertautuivat).
+### Muutettu
+- Raatajan olemus: leveämmät hartiat ja paksummat käsivarret, kevyt etukyyry, hieman pidempi.
+- Perusvaatetus: paljas yläruumis ja alkukantaiset nahkahousut.
+
 ## [0.10.0] — 2026-12-12
 ### Muutettu
 - Pelaajahahmo fotoskannatusta mallista: karsittu noin 1 800 kolmioon, Valheim-tyylinen pikseliskin, tasainen low-poly-varjostus, luurankoanimaatio (kävely) + kirveen isku.

@@ -362,3 +362,22 @@ tarkistamaan, saako sen julkaista julkisessa repossa ja verkkopelissä.
   (riippumatta riggauksen luiden omista akseleista).
 - Kirves on liitetty käden luuhun.
 - Blender-viikinkimalli (v0.9.0) jää varamalliksi.
+
+## v0.10.1 — Hahmon animaatiokorjaukset ja raatajan olemus
+
+**Animaatiobugit** (käyttäjän video):
+1. Kävelyleikkeen ensimmäinen ruutu oli T-asento, joka välähti joka syklillä. Leike aloitetaan nyt ruudusta 2 (`subclip`).
+   Tarkistettu: käsien suurin väli syklin aikana on 0,72 m (T-asennossa noin 1,9 m).
+2. Juuriluun kulku eteenpäin on riggauksessa luun omalla Y-akselilla, ei x/z:lla. Hahmo siirtyi siksi 1,4–2,9 m irti omasta
+   paikastaan ja näytti kumartuvan käsiään kurottaen. Juuriluun sijainti lukitaan nyt kaikilta akseleilta. Lantiosta poistetaan
+   vain vaakasiirtymä, joten pystykeinunta säilyy. Muiden luiden sijaintiraidat poistetaan, koska käsivarsien luita siirrettiin.
+3. three.js:n AnimationMixer kirjoittaa luun arvon vain, kun arvo muuttuu. Paikallaan seistessä ryhtikorjaukset kertautuivat
+   joka ruudulla, ja kädet kiersivät pään yli. Korjattujen luiden animaatioasento palautetaan nyt ennen jokaista ruutua.
+
+**Olemus:**
+- Blenderissä (`make_rp_player.py`, ennen karsintaa): rintakehä +20 % leveyttä ja +10 % syvyyttä, kaula paksumpi, olkapäät ja
+  käsivarret 6,5 cm ulommas (myös luut), olkavarret paksummat.
+- Pelissä: selkä kumaraan (kaksi selkänikamaa), kaula ja pää kompensoivat katseen eteen, kädet hieman irti kyljistä.
+  Hahmon skaala 1,06 (hieman pidempi).
+- Pikseliskin: paita → paljas iho (mitattu ihonsävy ja lämmin perussävy, varjostus säilyy), farkut → tumma nahkahousu
+  (karkea kangasruudukko), tennarit → nahka.
