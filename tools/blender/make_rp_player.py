@@ -11,7 +11,7 @@ import sys
 import bpy
 
 fbx, skin, masks, out = sys.argv[1:5]
-target = int(sys.argv[5]) if len(sys.argv) > 5 else 2400
+target = int(sys.argv[5]) if len(sys.argv) > 5 else 3200
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=fbx)
@@ -32,9 +32,15 @@ for v in mesh.data.vertices:
     ax, sg = abs(x), (1 if x > 0 else -1)
     ft = sm(0.98, 1.45, z) * (1 - sm(1.56, 1.64, z))          # rintakehä levenee kohti hartioita
     fn = sm(1.50, 1.55, z) * (1 - sm(1.60, 1.66, z))          # niska
-    nx = x * (1 + 0.2 * ft) * (1 + 0.15 * fn)
-    ny = y * (1 + 0.1 * ft) * (1 + 0.12 * fn)
+    nx = x * (1 + 0.27 * ft) * (1 + 0.18 * fn)
+    ny = y * (1 + 0.14 * ft) * (1 + 0.14 * fn)
     nz = z
+    # Rintalihakset: eturintakehä pullistuu (keskellä painauma), hartioiden epäkäslihas nostaa niskan ja hartian välin
+    if y < -0.02 and ax < 0.2:
+        pec = sm(1.18, 1.26, z) * (1 - sm(1.38, 1.46, z)) * (1 - sm(0.13, 0.19, ax)) * sm(0.004, 0.03, ax)
+        ny -= 0.016 * pec
+    trap = sm(0.05, 0.08, ax) * (1 - sm(0.15, 0.2, ax)) * sm(1.46, 1.52, z) * (1 - sm(1.6, 1.64, z))
+    nz += 0.012 * trap
     wa = sm(0.16, 0.3, ax) * sm(1.28, 1.4, z)                 # käsivarsialue
     if wa > 0:
         # Rannekellon patti pois (valokuvamallin oikeassa ranteessa): säde rajataan ranteen normaaliin paksuuteen
@@ -71,7 +77,7 @@ for v in mesh.data.vertices:
         v.co = mwi @ Vector((q.x + r.x * fx, q.y + r.y * f, q.z + r.z))
         continue
     if 1.55 < z < 1.9 and ax < 0.11 and y < 0.06:
-        top = 1.664 + 0.04 * sm(0.022, 0.062, ax) + 0.02 * sm(-0.04, -0.01, y)
+        top = 1.664 + 0.028 * sm(0.022, 0.062, ax) + 0.012 * sm(-0.04, -0.01, y)
         nw = (mw.to_3x3() @ v.normal).normalized()
         d = Vector((0, 0, 0))
         if y < 0.005:
@@ -119,7 +125,7 @@ sg_ = mesh.vertex_groups.new(name='silotus')
 for i, w in enumerate(wv):
     if w > 0.01: sg_.add([i], float(w), 'REPLACE')
 smo = mesh.modifiers.new('Silotus', 'SMOOTH')
-smo.factor, smo.iterations, smo.vertex_group = 0.9, 30, 'silotus'
+smo.factor, smo.iterations, smo.vertex_group = 0.9, 18, 'silotus'
 bpy.context.view_layer.objects.active = mesh
 while mesh.modifiers[0].name != 'Silotus':
     bpy.ops.object.modifier_move_up(modifier='Silotus')
@@ -128,7 +134,7 @@ bpy.ops.object.modifier_apply(modifier='Silotus')
 # Käsivarsien paksuusprofiili: alkuperäisessä mallissa löysä hiha (säde ~5 cm) vaihtui äkisti paljaaseen
 # käsivarteen (~3,5 cm), ja silotus kutisti hihaosan. Säde normalisoidaan jokaisessa 1 cm:n viipaleessa tasaisesti
 # kapenevaan profiiliin (hartia -> kyynärpää -> kyynärvarren lihas -> ranne); poikkileikkauksen muoto säilyy.
-PROF = [(0.27, 0.064), (0.33, 0.058), (0.40, 0.052), (0.47, 0.046), (0.53, 0.043), (0.58, 0.046), (0.66, 0.039), (0.73, 0.033), (0.79, 0.031)]
+PROF = [(0.27, 0.07), (0.33, 0.064), (0.40, 0.058), (0.47, 0.05), (0.53, 0.046), (0.58, 0.05), (0.66, 0.042), (0.73, 0.035), (0.79, 0.032)]   # roteva: hartia, hauis, kyynärvarsi
 def prof(ax):
     if ax <= PROF[0][0]: return PROF[0][1]
     for (x0, r0), (x1, r1) in zip(PROF, PROF[1:]):
@@ -150,24 +156,48 @@ def arm_profile(tag):
 arm_profile('ennen')
 verts = mesh.data.vertices
 for sg in (1, -1):
+    # Viipaleiden mediaanit (keskipiste ja säde) 1 cm:n välein, sitten tasoitus +-3 cm: kerroin muuttuu
+    # pehmeästi pitkin kättä (aiempi viipalekohtainen kerroin teki kyhmyjä)
+    pts = [(v, mw @ v.co) for v in verts]
+    pts = [(v, p) for v, p in pts if p.x * sg > 0.25 and 1.38 < p.z < 1.7]
     bins = {}
-    for v in verts:
-        p = mw @ v.co
-        ax = p.x * sg
-        if ax > 0.25 and 1.38 < p.z < 1.7:
-            bins.setdefault(int(ax * 100), []).append((v, p))
+    for v, p in pts: bins.setdefault(int(p.x * sg * 100), []).append(p)
+    raw = {}
     for key, lst in bins.items():
-        ys = sorted(p.y for _, p in lst); zs = sorted(p.z for _, p in lst)
+        ys = sorted(p.y for p in lst); zs = sorted(p.z for p in lst)
         cy, cz = ys[len(ys) // 2], zs[len(zs) // 2]
-        rs = sorted(((p.y - cy) ** 2 + (p.z - cz) ** 2) ** 0.5 for _, p in lst)
-        med = rs[len(rs) // 2]
-        if med < 1e-4: continue
-        for v, p in lst:
-            ax = p.x * sg
-            w = sm(0.27, 0.32, ax) * (1 - sm(0.75, 0.79, ax))
-            if w <= 0: continue
-            k_ = 1 + (min(1.6, max(0.6, prof(ax) / med)) - 1) * w
-            v.co = mwi @ Vector((p.x, cy + (p.y - cy) * k_, cz + (p.z - cz) * k_))
+        rs = sorted(((p.y - cy) ** 2 + (p.z - cz) ** 2) ** 0.5 for p in lst)
+        raw[key] = (cy, cz, rs[len(rs) // 2])
+    keys = sorted(raw)
+    sm_ = {}
+    for key in keys:
+        acc = [0.0, 0.0, 0.0]; wsum = 0.0
+        for k2 in range(key - 3, key + 4):
+            if k2 in raw:
+                w2 = 1.0 / (1 + abs(k2 - key))
+                for j in range(3): acc[j] += raw[k2][j] * w2
+                wsum += w2
+        sm_[key] = [a_ / wsum for a_ in acc]
+    def at(ax):
+        f = ax * 100 - 0.5
+        k0 = max(keys[0], min(keys[-1], int(f)))
+        k1 = min(keys[-1], k0 + 1)
+        a0 = sm_.get(k0) or sm_[min(keys, key=lambda kk: abs(kk - k0))]
+        a1 = sm_.get(k1) or a0
+        t = max(0.0, min(1.0, f - k0))
+        return [a0[j] + (a1[j] - a0[j]) * t for j in range(3)]
+    for v, p in pts:
+        ax = p.x * sg
+        w = sm(0.27, 0.33, ax) * (1 - sm(0.75, 0.79, ax))
+        if w <= 0: continue
+        cy, cz, med = at(ax)
+        # Uusi säde = profiili x (vain 30 % poikkileikkauksen omasta vaihtelusta): hihansuun reunus ja kankaan
+        # laskokset eivät jää kyhmyiksi
+        r0 = ((p.y - cy) ** 2 + (p.z - cz) ** 2) ** 0.5
+        if r0 < 1e-5: continue
+        rn = prof(ax) * min(1.12, max(0.88, 1 + 0.3 * (r0 / max(med, 1e-4) - 1)))
+        k_ = 1 + (rn / r0 - 1) * w
+        v.co = mwi @ Vector((p.x, cy + (p.y - cy) * k_, cz + (p.z - cz) * k_))
 arm_profile('jälkeen')
 
 # Karsinta (ennen armature-muokkainta, jotta painot säilyvät)
@@ -185,7 +215,7 @@ names = [vg.name for vg in mesh.vertex_groups if any(k in vg.name for k in ('_he
 idx = {mesh.vertex_groups[n].index for n in names}
 for v in mesh.data.vertices:
     w = max((g.weight for g in v.groups if g.group in idx), default=0.0)
-    grp.add([v.index], 0.18 if w > 0.3 else 1.0, 'REPLACE')
+    grp.add([v.index], 0.07 if w > 0.3 else 1.0, 'REPLACE')   # pää selvästi tarkempi (kasvot, korvat)
 dec.vertex_group = grp.name
 dec.vertex_group_factor = 1.0
 while mesh.modifiers[0].name != 'Decimate':
@@ -220,11 +250,12 @@ from math import cos
 bm = bmesh.new(); bm.from_mesh(mesh.data)
 bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
 def wpos(vv): return mw @ vv.co
-def top_of(ax, y): return 1.664 + 0.04 * sm(0.022, 0.062, ax) + 0.02 * sm(-0.04, -0.01, y)
+def top_of(ax, y): return 1.664 + 0.028 * sm(0.022, 0.062, ax) + 0.012 * sm(-0.04, -0.01, y)
 def in_beard(p):
     ax = abs(p.x)
     if not (ax < 0.1 and p.y < 0.005 and 1.555 < p.z < 1.75): return False
     if p.y < -0.127 and p.z > 1.652 and ax < 0.02: return False                     # nenä
+    if ax > 0.066 and p.z > 1.66 and p.y > -0.035: return False                     # korvat
     low = 1.565 if p.y < -0.04 else 1.6
     return low - 0.005 < p.z < top_of(ax, p.y) + 0.004
 bfaces = [f for f in bm.faces if all(in_beard(wpos(vv)) for vv in f.verts)]
@@ -240,12 +271,12 @@ for ov, nv in vmap.items():
     tp = top_of(ax, p.y)
     fade = sm(tp + 0.002, tp - 0.016, p.z)                                         # ohenee yläreunaa kohti
     chin = sm(1.66, 1.6, p.z) * sm(-0.02, -0.07, p.y)
-    t = (0.006 + 0.008 * chin) * fade
+    t = (0.004 + 0.005 * chin) * fade
     if abs(p.z - 1.64) < 0.014 and ax < 0.032 and p.y < -0.085: t = 0.003 * fade      # viikset ohuemmat
     q = p + nrm * t
     hang = sm(1.625, 1.575, p.z) * sm(-0.01, -0.06, p.y)                            # leuan alla riippuva osa
     clump = 0.7 + 0.3 * cos(p.x * 95)                                               # kaksi tupsua
-    q.z -= 0.034 * hang * clump
+    q.z -= 0.02 * hang * clump
     q.y += 0.004 * hang                                                             # riippuu alas, ei eteen
     nv.co = mwi @ q
 # Reunanauha: avoimet reunat kopion ja alkuperäisen välille
@@ -258,7 +289,7 @@ for f in new_faces:
         a_, b_ = e.verts
         if a_ not in inv or b_ not in inv: continue
         mid = (wpos(a_) + wpos(b_)) / 2
-        if abs(mid.x) < 0.035 and abs(mid.z - 1.637) < 0.016 and mid.y < -0.08: continue   # suun aukko: ei nauhaa
+        if abs(mid.x) < 0.046 and abs(mid.z - 1.637) < 0.02 and mid.y < -0.075: continue   # suun aukko: ei nauhaa
         try:
             rf = bm.faces.new((a_, b_, inv[b_], inv[a_]))
         except ValueError:

@@ -129,6 +129,15 @@ lowf = np.asarray(Image.fromarray((rng.random((SIZE // 16, SIZE // 16)) * 255).a
 skin_m = valid & ~JE & ~SO
 o[skin_m] *= (1 + (lowf[skin_m] - 0.5) * 0.07)[:, None]
 o[skin_m, 0] *= 1 + (lowf[skin_m] - 0.5) * 0.04
+# Lihakset: rintalihasten alareuna, vatsalihasten ruudut ja keskiviiva, hento varjo (pikselitaiteen tapaan porrastettu)
+tor = SH & valid & (AX < 0.2) & (Z > 0.95) & (Z < 1.5) & (Y < -0.04)
+pecl = 1.255 - 0.06 * (AX / 0.14) ** 2
+o[tor & (AX < 0.15) & (Z < pecl + 0.004) & (Z > pecl - 0.022)] *= 0.95
+o[tor & (AX < 0.15) & (Z > pecl + 0.004) & (Z < pecl + 0.03)] *= 1.03
+o[tor & (AX < 0.006) & (Z > 1.04) & (Z < 1.24)] *= 0.95
+for zr in (1.2, 1.15, 1.1):
+    o[tor & (AX < 0.05) & (np.abs(Z - zr) < 0.004)] *= 0.96
+o[tor & (np.abs(AX - 0.058) < 0.005) & (Z > 1.05) & (Z < 1.22)] *= 0.96
 # Rinta: nännipihat ja nännit, napa (paidan alueen 3D-paikka vastaa rintakehän pintaa)
 torso = SH & valid & (AX < 0.2) & (Z > 0.95) & (Z < 1.5)
 for nx_ in (0.094, -0.094):
@@ -181,16 +190,19 @@ def locks(mask, u, v, width, seg, bias=0.0, dark=0):
 
 
 # Parta: kasvaa alaspäin, kiehkurat kiertävät kasvojen ympäri; viikset ulospäin suun yläpuolelta
-top = 1.664 + 0.04 * ss(0.022, 0.062, AX) + 0.02 * ss(-0.04, -0.01, Y)
+top = 1.664 + 0.028 * ss(0.022, 0.062, AX) + 0.012 * ss(-0.04, -0.01, Y)
 low = np.where(Y < -0.04, 1.565, 1.6)
 nose = (Y < -0.127) & (Z > 1.652) & (AX < 0.02)
-beard = head & (Y < 0.005) & (Z < top) & (Z > low) & ~nose
+photo_skin = down_mask((h < 45) & (s > 0.15) & (v > 0.3))
+ear = head & (AX > 0.066) & (Z > 1.662) & (Z < 1.762) & (Y > -0.035) & (Y < 0.045) & photo_skin
+beard = head & (Y < 0.005) & (Z < top) & (Z > low) & ~nose & ~ear
 mst = beard & (Z > 1.634) & (AX < 0.036) & (Y < -0.085)
 ub = np.arctan2(X, -(Y + 0.01)) * 0.085 * (0.75 + 0.25 * ss(1.58, 1.66, Z))            # kapenee kohti leukaa
 vb = -Z + 1.2 * np.maximum(0, Y + 0.085) * (Z < 1.61)     # leuan alla kasvusuunta kohti kurkkua (riippuva tupsu)
 ub = np.where(Z < 1.6, X * 1.1, ub)
 locks(beard & ~mst, ub, vb, 0.014, 0.03)
 locks(mst, Z - 0.004 * np.sin(AX * 90), AX, 0.008, 0.016, 0.05)
+paint(head & ~beard & ~nose & (AX < 0.042) & (np.abs(Z - 1.636) < 0.013) & (Y < -0.07), PAL[1], None, 0.0)   # huulet ja hampaat piiloon
 paint(beard & (AX < 0.02) & (np.abs(Z - 1.6335) < 0.0028) & (Y < -0.09), (0.16, 0.09, 0.06), None, 0.0)   # suu: tumma rako
 edge_b = beard & ~(np.roll(beard, 1, 0) & np.roll(beard, -1, 0) & np.roll(beard, 1, 1) & np.roll(beard, -1, 1))
 o[edge_b & (Z > top - 0.01) & valid] = o[edge_b & (Z > top - 0.01) & valid] * 0.5 + SKIN_ARR * 0.5 * 0.8   # pehmeä yläraja
@@ -220,6 +232,9 @@ for ex in (0.031, -0.028):
     o[lid & valid] *= 0.8
     under = head & ~ball & (Y < -0.075) & (np.abs(X - ex) < 0.014) & (Z < ez - 0.006) & (Z > ez - 0.011)
     o[under & valid] *= 0.92
+# Korvat: iho, korvalehden sisäpuolella varjo
+paint(ear, SKIN, lambda m: shade(m, (0.78, 0.88, 0.96, 1.02), LF), 0.01)
+o[ear & valid & (AX < 0.083) & (AX > 0.07)] *= 0.86
 # Nenä: sieraimet ja nenänvarren varjo
 for nx_ in (0.0105, -0.0105):
     paint(head & (np.abs(X - nx_) < 0.004) & (np.abs(Z - 1.6655) < 0.0028) & (Y < -0.105), (0.42, 0.26, 0.2), None, 0.0)
@@ -227,7 +242,7 @@ o[head & valid & (np.abs(AX - 0.016) < 0.0035) & (Z > 1.672) & (Z < 1.71) & (Y <
 
 # Tukka: kiehkurat säteittäin päälaelta (taakse kammattu), tumma hiusraja; korvat jäävät näkyviin
 hline = np.where(Y < -0.07, 1.8, 1.785)
-hairm = head & ~beard & ~brow & ~eyes & ((Z > hline) | (Y > 0.02) & (Z > 1.67) | (Y > -0.035) & (Z > 1.755) & (AX > 0.055))
+hairm = head & ~ear & ~beard & ~brow & ~eyes & ((Z > hline) | (Y > 0.02) & (Z > 1.67) | (Y > -0.035) & (Z > 1.755) & (AX > 0.055))
 cx_, cy_, cz_ = 0.0, 0.035, 1.87
 phi = np.arctan2(X - cx_, -(Y - cy_))
 dist = np.sqrt((X - cx_) ** 2 + (Y - cy_) ** 2 + (Z - cz_) ** 2)

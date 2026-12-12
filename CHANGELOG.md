@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.15.0] — 2026-12-12
+### Korjattu
+- Käsivarsien kyhmyt: tasaisesti kapenevat, sileät käsivarret.
+- Korvat näkyvät taas; suupielien vaaleat juovat pois.
+### Muutettu
+- Rotevampi ja lihaksikkaampi vartalo (leveämpi rintakehä, rintalihakset, hartiat, paksummat käsivarret, hennot lihasvarjot).
+- Tarkemmat kasvot (enemmän kolmioita päässä), hillitympi parta, pienempi etukyyry.
+
 ## [0.14.0] — 2026-12-12
 ### Korjattu
 - Olkavarret: ei enää ohutta kohtaa ja äkillistä paksunemista (tasaisesti kapeneva profiili).

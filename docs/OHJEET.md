@@ -83,3 +83,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 32. **Olkavarret oudot** etenkin liikkuessa: luonnottoman ohuet ja sitten yhtäkkiä paksut. **Juostessa kädet liikkuvat
     liian leveällä ja hitaasti.** **Tarkemmat tekstuurit** (parempi ja tarkempi pikselitaide); etenkin **parta ja naama
     ovat sekavia**. Tukka ja parta saavat olla pikselisiä, mutta yksityiskohtaisia ("high quality"), koska ne huomaa.
+33. **Kädet pilalla, täynnä "kasvaimia".** **Naamassa jotain outoa** (kantikkuus?), ja **korvat puuttuvat**. **Parta
+    turhankin tuuhea.** **Etukyyryä hillittävä.** Ukko saisi olla **rotevampi ja lihaksikkaampi**, nyt aika ohut luikku.

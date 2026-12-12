@@ -93,7 +93,7 @@ function buildBlenderModel() {
 // Fotoskannattu hahmo: luurankoanimaatio (kävely) + proseduraalinen kirveen isku luiden päälle
 function buildRPModel() {
   const model = SkeletonUtils.clone(playerRP.scene);
-  model.scale.setScalar(1.06);   // pidempi, noin 1,98 m
+  model.scale.setScalar(1.07);   // pidempi, noin 1,98 m
   model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   const bone = (suffix) => { let f = null; model.traverse((o) => { if (o.isBone && o.name.endsWith(suffix)) f = o; }); return f; };
   // Jalkojen luut: lepoasennossa (riggauksen perusasento) jalat ovat suorina lantion levyisessä haara-asennossa
@@ -465,10 +465,10 @@ export class Player {
     // Raatajan asento: selkä kumarassa eteenpäin, kaula ja pää kompensoivat (katse eteen)
     m.root.updateMatrixWorld(true);
     if (rp.sp2) {
-      rotateBoneAboutSide(rp.sp2, m.root, 0.19 + 0.22 * rw);
+      rotateBoneAboutSide(rp.sp2, m.root, 0.09 + 0.24 * rw);
       rotateBoneAboutSide(rp.sp2, m.root, 0.045 * sway * walkW * (1 - 0.6 * run), 0, 0, 1); rp.sp2.updateMatrixWorld(true);
     }
-    if (rp.sp3) { rotateBoneAboutSide(rp.sp3, m.root, 0.15 + 0.1 * rw - 0.022 * breath * idle); rp.sp3.updateMatrixWorld(true); }
+    if (rp.sp3) { rotateBoneAboutSide(rp.sp3, m.root, 0.07 + 0.1 * rw - 0.022 * breath * idle); rp.sp3.updateMatrixWorld(true); }
     if (rp.shL) { rotateBoneAboutSide(rp.shL, m.root, 0.03 * breath * idle, 0, 0, 1); rp.shL.updateMatrixWorld(true); }
     if (rp.shR) { rotateBoneAboutSide(rp.shR, m.root, -0.03 * breath * idle, 0, 0, 1); rp.shR.updateMatrixWorld(true); }
     // Katselu: vasta noin 10 s paikallaan olon jälkeen, uusi suunta muutaman sekunnin välein
@@ -485,11 +485,11 @@ export class Player {
     const le = Math.min(1, dt * 1.8);
     L.yaw += (L.ty - L.yaw) * le; L.pitch += (L.tp - L.pitch) * le;
     if (rp.neck) {
-      rotateBoneAboutSide(rp.neck, m.root, -0.2 - 0.17 * rw + L.pitch * 0.4);
+      rotateBoneAboutSide(rp.neck, m.root, -0.1 - 0.17 * rw + L.pitch * 0.4);
       rotateBoneAboutSide(rp.neck, m.root, L.yaw * 0.4, 0, 1, 0); rp.neck.updateMatrixWorld(true);
     }
     if (rp.head) {
-      rotateBoneAboutSide(rp.head, m.root, -0.12 - 0.14 * rw + L.pitch * 0.6 + 0.012 * breath * idle);
+      rotateBoneAboutSide(rp.head, m.root, -0.06 - 0.14 * rw + L.pitch * 0.6 + 0.012 * breath * idle);
       rotateBoneAboutSide(rp.head, m.root, L.yaw * 0.6, 0, 1, 0);
     }
     // Kädet roikkuvat luonnollisesti; kävellessä hieman irti kyljistä. Paikallaan pieni hengityksen tahtinen liike.

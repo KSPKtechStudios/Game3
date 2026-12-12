@@ -497,3 +497,21 @@ kyynärpää 4,3 → kyynärvarren lihas 4,6 → ranne 3,3 cm). Poikkileikkaukse
 **Juoksu:** kädet tuotiin kylkien lähelle (sivulle 0,1 rad, oli 0,3), ja eteen tullessa ne kulkevat kohti keskilinjaa.
 Heilahdus on laajempi (0,85 rad) ja terävämpi: käsi viipyy ääripäissä ja kulkee nopeasti keskikohdan läpi. Tahti on
 nopeampi: kaksi askelta 3,8 m:llä, eli noin 3,3 askelta/s.
+
+## v0.15.0 — Sileät ja rotevat käsivarret, korvat, hillitympi parta, lihaksikkaampi vartalo
+
+- **Käsivarsien kyhmyt:** v0.14:n viipalekohtainen kerroin hyppi vierekkäisten 1 cm:n viipaleiden välillä. Lisäksi
+  hihansuun reunus säilyi suhteellisena muotona. Nyt viipaleiden keskipisteet ja säteet tasoitetaan ±3 cm:n matkalta
+  ja interpoloidaan. Uusi säde on profiili kertaa 30 % poikkileikkauksen omasta vaihtelusta (rajattu ±12 %:iin), joten
+  reunukset ja laskokset eivät jää kyhmyiksi.
+- **Roteva profiili:** hartia 7,0, hauis 6,4–5,8, kyynärpää 4,6, kyynärvarsi 5,0, ranne 3,5 cm.
+- **Vartalo:** rintakehä +27 % leveyttä ja +14 % syvyyttä, paksumpi niska, rintalihakset pullistuvat 1,6 cm (keskellä
+  painauma), epäkäslihas nostaa niskan ja hartian välin 1,2 cm. Paidan silotusta kevennettiin (18 kierrosta), joten volyymi
+  säilyy. Skaala 1,07.
+- **Lihasten varjot tekstuurissa** (hennot): rintalihasten alareuna, vatsalihasten ruudut ja keskiviiva.
+- **Korvat:** ne jäivät tukan ja parran alle. Korva-alue (pään sivut, z 1,665–1,76) on nyt ihoa, ja korvalehden
+  sisäpuolella on varjo. Korvat on rajattu myös pois partageometriasta.
+- **Kasvojen kulmikkuus:** päätä karsitaan paljon vähemmän (paino 0,07), ja kolmioita on yhteensä noin 4 200.
+- **Parta hillitymmäksi:** paksuus 4–9 mm (oli 6–14), tupsut 2 cm (oli 3,4), ja poskiparta on matalampi.
+  Huulet ja hymyn hampaat peitetään tummalla, ja suun ympärillä ei ole reunanauhaa (vaaleat juovat pois).
+- **Etukyyry noin puolet pienempi:** selkä 0,09 + 0,07, kaula -0,1, pää -0,06.
