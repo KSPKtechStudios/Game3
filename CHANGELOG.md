@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.10.2] — 2026-12-12
+### Lisätty
+- Lepoanimaatio: hengitys, käsien hento liike ja painonsiirto; pitkään paikallaan ollessa ukko katselee ympärilleen.
+### Muutettu
+- Kasvot Valheim-tyyliin: tuuhea parta, paksut kulmat, syvemmät silmäkuopat, leveämpi leuka.
+- Kävely rauhallisemmaksi ja askel pidemmäksi; perusliikkumisnopeus 4,6 → 4,2 m/s.
+- Kädet roikkuvat paikallaan luonnollisesti, jalat suorina lepoasennossa; paksummat reidet ja pohkeet.
+
 ## [0.10.1] — 2026-12-12
 ### Korjattu
 - Kävelyanimaation T-asennon välähdys ja hahmon siirtymä irti paikaltaan (juuriluun kulku).

@@ -96,10 +96,23 @@ function buildRPModel() {
   model.scale.setScalar(1.06);   // pidempi, noin 1,98 m
   model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   const bone = (suffix) => { let f = null; model.traverse((o) => { if (o.isBone && o.name.endsWith(suffix)) f = o; }); return f; };
+  // Jalkojen luut: lepoasennossa (riggauksen perusasento) jalat ovat suorina lantion levyisessä haara-asennossa
+  const legNames = ['_upperleg_l', '_lowerleg_l', '_foot_l', '_ball_l', '_upperleg_r', '_lowerleg_r', '_foot_r', '_ball_r',
+    '_upperleg_twist_l', '_lowerleg_twist_l', '_upperleg_twist_r', '_lowerleg_twist_r'];
+  const legs = legNames.map(bone).filter(Boolean);
+  const legBind = legs.map((b) => b.quaternion.clone());
   const mixer = new THREE.AnimationMixer(model);
   const action = mixer.clipAction(playerRP.clip);
   action.play();
   const dur = playerRP.clip.duration;
+  // Jalkojen keskiasento kävelysyklin yli: askelta pidennetään liioittelemalla poikkeamaa tästä (raskas, pitkä askel)
+  const legMean = legs.map(() => new THREE.Quaternion(0, 0, 0, 0));
+  for (let i = 0; i < 48; i++) {
+    mixer.setTime(i / 48 * dur);
+    legs.forEach((b, k) => { const q = b.quaternion, m = legMean[k], sgn = (m.x * q.x + m.y * q.y + m.z * q.z + m.w * q.w) < 0 && i > 0 ? -1 : 1;
+      m.set(m.x + q.x * sgn, m.y + q.y * sgn, m.z + q.z * sgn, m.w + q.w * sgn); });
+  }
+  legMean.forEach((m) => m.normalize());
   // Lepoasento: kävelyn kohta, jossa jalat ovat lähimpänä toisiaan
   const fl = bone('_foot_l'), fr = bone('_foot_r'), a = new THREE.Vector3(), b = new THREE.Vector3();
   let idleT = 0, best = Infinity;
@@ -126,7 +139,8 @@ function buildRPModel() {
   inner.add(model);
   root.add(inner);
   return { root, inner, rp: { model, mixer, action, dur, idleT, upR: bone('_upperarm_r'), loR: bone('_lowerarm_r'), head: bone('_head'),
-    upL: bone('_upperarm_l'), sp2: bone('_spine_02'), sp3: bone('_spine_03'), neck: bone('_neck') } };
+    upL: bone('_upperarm_l'), sp2: bone('_spine_02'), sp3: bone('_spine_03'), neck: bone('_neck'),
+    shL: bone('_shoulder_l'), shR: bone('_shoulder_r'), legs, legBind, legMean, idleW: 1, look: { yaw: 0, pitch: 0, ty: 0, tp: 0, next: 0 } } };
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3();
@@ -189,7 +203,7 @@ export class Player {
     this.swimming = depth > 1.3 && pos.y < WATER_LEVEL - 0.6;
     const ahti = game.blessed.has('ahti');
 
-    let speed = 4.6;
+    let speed = 4.2;
     const sprinting = input.down('ShiftLeft') && len > 0 && this.stamina > 0 && !this.swimming;
     if (sprinting) { speed = 8.2; this.stamina -= 18 * dt; this.stDelay = 1; }
     if (this.swimming) {
@@ -334,15 +348,18 @@ export class Player {
     }
   }
 
-  // Fotoskannattu hahmo: kävelyanimaation vaihe seuraa liikettä; paikallaan ollessa liu'utaan lepoasentoon
+  // Fotoskannattu hahmo: kävelyanimaation vaihe seuraa liikettä; paikallaan seistään suorin jaloin,
+  // hengitetään ja käsiä liikutellaan hieman. Pitkään paikallaan oltua ukko alkaa katsella ympärilleen.
   animateRP(dt, hs, sprinting) {
     const m = this.model, rp = m.rp, ease = Math.min(1, dt * 10);
     const tilt = this.swimming ? 1.3 : sprinting ? 0.12 : 0;
     m.inner.rotation.x += (tilt - m.inner.rotation.x) * ease;
     m.inner.position.y = 0.9 + (this.swimming ? Math.sin(this.time * 2) * 0.05 : 0);
-    if (hs > 0.3 || this.swimming) {
-      // animaation askelpituus noin 3,2 m / sykli
-      const rate = this.swimming ? 0.45 : hs / 3.2;
+    const moving = hs > 0.3 || this.swimming;
+    if (moving) {
+      // Klipissä on neljä askelta; yksi kierros vastaa noin 5,8 m:ä (n. 2,9 askelta/s kävellen).
+      // Juostessa tahtia ei nosteta loputtomiin, vaan askel pitenee (liioittelu alla).
+      const rate = this.swimming ? 0.3 : Math.min(hs, 6) / 5.8;
       this.rpTime = (this.rpTime + dt * rate * rp.dur) % rp.dur;
     } else {
       // lepoasentoon lyhintä reittiä syklin sisällä
@@ -350,21 +367,62 @@ export class Player {
       if (d > rp.dur / 2) d -= rp.dur; if (d < -rp.dur / 2) d += rp.dur;
       this.rpTime = (this.rpTime + d * Math.min(1, dt * 4) + rp.dur) % rp.dur;
     }
+    rp.idleW += ((moving ? 0 : 1) - rp.idleW) * Math.min(1, dt * 5);
+    this.idleTime = moving || this.swingT >= 0 ? 0 : (this.idleTime || 0) + dt;
     // Mixer kirjoittaa luun arvon vain, kun se muuttuu: palautetaan ensin animaation oma asento,
     // muuten alla olevat korjaukset kertautuisivat joka ruudulla paikallaan seistessä
-    const bones = [rp.sp2, rp.sp3, rp.neck, rp.head, rp.upL, rp.upR, rp.loR].filter(Boolean);
+    const bones = rp.bones || (rp.bones = [rp.sp2, rp.sp3, rp.neck, rp.head, rp.upL, rp.upR, rp.loR, rp.shL, rp.shR, ...rp.legs].filter(Boolean));
     if (!rp.base) rp.base = bones.map((b) => b.quaternion.clone());
     else bones.forEach((b, i) => b.quaternion.copy(rp.base[i]));
     rp.mixer.setTime(this.rpTime);
     bones.forEach((b, i) => rp.base[i].copy(b.quaternion));
-    // Raatajan asento: selkä kumarassa eteenpäin, kaula ja pää kompensoivat (katse eteen), kädet irti kyljistä
+    // Jalat: kävellessä pidempi askel, paikallaan suorat jalat
+    const walkW = 1 - rp.idleW, exag = 1 + walkW * (sprinting ? 0.55 : 0.3);
+    rp.legs.forEach((b, i) => {
+      _q.copy(rp.legMean[i]).slerp(b.quaternion, exag);
+      b.quaternion.copy(_q).slerp(rp.legBind[i], rp.idleW);
+    });
+    const t = this.time, idle = rp.idleW;
+    const breath = Math.sin(t * 2 * Math.PI / 4.2);           // rauhallinen hengitys, noin 4 s
+    m.inner.rotation.z = Math.sin(t * 0.45) * 0.008 * idle;   // painonsiirto jalalta toiselle
+    // Raatajan asento: selkä kumarassa eteenpäin, kaula ja pää kompensoivat (katse eteen)
     m.root.updateMatrixWorld(true);
     if (rp.sp2) { rotateBoneAboutSide(rp.sp2, m.root, 0.19); rp.sp2.updateMatrixWorld(true); }
-    if (rp.sp3) { rotateBoneAboutSide(rp.sp3, m.root, 0.15); rp.sp3.updateMatrixWorld(true); }
-    if (rp.neck) { rotateBoneAboutSide(rp.neck, m.root, -0.2); rp.neck.updateMatrixWorld(true); }
-    if (rp.head) { rotateBoneAboutSide(rp.head, m.root, -0.12); }
-    if (rp.upL) { rotateBoneAboutSide(rp.upL, m.root, 0.14, 0, 0, 1); rp.upL.updateMatrixWorld(true); }
-    if (rp.upR && this.swingT < 0) { rotateBoneAboutSide(rp.upR, m.root, -0.14, 0, 0, 1); }
+    if (rp.sp3) { rotateBoneAboutSide(rp.sp3, m.root, 0.15 - 0.022 * breath * idle); rp.sp3.updateMatrixWorld(true); }
+    if (rp.shL) { rotateBoneAboutSide(rp.shL, m.root, 0.03 * breath * idle, 0, 0, 1); rp.shL.updateMatrixWorld(true); }
+    if (rp.shR) { rotateBoneAboutSide(rp.shR, m.root, -0.03 * breath * idle, 0, 0, 1); rp.shR.updateMatrixWorld(true); }
+    // Katselu: vasta noin 20 s paikallaan olon jälkeen, uusi suunta muutaman sekunnin välein
+    const L = rp.look;
+    if (this.idleTime > 20) {
+      L.next -= dt;
+      if (L.next <= 0) {
+        const r = Math.random();
+        L.ty = r < 0.3 ? 0 : (Math.random() * 2 - 1) * 0.75;
+        L.tp = Math.random() < 0.2 ? 0.25 : (Math.random() - 0.6) * 0.2;   // välillä vilkaisu maahan
+        L.next = 2.5 + Math.random() * 4;
+      }
+    } else { L.ty = 0; L.tp = 0; L.next = 1 + Math.random() * 2; }
+    const le = Math.min(1, dt * 1.8);
+    L.yaw += (L.ty - L.yaw) * le; L.pitch += (L.tp - L.pitch) * le;
+    if (rp.neck) {
+      rotateBoneAboutSide(rp.neck, m.root, -0.2 + L.pitch * 0.4);
+      rotateBoneAboutSide(rp.neck, m.root, L.yaw * 0.4, 0, 1, 0); rp.neck.updateMatrixWorld(true);
+    }
+    if (rp.head) {
+      rotateBoneAboutSide(rp.head, m.root, -0.12 + L.pitch * 0.6 + 0.012 * breath * idle);
+      rotateBoneAboutSide(rp.head, m.root, L.yaw * 0.6, 0, 1, 0);
+    }
+    // Kädet roikkuvat luonnollisesti; kävellessä hieman irti kyljistä. Paikallaan pieni hengityksen tahtinen liike.
+    const abd = 0.02 + 0.05 * walkW;
+    const swayL = (Math.sin(t * 0.9) * 0.03 + breath * 0.012) * idle, swayR = (Math.sin(t * 0.9 + 2.1) * 0.03 + breath * 0.012) * idle;
+    if (rp.upL) {
+      rotateBoneAboutSide(rp.upL, m.root, abd + 0.012 * breath * idle, 0, 0, 1);
+      rotateBoneAboutSide(rp.upL, m.root, swayL); rp.upL.updateMatrixWorld(true);
+    }
+    if (rp.upR && this.swingT < 0) {
+      rotateBoneAboutSide(rp.upR, m.root, -abd - 0.012 * breath * idle, 0, 0, 1);
+      rotateBoneAboutSide(rp.upR, m.root, swayR);
+    }
     if (this.swingT >= 0 && rp.upR) {
       const t = this.swingT / 0.45;
       const up = t < 0.35 ? -(t / 0.35) * 2.7 : -2.7 + Math.pow((t - 0.35) / 0.65, 0.5) * 2.7;

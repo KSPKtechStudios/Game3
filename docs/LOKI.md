@@ -381,3 +381,24 @@ tarkistamaan, saako sen julkaista julkisessa repossa ja verkkopelissä.
   Hahmon skaala 1,06 (hieman pidempi).
 - Pikseliskin: paita → paljas iho (mitattu ihonsävy ja lämmin perussävy, varjostus säilyy), farkut → tumma nahkahousu
   (karkea kangasruudukko), tennarit → nahka.
+
+## v0.10.2 — Tuimemmat kasvot, lepoanimaatio ja rauhallisempi kävely
+
+**Kasvot** (Valheim-tyyli):
+- Uusi `tools/blender/rp_posmap.py` tekee sijaintikartan: jokaiselle tekstuurin pikselille sen 3D-paikka mallissa.
+  Kasvojen UV-saari on vino ja pirstaleinen, joten parta, kulmat ja silmäkuopat maalataan 3D-alueiden mukaan.
+- Pikseliskin: tumma, tuuhea parta ja viikset peittävät valokuvan hymyn, paksut kulmat ja varjostetut silmäkuopat.
+  Kasvojen iho on samaa sävyä kuin vartalo (valokuvan rusketus teki päästä tummemman). Parta pikselöidään vaatteiden tapaan isoin pikselein.
+- Malli: kulmakaari 8 mm esiin, leuka noin 8 % leveämpi ja partaan volyymia (1 cm ulos, leuan alla roikkuu).
+
+**Vartalo:** reidet +16 % ja pohkeet +15 % paksummat jalan luulinjan ympäri (sisäreisissä vähemmän).
+
+**Animaatio:**
+- Kävely oli liian vikkelä: klipissä on neljä askelta noin 2,9 m:n matkalla, ja 4,6 m/s vauhdissa ukko otti 5,75 askelta
+  sekunnissa. Nyt perusvauhti on 4,2 m/s ja yksi klipin kierros vastaa 5,8 m:ä, eli noin 2,9 askelta/s. Askelta pidennetään
+  liioittelemalla jalkojen luiden poikkeamaa syklin keskiasennosta (kävellen ×1,3, juostessa ×1,55), joten liukuminen on vähäistä.
+  Juostessa tahti ei enää nouse loputtomiin.
+- Kädet: levitys pois paikallaan (0,02 rad), kävellessä vain hieman irti kyljistä.
+- Lepoasento: jalat suoristuvat riggauksen perusasentoon (lantion levyinen haara-asento) eivätkä jää kävelyn välivaiheeseen.
+- Lepoanimaatio: hengitys noin 4 s välein (rintakehä ja hartiat), kevyt käsien heilunta ja painonsiirto.
+  20 s paikallaan olon jälkeen pää kääntyy satunnaiseen suuntaan 2,5–6,5 s välein (kaula 40 %, pää 60 %), ja välillä katse laskee maahan.

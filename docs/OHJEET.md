@@ -68,3 +68,7 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 27. **Animaatio bugissa** (käyttäjän video: T-asento välähti kävelyssä, hahmo vääntyi). **Hahmon olemus ei sovi pelin henkeen**:
     leveämmät hartiat, vähän karpaasimainen etukyyry, hieman pidempi. Perusvaatetus ilman haarniskaa: **paljas iho ja
     alkukantaiset housut**, ettei ukon tarvitse olla alasti.
+28. **Kasvot Valheim-tyyliin tuimemmiksi.** Hahmon kustomointi (tukka yms.) tehdään myöhemmin. **Kädet eivät saa olla
+    koko ajan levällään**: paikallaan ne roikkuvat kuin tavallisella ihmisellä. **Jalat hieman ohuet.** **Kävely aivan liian
+    vikkelä.** **Pieni lepoanimaatio**: hento hengitys ja käsien liike näkyvät koko ajan, pään kääntely vasta noin 20 s
+    paikallaan olon jälkeen (tai muu sopiva aika).

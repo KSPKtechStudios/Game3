@@ -42,6 +42,38 @@ for v in mesh.data.vertices:
         ny = ny * (1 - wa) + ((y - AY) * thick + AY) * wa
         nz = nz * (1 - wa) + ((z - AZ) * thick + AZ) * wa
     v.co = mwi @ Vector((nx, ny, nz))
+# Jalat paksummiksi: säteittäinen skaalaus jalan luulinjan (lonkka -> polvi -> nilkka) ympäri.
+# Sisäreisien puolella vähemmän, jotta reidet eivät mene toistensa läpi.
+HIPJ, KNEE, ANK = 0.944, 0.5, 0.081
+def seg(p, a, b):
+    ab = b - a; t = max(0.0, min(1.0, (p - a).dot(ab) / ab.length_squared)); return a + ab * t
+# Kasvot: tuimempi kulmakaari, leveämpi leuka ja partaan volyymia (sama alue kuin pikseliskinin parta)
+for v in mesh.data.vertices:
+    x, y, z = mw @ v.co
+    ax, sg = abs(x), (1 if x > 0 else -1)
+    if z < 1.0 and ax < 0.3:
+        a_ = Vector((sg * 0.106, 0.0, HIPJ)); k_ = Vector((sg * 0.106, 0.0, KNEE)); f_ = Vector((sg * 0.105, 0.018, ANK))
+        p = Vector((x, y, z))
+        q = seg(p, a_, k_) if z > KNEE else seg(p, k_, f_)
+        f = 1.0 + (0.16 if z > KNEE else 0.15) * sm(0.13, 0.3, z) * (1 - sm(0.9, 1.0, z))
+        r = p - q
+        fx = f if r.x * sg > 0 else 1.0 + (f - 1.0) * 0.35
+        v.co = mwi @ Vector((q.x + r.x * fx, q.y + r.y * f, q.z + r.z))
+        continue
+    if 1.55 < z < 1.9 and ax < 0.11 and y < 0.06:
+        top = 1.664 + 0.04 * sm(0.022, 0.062, ax) + 0.02 * sm(-0.04, -0.01, y)
+        nw = (mw.to_3x3() @ v.normal).normalized()
+        d = Vector((0, 0, 0))
+        if y < 0.005:
+            wb = sm(top + 0.012, top - 0.004, z) * (0.0 if (y < -0.127 and z > 1.652 and ax < 0.02) else 1.0) * sm(1.555, 1.585, z) * (1 - sm(-0.01, 0.005, y))
+            d += nw * 0.011 * wb                                       # parran paksuus
+            d.z -= 0.014 * wb * sm(1.64, 1.59, z) * sm(-0.03, -0.07, y) # parta roikkuu leuan alle
+            wj = sm(1.565, 1.6, z) * (1 - sm(1.66, 1.7, z))
+            d.x += x * 0.08 * wj                                       # leveämpi, kulmikkaampi leuka
+        wbw = sm(-0.05, -0.075, y) * sm(1.718, 1.73, z) * (1 - sm(1.75, 1.765, z)) * (1 - sm(0.055, 0.07, ax))
+        d.y -= 0.008 * wbw                                             # kulmakaari esiin
+        v.co = mwi @ (Vector((x, y, z)) + d)
+
 bpy.context.view_layer.objects.active = arm
 bpy.ops.object.mode_set(mode='EDIT')
 aw, awi = arm.matrix_world, arm.matrix_world.inverted()

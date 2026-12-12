@@ -21,8 +21,8 @@
 - [ ] Suorituskyvyn mittaus ja optimointi (puiden LOD, varjojen kaskadit)
 - [ ] Vesi: heijastukset, rantavaahto ja aallot
 - [x] Pelaajalle luustoanimaatio ja fotoskannattu pohjamalli (v0.10)
-- [ ] Pelaajalle omat animaatiot: lepo (hengitys), juoksu, hyppy, uinti ja lyönti (nyt vain kävely + koodattu isku)
-- [ ] Kasvojen yksinkertaistus: kasvot ovat yhä melko valokuvamaiset (hymy)
+- [ ] Pelaajalle omat animaatiot: juoksu, hyppy, uinti ja lyönti (nyt kävely + koodattu lepo ja isku)
+- [ ] Hahmon kustomointi: tukka, parta, ihonväri
 - [ ] Testaus oikealla koneella: suorituskyky, ohjausten tuntuma ja valaistuksen säätö
 - [ ] Rakentaminen: hirsiseinät, katot, **savusauna** lepopaikaksi
 - [ ] Askartelu: parempi kirves, jousi, keihäs ja panssari (karhuntalja)
