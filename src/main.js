@@ -184,7 +184,7 @@ class Game {
       if (W.env <= 0) { W.phase = 'idle'; W.t = (nightish > 0.5 ? 10 : 22) + Math.random() * (nightish > 0.5 ? 20 : 40); }
     }
     const ease = W.env * W.env * (3 - 2 * W.env);
-    const base = 0.06 + nightish * 0.1;
+    const base = 0.03 + nightish * 0.05;
     W.strength = Math.min(1, base + ease * W.peak);
     const dx = Math.cos(W.angle), dz = Math.sin(W.angle);
     windState.value.set(dx, dz, W.strength, 0);
@@ -204,10 +204,12 @@ class Game {
         const sp = (3 + W.strength * 8) * size;
         sys.emit(x, y, z, 1, color, { speed: 0.5, up: 0.4, grav: size > 0.9 ? -0.35 : -0.05, life: 4 + Math.random() * 3, spread: 0.5, vel: [dx * sp, 0.3, dz * sp] });
       };
+      // hiukkasmateriaali ei reagoi valoon -> väri ympäristön valon mukaan, ettei yöllä hehku valkoisena
+      const light = (0.07 + 0.93 * (1 - this.sky.night)) * (1 - this.sky.deep * 0.45);
       const dustCols = [0xd8d0b0, 0xc8c098, 0xe0d8c0];
-      while (W.dust >= 1) { W.dust -= 1; spawn(this.particles, dustCols[(Math.random() * 3) | 0], 0.8); }
+      while (W.dust >= 1) { W.dust -= 1; spawn(this.particles, new THREE.Color(dustCols[(Math.random() * 3) | 0]).multiplyScalar(light), 0.8); }
       const cols = [0xb08a3a, 0x8a6a30, 0x6f8a3a, 0xc4a24a, 0x5a4630];
-      while (W.debris >= 1) { W.debris -= 1; spawn(this.debris, cols[(Math.random() * cols.length) | 0], 1); }
+      while (W.debris >= 1) { W.debris -= 1; spawn(this.debris, new THREE.Color(cols[(Math.random() * cols.length) | 0]).multiplyScalar(light), 1); }
     }
     // Humina: hiljainen pohja, metsässä voimakkaampi (aarnimetsässä eniten), puuskassa hieman lisää
     this.sfx.setWind(0.03 + this.sky.forest * 0.1 + this.sky.deep * 0.12 + W.strength * 0.1, W.strength);

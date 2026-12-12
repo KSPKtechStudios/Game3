@@ -39,8 +39,11 @@ void main(){
   }
   float m = max(dot(d, -sunDir), 0.0);
   col += vec3(0.85,0.9,1.0) * smoothstep(0.9988, 0.9994, m) * night;
-  float st = step(0.9965, hash(floor(d*160.0)));
-  col += vec3(st) * night * smoothstep(0.0, 0.25, d.y) * (0.6 + 0.4*sin(time*3.0 + hash(floor(d*160.0))*20.0));
+  // Tähdet: pieniä teräviä pisteitä solun sisällä (ei isoja sumeita ruutuja)
+  vec3 sc = d * 320.0; vec3 cell = floor(sc); float hs = hash(cell);
+  vec3 fp = fract(sc) - 0.5 - (vec3(hash(cell + 1.7), hash(cell + 3.1), hash(cell + 5.3)) - 0.5) * 0.5;
+  float st = step(0.9972, hs) * (1.0 - smoothstep(0.05, 0.2, length(fp)));
+  col += vec3(st) * night * smoothstep(0.0, 0.25, d.y) * (0.75 + 0.25 * sin(time * 2.0 + hs * 40.0));
   if (aurora > 0.0 && d.y > 0.03) {
     vec2 uv = d.xz / (d.y + 0.25) * 1.4;
     float w = vnoise(uv*1.3 + vec2(time*0.04, 0.0))*4.0;

@@ -40,7 +40,7 @@ function windify(mat, sway, flutter, key) {
       float hgt = max(position.y - 0.4, 0.0);
       float gust = 0.55 + 0.45 * sin(uTime * 0.21 + ip.x * 0.012) * sin(uTime * 0.13 + ip.z * 0.015 + 1.0);
       float ph = uTime * 0.85 + ip.x * 0.05 + ip.z * 0.04;
-      float sw = (sin(ph) + 0.35 * sin(ph * 2.1 + 1.3)) * ${sway.toFixed(5)} * hgt * hgt * gust * (1.0 + uWind.z * 1.5);
+      float sw = (sin(ph) + 0.35 * sin(ph * 2.1 + 1.3)) * ${sway.toFixed(5)} * hgt * hgt * gust * (0.3 + uWind.z * 1.4);  // tyynellä hiljainen huojunta
       transformed.x += sw;
       transformed.z += sw * 0.6;
       // Puuskassa koko puu taipuu tuulen suuntaan; korkeus toiseen -> korkeat puut taipuvat eniten.
@@ -48,7 +48,7 @@ function windify(mat, sway, flutter, key) {
       float lean = ${sway.toFixed(5)} * hgt * hgt * uWind.z * 4.5 * (0.85 + 0.15 * sin(uTime * 1.7 + ip.x * 0.2));
       transformed += wLocal * lean;
       transformed.y -= lean * lean / max(hgt, 1.0) * 0.5;
-      transformed += normal * sin(uTime * 5.0 + position.x * 3.0 + position.z * 3.0 + ip.x) * ${flutter.toFixed(4)};`);
+      transformed += normal * sin(uTime * 5.0 + position.x * 3.0 + position.z * 3.0 + ip.x) * ${flutter.toFixed(4)} * (0.45 + uWind.z);`);
     // Kaksipuolinen kortti: ei käännetä normaalia takapuolella, muuten takaa katsottu kasvi jää mustaksi
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
   };

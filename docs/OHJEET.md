@@ -53,3 +53,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     taustahumina (käyttäjän toimittama mp3), joka ei saa kuulua liian lujaa.
 19. **Yöllä näkyy raitoja**, **pikselimössöä** lähellä kameraa ja **kuun säteet ovat överit** (auringolle sopii laskiessa).
 20. **Pölyä ja roskaa liikaa**, ja niitä pitäisi olla vain metsissä. Pieniä partikkeleita saa näkyä useammin, kunnon roskia harvemmin.
+21. **Kasvit heiluvat liikaa**, ja näyttää kuin olisi jatkuva myrsky. **Yötaivaalla näkyy raitoja** (valkoisia täpliä).

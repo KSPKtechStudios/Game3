@@ -2,6 +2,11 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.7.2] — 2026-12-12
+### Korjattu
+- Kasvit eivät enää heilu jatkuvasti kuin myrskyssä; voimakas liike vain puuskissa.
+- Yöllä hehkuvat valkoiset hiukkaset (väri ympäristön valon mukaan); tähdet teräviksi pisteiksi.
+
 ## [0.7.1] — 2026-12-12
 ### Muutettu
 - Tuulihiukkaset vain metsissä; pientä pölyä useammin, kunnon roskia harvoin (noin kymmenesosa entisestä).

@@ -39,8 +39,8 @@ function cardMaterial(tex, key, sway) {
       vec3 wLocal = normalize(transpose(mat3(instanceMatrix)) * vec3(uWind.x, 0.0, uWind.y));
       float k = uv.y * uv.y * ${sway.toFixed(3)};
       float ph = uTime * (1.9 + uWind.z * 2.5) + ip.x * 0.31 + ip.z * 0.23;
-      transformed.x += (sin(ph) * 0.14 + sin(ph * 2.7) * 0.04) * k * (1.0 + uWind.z * 2.0);
-      transformed.z += cos(ph * 0.8) * 0.08 * k;
+      transformed.x += (sin(ph) * 0.14 + sin(ph * 2.7) * 0.04) * k * (0.35 + uWind.z * 2.0);
+      transformed.z += cos(ph * 0.8) * 0.08 * k * (0.35 + uWind.z);
       // puuskassa ruoho kaatuu tuulen suuntaan, aaltoillen
       float wave = 0.7 + 0.3 * sin(uTime * 3.0 - dot(ip.xz, vec2(uWind.x, uWind.y)) * 0.25);
       transformed += wLocal * uWind.z * 0.5 * k * wave;

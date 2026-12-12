@@ -250,3 +250,11 @@ Bloom levittää yhdenkin NaN-pikselin koko kuvaan, joten koko ruutu muuttuu mus
   - niitty, kova puuska: 0 / 0
   - metsä, kevyt tuuli: 22 pölyä / 0 roskaa
   - metsä, kova puuska: 105 pölyä / 34 roskaa (aiemmin noin 320 roskaa)
+
+## 2026-12-12 — Sessio 1, jatko: rauhallisempi tuuli, yön täplät (v0.7.2)
+- **Perushuojunta:** puiden heilunta tyynellä on 0,3 entisestä (1,0). Puuskassa se kasvaa (0,3 + 1,4 × voimakkuus).
+  Lehtien värinä on 0,45 + voimakkuus, ruohon perusheilunta 0,35 entisestä, ja perustuuli 0,03 (+0,05 yöllä), aiemmin 0,06 (+0,1).
+  Myrskyn tuntu syntyy nyt vain puuskissa.
+- **Yön valkoiset täplät:** `PointsMaterial` ei reagoi valoon, joten vaaleat pölyhiukkaset hehkuivat yöllä valkoisina.
+  Nyt pöly- ja roskahiukkasten väri kerrotaan ympäristön valolla (yöllä noin 7 %, aarnimetsässä vielä tummempi).
+- **Tähdet:** pieniä teräviä pisteitä satunnaisessa kohdassa solua (320 solua/rad). Aiemmin ne olivat isoja koko solun kokoisia ruutuja.
