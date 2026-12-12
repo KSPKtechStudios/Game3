@@ -665,3 +665,31 @@ käsivarsien siirtoa (`PX = DX - 0.065`), joten hartioiden leveyttä voi säät�
 - **Kivitekstuuri** 128 × 128: porrastetut lohkeamapinnat, isot halkeamat valoreunoineen, hiushalkeamat, maasälpä,
   kiille ja kvartsi pikseleinä, jäkäläruusukkeet.
 - **Hartiat:** käsivarsien siirto 5,0 → 4,0 cm, rintakehän yläosan levennys 22 → 19 %.
+
+## v0.23.0 — Suo, saniaiset harvemmiksi, sienen jalka
+
+**Suo** (`terrain.js`, `world.js`, `grass.js`, `make_trees.py`):
+- Maasto (`bogHeight`, uusi kohina `nBog`, joka lisättiin viimeiseksi, joten muut maastot pysyvät ennallaan):
+  - suo on veden pinnan tasalla (0,26 m), ja siinä on mättäitä (0–0,45 m)
+  - lammet ovat painanteita (-0,34 m), joihin saaren vesitaso näkyy heijastuksineen
+- Muunnelmat: `bogWet` (laaja kohina) säätää lampien kynnystä, joten syntyy märkä rimpineva (paljon lampia) tai
+  kuivempi mätäsneva (turvetta ja mättäitä).
+- Puusaarekkeet (`bogIsland`): kohoumat (+0,85 m), joilla kasvaa puita ja joiden pohjaväri on metsäisempi.
+- Puusto suon reunoilla (`bogMask` < 0,8) ja saarekkeilla; avosuolla vain 12 % puista (yksittäisiä kitumäntyjä).
+- Uudet Blender-mallit:
+  - `suomanty` (kitukasvuinen rämemänty, 5,5 m, pienet tupsut, vahva mutka, LOD)
+  - `tupas` (saratupas: sammalmätäs ja 22 kaartuvaa saranlehteä)
+  - `varpu` (suovarvikko)
+- Pökkelöt: kelomalli 18–32 % koossa märimmillä paikoilla, myös lammissa.
+- Uudet pikselitekstuurit:
+  - `sedgeTexture`: saran lehdet, vihreä → kellertävä kärki, kuolleita ruskeita lehtiä
+  - `bogShrubTexture`: vaivaiskoivun punaruskeat lehdet, suopursu ja kanervan kukinnot
+- Pohja: rahkasammalen vihreä, okra ja ruosteenpunainen laikuittain, märkä tumma turve lampien reunoilla
+  (ei hiekkarantaa).
+- Sara (ruohokortit) laikuittain vihreää, kullankeltaista tai ruosteenpunaista; matalaa ja harvaa (tiheys 0,4).
+- Veden rantavaahto kapeampi ja hennompi (`post.js`), joten suolammissa ei ole valkoisia reunuksia.
+
+**Muut:**
+- Saniaiset: havumetsässä 0,06 → 0,03 ja aarnimetsässä 0,16 → 0,07.
+- Sienen jalka: sieniä upotettiin maahan 15 cm (kuten muita esineitä), joten 14–24 cm:n jalka katosi. Nyt upotus
+  on 1 cm, ja jalat ovat 20–30 cm.

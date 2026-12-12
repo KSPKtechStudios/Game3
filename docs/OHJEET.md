@@ -111,3 +111,8 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 43. **Naava** on puissa oudon näköistä: sitä on liikaa, ja se on rumaa kantikasta "levyä". **Saniaiset erottuvammiksi.**
     Metsään satunnaisesti **enemmän puskia**, koska maaperä on liian "nurmikkomainen". **Hartioita vielä pikkuisen
     kapeammiksi.** **Kiven tekstuurit tarkemmiksi.**
+44. **Saniaisia vähemmän**, koska nyt kasvaa oikeastaan vain niitä. **Sienestä puuttuu jalka** (pelkkä lakki).
+45. **Suobiomi** (nimeltään vain "Suo"), kaksi muunnelmaa: vetisempi suo ja kuivempi. Käyttäjän referenssikuvat:
+    nevasuo, aamu-usva, rämemännyt, punaruskea varvikko, saratuppaat, lammikot ja pökkelöt. Osassa soista on enemmän
+    lammikoita, osa on käytännössä turvetta ja mätästä. Puusto on yleensä reunoilla ja keskellä on aavempaa ja vettä,
+    mutta keskelläkin voi olla puustovyöhykkeitä (entisiä saaria). Mallit Blenderillä, laadukasta pikselitaidetta.

@@ -25,6 +25,10 @@ import sienetGlb from '../assets/models/sienet.glb';
 import matasGlb from '../assets/models/matas.glb';
 import katajaGlb from '../assets/models/kataja.glb';
 import pensasGlb from '../assets/models/pensas.glb';
+import suomantyGlb from '../assets/models/suomanty.glb';
+import suomantyLod from '../assets/models/suomanty_lod.glb';
+import tupasGlb from '../assets/models/tupas.glb';
+import varpuGlb from '../assets/models/varpu.glb';
 import pelaajaGlb from '../assets/models/pelaaja.glb';
 import pelaajaRpGlb from '../assets/models/pelaaja_rp.glb';
 
@@ -36,6 +40,7 @@ const GLBS = {
   mustikka: [mustikkaGlb, 'pine'], lakka: [lakkaGlb, 'pine'],
   kelo: [keloGlb, 'solid'], kanto: [kantoGlb, 'solid'], juurakko: [juurakkoGlb, 'solid'], keko: [kekoGlb, 'solid'],
   sienet: [sienetGlb, 'solid'], matas: [matasGlb, 'solid'], kataja: [katajaGlb, 'pine'], pensas: [pensasGlb, 'pine'],
+  suomanty: [suomantyGlb, 'pine'], suomanty_lod: [suomantyLod, 'pine'], tupas: [tupasGlb, 'pine'], varpu: [varpuGlb, 'pine'],
   kuusi_lod: [kuusiLod, 'spruce'], aarnikuusi_lod: [aarnikuusiLod, 'spruce'], manty_lod: [mantyLod, 'pine'], honka_lod: [honkaLod, 'pine'],
 };
 

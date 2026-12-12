@@ -526,7 +526,7 @@ def sienet(name, seed):
     for k in range(3):
         a = rng.uniform(0, math.tau); r = 0 if k == 0 else rng.uniform(0.15, 0.3)
         base = Vector((math.cos(a) * r, math.sin(a) * r, 0))
-        hgt = rng.uniform(0.14, 0.24) * (1.0 if k == 0 else 0.75)
+        hgt = rng.uniform(0.2, 0.3) * (1.0 if k == 0 else 0.75)
         cr = hgt * 0.62
         top = base + UP * hgt + Vector((rng.uniform(-0.02, 0.02), rng.uniform(-0.02, 0.02), 0))
         tube(stems, [base, base + UP * hgt * 0.5, top], [cr * 0.32, cr * 0.24, cr * 0.22], 6, v_scale=1.0)
@@ -597,6 +597,36 @@ def pensas(name, seed):
     export(name, tb.tris + fb.tris, False)
 
 
+def tupas(name, seed):
+    """Saratupas (~0,7 m): matala sammaleinen mätäs, josta kaartuu ulos tiheä kimppu saran lehtiä (kapeat kortit)."""
+    rng = random.Random(seed)
+    reset()
+    base, fol = Builder(), Builder()
+    sphere_at(base, Vector((0, 0, -0.04)), 0.32, rng, 8, 4, squash=0.45)
+    for k in range(22):
+        a = rng.uniform(0, math.tau)
+        r = rng.uniform(0.0, 0.18)
+        c = Vector((math.cos(a) * r, math.sin(a) * r, 0.04))
+        tilt = 0.15 + (r / 0.18) * 0.55 + rng.uniform(-0.1, 0.1)       # ulommat kaartuvat enemmän
+        cross_card(fol, c, rng.uniform(0.16, 0.26), rng.uniform(0.45, 0.75), a + math.pi / 2, tilt)
+    base.finish('trunk', 'moss')
+    fol.finish('foliage', 'sedge')
+    export(name, base.tris + fol.tris, False)
+
+
+def varpu(name, seed):
+    """Suovarvikko (~0,35 m): vaivaiskoivu, suopursu ja kanerva -> punaruskea, tiheä varpukimppu."""
+    rng = random.Random(seed)
+    reset()
+    fol = Builder()
+    for k in range(18):
+        a = rng.uniform(0, math.tau); r = rng.uniform(0, 0.5)
+        c = Vector((math.cos(a) * r, math.sin(a) * r, 0))
+        cross_card(fol, c, rng.uniform(0.3, 0.45), rng.uniform(0.22, 0.4), rng.uniform(0, math.pi), rng.uniform(-0.3, 0.3))
+    fol.finish('foliage', 'leaves')
+    export(name, fol.tris, False)
+
+
 def export(name, tris, lod):
     fname = name + ('_lod' if lod else '')
     if not lod:
@@ -613,6 +643,7 @@ if __name__ == '__main__':
         pine('manty', h=11, crown_start=5.0, limbs=11, tuft_size=1.5, bend=0.35, seed=21, lod=lod)
         pine('honka', h=27, crown_start=17.5, limbs=15, tuft_size=1.9, bend=0.7, seed=22, lod=lod)
         birch('koivu', h=10, seed=31, lod=lod)
+        pine('suomanty', h=5.5, crown_start=1.2, limbs=11, tuft_size=0.6, bend=0.85, seed=23, lod=lod)   # kitukasvuinen rämemänty
     mustikka('mustikka', 41)
     lakka('lakka', 42)
     kelo('kelo', 13, 51)
@@ -623,3 +654,5 @@ if __name__ == '__main__':
     matas('matas', 56)
     kataja('kataja', 57)
     pensas('pensas', 58)
+    tupas('tupas', 59)
+    varpu('varpu', 60)

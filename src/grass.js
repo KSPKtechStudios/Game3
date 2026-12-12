@@ -9,8 +9,9 @@ import { wind, windState, cameraFade, grassPhase } from './materials.js';
 import { surface } from './world.js';
 
 const PATCH = 16, CELL = 0.8;
-const DENSITY = { [BIOME.NIITTY]: 0.9, [BIOME.HAVU]: 0.13, [BIOME.SUO]: 0.7, [BIOME.RANTA]: 0.22, [BIOME.TUNTURI]: 0.25, [BIOME.MERI]: 0, [BIOME.AARNI]: 0.3 };   // metsässä harvaa (ei nurmikkoa)
-const FERNS = { [BIOME.HAVU]: 0.06, [BIOME.AARNI]: 0.16 };
+const smooth01 = (v, a, b) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const DENSITY = { [BIOME.NIITTY]: 0.9, [BIOME.HAVU]: 0.13, [BIOME.SUO]: 0.4, [BIOME.RANTA]: 0.22, [BIOME.TUNTURI]: 0.25, [BIOME.MERI]: 0, [BIOME.AARNI]: 0.3 };   // metsässä harvaa (ei nurmikkoa)
+const FERNS = { [BIOME.HAVU]: 0.03, [BIOME.AARNI]: 0.07 };
 
 // Saniainen: 9 eripituista lehteä säteittäin. Lehti nousee tyvestä kaarena, levittäytyy ulospäin ja taipuu kärjestä
 // alas; lehden pinta on vaakatasossa (lehdykät näkyvät sivuille, ei pystysuoria levyjä).
@@ -143,7 +144,12 @@ export class Grass {
       surface(T, x, z, h, nrm.y, col);
       const v = 0.9 + hash2(gx, gz, seed + 3) * 0.3;
       let w = 0.9 + hash2(gx, gz, seed + 4) * 0.5, hh = 0.55 + hash2(gx, gz, seed + 5) * 0.45;
-      if (b === BIOME.SUO) { hh *= 1.8; col.lerp(new THREE.Color(0xa09a50), 0.45); }
+      if (b === BIOME.SUO) {
+        // Sara laikuittain: vihreä, kullankeltainen ja ruosteenpunainen (kuten nevalla loppukesästä)
+        const sn = T.nDetail(x * 0.06 + 40, z * 0.06 - 20) * 0.5 + 0.5, sr = T.nDetail(x * 0.13 - 9, z * 0.13 + 4) * 0.5 + 0.5;
+        hh *= 0.85; w *= 0.85;                                    // matalaa saraa (ei heinäpeltoa)
+        col.set(sn < 0.45 ? 0x86a83e : sn < 0.7 ? 0xb4a452 : 0xa86a3c).lerp(new THREE.Color(0x8a5a36), smooth01(sr, 0.65, 0.85) * 0.6);
+      }
       if (b === BIOME.HAVU) { hh *= 0.8; col.lerp(new THREE.Color(0x5f8a34), 0.55); }
       if (b === BIOME.AARNI) { hh *= 0.42; w *= 0.85; col.lerp(new THREE.Color(0x33502a), 0.75); } // mustikkavarvikko
       col.multiplyScalar(1.25 * v);

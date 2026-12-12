@@ -199,8 +199,8 @@ const COMP_FS = COMMON + `
       float F = 0.02 + 0.98 * pow(1.0 - max(dot(n, -rd), 0.0), 5.0);
       col = mix(waterCol, refl, F);
       col += lightColor * pow(max(dot(r, lightDir), 0.0), 350.0) * 2.5;              // auringon kimallus
-      float foam = (1.0 - smoothstep(0.0, 0.35, under)) * (0.6 + 0.4 * sin(P.x * 3.0 + time * 1.5) * sin(P.z * 2.7 - time));
-      col += foam * 0.35 * (fogColor + lightColor * 0.15);
+      float foam = (1.0 - smoothstep(0.0, 0.14, under)) * (0.6 + 0.4 * sin(P.x * 3.0 + time * 1.5) * sin(P.z * 2.7 - time));
+      col += foam * 0.14 * (fogColor + lightColor * 0.15);   // kapea ja hento (suon lammissa ei valkoisia reunuksia)
       wp = P; dist = tw; sky = false;
     }
     if (!sky) col = applyFog(col, wp, dist, rd);

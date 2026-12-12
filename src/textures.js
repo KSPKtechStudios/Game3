@@ -418,6 +418,53 @@ export function birchLeafCardTexture() {
 }
 
 // Mustikan varpu (64 px): vihreä varsi, vuorottelevat pienet soikeat lehdet, vaaleampi yläpinta
+// Sara (64x64): kapeat kaartuvat lehdet tyvestä (alhaalla) ylös, vihreä -> kellertävä kärki, seassa kuolleita
+// ruskeita lehtiä. Läpinäkyvä tausta.
+export function sedgeTexture() {
+  const G = ['#4e6e26', '#628a30', '#7aa43c', '#98bc4c'].map(hex), Y = ['#b8b058', '#c8bc6a'].map(hex), D = ['#7a6038', '#9a7a48'].map(hex);
+  const r = rng(301);
+  return pixelArt(64, 64, (put) => {
+    for (let k = 0; k < 46; k++) {
+      let x = 6 + r() * 52, y = 63;
+      const len = 30 + r() * 33, lean = (r() - 0.5) * 0.9, dead = r() < 0.15;
+      for (let i = 0; i < len; i++) {
+        const t = i / len;
+        x += lean * (0.3 + t * 1.4); y -= 1;
+        const c = dead ? D[i % 2] : t > 0.78 ? Y[(i >> 1) % 2] : G[Math.min(3, ((t * 4) | 0) + (r() < 0.2 ? 1 : 0))];
+        put(x, y, c);
+        if (t < 0.35) put(x + 1, y, c);                       // tyvellä leveämpi
+      }
+    }
+  });
+}
+
+// Suovarvikko (64x64): vaivaiskoivun pyöreät punaruskeat lehdet, suopursun tummat neulasmaiset lehdet ja
+// kanervan pienet purppuraiset latvat oksien päällä. Läpinäkyvä tausta.
+export function bogShrubTexture() {
+  const T = ['#4a2e1e', '#5e3a24'].map(hex), L = ['#7a2e1c', '#9a3e22', '#b85a2a', '#c87a36'].map(hex), P = ['#3e4a26', '#56622e'].map(hex), H = ['#8a4a6a', '#a46080'].map(hex);
+  const r = rng(311);
+  return pixelArt(64, 64, (put, line) => {
+    for (let k = 0; k < 14; k++) {                              // oksat
+      const x0 = 4 + r() * 56, x1 = x0 + (r() - 0.5) * 24, y1 = 8 + r() * 30;
+      line(x0, 63, x1, y1, T[k % 2]);
+      const n = 6 + ((r() * 8) | 0);
+      for (let i = 0; i < n; i++) {
+        const t = 0.25 + r() * 0.75, x = x0 + (x1 - x0) * t, y = 63 + (y1 - 63) * t;
+        const kind = r();
+        if (kind < 0.55) {                                       // vaivaiskoivun lehti (2x2..3x2)
+          const c = L[(r() * 4) | 0];
+          put(x, y, c); put(x + 1, y, c); put(x, y - 1, c); if (r() < 0.5) put(x + 1, y - 1, L[3]);
+        } else if (kind < 0.85) {                                // suopursun lehti (pitkä tumma)
+          const c = P[(r() * 2) | 0];
+          put(x, y, c); put(x + 1, y - 1, c); put(x + 2, y - 2, c);
+        } else {                                                 // kanervan kukinto
+          put(x, y, H[0]); put(x, y - 1, H[1]); put(x + 1, y - 1, H[0]);
+        }
+      }
+    }
+  });
+}
+
 export function blueberryTexture() {
   const P = ['#1f3a1c', '#2b5024', '#3a662c', '#4c7d36', '#67974a'].map(hex);
   const ST = hex('#4f7a2e');

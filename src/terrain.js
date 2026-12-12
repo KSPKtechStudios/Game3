@@ -21,6 +21,7 @@ export class Terrain {
     this.nRidge = createNoise2D(r);
     this.nDetail = createNoise2D(r);
     this.nForest = createNoise2D(r); // lisätty viimeisenä, jotta vanhat maailmat pysyvät samoina
+    this.nBog = createNoise2D(r);    // suon muoto (mättäät, lammet, saarekkeet)
   }
 
   fbm(n, x, z, oct, f) {
@@ -33,6 +34,18 @@ export class Terrain {
   mountainMask(x, z) { return smooth(0.12, 0.5, this.fbm(this.nMnt, x, z, 2, 0.0014)); }
   // Aarnimetsä: vanhan metsän laikut havumetsän sisällä
   forestMask(x, z) { return smooth(0.08, 0.4, this.fbm(this.nForest, x, z, 2, 0.0032)); }
+  // Suo: märkyys vaihtelee laajasti -> märkä rimpineva (paljon lampia) ja kuivempi mätäsneva (turvetta ja mättäitä)
+  bogWet(x, z) { return this.fbm(this.nBog, x + 400, z - 300, 2, 0.003) * 0.5 + 0.5; }
+  // Puusaarekkeet suon keskellä (umpeenkasvaneiden lampien entiset saaret)
+  bogIsland(x, z) { return smooth(0.3, 0.48, this.nBog(x * 0.011 + 71, z * 0.011 - 13)); }
+  bogHeight(x, z) {
+    const hum = Math.pow(Math.max(0, this.nBog(x * 0.21, z * 0.21)), 1.3) * 0.42 + this.nDetail(x * 0.6, z * 0.6) * 0.05;   // mättäät
+    const pn = this.nBog(x * 0.028 + 11, z * 0.028 - 5) * 0.6 + this.nBog(x * 0.075 - 3, z * 0.075 + 9) * 0.4;
+    const thr = 0.34 - this.bogWet(x, z) * 0.55;
+    const pool = smooth(thr, thr + 0.07, pn);                                                            // lammet
+    const isl = this.bogIsland(x, z);
+    return 0.26 + hum * (1 - pool) - pool * 0.6 * (1 - isl) + isl * 0.85;
+  }
   bogMask(x, z) { return smooth(0.6, 0.72, this.moisture(x, z)) * (1 - this.mountainMask(x, z)); }
 
   height(x, z) {
@@ -46,10 +59,7 @@ export class Terrain {
       h += mnt * r * r * 60;
     }
     const bog = this.bogMask(x, z);
-    if (bog > 0) {
-      const flat = 0.9 + this.nDetail(x * 0.03, z * 0.03) * 1.2;
-      h = lerp(h, flat, bog * 0.9);
-    }
+    if (bog > 0) h = lerp(h, this.bogHeight(x, z), Math.min(1, bog * 1.05));
     // Aloitusniitty saaren keskellä
     const c = 1 - smooth(30, 90, Math.hypot(x, z));
     if (c > 0) h = lerp(h, 4 + this.nDetail(x * 0.02, z * 0.02) * 1.5, c * 0.85);

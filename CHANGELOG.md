@@ -2,6 +2,16 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.23.0] — 2026-12-12
+### Lisätty
+- Suo uudistettu: lammet, mättäät, märkä ja kuivempi muunnelma, puusaarekkeet, kitumännyt reunoilla,
+  saratuppaat, punaruskea varvikko, pökkelöt, rahkasammalen värit ja kirjava sara.
+### Korjattu
+- Sienen jalka näkyy (sieniä ei enää upoteta maahan).
+### Muutettu
+- Saniaisia noin puolet vähemmän.
+- Rantavaahto hennompi.
+
 ## [0.22.0] — 2026-12-12
 ### Lisätty
 - Kataja ja lehtipensas metsien aluskasvillisuudeksi.

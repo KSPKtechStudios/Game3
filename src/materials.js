@@ -102,6 +102,8 @@ export function makeVegetationMaterials() {
     rock: mossify(lam({ map: TX.boulderTexture() }), 0.75, 'rock'),
     blueberryLeaves: windify(lam({ map: TX.blueberryTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.12, 0.01, 'blueb'),
     cloudberryLeaves: windify(lam({ map: TX.cloudberryLeafTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.05, 0.01, 'cloudb'),
+    sedge: windify(lam({ map: TX.sedgeTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.16, 0.015, 'sedge'),
+    bogShrub: windify(lam({ map: TX.bogShrubTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.06, 0.008, 'bogshrub'),
     berryBlue: lam({ color: 0x2c3c9a }),
     berryOrange: lam({ color: 0xf0962a }),
     keloBark: lam({ map: TX.keloBarkTexture() }),
