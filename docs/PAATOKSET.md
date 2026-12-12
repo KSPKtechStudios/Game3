@@ -12,6 +12,7 @@
 | 2026-12-12 | Dokumentaatio suomeksi, koodi englanniksi | Selkeys, alan käytäntö |
 
 ## Avoimet kysymykset
+- **Työympäristö:** ensimmäinen istunto ajettiin pilvessä → muutokset kulkivat GitHubin kautta. Suositus: jatkossa Claude Code käyttäjän omalla koneella (repo-kansio paikallisesti), jolloin Claude muokkaa tiedostoja suoraan ja voi myös kääntää projektin ja lukea lokit itse. GitHub jää varmuuskopioksi.
 - Kuvakulma: kolmas persoona (kuten Valheim) vai jokin muu?
 - Yksinpeli vai myös moninpeli (co-op)?
 - Maailma: proseduraalisesti generoitu vai käsin tehty?
