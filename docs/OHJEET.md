@@ -80,3 +80,6 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     **Käteen jäänyt patti** (alkuperäisen mallin rannekello). **Kävelystä pysähtyessä ärsyttävä nykiminen.**
     **Juoksu naurettava**: liian nopea, ja se näyttää nopealta kävelyltä. Oikeassa juoksussa jalat käyvät ilmassa ja
     käsillä otetaan vauhtia. Lepoanimaation katselu saa alkaa jo **10 s** paikallaan olon jälkeen.
+32. **Olkavarret oudot** etenkin liikkuessa: luonnottoman ohuet ja sitten yhtäkkiä paksut. **Juostessa kädet liikkuvat
+    liian leveällä ja hitaasti.** **Tarkemmat tekstuurit** (parempi ja tarkempi pikselitaide); etenkin **parta ja naama
+    ovat sekavia**. Tukka ja parta saavat olla pikselisiä, mutta yksityiskohtaisia ("high quality"), koska ne huomaa.

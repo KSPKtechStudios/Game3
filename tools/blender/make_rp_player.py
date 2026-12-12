@@ -125,6 +125,51 @@ while mesh.modifiers[0].name != 'Silotus':
     bpy.ops.object.modifier_move_up(modifier='Silotus')
 bpy.ops.object.modifier_apply(modifier='Silotus')
 
+# Käsivarsien paksuusprofiili: alkuperäisessä mallissa löysä hiha (säde ~5 cm) vaihtui äkisti paljaaseen
+# käsivarteen (~3,5 cm), ja silotus kutisti hihaosan. Säde normalisoidaan jokaisessa 1 cm:n viipaleessa tasaisesti
+# kapenevaan profiiliin (hartia -> kyynärpää -> kyynärvarren lihas -> ranne); poikkileikkauksen muoto säilyy.
+PROF = [(0.27, 0.064), (0.33, 0.058), (0.40, 0.052), (0.47, 0.046), (0.53, 0.043), (0.58, 0.046), (0.66, 0.039), (0.73, 0.033), (0.79, 0.031)]
+def prof(ax):
+    if ax <= PROF[0][0]: return PROF[0][1]
+    for (x0, r0), (x1, r1) in zip(PROF, PROF[1:]):
+        if ax <= x1: t = (ax - x0) / (x1 - x0); return r0 + (r1 - r0) * t
+    return PROF[-1][1]
+def arm_profile(tag):
+    out = []
+    for sg in (1, -1):
+        pts = [mw @ v.co for v in mesh.data.vertices]
+        row = []
+        for x0 in [0.24 + i * 0.03 for i in range(19)]:
+            b = [p for p in pts if x0 <= p.x * sg < x0 + 0.03 and 1.38 < p.z < 1.68]
+            if len(b) < 4: continue
+            cy = sorted(p.y for p in b)[len(b) // 2]; cz = sorted(p.z for p in b)[len(b) // 2]
+            rr = sorted(((p.y - cy) ** 2 + (p.z - cz) ** 2) ** 0.5 for p in b)
+            row.append(f'{x0:.2f}:{rr[len(rr) // 2] * 100:.1f}')
+        out.append(' '.join(row))
+    print('PROF', tag, ' | '.join(out))
+arm_profile('ennen')
+verts = mesh.data.vertices
+for sg in (1, -1):
+    bins = {}
+    for v in verts:
+        p = mw @ v.co
+        ax = p.x * sg
+        if ax > 0.25 and 1.38 < p.z < 1.7:
+            bins.setdefault(int(ax * 100), []).append((v, p))
+    for key, lst in bins.items():
+        ys = sorted(p.y for _, p in lst); zs = sorted(p.z for _, p in lst)
+        cy, cz = ys[len(ys) // 2], zs[len(zs) // 2]
+        rs = sorted(((p.y - cy) ** 2 + (p.z - cz) ** 2) ** 0.5 for _, p in lst)
+        med = rs[len(rs) // 2]
+        if med < 1e-4: continue
+        for v, p in lst:
+            ax = p.x * sg
+            w = sm(0.27, 0.32, ax) * (1 - sm(0.75, 0.79, ax))
+            if w <= 0: continue
+            k_ = 1 + (min(1.6, max(0.6, prof(ax) / med)) - 1) * w
+            v.co = mwi @ Vector((p.x, cy + (p.y - cy) * k_, cz + (p.z - cz) * k_))
+arm_profile('jälkeen')
+
 # Karsinta (ennen armature-muokkainta, jotta painot säilyvät)
 bpy.context.view_layer.objects.active = mesh
 dec = mesh.modifiers.new('Decimate', 'DECIMATE')

@@ -476,3 +476,24 @@ hento ihon sävyvaihtelu. Partaa on vaalennettu, ja sen ääriviiva on pehmeämp
     tullessa (vauhdin otto). Hartiat kiertyvät lantiota vastaan.
   - vauhti 8,2 → 6,2 m/s, noin 2,9 askelta/s
 - Katselu alkaa 10 s paikallaan olon jälkeen.
+
+## v0.14.0 — Käsivarsien profiili, tarkempi pikselitaide (tukka ja parta), juoksun kädet
+
+**Olkavarret:** alkuperäisen mallin löysä hiha (säde noin 5 cm) vaihtui äkisti paljaaseen käsivarteen (noin 3,5 cm),
+ja paidan silotus kutisti hihaosan. Mitattu profiili ennen korjausta: 0,33–0,36 m kohdalla 4,5 cm, sitten 6,4 cm.
+`make_rp_player.py` normalisoi nyt jokaisen 1 cm:n viipaleen säteen tasaisesti kapenevaan profiiliin (hartia 6,4 →
+kyynärpää 4,3 → kyynärvarren lihas 4,6 → ranne 3,3 cm). Poikkileikkauksen muoto säilyy.
+
+**Pikseliskin 512 × 512** (oli 256):
+- Tukka, parta, viikset ja kulmat maalataan hiuskiehkuroina (`locks`). Jokainen kiehkura on oma nauhansa, jossa on
+  varjoreunat, valokeskusta, pituussuunnassa aaltoileva valo ja 1,5 pikselin suortuvat. Kiehkurat kaartuvat, ja ne
+  porrastetaan viisisävyiseen palettiin.
+- Kasvusuunnat: tukka säteittäin päälaelta (taakse kammattu) tummalla hiusrajalla; parta alaspäin ja kasvojen ympäri;
+  leuan alla kohti kurkkua (riippuvat tupsut); viikset suusta ulospäin; kulmat ulospäin.
+- Ensimmäisessä versiossa suortuvat olivat pikseliä kapeampia ja muuttuivat shakkiruuduksi. Nyt ne ovat noin 1,5 pikseliä.
+- Kasvot: pehmeämpi muotovarjostus, iiriksessä kaksi sävyä ja valopiste, yläluomen ripsiviiva, silmänaluset,
+  sieraimet ja nenänvarren varjo.
+
+**Juoksu:** kädet tuotiin kylkien lähelle (sivulle 0,1 rad, oli 0,3), ja eteen tullessa ne kulkevat kohti keskilinjaa.
+Heilahdus on laajempi (0,85 rad) ja terävämpi: käsi viipyy ääripäissä ja kulkee nopeasti keskikohdan läpi. Tahti on
+nopeampi: kaksi askelta 3,8 m:llä, eli noin 3,3 askelta/s.

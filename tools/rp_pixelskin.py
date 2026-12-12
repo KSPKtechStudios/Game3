@@ -19,7 +19,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 src, posmap_path, out, masks_out = sys.argv[1:5]
-SIZE = int(sys.argv[5]) if len(sys.argv) > 5 else 256
+SIZE = int(sys.argv[5]) if len(sys.argv) > 5 else 512
 N = 1024
 pre = src.rstrip('/') + '/rp_nathan_animated_003_'
 dif = np.asarray(Image.open(pre + 'dif.jpg').convert('RGB').resize((N, N), Image.BOX)).astype(np.float32) / 255
@@ -87,6 +87,7 @@ AX = np.abs(X)
 SG = np.where(X > 0, 1.0, -1.0)
 SH, JE, SO = down_mask(shirt), down_mask(jeans), down_mask(shoes)
 L = down_val(lumb)
+LF = down_val(blur(lum, 16))   # kasvoille vielä pehmeämpi muotovarjostus (ei valokuvan läiskiä)
 rng = np.random.default_rng(11)
 noise = rng.uniform(-1, 1, (SIZE, SIZE)).astype(np.float32)
 
@@ -96,9 +97,9 @@ def ss(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-def shade(m, levels=(0.84, 0.92, 0.99, 1.04)):
+def shade(m, levels=(0.84, 0.92, 0.99, 1.04), src_=None):
     """Porrastettu varjostus alueen omasta kirkkaudesta (pikselitaiteen sävyportaat)."""
-    l = L[m]
+    l = (L if src_ is None else src_)[m]
     if l.size == 0:
         return np.ones(0, np.float32)
     lo, hi = np.percentile(l, 8), np.percentile(l, 92)
@@ -120,6 +121,7 @@ head = valid & (AX < 0.11) & (Z > 1.55) & (Z < 1.92) & ~SH
 
 # ---------- 3. Iho ----------
 SKIN = (0.86, 0.63, 0.47)
+SKIN_ARR = np.array(SKIN, np.float32)
 paint(valid & ~JE & ~SO, SKIN, shade)
 
 # Ihon elävyys: hento laaja-alainen sävyvaihtelu (punertavammat ja kalpeammat kohdat)
@@ -144,39 +146,95 @@ fore = valid & ~JE & ~SO & (AX > 0.42) & (AX < 0.66) & (Z > 1.45) & (dots < 0.04
 for mm in (chest, trail, fore):
     o[mm & valid] = o[mm & valid] * 0.7 + HAIRY * 0.3
 
-# ---------- 4. Kasvot ----------
+# ---------- 4. Kasvot, tukka ja parta ----------
+# Kasvojen iho: pehmeämpi varjostus ja tasaiset sävyportaat
+face_skin = head & ~SH
+paint(face_skin, SKIN, lambda m: shade(m, (0.88, 0.93, 0.97, 1.0, 1.03), LF), 0.012)
+o[skin_m & head] *= (1 + (lowf[skin_m & head] - 0.5) * 0.07)[:, None]
+
+# Hiuspaletti: viisi sävyä tummasta varjosta lämpimään valoreunaan (tukka ja parta samaa sävyä)
+PAL = np.array([(0.19, 0.11, 0.06), (0.3, 0.18, 0.09), (0.43, 0.27, 0.13), (0.57, 0.37, 0.19), (0.71, 0.5, 0.27)], np.float32)
+hrng = np.random.default_rng(5)
+LOCK_PH = hrng.uniform(0, 2 * np.pi, 4096)
+
+
+def locks(mask, u, v, width, seg, bias=0.0, dark=0):
+    """Hiuskiehkurat pikselitaiteena. u = poikittain kasvusuuntaan (m), v = kasvusuuntaan (m).
+    Jokainen kiehkura on oma nauhansa: reunoilla varjo, keskellä valo, joka aaltoilee pituussuunnassa;
+    sisällä ohuet tummat suortuvat. Tulos porrastetaan viiteen paletin sävyyn."""
+    m = mask & valid
+    if not m.any():
+        return
+    uu, vv = u[m], v[m]
+    li0 = np.floor(uu / width).astype(int)
+    uu = uu + 0.25 * width * np.sin(vv / seg * 2.1 + LOCK_PH[li0 % 4096])           # kiehkurat kaartuvat
+    li = np.floor(uu / width).astype(int)
+    a = uu / width - li                                                               # 0..1 kiehkuran poikki
+    ph = LOCK_PH[li % 4096]
+    across = 1 - np.abs(a - 0.45) * 2.0                                               # keskeltä vaalea
+    along = 0.5 + 0.5 * np.sin(vv / seg * 2 * np.pi + ph)                              # valo aaltoilee
+    val = 0.15 + 0.55 * across * (0.55 + 0.45 * along) + bias
+    strand = (np.floor((uu / width) * 3) % 2 == 1) & (across < 0.85)    # suortuva ~1,5 pikseliä (ei shakkiruutua)
+    val = val - 0.12 * strand
+    idx = np.clip((val * 5).astype(int) - dark, 0, 4)
+    o[m] = PAL[idx]
+
+
+# Parta: kasvaa alaspäin, kiehkurat kiertävät kasvojen ympäri; viikset ulospäin suun yläpuolelta
 top = 1.664 + 0.04 * ss(0.022, 0.062, AX) + 0.02 * ss(-0.04, -0.01, Y)
 low = np.where(Y < -0.04, 1.565, 1.6)
 nose = (Y < -0.127) & (Z > 1.652) & (AX < 0.02)
 beard = head & (Y < 0.005) & (Z < top) & (Z > low) & ~nose
-BEARD = np.array((0.54, 0.35, 0.18), np.float32)
-strand = ((X * 330 + 100).astype(int) % 3 == 0) & ((Z * 300).astype(int) % 4 != 0)   # säännölliset pystysäikeet
-inner = np.roll(beard, 1, 0) & np.roll(beard, -1, 0) & np.roll(beard, 1, 1) & np.roll(beard, -1, 1)
-paint(beard, BEARD, lambda m: shade(m, (0.9, 0.97, 1.02)), 0.015)
-paint(beard & strand, BEARD * 0.82, None, 0.0)
-paint(beard & ~inner & (Z < top - 0.008), BEARD * 0.84, None, 0.0)   # pehmeä reuna (parta on nyt 3D)
-paint(beard & (AX < 0.021) & (np.abs(Z - 1.636) < 0.0035) & (Y < -0.09), (0.2, 0.11, 0.07), None, 0.0)   # suu
+mst = beard & (Z > 1.634) & (AX < 0.036) & (Y < -0.085)
+ub = np.arctan2(X, -(Y + 0.01)) * 0.085 * (0.75 + 0.25 * ss(1.58, 1.66, Z))            # kapenee kohti leukaa
+vb = -Z + 1.2 * np.maximum(0, Y + 0.085) * (Z < 1.61)     # leuan alla kasvusuunta kohti kurkkua (riippuva tupsu)
+ub = np.where(Z < 1.6, X * 1.1, ub)
+locks(beard & ~mst, ub, vb, 0.014, 0.03)
+locks(mst, Z - 0.004 * np.sin(AX * 90), AX, 0.008, 0.016, 0.05)
+paint(beard & (AX < 0.02) & (np.abs(Z - 1.6335) < 0.0028) & (Y < -0.09), (0.16, 0.09, 0.06), None, 0.0)   # suu: tumma rako
+edge_b = beard & ~(np.roll(beard, 1, 0) & np.roll(beard, -1, 0) & np.roll(beard, 1, 1) & np.roll(beard, -1, 1))
+o[edge_b & (Z > top - 0.01) & valid] = o[edge_b & (Z > top - 0.01) & valid] * 0.5 + SKIN_ARR * 0.5 * 0.8   # pehmeä yläraja
+
+# Kulmat: kiehkurat ulospäin, tumma alareuna
 arch = 1.73 + 0.008 * (1 - ss(0.0, 0.05, np.abs(AX - 0.033)))
-brow = head & (Y < -0.07) & (AX > 0.009) & (AX < 0.06) & (Z > arch - 0.004) & (Z < arch + 0.012)
-paint(brow, (0.36, 0.22, 0.11), None, 0.05)
-paint(brow & (Z < arch), (0.24, 0.14, 0.08), None, 0.0)
+brow = head & (Y < -0.07) & (AX > 0.009) & (AX < 0.06) & (Z > arch - 0.004) & (Z < arch + 0.011)
+locks(brow, Z + AX * 0.12, AX, 0.0045, 0.01, -0.05, 1)
+paint(brow & (Z < arch - 0.0015), PAL[0], None, 0.0)
+
+# Silmät: valkuainen, iiris, pupilli ja valopiste; yläluomen tumma ripsiviiva ja kulmien varjo
 eyes = np.zeros_like(valid)
 for ex in (0.031, -0.028):
     ey, ez = -0.088, 1.7195
     dd = np.sqrt((X - ex) ** 2 + (Y - ey) ** 2 + (Z - ez) ** 2)
     ball = head & (dd < 0.0145) & (Y < ey)
     rr = np.sqrt((X - ex) ** 2 + (Z - ez) ** 2)
-    paint(ball, (0.84, 0.8, 0.74), None, 0.0)                     # valkuainen
-    paint(ball & (rr < 0.0062), (0.28, 0.36, 0.42), None, 0.0)    # iiris
-    paint(ball & (rr < 0.0028), (0.05, 0.05, 0.06), None, 0.0)    # pupilli
+    paint(ball, (0.86, 0.82, 0.76), None, 0.0)
+    paint(ball & (rr < 0.0064), (0.3, 0.4, 0.47), None, 0.0)
+    paint(ball & (rr < 0.0064) & (Z > ez + 0.002), (0.22, 0.3, 0.36), None, 0.0)
+    paint(ball & (rr < 0.0029), (0.05, 0.05, 0.06), None, 0.0)
+    paint(ball & (np.abs(X - ex - 0.002) < 0.0012) & (np.abs(Z - ez - 0.0022) < 0.0012), (0.95, 0.93, 0.88), None, 0.0)
     eyes |= ball
-    lid = head & ~ball & ~brow & (Y < -0.07) & (np.abs(X - ex) < 0.02) & (Z > ez + 0.004) & (Z < arch - 0.004)
-    o[lid & valid] *= 0.72                                          # syvät silmäkuopat
+    lash = head & ~ball & (Y < -0.075) & (np.abs(X - ex) < 0.016) & (Z > ez + 0.003) & (Z < ez + 0.0075)
+    paint(lash, (0.24, 0.14, 0.09), None, 0.0)
+    lid = head & ~ball & ~brow & ~lash & (Y < -0.07) & (np.abs(X - ex) < 0.02) & (Z > ez + 0.0075) & (Z < arch - 0.004)
+    o[lid & valid] *= 0.8
+    under = head & ~ball & (Y < -0.075) & (np.abs(X - ex) < 0.014) & (Z < ez - 0.006) & (Z > ez - 0.011)
+    o[under & valid] *= 0.92
+# Nenä: sieraimet ja nenänvarren varjo
+for nx_ in (0.0105, -0.0105):
+    paint(head & (np.abs(X - nx_) < 0.004) & (np.abs(Z - 1.6655) < 0.0028) & (Y < -0.105), (0.42, 0.26, 0.2), None, 0.0)
+o[head & valid & (np.abs(AX - 0.016) < 0.0035) & (Z > 1.672) & (Z < 1.71) & (Y < -0.1)] *= 0.9
+
+# Tukka: kiehkurat säteittäin päälaelta (taakse kammattu), tumma hiusraja; korvat jäävät näkyviin
 hline = np.where(Y < -0.07, 1.8, 1.785)
 hairm = head & ~beard & ~brow & ~eyes & ((Z > hline) | (Y > 0.02) & (Z > 1.67) | (Y > -0.035) & (Z > 1.755) & (AX > 0.055))
-HAIR = np.array((0.5, 0.33, 0.16), np.float32)
-paint(hairm, HAIR, lambda m: shade(m, (0.9, 0.97, 1.02)), 0.015)
-paint(hairm & ((np.arctan2(X, Y + 0.01) * 45).astype(int) % 3 == 0), HAIR * 0.8, None, 0.0)
+cx_, cy_, cz_ = 0.0, 0.035, 1.87
+phi = np.arctan2(X - cx_, -(Y - cy_))
+dist = np.sqrt((X - cx_) ** 2 + (Y - cy_) ** 2 + (Z - cz_) ** 2)
+theta = np.arccos(np.clip((Z - cz_) / np.maximum(dist, 1e-6) * -1, -1, 1))
+locks(hairm, phi * np.maximum(np.sin(theta), 0.25) * 0.1, dist, 0.014, 0.035)
+edge_h = hairm & ~(np.roll(hairm, 1, 0) & np.roll(hairm, -1, 0) & np.roll(hairm, 1, 1) & np.roll(hairm, -1, 1))
+paint(edge_h & (Z < 1.83), PAL[1], None, 0.0)
 
 # ---------- 5. Housut ----------
 WOOL = np.array((0.5, 0.39, 0.27), np.float32)   # pelin valaistuksessa tummuu, joten pohjasävy on vaalea

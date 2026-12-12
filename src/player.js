@@ -199,12 +199,14 @@ function applyRun(rp, root, w, ph) {
     const th = cyc(RUN_THIGH, p), kn = cyc(RUN_KNEE, p), ft = cyc(RUN_FOOT, p) - th - kn;
     reset(o); rot(o, th); reset(o + 1); rot(o + 1, kn); reset(o + 2); rot(o + 2, ft);
   }
-  // Kädet: vastakkain jalkojen kanssa, kyynärpäät koukussa, hieman sivuilla; eteen tullessa koukistuu lisää (vauhdin otto)
+  // Kädet: vastakkain jalkojen kanssa, kyynärpäät koukussa, lähellä kylkiä; eteen tullessa koukistuu lisää (vauhdin otto)
   for (let side = 0; side < 2; side++) {
     const sg = side === 0 ? 1 : -1, o = 6 + side * 2;
-    const arm = 0.62 * Math.cos(2 * Math.PI * (ph + side * 0.5 - 0.85));   // + = taakse
-    reset(o); rot(o, 0.3 * sg, 0, 0, 1); rot(o, arm - 0.12);
-    reset(o + 1); rot(o + 1, -1.3 - 0.45 * Math.max(0, -arm) / 0.62);
+    const c = Math.cos(2 * Math.PI * (ph + side * 0.5 - 0.85));
+    const arm = 0.85 * Math.sign(c) * Math.pow(Math.abs(c), 0.6);         // + = taakse; terävä, nopea heilahdus ääripäiden välillä
+    const fwd = Math.max(0, -arm) / 0.85;
+    reset(o); rot(o, (0.1 - 0.12 * fwd) * sg, 0, 0, 1); rot(o, arm - 0.1);   // lähellä kylkiä, eteen tullessa kohti keskilinjaa
+    reset(o + 1); rot(o + 1, -1.35 - 0.4 * fwd);
   }
   if (B[10]) { B[10].quaternion.copy(walkQ[10]); rot(10, 0.13 * Math.cos(2 * Math.PI * (ph - 0.85)), 0, 1, 0); }   // hartiat kiertyvät lantiota vastaan
   B.forEach((b, i) => { if (b) { const r = b.quaternion.clone(); b.quaternion.copy(walkQ[i]).slerp(r, w); } });
@@ -422,8 +424,8 @@ export class Player {
     if (moving) rp.walkRate = this.swimming ? 0.3 : Math.min(hs, 9) / 5.0;
     else rp.walkRate *= Math.max(0, 1 - dt * 5);
     this.rpTime = (this.rpTime + dt * rp.walkRate * rp.dur) % rp.dur;
-    // Juoksusykli: kaksi askelta 4,3 m:llä (6,2 m/s -> noin 2,9 askelta/s)
-    if (moving) rp.runPhase = (rp.runPhase + dt * hs / 4.3) % 1;
+    // Juoksusykli: kaksi askelta 3,8 m:llä (6,2 m/s -> noin 3,3 askelta/s)
+    if (moving) rp.runPhase = (rp.runPhase + dt * hs / 3.8) % 1;
     rp.idleW += ((moving ? 0 : 1) - rp.idleW) * Math.min(1, dt * 3.5);
     const iw = rp.idleW * rp.idleW * (3 - 2 * rp.idleW);
     this.idleTime = moving || this.swingT >= 0 ? 0 : (this.idleTime || 0) + dt;

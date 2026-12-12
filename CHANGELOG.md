@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.14.0] — 2026-12-12
+### Korjattu
+- Olkavarret: ei enää ohutta kohtaa ja äkillistä paksunemista (tasaisesti kapeneva profiili).
+### Muutettu
+- Tekstuuri 512 px: tukka, parta, viikset ja kulmat yksityiskohtaisina pikselitaiteen hiuskiehkuroina; tarkemmat silmät ja kasvot.
+- Juoksussa kädet lähellä kylkiä, nopeampi ja terävämpi heilahdus, tiheämpi askellus.
+
 ## [0.13.0] — 2026-12-12
 ### Lisätty
 - Kolmiulotteinen parta (kaksi riippuvaa tupsua).
