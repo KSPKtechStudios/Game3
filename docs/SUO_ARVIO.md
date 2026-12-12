@@ -60,3 +60,4 @@ Seuraavaksi harkittavaksi:
 |---|----------|-----|---------|
 | 10 | Suolla ei ole puita juuri ollenkaan | Puu vaati kuivaa maata 2,5 m säteellä joka suuntaan, ja jänne–rimpi-maastossa sellaisia paikkoja on vähän | Avosuolle satunnaisia kitumäntyryhmiä (oma kohina); kuivuustarkistus 1,2 m säteellä ja vain avovesi (alle 0,02 m) estää. Mitattu: 17 kitumäntyä 60 m säteellä märällä suolla |
 | 11 | Osmankäämit puuttuvat | — | Blender-malli `osmankaami` (5 vartta ja ruskeat tähkät, 16 lehteä), vedenrajassa ja matalassa vedessä |
+| 12 | Tupasvillaa joka puolella | Tasainen 7 %:n todennäköisyys | Vain omilla vyöhykkeillään (laaja kohina, noin kolmannes suosta), ja siellä tiheämmin (enintään 16 %) |

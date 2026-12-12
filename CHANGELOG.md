@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.24.3] — 2026-12-12
+### Muutettu
+- Tupasvilla kasvaa vyöhykkeittäin eikä tasaisesti joka puolella.
+
 ## [0.24.2] — 2026-12-12
 ### Lisätty
 - Osmankäämit suolammikoiden reunoille.

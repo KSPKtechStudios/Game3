@@ -150,7 +150,8 @@ export class Grass {
         // Sara laikuittain: vihreä, kullankeltainen ja ruosteenpunainen (kuten nevalla loppukesästä)
         const sn = T.nDetail(x * 0.06 + 40, z * 0.06 - 20) * 0.5 + 0.5, sr = T.nDetail(x * 0.13 - 9, z * 0.13 + 4) * 0.5 + 0.5;
         hh *= 0.72 + Math.max(0, -h) * 2.2; w *= 0.8;               // tiheä matala sara; vedessä korret pidempiä (nousevat pinnan yli)
-        if (h > 0.02 && hash2(gx, gz, seed + 31) < 0.07) {        // tupasvilla
+        const cz_ = T.nBog(x * 0.022 + 500, z * 0.022 - 260);   // tupasvillaa vain omilla vyöhykkeillään, siellä tiheästi
+        if (h > 0.02 && cz_ > 0.38 && hash2(gx, gz, seed + 31) < 0.16 * smooth01(cz_, 0.38, 0.55)) {        // tupasvilla
           const cs = 0.5 + hash2(gx, gz, seed + 32) * 0.3;
           m4.compose(pos.set(x + 0.2, h - 0.03, z - 0.1), q.setFromAxisAngle(up, hash2(gx, gz, seed + 33) * 3.1), scl.set(cs * 0.6, cs, cs * 0.6));
           cmats.push(m4.clone());
