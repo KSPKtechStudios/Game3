@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.20.1] — 2026-12-12
+### Korjattu
+- Kainalon ja hartian liitos ei enää ohut; olkapään yläpinta sulava.
+- Parta ei valu kaulalle leuan alle.
+- Tärinä hypyssä (kävelyn rytmi jatkui ilmassa).
+### Muutettu
+- Hartiat hieman kapeammat.
+
 ## [0.20.0] — 2026-12-12
 ### Muutettu
 - Rotevat hartiat: hartialihakset, epäkäslihas, syvempi yläselkä ja paksumpi yläkäsivarsi.

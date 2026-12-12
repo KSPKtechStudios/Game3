@@ -46,3 +46,13 @@ K = käyttäjän havainto, C = Clauden oma havainto.
 | 11 | C | Parran alaosa on kulmikas laatikko | Kopio seurasi leuan kulmikasta muotoa | Riippuva alaosa kapenee 28 % (pyöreä, suippeneva) | ✔ |
 | 12 | C | Niskan sivuilla on tummia viivoja | Parran reunanauha leuan takareunassa | Parran paksuus häipyy taaksepäin, joten takareunaan ei jää nauhaa | ✔ |
 | 10 | C | Olkapään kohouma | Käsivarren profiilin alku hartialla | Hartialihaksen uusi muoto peittää; tarkistetaan | avoin |
+
+## Kierros 4 (v0.20.1)
+
+| # | Lähde | Havainto | Syy | Korjaus | Tila |
+|---|-------|----------|-----|---------|------|
+| 24 | K | Hartiat ovat nyt liiankin leveät | Käsivarsien siirto 8,5 cm | 7,2 cm | ✔ |
+| 25 | K | Kainalon ja hartian kohta on häiritsevän ohut | Käsivarren paksuusprofiili alkoi vasta olkapään ulkopuolelta. Liitoskohta jäi venytetyksi kauloksi, ja olkapään päälle syntyi kuoppa ja kohouma | Profiili alkaa jo olkapään sisäreunasta (säde 8,6 cm), ja vartalon pisteet rajataan pois. Olkapään yläpinnalla paksunnus alkaa vasta myöhemmin, joten linja jatkuu niskasta sulavasti. Hartialihaksen nosto ylöspäin pienennetty (1,6 → 0,6 cm) | ✔ |
+| 26 | K | Parta on yhtäkkiä oudosti leuan alla | Kierroksen 3 parran laajennus levisi kaulaan, ja kurkun puolelle ulottuva parta näytti valuvan kaulaa pitkin | Laajennus vain parran 3D-kuoren alueelle; parran alaraja nostettu leuan alle (1,565 → 1,585 m); alaosan kavennus 28 → 12 % | ✔ |
+| 27 | K | Hypätessä ukko tärisee tai heiluu ilmassa | Kävelyn ja juoksun rytmi jatkui hypyn alla: lantion keinunta ja juoksun pomppu | Ilmassa kävelyklippi ja juoksusykli pysähtyvät, lantio on keskiasennossa ja pomppu poissa. Mitattu: pään kiihtyvyys ilmassa enintään 1,3 mm/ruutu² (vain alastulon ruudussa piikki, joka kuuluu jouston alkuun) | ✔ |
+| 10 | C | Olkapään kohouma | Osa kohdan 25 ongelmaa | Korjattu kohdan 25 yhteydessä | ✔ |

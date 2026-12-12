@@ -470,9 +470,11 @@ export class Player {
     // ja koko asento liukuu lepoasentoon.
     if (moving) rp.walkRate = this.swimming ? 0.3 : Math.min(hs, 9) / 5.6;
     else rp.walkRate *= Math.max(0, 1 - dt * 5);
-    this.rpTime = (this.rpTime + dt * rp.walkRate * rp.dur) % rp.dur;
+    // Ilmassa kävelyn ja juoksun rytmi pysähtyy (muuten lantio keinui ja juoksun pomppu jatkui hypyn alla = tärinä)
+    const grounded = this.onGround || this.swimming;
+    if (grounded) this.rpTime = (this.rpTime + dt * rp.walkRate * rp.dur) % rp.dur;
     // Juoksusykli: kaksi askelta 3,8 m:llä (6,2 m/s -> noin 3,3 askelta/s)
-    if (moving) rp.runPhase = (rp.runPhase + dt * hs / 3.8) % 1;
+    if (moving && grounded) rp.runPhase = (rp.runPhase + dt * hs / 3.8) % 1;
     rp.idleW += ((moving ? 0 : 1) - rp.idleW) * Math.min(1, dt * 3.5);
     const iw = rp.idleW * rp.idleW * (3 - 2 * rp.idleW);
     this.idleTime = moving || this.swingT >= 0 || !this.onGround ? 0 : (this.idleTime || 0) + dt;
@@ -489,7 +491,7 @@ export class Player {
     if (rp.hip) {
       const hp = rp.hip.position, hm = rp.hipMean;
       hp.y = hm.y + (hp.y - hm.y) * (1 + 0.9 * walkW);
-      hp.lerp(hm, run);
+      hp.lerp(hm, Math.max(run, rp.airW || 0));
     }
     // Kävely: pidempi askel ja laajempi käsien heilahdus (poikkeama syklin keskiasennosta x1,25-1,35)
     const ex = { thigh: 1 + 0.55 * walkW, shin: 1 + 0.45 * walkW, foot: 1 + 0.2 * walkW, twist: 1 };   // pitkä askel, ei liukumista
@@ -505,7 +507,7 @@ export class Player {
     }
     // Hyppy ja alastulo
     const inAir = !this.onGround && !this.swimming && (this.jumped || this.airT > 0.15);
-    rp.airW = (rp.airW || 0) + ((inAir ? 1 : 0) - (rp.airW || 0)) * Math.min(1, dt * (inAir ? 14 : 18));
+    rp.airW = (rp.airW || 0) + ((inAir ? 1 : 0) - (rp.airW || 0)) * Math.min(1, dt * (inAir ? 20 : 18));
     let dip = 0;
     if (rp.airW > 0.01) {
       const f = Math.max(-1, Math.min(1, this.vel.y / 6.4));
@@ -517,7 +519,7 @@ export class Player {
       const t = this.landT, lw = this.landAmt * (t < 0.07 ? t / 0.07 : Math.pow(1 - (t - 0.07) / 0.38, 2));
       if (lw > 0.01) { applyPose(rp, m.root, lw, LAND); dip = 0.15 * lw; }
     }
-    m.inner.position.y = 0.9 + (this.swimming ? Math.sin(this.time * 2) * 0.05 : rp.bounce * rw) - dip;
+    m.inner.position.y = 0.9 + (this.swimming ? Math.sin(this.time * 2) * 0.05 : rp.bounce * rw * (1 - (rp.airW || 0))) - dip;
     const t = this.time, idle = iw;
     const breath = Math.sin(t * 2 * Math.PI / 4.2);           // rauhallinen hengitys, noin 4 s
     m.inner.rotation.z = Math.sin(t * 0.45) * 0.008 * idle;   // painonsiirto jalalta toiselle

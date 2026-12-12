@@ -611,3 +611,8 @@ Kohdat 20–23 ja Clauden omat kohdat 6, 11 ja 12 on kirjattu tiedostoon `docs/H
 
 **Bugi:** hartiakoodissa muuttujanimi `out` ylikirjoitti tiedostonimen, ja vienti kaatui. Muuttuja on nimetty
 uudelleen (`odir`).
+
+## v0.20.1 — Arviokierros 4
+
+Kohdat 24–27 on kirjattu tiedostoon `docs/HAHMO_ARVIO.md`. Käsivarren profiilin x-arvot seuraavat nyt
+käsivarsien siirtoa (`PX = DX - 0.065`), joten hartioiden leveyttä voi säätää yhdestä luvusta.

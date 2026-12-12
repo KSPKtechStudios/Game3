@@ -98,3 +98,6 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     vähän enemmän, ja nännit ovat liian alhaalla. Lisäksi kävely on vieläkin hieman liian vikkelä.
 39. Kierros 3: hartiat ovat aika ohuet (leveys sopiva, mutta niissä ei ole massaa), korvat ovat liian suuret, korvan
     taakse ei mene tukkaa ja parrassa näkyy ihoa. Tämän jälkeen korjataan Clauden omat havainnot.
+40. Kierros 4: kainalon ja hartian kohta on edelleen outo ja häiritsevän ohut, ja hartioita saa kaventaa vähän (nyt
+    liiankin leveät). Työn aikana lisäksi: parta on yhtäkkiä oudosti leuan alla, ja hypätessä pelaaja tärisee tai heiluu
+    ilmassa.

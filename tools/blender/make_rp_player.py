@@ -25,7 +25,7 @@ from mathutils import Vector
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 def sm(a, b, x):
     t = min(1.0, max(0.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
-AZ, AY, DX = 1.523, 0.017, 0.085          # käsivarren akseli (maailma) ja hartioiden levennys per puoli (roteva)
+AZ, AY, DX = 1.523, 0.017, 0.072          # käsivarren akseli (maailma) ja hartioiden levennys per puoli
 mw, mwi = mesh.matrix_world, mesh.matrix_world.inverted()
 for v in mesh.data.vertices:
     x, y, z = mw @ v.co
@@ -53,7 +53,7 @@ for v in mesh.data.vertices:
         wdel = max(0.0, 1 - ((dl_ - 0.06) / 0.055) ** 2) * sm(1.4, 1.48, z) * sm(0.1, 0.16, ax)
         odir = dv.normalized()
         nx += sg * max(0.0, odir.x * sg) * 0.02 * wdel           # pyöreä, paksu hartialihas joka suuntaan
-        nz += max(0.0, odir.z) * 0.016 * wdel
+        nz += max(0.0, odir.z) * 0.006 * wdel                   # yläpinta vain vähän (ei kyhmyä olkapään päälle)
         ny += odir.y * 0.018 * wdel
     wa = sm(0.16, 0.3, ax) * sm(1.28, 1.4, z)                 # käsivarsialue
     if wa > 0:
@@ -163,7 +163,9 @@ print('KORVA ennen karsintaa', len(_e), 'max|x|', round(max((abs(p.x) for p in _
 # Käsivarsien paksuusprofiili: alkuperäisessä mallissa löysä hiha (säde ~5 cm) vaihtui äkisti paljaaseen
 # käsivarteen (~3,5 cm), ja silotus kutisti hihaosan. Säde normalisoidaan jokaisessa 1 cm:n viipaleessa tasaisesti
 # kapenevaan profiiliin (hartia -> kyynärpää -> kyynärvarren lihas -> ranne); poikkileikkauksen muoto säilyy.
-PROF = [(0.29, 0.084), (0.35, 0.074), (0.42, 0.063), (0.49, 0.051), (0.55, 0.047), (0.60, 0.051), (0.68, 0.043), (0.75, 0.035), (0.81, 0.032), (0.86, 0.031)]   # roteva: hartia, hauis, kyynärvarsi
+PX = DX - 0.065                                 # profiilin x-arvot seuraavat käsivarsien siirtoa
+PROF = [(x_ + PX, r_) for x_, r_ in [(0.215, 0.086), (0.27, 0.084), (0.33, 0.074), (0.40, 0.063), (0.47, 0.051), (0.53, 0.047),
+                                     (0.58, 0.051), (0.66, 0.043), (0.73, 0.035), (0.79, 0.032), (0.84, 0.031)]]   # roteva: hartia, hauis, kyynärvarsi
 def prof(ax):
     if ax <= PROF[0][0]: return PROF[0][1]
     for (x0, r0), (x1, r1) in zip(PROF, PROF[1:]):
@@ -191,7 +193,7 @@ def normalize_arms(own, lim_):
         # Viipaleiden mediaanit (keskipiste ja säde) 1 cm:n välein, sitten tasoitus +-3 cm: kerroin muuttuu
         # pehmeästi pitkin kättä (aiempi viipalekohtainen kerroin teki kyhmyjä)
         pts = [(v, mw_ @ v.co) for v in verts]
-        pts = [(v, p) for v, p in pts if p.x * sg > 0.27 and 1.38 < p.z < 1.7]
+        pts = [(v, p) for v, p in pts if p.x * sg > 0.19 + PX and 1.38 < p.z < 1.7]
         bins = {}
         for v, p in pts: bins.setdefault(int(p.x * sg * 100), []).append(p)
         raw = {}
@@ -221,7 +223,13 @@ def normalize_arms(own, lim_):
             return [a0[j] + (a1[j] - a0[j]) * t for j in range(3)]
         for v, p in pts:
             ax = p.x * sg
-            w = sm(0.29, 0.35, ax) * (1 - sm(0.83, 0.87, ax))   # ranteen (kellon kohta) yli, häivytys kämmenen alkuun
+            # alkaa jo olkapään sisäreunasta (täyttää hartian ja käsivarren välisen kuopan / ohuen kainalon), mutta vain
+            # käsivarren pisteille: vartalon pisteet (kaukana käsivarren akselista) rajataan pois
+            rr_ = ((p.y - AY) ** 2 + (p.z - AZ) ** 2) ** 0.5
+            w = sm(0.205 + PX, 0.25 + PX, ax) * (1 - sm(0.81 + PX, 0.85 + PX, ax)) * (1 - sm(0.1, 0.13, rr_) * (1 - sm(0.28 + PX, 0.32 + PX, ax)))
+            # olkapään yläpinta jatkuu sulavasti niskasta: alkupäässä paksunnus vain kainaloon ja etu-/takasivuille
+            topw = sm(AZ + 0.005, AZ + 0.035, p.z)
+            w *= 1 - topw * (1 - sm(0.245 + PX, 0.30 + PX, ax))
             if w <= 0: continue
             cy, cz, med = at(ax)
             # Uusi säde = profiili x (vain 30 % poikkileikkauksen omasta vaihtelusta): hihansuun reunus ja kankaan
@@ -340,7 +348,7 @@ def in_beard(p):
     if not (ax < 0.1 and p.y < 0.005 and 1.555 < p.z < 1.75): return False
     if p.y < -0.127 and p.z > 1.652 and ax < 0.02: return False                     # nenä
     if ax > 0.066 and p.z > 1.66 and p.y > -0.035: return False                     # korvat
-    low = 1.565 if p.y < -0.04 else 1.6
+    low = 1.585 if p.y < -0.04 else 1.6                                            # parta ei valu kurkulle
     return low - 0.005 < p.z < top_of(ax, p.y) + 0.004
 bfaces = [f for f in bm.faces if all(in_beard(wpos(vv)) for vv in f.verts)]
 ret = bmesh.ops.duplicate(bm, geom=bfaces)
@@ -363,7 +371,7 @@ for ov, nv in vmap.items():
     clump = 0.7 + 0.3 * cos(p.x * 95)                                               # kaksi tupsua
     q.z -= 0.02 * hang * clump
     q.y += 0.004 * hang                                                             # riippuu alas, ei eteen
-    q.x *= 1 - 0.28 * hang                                                          # alaosa kapenee pyöreäksi (ei laatikkoa)
+    q.x *= 1 - 0.12 * hang                                                          # alaosa kapenee hieman (ei laatikkoa)
     nv.co = mwi @ q
 # Reunanauha: avoimet reunat kopion ja alkuperäisen välille
 bset = set(new_faces)

@@ -231,7 +231,7 @@ def locks(mask, u, v, width, seg, bias=0.0, dark=0):
 
 # Parta: kasvaa alaspäin, kiehkurat kiertävät kasvojen ympäri; viikset ulospäin suun yläpuolelta
 top = 1.664 + 0.028 * ss(0.022, 0.062, AX) + 0.012 * ss(-0.04, -0.01, Y)
-low = np.where(Y < -0.04, 1.565, 1.6)
+low = np.where(Y < -0.04, 1.585, 1.6)   # parta ei valu kurkulle
 nose = (Y < -0.127) & (Z > 1.652) & (AX < 0.02)
 photo_skin = down_mask((h < 45) & (s > 0.15) & (v > 0.3))
 # Korvan kohta päässä: vain uuden korvalehden alle jäävä alue on ihoa (korvalehti 6,3 x 3,9 cm, etureuna y -0,03);
@@ -239,7 +239,7 @@ photo_skin = down_mask((h < 45) & (s > 0.15) & (v > 0.3))
 ear = head & (AX > 0.055) & (Z > 1.676) & (Z < 1.75) & (Y > -0.036) & (Y < 0.009)
 beard = head & (Y < 0.005) & (Z < top) & (Z > low) & ~nose & ~ear
 # Parran 3D-kuori ulottuu reunoilla tekstuurin partaa laajemmalle: parta kasvaa 3 px alas ja sivuille (ei ihoa parrassa)
-beard = beard | (grow(beard, 3) & head & ((Z < 1.645) | (AX > 0.05)) & ~nose & ~ear & (Y < 0.01))
+beard = beard | (grow(beard, 3) & head & ((Z < 1.645) | (AX > 0.05)) & ~nose & ~ear & (Y < 0.01) & (Z > low - 0.006))   # ei kaulalle parran alle
 mst = beard & (Z > 1.634) & (AX < 0.036) & (Y < -0.085)
 ub = np.arctan2(X, -(Y + 0.01)) * 0.085 * (0.75 + 0.25 * ss(1.58, 1.66, Z))            # kapenee kohti leukaa
 vb = -Z + 1.2 * np.maximum(0, Y + 0.085) * (Z < 1.61)     # leuan alla kasvusuunta kohti kurkkua (riippuva tupsu)
