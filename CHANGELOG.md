@@ -2,6 +2,18 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.24.0] — 2026-12-12
+### Lisätty
+- Suolle jänne–rimpi-rakenne, tiheä sara myös vedessä, tupasvilla, suon usva ja tumma humusvesi.
+- Kahlaus: rimpi hidastaa ja upottaa; suonsilmät upottavat syvälle ja kuluttavat kestävyyttä.
+- Oma kuusentaimimalli.
+### Korjattu
+- Suolla ei puita eikä pökkelöitä vedessä.
+- Kivet eivät synny puunrunkojen sisään.
+- Taimien puuttuva runko ja mustat levyt.
+### Muutettu
+- Aarnimetsässä sakeampi usva.
+
 ## [0.23.0] — 2026-12-12
 ### Lisätty
 - Suo uudistettu: lammet, mättäät, märkä ja kuivempi muunnelma, puusaarekkeet, kitumännyt reunoilla,

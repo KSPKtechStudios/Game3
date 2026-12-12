@@ -115,7 +115,7 @@ const BLUR_FS = `
 const COMP_FS = COMMON + `
   uniform sampler2D tScene; uniform sampler2D tDepth; uniform sampler2D tAO; uniform sampler2D tVol;
   uniform mat4 viewProj; uniform float time; uniform float aoStrength; uniform float ssr;
-  uniform vec3 fogColor; uniform vec3 fogSun; uniform float fogDensity; uniform float mist;
+  uniform vec3 fogColor; uniform vec3 fogSun; uniform float fogDensity; uniform float mist; uniform float bog;
   uniform vec3 lightDir; uniform vec3 lightColor; uniform vec3 skyTop; uniform float sunSpread;
   uniform vec2 halfRes; uniform float near; uniform float far;
   float linZ(vec2 uv){ float z = textureLod(tDepth, uv, 0.0).x; return near * far / (far - z * (far - near)); }
@@ -170,8 +170,8 @@ const COMP_FS = COMMON + `
       vec2 ruv = vUv + n.xz * 0.025 * min(under, 1.0);
       vec3 refr = distAt(ruv) > tw ? textureLod(tScene, ruv, 0.0).rgb : col;
       if (sky) under = 60.0;
-      vec3 trans = exp(-under * vec3(0.55, 0.16, 0.12));
-      vec3 deep = fogColor * vec3(0.12, 0.3, 0.34);
+      vec3 trans = exp(-under * mix(vec3(0.55, 0.16, 0.12), vec3(2.2, 3.2, 4.5), bog));   // suolla humusvesi: ruskea, nopeasti läpinäkymätön
+      vec3 deep = mix(fogColor * vec3(0.12, 0.3, 0.34), vec3(0.05, 0.032, 0.016), bog);
       vec3 waterCol = refr * trans + deep * (1.0 - trans);
       // SSR: marssitaan heijastussädettä maailmassa ja verrataan syvyyspuskuriin
       vec3 r = reflect(rd, n); r.y = abs(r.y);
@@ -296,7 +296,7 @@ export class Post {
     this.compMat = mk(COMP_FS, {
       ...cu(), tScene: { value: this.rtScene.texture }, tDepth: { value: depth }, tAO: { value: this.white }, tVol: { value: this.black },
       viewProj: { value: new THREE.Matrix4() }, time: { value: 0 }, aoStrength: { value: 0.35 }, ssr: { value: 1 },
-      fogColor: { value: new THREE.Color() }, fogSun: { value: new THREE.Color() }, fogDensity: { value: 0.005 }, mist: { value: 0.2 },
+      fogColor: { value: new THREE.Color() }, fogSun: { value: new THREE.Color() }, fogDensity: { value: 0.005 }, mist: { value: 0.2 }, bog: { value: 0 },
       lightDir: { value: new THREE.Vector3() }, lightColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() }, sunSpread: { value: 5 },
       halfRes: { value: new THREE.Vector2(hw, hh) }, near: { value: 0.1 }, far: { value: 800 },
     });
@@ -385,7 +385,7 @@ export class Post {
     cu.viewProj.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     cu.time.value = sky.elapsed;
     cu.fogColor.value.copy(sky.fogColor); cu.fogSun.value.copy(sky.fogSun);
-    cu.fogDensity.value = sky.fogDensity; cu.mist.value = sky.mist;
+    cu.fogDensity.value = sky.fogDensity; cu.mist.value = sky.mist; cu.bog.value = sky.bog || 0;
     cu.lightDir.value.copy(lightDir); cu.lightColor.value.copy(lightCol);
     cu.skyTop.value.copy(sky.uniforms.top.value);
     cu.sunSpread.value = sky.sunSpread;

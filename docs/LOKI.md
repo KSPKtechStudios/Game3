@@ -693,3 +693,27 @@ käsivarsien siirtoa (`PX = DX - 0.065`), joten hartioiden leveyttä voi säät�
 - Saniaiset: havumetsässä 0,06 → 0,03 ja aarnimetsässä 0,16 → 0,07.
 - Sienen jalka: sieniä upotettiin maahan 15 cm (kuten muita esineitä), joten 14–24 cm:n jalka katosi. Nyt upotus
   on 1 cm, ja jalat ovat 20–30 cm.
+
+## v0.24.0 — Suon arviokierros 1, taimet, kivet ja puut, aarnimetsän usva
+
+**Suo** (`docs/SUO_ARVIO.md`): taustalla käyttäjän kuvat ja tiedonhaku (aapasuon jänteet ja rimmet,
+rimpinevan kuvaus, suonsilmät).
+- Maasto (`bogStrings`, `bogHeight`):
+  - jänteet: kapeat ja mutkittelevat, 9 m välein, suunta kääntyy hitaasti
+  - rimmet: märällä suolla 0,16–0,26 m vettä, josta sara kasvaa; kuivalla suolla märkää sammalpintaa
+  - lampareet märillä alueilla
+  - puusaarekkeet
+- Sara on tiheä (0,9) ja matala, ja se kasvaa myös vedestä (korsi pitenee veden syvyyden mukaan), joten maa ei näy.
+- Tupasvilla: uusi pikselitekstuuri ja oma instanssiryhmä (7 % saran kohdista).
+- Kahlaus (`player.js`): rimmessä upottaa 20 cm ja vauhti on 56 %; suonsilmissä (`bogEye`) upottaa 65 cm, vauhti
+  on 25 %, kestävyys kuluu ja tulee varoitus.
+- Puut, pökkelöt ja varvikko vain kuivalle (vähintään 0,4 m); puilla ei vettä 2,5 m säteellä.
+- Suon usva (`sky.bog`): maata myötäilevä, sakeampi aamulla ja illalla.
+- Humusvesi: suolla vesi muuttuu ruskeaksi ja nopeasti läpinäkymättömäksi (`post.js`).
+
+**Muut:**
+- **Kuusentaimi:** oma Blender-malli (2,8 m, oksia lähes tyvestä, 0,2 m kerrosväli). Ennen taimi oli 12-metrinen
+  kuusi kutistettuna noin 3 metriin, joten runko oli liian ohut ja oksakortit näyttivät litteiltä mustilta levyiltä.
+- **Kivet puiden sisällä:** kivet tarkistetaan puita (myös jättipuita), katajia ja maapuita vasten, ja päällekkäiset
+  poistetaan.
+- **Aarnimetsän usva:** sumu 0,0008 → 0,0016 ja maanpintausva 0,04 → 0,11.

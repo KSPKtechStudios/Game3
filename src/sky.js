@@ -99,6 +99,7 @@ export class Sky {
     this.sunSpread = 5;
     this.forest = 0; // 0..1, kuinka tiheää metsää kameran ympärillä on (havu + aarni)
     this.deep = 0;   // 0..1, kuinka syvällä aarnimetsässä ollaan (vain aarni) -> hämärä ja valopylväät
+    this.bog = 0;    // 0..1, suon osuus kameran ympärillä -> matala usva ja tumma humusvesi
     this.isNight = false;
     this.night = 0;
     this.update(0, new THREE.Vector3(), null);
@@ -150,8 +151,12 @@ export class Sky {
     this.sunSpread = 5 - F * 3.2;   // metsässä auringon hehku leviää laajemmalle
     // Usva vain kevyesti: aarnimetsä hämärtyy valosta, ei paksusta sumusta
     const D = this.deep;
-    this.fogDensity += F * 0.0008 + D * 0.0008;
-    this.mist += F * 0.03 + D * 0.04;
+    this.fogDensity += F * 0.0008 + D * 0.0016;          // aarnimetsä: salaperäisempi, sakeampi usva
+    this.mist += F * 0.03 + D * 0.11;
+    // Suo: maata myötäilevä usva, sakeimmillaan aamulla ja illalla
+    const B = this.bog;
+    this.fogDensity += B * 0.0005;
+    this.mist += B * (0.09 + dusk * 0.3);
     // Sää ja kehittäjätyökalujen sumukerroin
     const W = this.weather || { fog: 1, mist: 0, cloud: 0 };
     this.fogDensity *= W.fog * (this.fogMul ?? 1);

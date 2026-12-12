@@ -116,3 +116,8 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     nevasuo, aamu-usva, rämemännyt, punaruskea varvikko, saratuppaat, lammikot ja pökkelöt. Osassa soista on enemmän
     lammikoita, osa on käytännössä turvetta ja mätästä. Puusto on yleensä reunoilla ja keskellä on aavempaa ja vettä,
     mutta keskelläkin voi olla puustovyöhykkeitä (entisiä saaria). Mallit Blenderillä, laadukasta pikselitaidetta.
+46. **Kuuset metsässä bugissa** (ei runkoa). **Kivet syntyvät puunrunkojen sisään.** **Aarnimetsään oletuksena
+    vähän enemmän usvaa** (salaperäinen tunnelma). **Suo:** puita ei saa olla vedessä, koska lammikot ovat aina
+    puuttomia. Suo ei vakuuta: maa näkyy matalan ruohikon alta, eikä siinä ole petollista suofiilistä eikä
+    vaikeakulkuisuutta.
+    Sopimus: Claude käy läpi nevakuvat, hakee tietoa suosta ja tekee listan siitä, mitä suo kaipaa (`docs/SUO_ARVIO.md`).

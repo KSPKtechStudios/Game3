@@ -1,0 +1,48 @@
+# Suon arvio ja korjauslista
+
+Käyttäjän ehdotus (v0.23): käydään läpi käyttäjän nevakuvat, haetaan tietoa suosta ja tehdään lista siitä, mitä suo
+kaipaa. Käyttäjän palaute v0.23:sta: suo ei vakuuta, koska maa näkyy matalan ruohikon alta. Siitä puuttuu petollinen
+suofiilis, eikä se tunnu vaikeakulkuiselta. Puita ei saa olla vedessä, koska lammikot ovat aina puuttomia.
+
+## Lähteet
+- Käyttäjän kuvat (6 kpl):
+  - aamu-usvainen neva ja yksinäinen mänty
+  - räme: punaruskeat varvut, kitumännyt, pitkospuut
+  - usvainen neva, kitumännyt ja hämähäkinseitit kanervikossa
+  - saratuppaat matalassa vedessä ja pökkelöt
+  - rimpineva: lampareet ja saravyöt
+  - saranevan vihreät, kullanruskeat ja punaiset laikut
+- Aapasuon rakenne ([String bog, Wikipedia-peili](https://dic.academic.ru/dic.nsf/enwiki/2209198),
+  [Flark](https://origin-production.wikiwand.com/en/Flark)):
+  - kapeat jänteet tai kermit (2–3 m leveät, alle 1 m korkeat), kohtisuoraan veden virtaussuuntaan nähden
+  - niiden välissä märät painanteet eli rimmet tai kuljut, joissa on vettä ja saraa
+- Suotyypit ([Rimpineva, Pohjois-Pohjanmaa](https://www.pohjois-pohjanmaa.fi/wp-content/uploads/2021/09/Rimpineva.pdf)):
+  - rimpipinta on saran ja rahkasammalen peittämä märkä pinta
+  - mättäät muodostavat pitkiä kapeita kermejä, ja niiden väliin jäävät märkäpintaiset kuljut
+- Suolla liikkuminen ([Kaleva: suonsilmä](https://www.kaleva.fi/mita-pitaisi-tehda-jos-tipahtaa-suonsilmaan-asiant/11261212),
+  [Yle: upottava suo](https://yle.fi/a/74-20103177)): märällä avosuolla pinta upottaa. Kantavuutta kannattaa kokeilla
+  jalalla, ja rimpuilu vain upottaa syvemmälle.
+
+## Mitä suo kaipaa (kierros 1, v0.24.0)
+
+| # | Havainto | Korjaus |
+|---|----------|---------|
+| 1 | Maa näkyy ruohon alta; kuvissa pinta on kauttaaltaan saran, rahkasammalen ja varpujen peitossa | Sara tiheäksi ja matalaksi koko suolle, myös matalaan veteen (saraa kasvaa vedestä kuten kuvissa) |
+| 2 | Lammet ovat satunnaisia läiskiä; aapasuolla on selvä rakenne | Jänne–rimpi-rakenne: kapeat, mutkittelevat jänteet (noin 9 m välein) ja niiden välissä märät rimmet. Märällä suolla rimmet ovat matalaa vettä saran seassa, ja lisäksi on avoimia lampareita; kuivalla suolla rimmet ovat märkää sammalpintaa |
+| 3 | Suo ei tunnu vaikeakulkuiselta eikä petolliselta | Rimmessä ja vedessä kahlataan: vauhti hidastuu ja ukko upottaa. Harvinaisissa suonsilmissä upottaa syvälle ja kestävyys kuluu |
+| 4 | Puita ja pökkelöitä on vedessä | Puut ja pökkelöt vain kuivalle (jänteet, mättäät, saarekkeet); ympäristö tarkistetaan 2,5 m säteeltä |
+| 5 | Suolta puuttuu usva | Suolla maata myötäilevä usva, joka sakenee aamulla ja illalla |
+| 6 | Suoveden pitää olla tummaa, ruskean mustaa humusvettä | Suolla vesi tummenee ruskeaksi |
+| 7 | Tupasvilla puuttuu (suon tunnusmerkki) | Tupasvillan valkoiset tupsut saran sekaan |
+
+**Tila v0.24.0:** kaikki 7 kohtaa toteutettu.
+- Mitattu kahlaus: jänteellä ei upota (vauhti 100 %), rimmessä upottaa 0,20 m (vauhti 56 %), suonsilmässä 0,65 m
+  (vauhti 25 %, kestävyys kuluu).
+- Rakenne näytteistettynä (suo-alueella): jänteitä noin 45 %, kuivempaa rimpeä noin 23 %, vetistä rimpeä noin 13 %
+  ja avoimia lampareita noin 19 % (vaihtelee märkyyden mukaan).
+
+Seuraavaksi harkittavaksi:
+- pitkospuut
+- kahlaamisen äänet (litinä)
+- roiskeet
+- hämähäkinseitit kanervikossa aamukasteessa (käyttäjän kuva)

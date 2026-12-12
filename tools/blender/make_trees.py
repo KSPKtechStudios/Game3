@@ -639,6 +639,7 @@ def export(name, tris, lod):
 if __name__ == '__main__':
     for lod in (False, True):
         spruce('kuusi', h=12, bare=1.2, max_len=2.6, spacing=0.5, per_whorl=5, seed=11, lod=lod)
+        spruce('taimi', h=2.8, bare=0.15, max_len=1.0, spacing=0.2, per_whorl=5, seed=14, lod=lod)   # kuusentaimi: omat mittasuhteet
         spruce('aarnikuusi', h=26, bare=7.0, max_len=3.4, spacing=0.58, per_whorl=5, seed=12, lod=lod, naava=0.12)
         pine('manty', h=11, crown_start=5.0, limbs=11, tuft_size=1.5, bend=0.35, seed=21, lod=lod)
         pine('honka', h=27, crown_start=17.5, limbs=15, tuft_size=1.9, bend=0.7, seed=22, lod=lod)

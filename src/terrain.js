@@ -38,14 +38,31 @@ export class Terrain {
   bogWet(x, z) { return this.fbm(this.nBog, x + 400, z - 300, 2, 0.003) * 0.5 + 0.5; }
   // Puusaarekkeet suon keskellä (umpeenkasvaneiden lampien entiset saaret)
   bogIsland(x, z) { return smooth(0.3, 0.48, this.nBog(x * 0.011 + 71, z * 0.011 - 13)); }
+  // Aapasuon rakenne: kapeat mutkittelevat jänteet (2-3 m leveät, ~9 m välein) poikittain virtaussuuntaan, niiden
+  // välissä märät rimmet. Märällä suolla rimmet ovat matalaa vettä saran seassa ja lisäksi on avoimia lampareita,
+  // kuivalla suolla rimmet ovat märkää sammalpintaa ja mättäitä.
+  bogStrings(x, z) {
+    const th = this.nBog(x * 0.004 + 200, z * 0.004) * Math.PI;              // virtaussuunta vaihtelee hitaasti
+    const u = x * Math.cos(th) + z * Math.sin(th) + this.nBog(x * 0.02, z * 0.02) * 6;
+    return smooth(0.3, 0.7, Math.sin(u * Math.PI * 2 / 9));
+  }
   bogHeight(x, z) {
     const hum = Math.pow(Math.max(0, this.nBog(x * 0.21, z * 0.21)), 1.3) * 0.42 + this.nDetail(x * 0.6, z * 0.6) * 0.05;   // mättäät
+    const wet = this.bogWet(x, z);
+    const str = this.bogStrings(x, z);
+    const lawn = 0.14 + hum * 0.6;                                                           // rimpi kuivalla suolla
+    const fd = smooth(0.4, 0.7, wet) * (0.16 + 0.1 * (this.nBog(x * 0.05 - 7, z * 0.05 + 3) * 0.5 + 0.5));   // matala rimpi: saraa vedessä
+    const flark = lawn * (1 - smooth(0.4, 0.7, wet)) - fd;                                   // märällä suolla vettä
+    let hb = flark + (0.42 + hum * 0.5 - flark) * str;                                       // jänne
     const pn = this.nBog(x * 0.028 + 11, z * 0.028 - 5) * 0.6 + this.nBog(x * 0.075 - 3, z * 0.075 + 9) * 0.4;
-    const thr = 0.34 - this.bogWet(x, z) * 0.55;
-    const pool = smooth(thr, thr + 0.07, pn);                                                            // lammet
+    const thr = 0.52 - wet * 0.45;
+    const pool = smooth(thr, thr + 0.07, pn) * (1 - str * 0.7);                               // avoimet lampareet
+    hb = hb + (-0.5 - hb) * pool;
     const isl = this.bogIsland(x, z);
-    return 0.26 + hum * (1 - pool) - pool * 0.6 * (1 - isl) + isl * 0.85;
+    return hb + (0.75 - hb) * isl;                                                           // puusaarekkeet
   }
+  // Suonsilmät: harvinaiset upottavat kohdat rimpien keskellä
+  bogEye(x, z) { return smooth(0.62, 0.75, this.nBog(x * 0.12 + 300, z * 0.12 - 120)); }
   bogMask(x, z) { return smooth(0.6, 0.72, this.moisture(x, z)) * (1 - this.mountainMask(x, z)); }
 
   height(x, z) {

@@ -440,6 +440,19 @@ export function sedgeTexture() {
 
 // Suovarvikko (64x64): vaivaiskoivun pyöreät punaruskeat lehdet, suopursun tummat neulasmaiset lehdet ja
 // kanervan pienet purppuraiset latvat oksien päällä. Läpinäkyvä tausta.
+// Tupasvilla (32x64): ohuet korret, joiden päässä valkoinen, pörröinen villatupsu
+export function cottonGrassTexture() {
+  const S = ['#6a7a3a', '#8a9448'].map(hex), W = ['#f4f2ea', '#e2e0d4', '#ffffff'].map(hex);
+  const r = rng(321);
+  return pixelArt(32, 64, (put) => {
+    for (let k = 0; k < 5; k++) {
+      let x = 6 + r() * 20; const top = 6 + r() * 22, lean = (r() - 0.5) * 0.25;
+      for (let y = 63; y > top; y--) { x += lean; put(x, y, S[k % 2]); }
+      for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j * 0.8 < 9.5 + r() * 3) put(x + i, top + j, W[(r() * 3) | 0]);
+    }
+  });
+}
+
 export function bogShrubTexture() {
   const T = ['#4a2e1e', '#5e3a24'].map(hex), L = ['#7a2e1c', '#9a3e22', '#b85a2a', '#c87a36'].map(hex), P = ['#3e4a26', '#56622e'].map(hex), H = ['#8a4a6a', '#a46080'].map(hex);
   const r = rng(311);

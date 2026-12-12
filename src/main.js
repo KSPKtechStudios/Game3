@@ -508,19 +508,22 @@ class Game {
     this.forestT = (this.forestT || 0) - dt;
     if (this.forestT <= 0) {
       this.forestT = 0.25;
-      let f = 0, deep = 0;
+      let f = 0, deep = 0, bog = 0;
       const c = this.camera.position;
       for (const [ox, oz] of [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14], [10, 10], [-10, -10]]) {
         const b = T.biome(c.x + ox, c.z + oz);
         f += b === BIOME.AARNI ? 1 : b === BIOME.HAVU ? 0.35 : 0;
         deep += b === BIOME.AARNI ? 1 : 0;
+        bog += b === BIOME.SUO ? 1 : 0;
       }
       this.forestTarget = f / 7;
       this.deepTarget = deep / 7;
+      this.bogTarget = bog / 7;
     }
     this.sky.forest += ((this.forestTarget || 0) - this.sky.forest) * Math.min(1, dt * 0.6);
     // Aarnimetsään astuessa näkymä hämärtyy pehmeästi parin sekunnin aikana
     this.sky.deep += ((this.deepTarget || 0) - this.sky.deep) * Math.min(1, dt * 0.45);
+    this.sky.bog += ((this.bogTarget || 0) - this.sky.bog) * Math.min(1, dt * 0.5);
     this.renderer.toneMappingExposure = 1.05 - this.sky.deep * 0.34 * (1 - this.sky.night);
     if (this.biome !== this.lastBiome) {
       if (this.biome === BIOME.AARNI && !this.aarniSeen) {

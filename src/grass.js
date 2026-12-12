@@ -4,13 +4,13 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BIOME } from './terrain.js';
 import { hash2 } from './noise.js';
-import { grassBladeTexture, fernTexture } from './textures.js';
+import { grassBladeTexture, fernTexture, cottonGrassTexture } from './textures.js';
 import { wind, windState, cameraFade, grassPhase } from './materials.js';
 import { surface } from './world.js';
 
 const PATCH = 16, CELL = 0.8;
 const smooth01 = (v, a, b) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-const DENSITY = { [BIOME.NIITTY]: 0.9, [BIOME.HAVU]: 0.13, [BIOME.SUO]: 0.4, [BIOME.RANTA]: 0.22, [BIOME.TUNTURI]: 0.25, [BIOME.MERI]: 0, [BIOME.AARNI]: 0.3 };   // metsässä harvaa (ei nurmikkoa)
+const DENSITY = { [BIOME.NIITTY]: 0.9, [BIOME.HAVU]: 0.13, [BIOME.SUO]: 0.9, [BIOME.RANTA]: 0.22, [BIOME.TUNTURI]: 0.25, [BIOME.MERI]: 0, [BIOME.AARNI]: 0.3 };   // metsässä harvaa (ei nurmikkoa)
 const FERNS = { [BIOME.HAVU]: 0.03, [BIOME.AARNI]: 0.07 };
 
 // Saniainen: 9 eripituista lehteä säteittäin. Lehti nousee tyvestä kaarena, levittäytyy ulospäin ja taipuu kärjestä
@@ -86,6 +86,7 @@ export class Grass {
     const mat = cardMaterial(grassBladeTexture(), 'grass', 1);
     this.fernGeo = makeFern();
     this.fernMat = cardMaterial(fernTexture(), 'fern2', 0.35);
+    this.cottonMat = cardMaterial(cottonGrassTexture(), 'cotton', 0.8);
     this.mat = mat;
   }
 
@@ -120,15 +121,16 @@ export class Grass {
   build(cx, cz) {
     const T = this.world.terrain, seed = this.world.seed + 991;
     const n = PATCH / CELL;
-    const mats = [], cols = [], fmats = [], fcols = [];
+    const mats = [], cols = [], fmats = [], fcols = [], cmats = [];
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     const pos = new THREE.Vector3(), scl = new THREE.Vector3(), col = new THREE.Color();
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const gx = cx * n + i, gz = cz * n + j;
       const x = (gx + hash2(gx, gz, seed + 1)) * CELL, z = (gz + hash2(gx, gz, seed + 2)) * CELL;
       const h = T.height(x, z);
-      if (h < 0.25) continue;
+      if (h < -0.32) continue;
       const b = T.biome(x, z, h);
+      if (h < 0.25 && b !== BIOME.SUO) continue;               // suolla sara kasvaa myös matalasta vedestä (rimmet)
       const nrm = T.normal(x, z);
       if (nrm.y < 0.78) continue;
       // Saniaiset arvotaan ruohosta riippumatta (metsän harva ruoho ei harvenna saniaisia)
@@ -147,7 +149,12 @@ export class Grass {
       if (b === BIOME.SUO) {
         // Sara laikuittain: vihreä, kullankeltainen ja ruosteenpunainen (kuten nevalla loppukesästä)
         const sn = T.nDetail(x * 0.06 + 40, z * 0.06 - 20) * 0.5 + 0.5, sr = T.nDetail(x * 0.13 - 9, z * 0.13 + 4) * 0.5 + 0.5;
-        hh *= 0.85; w *= 0.85;                                    // matalaa saraa (ei heinäpeltoa)
+        hh *= 0.72 + Math.max(0, -h) * 2.2; w *= 0.8;               // tiheä matala sara; vedessä korret pidempiä (nousevat pinnan yli)
+        if (h > 0.02 && hash2(gx, gz, seed + 31) < 0.07) {        // tupasvilla
+          const cs = 0.5 + hash2(gx, gz, seed + 32) * 0.3;
+          m4.compose(pos.set(x + 0.2, h - 0.03, z - 0.1), q.setFromAxisAngle(up, hash2(gx, gz, seed + 33) * 3.1), scl.set(cs * 0.6, cs, cs * 0.6));
+          cmats.push(m4.clone());
+        }
         col.set(sn < 0.45 ? 0x86a83e : sn < 0.7 ? 0xb4a452 : 0xa86a3c).lerp(new THREE.Color(0x8a5a36), smooth01(sr, 0.65, 0.85) * 0.6);
       }
       if (b === BIOME.HAVU) { hh *= 0.8; col.lerp(new THREE.Color(0x5f8a34), 0.55); }
@@ -173,12 +180,20 @@ export class Grass {
       fern.computeBoundingSphere();
       this.scene.add(fern);
     }
-    return { cx, cz, mesh: im, fern };
+    let cotton = null;
+    if (cmats.length) {
+      cotton = new THREE.InstancedMesh(this.geo, this.cottonMat, cmats.length);
+      cmats.forEach((m, k) => cotton.setMatrixAt(k, m));
+      cotton.computeBoundingSphere();
+      this.scene.add(cotton);
+    }
+    return { cx, cz, mesh: im, fern, cotton };
   }
 
   drop(p) {
     this.scene.remove(p.mesh); p.mesh.dispose();
     if (p.fern) { this.scene.remove(p.fern); p.fern.dispose(); }
+    if (p.cotton) { this.scene.remove(p.cotton); p.cotton.dispose(); }
   }
 
   dispose() {

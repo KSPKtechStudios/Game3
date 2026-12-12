@@ -1,6 +1,6 @@
 // Pelaajahahmo: palikkamalli, animaatiot ja liikkumisen fysiikka.
 import * as THREE from 'three';
-import { WATER_LEVEL, WORLD_RADIUS } from './terrain.js';
+import { WATER_LEVEL, WORLD_RADIUS, smooth } from './terrain.js';
 import { PLAYER_TEX } from './textures.js';
 import { playerModel, playerRP } from './models.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -311,7 +311,7 @@ export class Player {
       speed = ahti ? 6 : 2.8;
       if (!ahti && len > 0) { this.stamina -= 6 * dt; this.stDelay = 1; }
     }
-    speed *= analog;
+    speed *= analog * (this.bogSlow ?? 1);   // suolla rimmessä kahlataan hitaasti
     if (this.swingT >= 0) speed *= 0.5;
     const dev = game.dev;
     if (dev) speed *= dev.speed * (dev.fly ? 2 : 1);
@@ -387,6 +387,20 @@ export class Player {
       this.onGround = false;
     }
     this.airT = this.onGround ? 0 : (this.airT || 0) + dt;
+    // Suo: rimmessä ja matalassa vedessä pinta upottaa (kahlaus hidastaa); harvinaisissa suonsilmissä upottaa syvälle
+    // ja rimpuilu kuluttaa kestävyyttä. Kuivalla jänteellä ja mättäällä kulku on normaalia.
+    let sinkT = 0;
+    this.bogSlow = 1;
+    if (this.onGround && !this.swimming && T.bogMask(pos.x, pos.z) > 0.5) {
+      const wetness = smooth(0.2, -0.08, g2);
+      const eye = T.bogEye(pos.x, pos.z) * smooth(0.12, -0.02, g2);
+      sinkT = wetness * 0.2 + eye * 0.45;
+      this.bogSlow = 1 - wetness * 0.45 - eye * 0.3;
+      if (eye > 0.3 && Math.hypot(vel.x, vel.z) > 0.5) { this.stamina -= 7 * eye * dt; this.stDelay = 0.6; }
+      if (eye > 0.5 && !this.eyeWarned) { this.eyeWarned = true; game.ui.toast('Suonsilmä! Pinta upottaa – hyppää kovalle maalle.', 'bad'); }
+      if (eye < 0.1) this.eyeWarned = false;
+    }
+    this.sink = (this.sink || 0) + (sinkT - (this.sink || 0)) * Math.min(1, dt * 3);
     if (this.landT !== undefined) this.landT += dt;
 
     // Kestävyys ja elinvoima
@@ -416,6 +430,7 @@ export class Player {
   animate(dt, hs, sprinting) {
     const m = this.model;
     m.root.position.copy(this.pos);
+    m.root.position.y -= this.sink || 0;             // suohon upottaminen
     m.root.rotation.y = this.facing;
     if (m.rp) { this.animateRP(dt, hs, sprinting); return; }
     this.walkPhase += dt * hs * 2.2;
