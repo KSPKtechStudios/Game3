@@ -218,3 +218,25 @@ Bloom levittää yhdenkin NaN-pikselin koko kuvaan, joten koko ruutu muuttuu mus
 - **Kameran häivytys** lehvästölle 1,0–2,8 m (aiemmin 1,6–4,2), joten pistekuviota näkyy vähemmän.
 - **Koivu (Blender):** isot riippuvat lehtiverhot vaihdettiin pieniin lehtiryppäisiin (3 ristikkäistä, eri suuntiin kallistettua
   korttia, 0,75–1,1 m) 0,42 m välein oksia pitkin. Tuloksena ilmava ja kolmiulotteinen latvus. 1912 / LOD 546 kolmiota.
+
+## 2026-12-12 — Sessio 1, jatko: tuuli, humina, yön korjaukset (v0.7.0)
+**Tuulijärjestelmä** (`Game.updateWind`, `windState` materials.js:ssä):
+- Perustuuli on heikko (0,06; yöllä ja hämärässä +0,1). Puuskien kulku on lepo → nousu 3–5 s → huippu 4–11 s → lasku noin 5 s.
+  Väli on päivällä 22–62 s ja yöllä tai hämärässä 10–30 s, ja yöllä puuskat ovat voimakkaampia. Suunta vaeltaa hitaasti ja kääntyy
+  jokaisessa puuskassa.
+- Puut: maailman suuntainen taipuma muunnetaan instanssin paikalliseen koordinaatistoon (`transpose(mat3(instanceMatrix))`),
+  koska puut on kierretty satunnaisesti. Taipuma kasvaa korkeuden neliönä (27 m hongan latva noin 2,7 m), ja puu "pumppaa" kevyesti
+  puuskan aikana. Rungot ja latvukset käyttävät samaa kaavaa.
+- Ruoho ja saniaiset kaatuvat tuulen suuntaan aaltoillen, ja huojunta nopeutuu.
+- **Roskat:** oma hiukkasjärjestelmä (isompi koko 0,17), jossa lehtiä, neulasia ja kaarnaa. Ne syntyvät tuulen yläpuolelta kameran ympäriltä
+  ja lentävät tuulen mukana, kun puuskan voimakkuus on yli 0,25. Täydessä puuskassa ilmassa on noin 320 kerrallaan.
+- **Humina:** `assets/audio/humina.mp3` on käyttäjän toimittama ääni ("traian1984 – ambience wind blowing through trees"), muunnettu
+  monoksi 96 kbps:llä, normalisoitu ja tehty saumattomaksi 87 s silmukaksi (3 s ristihäivytys ffmpegillä). Voimakkuus on
+  0,03 + metsä·0,10 + aarni·0,12 + puuska·0,10, kerrottuna päävoimakkuudella 0,5. Aarnimetsässä se kuuluu selvästi mutta hiljaa.
+  Synteettinen tuulikohina voimistuu puuskassa.
+
+**Yön korjaukset:**
+- **Raidat:** puolikkaan resoluution volumetriikka ja AO venytettiin bilineaarisesti, ja taivaan valo vuoti runkojen reunoille
+  sinertävinä viiruina. Nyt koostamisessa on **bilateraalinen ylösskaalaus** (4 näytettä, painotus syvyyseron mukaan).
+- **Pikselimössö:** kameran lähellä oleva ditheröintihäivytys poistettiin puilta ja ruoholta (pistekuvio ilman TAA:ta).
+- **Kuunvalon säteet** ovat 10 % auringon tasosta.

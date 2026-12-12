@@ -48,3 +48,7 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 16. **Referenssit:** Valheimin mäntymetsä, jossa korkeat tummat rungot, korkea latvus, auringon suunnassa lämmin oranssi usva
     ja varjon puolella sinivihreä.
 17. **Vähemmän bloomia ja outoa usvaa; koivun lehdet ovat tasaisia levyjä, tee paremmiksi.**
+18. **Tuuli:** puut huojuvat pienesti, mutta silloin tällöin (etenkin illalla ja yöllä, kun tuuli voimistuu) kaikki, varsinkin
+    korkeat puut, taipuvat yhteen suuntaan. Ilmassa lentää pieniä tuulipartikkeleita eli roskaa tuulen mukana. Aarnimetsään
+    taustahumina (käyttäjän toimittama mp3), joka ei saa kuulua liian lujaa.
+19. **Yöllä näkyy raitoja**, **pikselimössöä** lähellä kameraa ja **kuun säteet ovat överit** (auringolle sopii laskiessa).

@@ -45,7 +45,7 @@ function windify(mat, sway, flutter, key) {
       transformed.z += sw * 0.6;
       // Puuskassa koko puu taipuu tuulen suuntaan; korkeus toiseen -> korkeat puut taipuvat eniten.
       // Puuskan aikana taipuma myös "pumppaa" hieman (puu ei jähmety kallistukseen).
-      float lean = ${sway.toFixed(5)} * hgt * hgt * uWind.z * 3.2 * (0.85 + 0.15 * sin(uTime * 1.7 + ip.x * 0.2));
+      float lean = ${sway.toFixed(5)} * hgt * hgt * uWind.z * 4.5 * (0.85 + 0.15 * sin(uTime * 1.7 + ip.x * 0.2));
       transformed += wLocal * lean;
       transformed.y -= lean * lean / max(hgt, 1.0) * 0.5;
       transformed += normal * sin(uTime * 5.0 + position.x * 3.0 + position.z * 3.0 + ip.x) * ${flutter.toFixed(4)};`);

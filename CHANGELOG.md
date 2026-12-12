@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.7.0] — 2026-12-12
+### Lisätty
+- Tuuli: puuskat (yöllä useammin ja voimakkaammin), joissa puut taipuvat tuulen suuntaan, ruoho kaatuu ja roskat lentävät.
+- Metsän humina taustalle (voimistuu metsässä ja puuskissa, hillitty voimakkuus).
+### Korjattu
+- Yön raidat runkojen reunoilla (bilateraalinen ylösskaalaus), pikselimössö lähellä kameraa, liian voimakkaat kuunsäteet.
+
 ## [0.6.1] — 2026-12-12
 ### Korjattu
 - Hehkuvat halot runkojen ympärillä (bilateraalinen sumennus); bloomia ja usvaa vähemmän.

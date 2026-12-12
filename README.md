@@ -77,4 +77,6 @@ Lähdekoodi on kansiossa `src/`:
 Projektin dokumentaatio on kansiossa [`docs/`](docs/): [ohjeloki](docs/OHJEET.md), [työloki](docs/LOKI.md),
 [tehtävälista](docs/TODO.md) ja [muutosloki](CHANGELOG.md).
 
+Taustahuminan äänitiedosto (`assets/audio/humina.mp3`, alkuperäinen "ambience wind blowing through trees" / traian1984) on projektin omistajan toimittama.
+
 Grafiikkamoottorina on [three.js](https://threejs.org/) (MIT-lisenssi), joka on niputettu `dist/saraja.html`-tiedostoon.

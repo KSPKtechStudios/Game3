@@ -100,6 +100,7 @@ class Game {
     this.scene.fog = this.quality ? null : new THREE.Fog(0x9fb4c4, 60, 225);
     this.sky = new Sky(this.scene);
     this.particles = new Particles(this.scene);
+    this.debris = new Particles(this.scene, 500, 0.17); // tuulessa lentävät lehdet ja roskat
     this.world = new World(this.scene, seed, new Set(save?.removed || []));
     this.player = new Player(this.scene, this.world);
     this.grass = new Grass(this.scene, this.world);
@@ -190,16 +191,16 @@ class Game {
 
     // Tuulessa lentävät roskat (lehtiä, neulasia, kaarnanpaloja) kameran ympärillä, tuulen yläpuolelta
     if (this.state === 'play' && W.strength > 0.25) {
-      W.debris += dt * (W.strength - 0.25) * 90;
+      W.debris += dt * (W.strength - 0.25) * 140;
       const c = this.camera.position, T = this.world.terrain;
       const cols = [0xb08a3a, 0x8a6a30, 0x6f8a3a, 0xc4a24a, 0x5a4630, 0x9aa05a];
       while (W.debris >= 1) {
         W.debris -= 1;
-        const side = (Math.random() - 0.5) * 40, back = 10 + Math.random() * 20;
+        const side = (Math.random() - 0.5) * 30, back = 4 + Math.random() * 22;
         const x = c.x - dx * back - dz * side, z = c.z - dz * back + dx * side;
         const y = T.height(x, z) + 0.3 + Math.random() * 7;
         const sp = 5 + W.strength * 9;
-        this.particles.emit(x, y, z, 1, cols[(Math.random() * cols.length) | 0], {
+        this.debris.emit(x, y, z, 1, cols[(Math.random() * cols.length) | 0], {
           speed: 0.8, up: 0.6, grav: -0.35, life: 4 + Math.random() * 3, spread: 0.5, vel: [dx * sp, 0.4, dz * sp],
         });
       }
@@ -577,6 +578,7 @@ class Game {
     this.grass.update(this.player.pos.x, this.player.pos.z);
     this.updateCamera(dt);
     this.particles.update(dt);
+    this.debris.update(dt);
     this.campfires.update(dt, this.player.pos.x, this.player.pos.z, this.sky.night);
     for (let i = this.effects.length - 1; i >= 0; i--) {
       const e = this.effects[i];

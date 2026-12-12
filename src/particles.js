@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export class Particles {
-  constructor(scene, n = 800) {
+  constructor(scene, n = 800, size = 0.07) {
     this.n = n;
     this.pos = new Float32Array(n * 3);
     this.col = new Float32Array(n * 3);
@@ -15,7 +15,7 @@ export class Particles {
     this.colAttr = new THREE.BufferAttribute(this.col, 3);
     geo.setAttribute('position', this.posAttr);
     geo.setAttribute('color', this.colAttr);
-    this.points = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.07, vertexColors: true }));
+    this.points = new THREE.Points(geo, new THREE.PointsMaterial({ size, vertexColors: true }));
     this.points.frustumCulled = false;
     scene.add(this.points);
     this.i = 0;
