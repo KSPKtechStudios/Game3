@@ -1,7 +1,7 @@
 # TODO
 
 ## Nyt työn alla
-- [ ] Päätä pelimoottori (vertailu tehty, suositus Godot 4 – odottaa käyttäjää; ks. `docs/PAATOKSET.md`)
+- [ ] Päätä pelimoottori (Godot hylätty; suositus Unreal 5 – odottaa vahvistusta; ks. `docs/PAATOKSET.md`)
 
 ## Seuraavaksi
 - [ ] Tarkenna visio käyttäjän kanssa: ydinmekaniikat, kuvakulma, yksin/moninpeli

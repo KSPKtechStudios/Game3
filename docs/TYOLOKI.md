@@ -5,6 +5,14 @@ kesken jääneet asiat ja seuraavat askeleet.
 
 ---
 
+## 2026-12-12 – Istunto 1 (jatko 2): Unreal vs selain
+**Tehty**
+- Vastattu: low-poly + pixel-tekstuurit onnistuvat Unrealissa; selaimen nopeus; suositus Unreal 5.
+- Päivitetty `docs/PAATOKSET.md`, `docs/PYYNNOT.md`, `TODO.md`.
+
+**Seuraavaksi**
+- Vahvistus Unrealista → UE5 C++ -projektin runko + ohjeet editorityöhön.
+
 ## 2026-12-12 – Istunto 1 (jatko): moottorivertailu
 **Tehty**
 - Vertailtu selain / Unreal / Godot käyttäjän tyylitoiveen pohjalta, suositeltu Godot 4:ää.
