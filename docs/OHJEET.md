@@ -56,3 +56,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 21. **Kasvit heiluvat liikaa**, ja näyttää kuin olisi jatkuva myrsky. **Yötaivaalla näkyy raitoja** (valkoisia täpliä).
 22. **Kehittäjätyökalut** (aika, kuolemattomuus, säätilat yms.), **paremmat marjapuskien mallit ja tekstuurit** sekä
     **lisää elämää aarnimetsään**: harvakseltaan nuoria kuusia, konkeloita ja kelopuita. Vapauksia saa ottaa.
+23. **Auringonsäteitä hieman vähemmän.** **Kuva puuroutuu** (myös pelissä, ei vain kuvakaappauksessa).

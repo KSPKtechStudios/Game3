@@ -13,7 +13,7 @@ export function canvasTex(w, h, draw, { srgb = true, mip = true } = {}) {
   t.minFilter = mip ? THREE.NearestMipmapLinearFilter : THREE.NearestFilter;
   t.generateMipmaps = mip;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 4;
+  t.anisotropy = 16; // three rajaa laitteen maksimiin; pitää maaston tekstuurit terävinä viistossa kulmassa
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }

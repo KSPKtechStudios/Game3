@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.8.1] — 2026-12-12
+### Korjattu
+- Kuvan puuroutuminen: kevyempi SSAO, terävöitys viimeisenä vaiheena, anisotrooppinen suodatus 16.
+### Muutettu
+- Auringonsäteet noin kolmanneksen miedommat.
+
 ## [0.8.0] — 2026-12-12
 ### Lisätty
 - Kehittäjätyökalut (F2 / §): aika, kuolemattomuus, lento, nopeus, sää, tuuli, sumu, teleporttaus, seidat, hiidet, FPS ja kolmiot.

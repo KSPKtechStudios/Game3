@@ -236,6 +236,22 @@ const DOF_FS = `
     gl_FragColor = vec4(clamp(acc / w, 0.0, 60.0), 1.0);
   }`;
 
+// Kevyt terävöitys (contrast adaptive sharpening -tyyliin) viimeisenä vaiheena: palauttaa SMAA:n ja
+// puolikkaan resoluution efektien pehmentämät yksityiskohdat ilman rakeisuutta.
+const SHARPEN_FS = `
+  uniform sampler2D tDiffuse; uniform float amount; varying vec2 vUv;
+  void main(){
+    vec2 px = 1.0 / vec2(textureSize(tDiffuse, 0));
+    vec3 c = textureLod(tDiffuse, vUv, 0.0).rgb;
+    vec3 n = textureLod(tDiffuse, vUv + vec2(0.0, px.y), 0.0).rgb, s = textureLod(tDiffuse, vUv - vec2(0.0, px.y), 0.0).rgb;
+    vec3 e = textureLod(tDiffuse, vUv + vec2(px.x, 0.0), 0.0).rgb, w = textureLod(tDiffuse, vUv - vec2(px.x, 0.0), 0.0).rgb;
+    vec3 mn = min(c, min(min(n, s), min(e, w))), mx = max(c, max(max(n, s), max(e, w)));
+    vec3 amp = sqrt(clamp(min(mn, 1.0 - mx) / max(mx, 1e-4), 0.0, 1.0));   // vähemmän terävöitystä jo kontrastisissa kohdissa
+    vec3 wgt = -amp * amount * 0.2;
+    vec3 outc = (c + (n + s + e + w) * wgt) / (1.0 + 4.0 * wgt);
+    gl_FragColor = vec4(clamp(outc, 0.0, 1.0), 1.0);
+  }`;
+
 const GRADE_FS = `
   uniform sampler2D tDiffuse; uniform float night; uniform float forest; uniform float time; uniform float grain; uniform float ca;
   varying vec2 vUv;
@@ -290,12 +306,12 @@ export class Post {
     this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true;
     const cu = () => ({ projInv: { value: new THREE.Matrix4() }, camWorld: { value: new THREE.Matrix4() }, camPos: { value: new THREE.Vector3() } });
     const depth = this.rtScene.depthTexture;
-    this.aoMat = mk(AO_FS, { ...cu(), tDepth: { value: depth }, proj: { value: new THREE.Matrix4() }, res: { value: new THREE.Vector2(hw, hh) }, kernel: { value: kernel() }, radius: { value: 0.7 } });
+    this.aoMat = mk(AO_FS, { ...cu(), tDepth: { value: depth }, proj: { value: new THREE.Matrix4() }, res: { value: new THREE.Vector2(hw, hh) }, kernel: { value: kernel() }, radius: { value: 0.45 } });
     this.volMat = mk(VOL_FS, { ...cu(), tDepth: { value: depth }, tShadow: { value: null }, shadowMatrix: { value: new THREE.Matrix4() }, lightDir: { value: new THREE.Vector3() }, lightColor: { value: new THREE.Color() }, density: { value: 0.02 }, maxDist: { value: 90 }, gAniso: { value: 0.55 } });
     this.blurMat = mk(BLUR_FS, { tInput: { value: null }, tDepth: { value: depth }, dir: { value: new THREE.Vector2() }, near: { value: 0.1 }, far: { value: 800 } });
     this.compMat = mk(COMP_FS, {
       ...cu(), tScene: { value: this.rtScene.texture }, tDepth: { value: depth }, tAO: { value: this.white }, tVol: { value: this.black },
-      viewProj: { value: new THREE.Matrix4() }, time: { value: 0 }, aoStrength: { value: 0.6 }, ssr: { value: 1 },
+      viewProj: { value: new THREE.Matrix4() }, time: { value: 0 }, aoStrength: { value: 0.35 }, ssr: { value: 1 },
       fogColor: { value: new THREE.Color() }, fogSun: { value: new THREE.Color() }, fogDensity: { value: 0.005 }, mist: { value: 0.2 },
       lightDir: { value: new THREE.Vector3() }, lightColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() }, sunSpread: { value: 5 },
       halfRes: { value: new THREE.Vector2(hw, hh) }, near: { value: 0.1 }, far: { value: 800 },
@@ -312,6 +328,8 @@ export class Post {
     this.composer.addPass(this.grade);
     this.composer.addPass(new OutputPass());
     this.composer.addPass(this.smaa);
+    this.sharpen = new ShaderPass({ uniforms: { tDiffuse: { value: null }, amount: { value: 0.9 } }, vertexShader: VS, fragmentShader: SHARPEN_FS });
+    this.composer.addPass(this.sharpen);
     this.v = new THREE.Vector3();
     this.focus = 7;
   }
@@ -377,7 +395,7 @@ export class Post {
     vu.lightDir.value.copy(lightDir);
     vu.lightColor.value.copy(lightCol).multiplyScalar(sky.sunDir.y > 0 ? 1 : 0.1); // kuu: vain aavistus säteitä
     // Avoimessa maastossa vain häivähdys sirontaa; metsässä latvuston varjot piirtävät säteet näkyviin
-    vu.density.value = (0.0002 + sky.forest * 0.001 + sky.deep * 0.004) * (1 + sky.mist * 0.3);
+    vu.density.value = (0.00014 + sky.forest * 0.0007 + sky.deep * 0.0026) * (1 + sky.mist * 0.3);
     vu.gAniso.value = 0.5 + sky.deep * 0.2;
 
     const cu = this.compMat.uniforms;

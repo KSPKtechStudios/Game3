@@ -290,3 +290,11 @@ Bloom levittää yhdenkin NaN-pikselin koko kuvaan, joten koko ruutu muuttuu mus
 - **Muurahaiskeko** (`anthillTexture`), **kärpässienet** (`mushroomCapTexture`) ja **sammalmättäät** (`mossTexture`).
 - **Taimet**: harvakseltaan nuoria kuusia (kuusimalli 0,22–0,47×).
 - Osa näistä on myös havumetsässä harvemmin. Mallien lataaja tukee nyt 1–3 materiaaliryhmää (trunk / foliage / extra).
+
+## 2026-12-12 — Sessio 1, jatko: terävämpi kuva, miedommat säteet (v0.8.1)
+- Volumetristen auringonsäteiden tiheys on noin 65 % aiemmasta.
+- **Puuroutuminen**, kolme syytä:
+  1. SSAO puolikkaalla resoluutiolla teki tiheän ruohon ja saniaisten alle tummaa sotkua. Nyt säde 0,45 (0,7) ja voimakkuus 0,35 (0,6).
+  2. SMAA ja puolikkaan resoluution efektit pehmensivät kuvaa. Viimeiseksi vaiheeksi lisättiin **kontrastiadaptiivinen terävöitys**
+     (CAS-tyylinen, vähemmän terävöitystä jo valmiiksi kontrastisissa kohdissa).
+  3. Maaston tekstuurit sumenivat viistossa kulmassa. **Anisotrooppinen suodatus** on nyt 16 (oli 4), ja three rajaa sen laitteen maksimiin.
