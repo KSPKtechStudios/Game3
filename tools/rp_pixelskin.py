@@ -216,7 +216,7 @@ top = 1.664 + 0.028 * ss(0.022, 0.062, AX) + 0.012 * ss(-0.04, -0.01, Y)
 low = np.where(Y < -0.04, 1.565, 1.6)
 nose = (Y < -0.127) & (Z > 1.652) & (AX < 0.02)
 photo_skin = down_mask((h < 45) & (s > 0.15) & (v > 0.3))
-ear = head & (AX > 0.066) & (Z > 1.662) & (Z < 1.762) & (Y > -0.035) & (Y < 0.045) & photo_skin
+ear = head & (AX > 0.062) & (Z > 1.662) & (Z < 1.765) & (Y > -0.036) & (Y < 0.024) & photo_skin
 beard = head & (Y < 0.005) & (Z < top) & (Z > low) & ~nose & ~ear
 mst = beard & (Z > 1.634) & (AX < 0.036) & (Y < -0.085)
 ub = np.arctan2(X, -(Y + 0.01)) * 0.085 * (0.75 + 0.25 * ss(1.58, 1.66, Z))            # kapenee kohti leukaa
@@ -259,7 +259,12 @@ for ex in (0.031, -0.028):
     o[under & valid] *= 0.95
 # Korvat: iho, korvalehden sisäpuolella varjo
 paint(ear, SKIN, lambda m: shade(m, (0.78, 0.88, 0.96, 1.02), LF), 0.01)
-o[ear & valid & (AX < 0.083) & (AX > 0.07)] *= 0.86
+# korvalehden reuna (kauimpana päästä) vaalea, kuppi tumma, ääriviiva pään ja korvan välissä
+o[ear & valid & (AX > 0.084)] *= 1.06
+o[ear & valid & (AX < 0.08) & (AX > 0.07) & (Y > -0.025) & (Y < 0.012) & (Z > 1.68) & (Z < 1.745)] *= 0.72
+o[ear & valid & (AX <= 0.07)] *= 0.86
+ear_in = np.roll(ear, 1, 0) & np.roll(ear, -1, 0) & np.roll(ear, 1, 1) & np.roll(ear, -1, 1)
+o[ear & ~ear_in & valid] *= 0.78
 # Nenä: sieraimet ja nenänvarren varjo
 for nx_ in (0.0105, -0.0105):
     paint(head & (np.abs(X - nx_) < 0.004) & (np.abs(Z - 1.6655) < 0.0028) & (Y < -0.105), (0.42, 0.26, 0.2), None, 0.0)

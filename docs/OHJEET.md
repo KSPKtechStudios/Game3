@@ -89,3 +89,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     lapaluut ja selkäranka saavat erottua vähän. **Peppu liian sileä**: housuihin tekstuuria ja pientä epätasaisuutta.
 35. **Naama hämärän mallinen**: silmät ovat syvällä ja erikoisesti. **Hyppyanimaatio**: ei liian korkea hyppy, vaan
     sopiva perus videopelin hyppy, ja hyvä animaatio.
+36. **Korvat oudosti upoksissa.**

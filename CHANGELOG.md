@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.17.1] — 2026-12-12
+### Korjattu
+- Korvat eivät enää ole upoksissa: korvalehti kääntyy irti päästä, ohuempi pulisonki, korvan varjostus.
+
 ## [0.17.0] — 2026-12-12
 ### Lisätty
 - Hyppyanimaatio: ponnistus polvi ylhäällä, ilma-asento pystynopeuden mukaan, joustava alastulo.

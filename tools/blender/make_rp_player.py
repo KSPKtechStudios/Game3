@@ -86,6 +86,11 @@ for v in mesh.data.vertices:
             d.z -= 0.014 * wb * sm(1.64, 1.59, z) * sm(-0.03, -0.07, y) # parta roikkuu leuan alle
             wj = sm(1.565, 1.6, z) * (1 - sm(1.66, 1.7, z))
             d.x += x * 0.08 * wj                                       # leveämpi, kulmikkaampi leuka
+        # Korvat esiin: leuan levennys ja poskiparta jättivät ne upoksiin. Korvaa siirretään sivulle ja sen takareunaa
+        # käännetään irti päästä (korvalehti erottuu siluetissa).
+        if ax > 0.058 and 1.655 < z < 1.775 and -0.04 < y < 0.05:
+            we = sm(0.058, 0.07, ax) * sm(1.655, 1.67, z) * (1 - sm(1.76, 1.775, z)) * sm(-0.04, -0.025, y) * (1 - sm(0.04, 0.05, y))
+            d.x += sg * (0.009 + 0.018 * sm(-0.015, 0.025, y)) * we
         wbw = sm(-0.05, -0.075, y) * sm(1.718, 1.73, z) * (1 - sm(1.75, 1.765, z)) * (1 - sm(0.055, 0.07, ax))
         d.y -= 0.003 * wbw                                             # kulmakaari hieman esiin
         # Silmäkuopat täytetään loivaksi pinnaksi: valokuvamallin hymyilevät, siristävät silmät ja karsinta tekivät
@@ -138,6 +143,9 @@ bpy.context.view_layer.objects.active = mesh
 while mesh.modifiers[0].name != 'Silotus':
     bpy.ops.object.modifier_move_up(modifier='Silotus')
 bpy.ops.object.modifier_apply(modifier='Silotus')
+_pts = [mw @ v.co for v in mesh.data.vertices]
+_e = [p for p in _pts if abs(p.x) > 0.06 and 1.655 < p.z < 1.775 and -0.04 < p.y < 0.05]
+print('KORVA ennen karsintaa', len(_e), 'max|x|', round(max((abs(p.x) for p in _e), default=0), 3))
 
 # Käsivarsien paksuusprofiili: alkuperäisessä mallissa löysä hiha (säde ~5 cm) vaihtui äkisti paljaaseen
 # käsivarteen (~3,5 cm), ja silotus kutisti hihaosan. Säde normalisoidaan jokaisessa 1 cm:n viipaleessa tasaisesti
@@ -259,6 +267,11 @@ bpy.ops.object.modifier_apply(modifier='Decimate')
 # Karsinta siirtelee pisteitä: käsivarsi taas profiiliin, nyt lähes pyöreäksi (ei kyhmyjä harvassa verkossa)
 normalize_arms(0.12, 0.05)
 arm_profile('karsinnan jälkeen')
+def ear_report(tag):
+    pts = [mw @ v.co for v in mesh.data.vertices]
+    e = [p for p in pts if abs(p.x) > 0.06 and 1.655 < p.z < 1.775 and -0.04 < p.y < 0.05]
+    print('KORVA', tag, len(e), 'max|x|', round(max((abs(p.x) for p in e), default=0), 3))
+ear_report('karsinnan jälkeen')
 for p_ in mesh.data.polygons: p_.use_smooth = True     # sileä varjostus (Valheimin tapaan), ei särmikkäitä fasetteja
 
 # ---------- Kolmiulotteinen parta ----------
@@ -291,6 +304,7 @@ for ov, nv in vmap.items():
     fade = sm(tp + 0.002, tp - 0.016, p.z)                                         # ohenee yläreunaa kohti
     chin = sm(1.66, 1.6, p.z) * sm(-0.02, -0.07, p.y)
     t = (0.004 + 0.005 * chin) * fade
+    t *= 1 - 0.75 * sm(0.048, 0.064, ax) * sm(1.655, 1.675, p.z)                      # pulisonki ohut korvan edessä
     if abs(p.z - 1.64) < 0.014 and ax < 0.032 and p.y < -0.085: t = 0.003 * fade      # viikset ohuemmat
     q = p + nrm * t
     hang = sm(1.625, 1.575, p.z) * sm(-0.01, -0.06, p.y)                            # leuan alla riippuva osa

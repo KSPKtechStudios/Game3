@@ -566,3 +566,12 @@ varjo sekä pitkät selkälihakset.
   - alastulossa polvet joustavat, lantio laskee enintään 15 cm ja selkä taipuu eteen; joustoa on iskun voiman mukaan
     (35–100 %), ja se palautuu 0,45 sekunnissa
   - sama ilma-asento tulee, kun putoaa reunalta yli 0,15 s
+
+## v0.17.1 — Korvat esiin
+
+- Korvan muoto oli tallessa myös karsinnan jälkeen (79 pistettä). Leuan levennys ja poskiparran pulisonki kuitenkin
+  nostivat sen ympäristöä, ja ihonvärisenä korva sulautui päähän.
+- Malli: korvaa siirretään sivulle 9–27 mm, eniten takareunasta, joten korvalehti kääntyy irti päästä ja erottuu
+  siluetissa. Pulisonkiparta on korvan edessä 75 % ohuempi.
+- Tekstuuri: korvalehden reuna on vaalea, kuppi tumma ja korvan ja pään välissä on ääriviiva. Korva-alue on rajattu
+  valokuvan perusteella (iho y < 0,024; sen takana alkaa tukka).
