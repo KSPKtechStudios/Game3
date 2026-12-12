@@ -107,7 +107,7 @@ const COMP_FS = COMMON + `
   uniform sampler2D tScene; uniform sampler2D tDepth; uniform sampler2D tAO; uniform sampler2D tVol;
   uniform mat4 viewProj; uniform float time; uniform float aoStrength; uniform float ssr;
   uniform vec3 fogColor; uniform vec3 fogSun; uniform float fogDensity; uniform float mist;
-  uniform vec3 lightDir; uniform vec3 lightColor; uniform vec3 skyTop;
+  uniform vec3 lightDir; uniform vec3 lightColor; uniform vec3 skyTop; uniform float sunSpread;
   float distAt(vec2 uv){ float z = textureLod(tDepth, uv, 0.0).x; return z >= 0.99999 ? 1e5 : length(worldAt(uv, z) - camPos); }
   vec2 waveGrad(vec2 p){
     vec2 g = vec2(0.0);
@@ -119,7 +119,7 @@ const COMP_FS = COMMON + `
     return g;
   }
   vec3 applyFog(vec3 col, vec3 wp, float dist, vec3 rd){
-    vec3 fc = mix(fogColor, fogSun, pow(max(dot(rd, lightDir), 0.0), 5.0));
+    vec3 fc = mix(fogColor, fogSun, pow(max(dot(rd, lightDir), 0.0), sunSpread));
     float fog = (1.0 - exp(-dist * fogDensity)) * mix(0.6, 1.0, exp(-max(wp.y, 0.0) * 0.015));
     float wave = 0.75 + 0.25 * sin(wp.x * 0.05 + time * 0.2) * sin(wp.z * 0.04 - time * 0.15);
     float m = (1.0 - exp(-dist * 0.035)) * exp(-max(wp.y - 0.6, 0.0) * 0.38) * mist * wave;
@@ -249,7 +249,7 @@ class FramePass extends Pass {
   render(renderer, writeBuffer) { this.post.buildFrame(renderer, writeBuffer); }
 }
 
-export const DEFAULT_GFX = { volumetric: true, ssao: true, ssr: true, dof: true, bloom: true, smaa: true, grain: false };
+export const DEFAULT_GFX = { volumetric: true, ssao: true, ssr: true, dof: false, bloom: true, smaa: true, grain: false };
 
 export class Post {
   constructor(renderer) {
@@ -272,7 +272,7 @@ export class Post {
       ...cu(), tScene: { value: this.rtScene.texture }, tDepth: { value: depth }, tAO: { value: this.white }, tVol: { value: this.black },
       viewProj: { value: new THREE.Matrix4() }, time: { value: 0 }, aoStrength: { value: 0.6 }, ssr: { value: 1 },
       fogColor: { value: new THREE.Color() }, fogSun: { value: new THREE.Color() }, fogDensity: { value: 0.005 }, mist: { value: 0.2 },
-      lightDir: { value: new THREE.Vector3() }, lightColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() },
+      lightDir: { value: new THREE.Vector3() }, lightColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() }, sunSpread: { value: 5 },
     });
     this.dofMat = mk(DOF_FS, { tInput: { value: this.rtComp.texture }, res: { value: new THREE.Vector2(W, H) }, focus: { value: 7 }, maxR: { value: 5 }, enabled: { value: 1 } });
     this.quad = new FullScreenQuad(null);
@@ -349,7 +349,7 @@ export class Post {
     vu.lightDir.value.copy(lightDir);
     vu.lightColor.value.copy(lightCol);
     // Avoimessa maastossa vain häivähdys sirontaa; metsässä latvuston varjot piirtävät säteet näkyviin
-    vu.density.value = (0.0003 + sky.forest * 0.002 + sky.deep * 0.015) * (1 + sky.mist * 0.4);
+    vu.density.value = (0.0003 + sky.forest * 0.0015 + sky.deep * 0.006) * (1 + sky.mist * 0.3);
     vu.gAniso.value = 0.5 + sky.deep * 0.2;
 
     const cu = this.compMat.uniforms;
@@ -360,6 +360,7 @@ export class Post {
     cu.fogDensity.value = sky.fogDensity; cu.mist.value = sky.mist;
     cu.lightDir.value.copy(lightDir); cu.lightColor.value.copy(lightCol);
     cu.skyTop.value.copy(sky.uniforms.top.value);
+    cu.sunSpread.value = sky.sunSpread;
 
     this.dofMat.uniforms.focus.value = this.focus;
     this.dofMat.uniforms.maxR.value = 2.5 * this.renderer.getPixelRatio();

@@ -56,7 +56,7 @@ export function makeVegetationMaterials() {
     needles: windify(lam({ map: needleTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.025, 'needle'),
     spruceCards: windify(lam({ map: TX.spruceBranchTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'sprcard'),
     pineTufts: windify(lam({ map: TX.pineTuftTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'pinetuft'),
-    birchLeaves: windify(lam({ map: birchLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY * 1.6, 0.05, 'birch'),
+    birchLeaves: windify(lam({ map: TX.birchLeafCardTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY * 1.6, 0.05, 'birch'),
     bushLeaves: windify(lam({ map: bushLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), 0.08, 0.02, 'bush'),
     rock: lam({ map: rockTex }),
     solid: lam({}),

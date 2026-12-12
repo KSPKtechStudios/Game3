@@ -91,6 +91,7 @@ export class Sky {
     this.sunDir = new THREE.Vector3();
     this.fogColor = new THREE.Color(); this.fogSun = new THREE.Color(); this.rayColor = new THREE.Color();
     this.fogDensity = 0.006; this.mist = 0.3;
+    this.sunSpread = 5;
     this.forest = 0; // 0..1, kuinka tiheää metsää kameran ympärillä on (havu + aarni)
     this.deep = 0;   // 0..1, kuinka syvällä aarnimetsässä ollaan (vain aarni) -> hämärä ja valopylväät
     this.isNight = false;
@@ -138,12 +139,14 @@ export class Sky {
     else this.rayColor.setRGB(0.35, 0.45, 0.75).multiplyScalar(0.5 * night);
     // Metsän sisällä: sakeampi, viileämpi ja tummempi usva; voimakkaammat valonsäteet latvuston aukoista
     const F = this.forest, day = 1 - night;
-    this.fogColor.lerp(new THREE.Color(0.2, 0.27, 0.28).multiplyScalar(0.35 + 0.65 * day), F * 0.55);
-    this.fogSun.lerp(this.fogColor, F * 0.3);
+    // Valheim-tyyli: varjon puolella sinivihreä usva, auringon suunnassa lämmin kultainen hehku
+    this.fogColor.lerp(new THREE.Color(0.13, 0.25, 0.3).multiplyScalar(0.4 + 0.6 * day), F * 0.6);
+    this.fogSun.lerp(new THREE.Color(1.0, 0.6, 0.3).multiplyScalar(1.5 * day), F * 0.7 * (1 - night));
+    this.sunSpread = 5 - F * 3.2;   // metsässä auringon hehku leviää laajemmalle
     // Usva vain kevyesti: aarnimetsä hämärtyy valosta, ei paksusta sumusta
     const D = this.deep;
-    this.fogDensity += F * 0.0015 + D * 0.0025;
-    this.mist += F * 0.08 + D * 0.12;
+    this.fogDensity += F * 0.0008 + D * 0.0008;
+    this.mist += F * 0.03 + D * 0.04;
     this.rayColor.multiplyScalar(1 + F * 0.8 + D * 1.2);
     if (this.scene.fog) this.scene.fog.color.copy(this.fogColor);
 
@@ -159,7 +162,7 @@ export class Sky {
     }
     this.sun.target.position.set(cx, center.y, cz);
     this.flash = Math.max(0, this.flash - dt * 4);
-    this.hemi.intensity = (1.0 - night * 0.62) * (1 - this.forest * 0.2 - this.deep * 0.45) + this.flash * 3;
+    this.hemi.intensity = (1.0 - night * 0.62) * (1 - this.forest * 0.2 - this.deep * 0.5) + this.flash * 3;
     this.hemi.color.setRGB(0.75, 0.84, 1.0).lerp(new THREE.Color(0.3, 0.4, 0.75), night);
     this.hemi.groundColor.setRGB(0.3, 0.26, 0.18).lerp(new THREE.Color(0.05, 0.06, 0.1), night);
     if (camera) this.dome.position.copy(camera.position);

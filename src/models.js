@@ -13,11 +13,14 @@ import kuusiLod from '../assets/models/kuusi_lod.glb';
 import aarnikuusiLod from '../assets/models/aarnikuusi_lod.glb';
 import mantyLod from '../assets/models/manty_lod.glb';
 import honkaLod from '../assets/models/honka_lod.glb';
+import koivuGlb from '../assets/models/koivu.glb';
+import koivuLod from '../assets/models/koivu_lod.glb';
 
 // Blenderissä tehdyt puumallit (tools/blender/make_trees.py -> assets/models/*.glb), upotettu pakettiin
 export const treeModels = {};
 const GLBS = {
   kuusi: [kuusiGlb, 'spruce'], aarnikuusi: [aarnikuusiGlb, 'spruce'], manty: [mantyGlb, 'pine'], honka: [hankaGlb, 'pine'],
+  koivu: [koivuGlb, 'pine'], koivu_lod: [koivuLod, 'pine'],
   kuusi_lod: [kuusiLod, 'spruce'], aarnikuusi_lod: [aarnikuusiLod, 'spruce'], manty_lod: [mantyLod, 'pine'], honka_lod: [honkaLod, 'pine'],
 };
 

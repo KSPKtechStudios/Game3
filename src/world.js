@@ -14,7 +14,7 @@ const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export const TYPES = {
   kuusi: { geo: 'spruce', lod: 'spruceLod', mats: ['bark', 'spruceCards'], r: 0.42, hp: 4, drop: ['puu', 3], tree: true, top: 12 },
-  koivu: { geo: 'birch', mats: ['birchBark', 'birchLeaves'], r: 0.28, hp: 3, drop: ['puu', 2], tree: true, top: 9 },
+  koivu: { geo: 'birch', lod: 'birchLod', mats: ['birchBark', 'birchLeaves'], r: 0.28, hp: 3, drop: ['puu', 2], tree: true, top: 9 },
   manty: { geo: 'pine', lod: 'pineLod', mats: ['pineBark', 'pineTufts'], r: 0.36, hp: 4, drop: ['puu', 3], tree: true, top: 11 },
   honka: { geo: 'honka', lod: 'honkaLod', mats: ['pineBark', 'pineTufts'], r: 0.55, hp: 6, drop: ['puu', 5], tree: true, top: 28 },
   aarnikuusi: { geo: 'bigSpruce', lod: 'bigSpruceLod', mats: ['bark', 'spruceCards'], r: 0.6, hp: 6, drop: ['puu', 5], tree: true, top: 26 },
@@ -26,8 +26,8 @@ export const TYPES = {
 
 // Ruoho hoidetaan grass.js:ssä, joten taulukossa on vain esineet
 // Jättipuut (honka, aarnikuusi) omassa 8 m ruudukossaan: väljä metsä, rungot eivät kasva toistensa läpi
-const GIANT_CELL = 8;
-const GIANT_P = { [BIOME.AARNI]: 0.7, [BIOME.HAVU]: 0.09 };
+const GIANT_CELL = 6.5;
+const GIANT_P = { [BIOME.AARNI]: 0.82, [BIOME.HAVU]: 0.07 };
 
 const TABLE = {
   [BIOME.NIITTY]: [['koivu', 0.035], ['kuusi', 0.012], ['kivi', 0.01], ['mustikka', 0.012]],
@@ -90,7 +90,7 @@ export class World {
     this.terrainMat = makeTerrainMaterial();
     this.mats = makeVegetationMaterials();
     this.geos = {
-      spruce: M.treeModels.kuusi || M.makeSpruce(), birch: M.makeBirch(), pine: M.treeModels.manty || M.makePine(), rock: M.makeRock(),
+      spruce: M.treeModels.kuusi || M.makeSpruce(), birch: M.treeModels.koivu || M.makeBirch(), birchLod: M.treeModels.koivu_lod || M.makeBirch(), pine: M.treeModels.manty || M.makePine(), rock: M.makeRock(),
       bush: M.makeBush(0x2a3a9a), lakka: M.makeBush(0xf09a2a),
       honka: M.treeModels.honka || M.makeHonka(27), honkaLod: M.treeModels.honka_lod || M.treeModels.honka || M.makeHonka(27),
       spruceLod: M.treeModels.kuusi_lod || M.makeSpruce(), pineLod: M.treeModels.manty_lod || M.makePine(),
@@ -168,8 +168,8 @@ export class World {
   // Jättipuu 8 m ruudussa (deterministinen, laskettavissa mistä tahansa)
   giantAt(ggx, ggz) {
     const T = this.terrain, seed = this.seed + 777;
-    const x = (ggx + 0.2 + hash2(ggx, ggz, seed + 1) * 0.6) * GIANT_CELL;
-    const z = (ggz + 0.2 + hash2(ggx, ggz, seed + 2) * 0.6) * GIANT_CELL;
+    const x = (ggx + 0.25 + hash2(ggx, ggz, seed + 1) * 0.5) * GIANT_CELL;
+    const z = (ggz + 0.25 + hash2(ggx, ggz, seed + 2) * 0.5) * GIANT_CELL;
     const h = T.height(x, z);
     if (h < 0.5) return null;
     const b = T.biome(x, z, h);
@@ -298,7 +298,7 @@ export class World {
       const def = TYPES[type];
       if (!def.rock && T.normal(x, z).y < 0.82) continue;
       // Puut vain joka toiseen ruutuun (shakkilauta) ja irti jättipuista -> ei päällekkäisiä runkoja
-      if (def.tree && (((gx + gz) & 1) !== 0 || this.nearGiant(x, z, 4.5))) continue;
+      if (def.tree && (((gx + gz) & 1) !== 0 || this.nearGiant(x, z, 3.5))) continue;
       const id = gx + ':' + gz;
       if (this.removed.has(id)) continue;
       let s = 0.8 + hash2(gx, gz, seed + 3) * 0.5;
@@ -319,9 +319,11 @@ export class World {
       if (item) items.push(item);
     }
     // Jättipuut
-    const gn = CHUNK / GIANT_CELL;
+    // jättipuuruudut, joiden keskipiste osuu tähän lohkoon (6,5 m ei jaa 48 m tasan)
+    const g0x = Math.floor(cx * CHUNK / GIANT_CELL) - 1, g0z = Math.floor(cz * CHUNK / GIANT_CELL) - 1, gn = Math.ceil(CHUNK / GIANT_CELL) + 2;
     for (let j = 0; j < gn; j++) for (let i = 0; i < gn; i++) {
-      const g = this.giantAt(cx * gn + i, cz * gn + j);
+      const g = this.giantAt(g0x + i, g0z + j);
+      if (g && (Math.floor(g.x / CHUNK) !== cx || Math.floor(g.z / CHUNK) !== cz)) continue;
       if (!g || this.removed.has(g.id)) continue;
       const def = TYPES[g.type];
       const s = 0.85 + hash2(g.ggx, g.ggz, seed + 13) * 0.3;

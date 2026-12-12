@@ -215,7 +215,7 @@ def pine(name, h, crown_start, limbs, tuft_size, bend, seed, lod=False):
     tb, fb = Builder(), Builder()
     path = trunk_path(h, 12, bend, rng, kink=bend * 0.6)
     tube(tb, path, trunk_radii(12, 0.08 + h * 0.017, 1.35), 6 if lod else 9, v_scale=1.0 / h, u_repeat=1.0)
-    step = 1.4 if lod else 0.75
+    step = 1.0 if lod else 0.42
     for k in range(limbs):
         t = k / max(limbs - 1, 1)
         z = crown_start + (h - crown_start) * (0.02 + 0.88 * t) + rng.uniform(-0.3, 0.3)
@@ -226,23 +226,25 @@ def pine(name, h, crown_start, limbs, tuft_size, bend, seed, lod=False):
         lp = limb_path(c, a, L, rise, rng)
         tube(tb, lp, [0.1 * (1 - t * 0.5) + 0.03, 0.065, 0.04, 0.02], 4 if lod else 5, v_scale=0.04, v_off=0.86)
         # tupsuja oksan ulommalla puoliskolla
-        dist = L * 0.45
+        dist = L * 0.3
         while dist <= L:
-            p = lp[0].lerp(lp[-1], dist / L) + UP * (0.25 + rng.uniform(-0.1, 0.15))
-            tuft(fb, p, tuft_size * rng.uniform(0.75, 1.05), rng, 3 if not lod else 2)
+            p = lp[0].lerp(lp[-1], dist / L) + UP * (0.25 + rng.uniform(-0.1, 0.2))
+            side = Vector((math.cos(a + 1.57), math.sin(a + 1.57), 0)) * rng.uniform(-0.35, 0.35)
+            tuft(fb, p + side, tuft_size * rng.uniform(0.85, 1.15), rng, 4 if not lod else 3)
             dist += step * rng.uniform(0.85, 1.2)
         tuft(fb, lp[-1] + UP * 0.3, tuft_size * 1.1, rng, 3)
         if not lod:
-            for sgn in (-1, 1):  # sivuhaarat
-                base = lp[1].lerp(lp[2], rng.uniform(0.2, 0.8))
-                sa = a + sgn * rng.uniform(0.6, 1.0)
-                sp = limb_path(base, sa, L * 0.4, rise + 0.2, rng, 2)
+            for sgn in (-1, 1, rng.choice([-1, 1])):  # sivuhaarat, kukin täynnä tupsuja
+                base = lp[1].lerp(lp[3], rng.uniform(0.0, 0.7))
+                sa = a + sgn * rng.uniform(0.55, 1.1)
+                sp = limb_path(base, sa, L * rng.uniform(0.35, 0.5), rise + 0.25, rng, 2)
                 tube(tb, sp, [0.035, 0.022, 0.012], 4, v_scale=0.04, v_off=0.9)
-                tuft(fb, sp[-1] + UP * 0.25, tuft_size * rng.uniform(0.8, 1.0), rng, 3)
-                tuft(fb, sp[1] + UP * 0.3, tuft_size * rng.uniform(0.6, 0.8), rng, 2)
+                for f in (0.45, 0.75, 1.0):
+                    q = sp[0].lerp(sp[-1], f) + UP * 0.28
+                    tuft(fb, q, tuft_size * rng.uniform(0.8, 1.05), rng, 3)
     top = path[-1]
-    tuft(fb, top + UP * 0.3, tuft_size * 1.15, rng, 3)
-    tuft(fb, top + UP * 0.9, tuft_size * 0.8, rng, 3)
+    for k in range(5):  # tiheä latva
+        tuft(fb, top + UP * (0.2 + k * 0.35) + Vector((rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), 0)), tuft_size * (1.2 - k * 0.12), rng, 4)
     if not lod:
         for k in range(int(crown_start * 0.6)):  # kuivat oksantyngät
             zz = rng.uniform(2.5, crown_start)
@@ -250,6 +252,56 @@ def pine(name, h, crown_start, limbs, tuft_size, bend, seed, lod=False):
             d = Vector((math.cos(a), math.sin(a), rng.uniform(-0.35, 0.05))).normalized()
             c = axis_at(path, zz)
             tube(tb, [c, c + d * rng.uniform(0.4, 1.3)], [0.028, 0.008], 3, v_scale=0.04, v_off=0.45)
+    tb.finish('trunk', 'bark')
+    fb.finish('foliage', 'needles')
+    export(name, tb.tris + fb.tris, lod)
+
+
+# ---------------- Koivu ----------------
+def leaf_card(b, top, d, length, width, rng):
+    """Riippuva lehtikortti (rauduskoivun riippuvat varvut): yläreuna oksassa, roikkuu alaspäin.
+    UV: v = 1 kiinnityskohdassa (ylhäällä), v = 0 kärjessä."""
+    side = Vector((-d.y, d.x, 0))
+    side = Vector((1, 0, 0)) if side.length < 1e-4 else side.normalized()
+    hang = (d * 0.35 - UP).normalized()
+    bot = top + hang * length
+    sw = side * (width / 2)
+    b.face([bot - sw, bot + sw, top + sw, top - sw], [(0, 0), (1, 0), (1, 1), (0, 1)])
+
+
+def birch(name, h, seed, lod=False):
+    rng = random.Random(seed)
+    reset()
+    tb, fb = Builder(), Builder()
+    path = trunk_path(h, 9, 0.25, rng)
+    tube(tb, path, trunk_radii(9, 0.12 + h * 0.012, 1.3), 6 if lod else 8, v_scale=0.25, u_repeat=1.0)
+    nb = 7 if lod else 11
+    for k in range(nb):
+        t = k / (nb - 1)
+        z = h * (0.32 + 0.6 * t)
+        c = axis_at(path, z)
+        a = k * 2.39996 + rng.uniform(-0.3, 0.3)
+        L = h * (0.38 * (1 - t) + 0.14) * rng.uniform(0.85, 1.15)
+        lp = limb_path(c, a, L, 0.9 - 0.3 * t, rng)
+        tube(tb, lp, [0.06 * (1 - t * 0.5) + 0.02, 0.04, 0.025, 0.012], 4, v_scale=0.25, u_repeat=0.5)
+        # riippuvat varvut ja lehtiverhot oksan ulommalta osalta
+        dist = L * 0.3
+        while dist <= L:
+            p = lp[0].lerp(lp[-1], dist / L)
+            d = (lp[-1] - lp[0]).normalized()
+            for s in (-1, 1):
+                off = Vector((-d.y, d.x, 0)).normalized() * s * rng.uniform(0.2, 0.6)
+                ln = rng.uniform(1.2, 2.2) * (0.8 if lod else 1.0)
+                leaf_card(fb, p + off + UP * 0.3, d, ln, ln * 0.9, rng)
+                if not lod and rng.random() < 0.6:
+                    tube(tb, [p, p + off + (d * 0.3 - UP * 0.4) * ln * 0.6], [0.012, 0.005], 3, v_scale=0.25, u_repeat=0.3)
+            dist += (0.9 if lod else 0.55) * rng.uniform(0.8, 1.2)
+        leaf_card(fb, lp[-1] + UP * 0.4, (lp[-1] - lp[0]).normalized(), 1.8, 1.6, rng)
+    # latva
+    top = path[-1]
+    for k in range(4):
+        a = k / 4 * math.tau
+        leaf_card(fb, top + UP * 0.6, Vector((math.cos(a), math.sin(a), 0)), 1.6, 1.5, rng)
     tb.finish('trunk', 'bark')
     fb.finish('foliage', 'needles')
     export(name, tb.tris + fb.tris, lod)
@@ -268,5 +320,6 @@ if __name__ == '__main__':
     for lod in (False, True):
         spruce('kuusi', h=12, bare=1.2, max_len=2.6, spacing=0.5, per_whorl=5, seed=11, lod=lod)
         spruce('aarnikuusi', h=26, bare=7.0, max_len=3.4, spacing=0.58, per_whorl=5, seed=12, lod=lod)
-        pine('manty', h=11, crown_start=5.5, limbs=8, tuft_size=1.45, bend=0.35, seed=21, lod=lod)
-        pine('honka', h=27, crown_start=18.5, limbs=11, tuft_size=1.8, bend=0.7, seed=22, lod=lod)
+        pine('manty', h=11, crown_start=5.0, limbs=11, tuft_size=1.5, bend=0.35, seed=21, lod=lod)
+        pine('honka', h=27, crown_start=17.5, limbs=15, tuft_size=1.9, bend=0.7, seed=22, lod=lod)
+        birch('koivu', h=10, seed=31, lod=lod)

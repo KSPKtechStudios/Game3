@@ -243,9 +243,9 @@ export function pineTuftTexture() {
   const r = rng(141);
   return pixelArt(128, 128, (put, line) => {
     const shoots = [];
-    for (let k = 0; k < 9; k++) {
-      const a = k / 9 * Math.PI * 2 + r() * 0.4;
-      const len = 26 + r() * 22;
+    for (let k = 0; k < 16; k++) {
+      const a = k / 16 * Math.PI * 2 + r() * 0.3;
+      const len = 30 + r() * 24;
       shoots.push([a, len]);
     }
     shoots.sort((p, q) => Math.sin(p[0]) - Math.sin(q[0])); // takimmaiset ensin
@@ -253,11 +253,11 @@ export function pineTuftTexture() {
       const x0 = 64 + Math.cos(a) * 6, y0 = 66 + Math.sin(a) * 5;
       const x1 = 64 + Math.cos(a) * len, y1 = 66 + Math.sin(a) * len * 0.8;
       const back = Math.sin(a) < 0;            // kuvan yläosa = tupsun takaosa -> tummempi
-      for (let s = 0; s <= 1; s += 0.06) {
+      for (let s = 0; s <= 1; s += 0.04) {
         const x = x0 + (x1 - x0) * s, y = y0 + (y1 - y0) * s;
         for (const sd of [-1, 1]) {
-          const na = a + sd * (0.7 - s * 0.35) + (r() - 0.5) * 0.2;
-          const nl = 9 + (1 - s) * 5 + r() * 3;
+          const na = a + sd * (0.75 - s * 0.35) + (r() - 0.5) * 0.25;
+          const nl = 11 + (1 - s) * 6 + r() * 3;
           const ex = x + Math.cos(na) * nl, ey = y + Math.sin(na) * nl * 0.85 - 2;
           const ci = Math.max(0, Math.min(6, (back ? 2 : 4) + Math.round(s * 2) + (r() < 0.2 ? 1 : 0) - (r() < 0.2 ? 1 : 0)));
           line(x, y, ex, ey, P[ci]);
@@ -269,21 +269,29 @@ export function pineTuftTexture() {
   });
 }
 
-// Kuusen kaarna (64x128, toistuva): harmaanruskeita pyöreitä suomuja porrastetuissa riveissä
+// Kuusen kaarna (64x128, saumaton): harmaanruskea, pienet epäsäännölliset hilseet (jitteröity solukuvio),
+// osa reunoista tummia rakoja, hilseen yläreuna vaaleampi. Ei tiilirivejä.
 export function spruceBarkTexture() {
-  const C = ['#2a211b', '#3d3128', '#4f4135', '#625244', '#786553'].map(hex);
-  const r = rng(151);
-  return pixelArt(64, 128, (put) => {
-    for (let y = 0; y < 128; y++) for (let x = 0; x < 64; x++) put(x, y, C[1]);
-    for (let row = 0; row < 128 / 6 + 1; row++) {
-      for (let col = 0; col < 64 / 8 + 1; col++) {
-        const cx = col * 8 + (row % 2) * 4 + Math.round(r() * 2), cy = row * 6 + Math.round(r() * 2);
-        const w = 6 + Math.round(r() * 2), hh = 4 + Math.round(r());
-        for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
-          const edge = y === 0 ? 4 : y === hh - 1 ? 0 : x === 0 ? 1 : 2 + (r() < 0.25 ? 1 : 0);
-          put((cx + x) % 64, (cy + y) % 128, C[edge]);
-        }
+  const C = ['#2b2622', '#3a342e', '#48413a', '#554d45', '#625950', '#71675d'].map(hex);
+  const r = rng(171);
+  const W = 64, H = 128, pts = [];
+  for (let gy = 0; gy < H; gy += 7) for (let gx = 0; gx < W; gx += 6) pts.push([gx + r() * 6, gy + r() * 7, 1 + Math.floor(r() * 4)]);
+  const wrapD = (a, b, m) => { const d = Math.abs(a - b) % m; return Math.min(d, m - d); };
+  return pixelArt(W, H, (put) => {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let d1 = 1e9, d2 = 1e9, i1 = 0, i2 = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const dx = wrapD(x, pts[i][0], W), dy = wrapD(y, pts[i][1], H) * 1.25;
+        const d = dx * dx + dy * dy;
+        if (d < d1) { d2 = d1; i2 = i1; d1 = d; i1 = i; } else if (d < d2) { d2 = d; i2 = i; }
       }
+      let ci = pts[i1][2];
+      const edge = Math.sqrt(d2) - Math.sqrt(d1);
+      const crack = ((i1 * 7 + i2 * 13) % 3) !== 0;          // vain osa rajoista on rakoja
+      if (edge < 0.9 && crack) ci = 0;
+      else if (edge < 1.8 && y < pts[i1][1]) ci = Math.min(5, ci + 1); // yläreunan valo
+      if (r() < 0.06) ci = Math.max(1, ci - 1);
+      put(x, y, C[ci]);
     }
   });
 }
@@ -316,6 +324,35 @@ export function pineBarkTexture() {
           if (r() < 0.08) ci = 4;
           if (r() < 0.05) ci = 0;
           put(x, y, O[ci]);
+        }
+      }
+    }
+  });
+}
+
+// Koivun lehtivarpu (128 px): yläreunasta roikkuvat ohuet varvut, joissa pienet vuorottelevat
+// kolmiomaiset lehdet; valoisa puoli vaaleampi. v = 1 kiinnityskohta (yläreuna), v = 0 kärki.
+export function birchLeafCardTexture() {
+  const P = ['#2c4a1c', '#3a6024', '#4b772c', '#5f8f35', '#78a842', '#97c257'].map(hex);
+  const TW = hex('#4a3a2e');
+  const r = rng(181);
+  return pixelArt(128, 128, (put, line) => {
+    const leaf = (x, y, s, ci) => {
+      // pieni kolmiomainen lehti, kärki alaspäin
+      for (let j = 0; j < s; j++) for (let i = -(s - j) >> 1; i <= (s - j) >> 1; i++) put(x + i, y + j, P[Math.min(5, ci + (i < 0 ? 1 : 0))]);
+      put(x, y + s, P[Math.max(0, ci - 2)]);
+    };
+    for (let k = 0; k < 11; k++) {
+      let x = 8 + k * 11 + (r() - 0.5) * 6, y = 2 + r() * 8;
+      const len = 70 + r() * 52, sway = (r() - 0.5) * 0.25;
+      const shade = 1 + Math.floor(r() * 3);
+      for (let s = 0; s < len; s++) {
+        const nx = x + sway * s * 0.3 + Math.sin(s * 0.08 + k) * 1.2;
+        put(nx, y + s, TW);
+        if (s > 4 && s % 5 === 0) {
+          const side = (s / 5) % 2 ? 1 : -1;
+          leaf(nx + side * 3, y + s - 1, 4 + Math.floor(r() * 3), Math.min(5, shade + Math.floor(r() * 2)));
+          if (r() < 0.5) leaf(nx - side * 2, y + s + 2, 3, Math.max(0, shade - 1));
         }
       }
     }
