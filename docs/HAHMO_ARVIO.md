@@ -56,3 +56,10 @@ K = käyttäjän havainto, C = Clauden oma havainto.
 | 26 | K | Parta on yhtäkkiä oudosti leuan alla | Kierroksen 3 parran laajennus levisi kaulaan, ja kurkun puolelle ulottuva parta näytti valuvan kaulaa pitkin | Laajennus vain parran 3D-kuoren alueelle; parran alaraja nostettu leuan alle (1,565 → 1,585 m); alaosan kavennus 28 → 12 % | ✔ |
 | 27 | K | Hypätessä ukko tärisee tai heiluu ilmassa | Kävelyn ja juoksun rytmi jatkui hypyn alla: lantion keinunta ja juoksun pomppu | Ilmassa kävelyklippi ja juoksusykli pysähtyvät, lantio on keskiasennossa ja pomppu poissa. Mitattu: pään kiihtyvyys ilmassa enintään 1,3 mm/ruutu² (vain alastulon ruudussa piikki, joka kuuluu jouston alkuun) | ✔ |
 | 10 | C | Olkapään kohouma | Osa kohdan 25 ongelmaa | Korjattu kohdan 25 yhteydessä | ✔ |
+
+## Kierros 5 (v0.21.0)
+
+| # | Lähde | Havainto | Syy | Korjaus | Tila |
+|---|-------|----------|-----|---------|------|
+| 28 | K | Hartiat ovat edelleen vähän turhan leveät | Käsivarsien siirto 7,2 cm, rintakehän yläosan levennys 27 %, hartialihaksen sivupullistus 2 cm | 5,0 cm; 22 %; 1 cm | ✔ |
+| 29 | K | Kainalon kohta on niin ohut | Kun kädet lasketaan alas, kainalon alueen pisteet seuraavat käsivartta lähes kokonaan (lineaarinen luupainotus), ja kainalo litistyy | Kainalon alapuolen pisteiltä siirretään enintään 55 % käsivarren luupainosta ylimmälle selkänikamalle, joten kainaloon jää täyteläinen poimu. Lisäksi yläkäsivarsi on paksumpi (8,0 / 7,0 cm) | ✔ |

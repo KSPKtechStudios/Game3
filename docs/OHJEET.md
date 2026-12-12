@@ -101,3 +101,10 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 40. Kierros 4: kainalon ja hartian kohta on edelleen outo ja häiritsevän ohut, ja hartioita saa kaventaa vähän (nyt
     liiankin leveät). Työn aikana lisäksi: parta on yhtäkkiä oudosti leuan alla, ja hypätessä pelaaja tärisee tai heiluu
     ilmassa.
+41. Kierros 5: hartiat ovat edelleen vähän turhan leveät, ja kainalon kohta on liian ohut.
+42. **Maailma:**
+    - kaatuneet puut, joissa on juurimätäs kiinni, pois (käyttäjä ei pidä niistä)
+    - kiville ja sammaloituneille puunrungoille paremmat tekstuurit
+    - rungot eivät saa syntyä päällekkäin eivätkä valtaville jyrkänteille
+    - kasvit saavat välillä "hepulin" ja tärisevät ja heiluvat vimmatusti; korjattava
+    - saniaisille paremmat tekstuurit ja mallit, koska nykyinen suora on aika urpo

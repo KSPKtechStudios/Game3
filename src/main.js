@@ -14,7 +14,7 @@ import { TouchControls, isTouchDevice } from './touch.js';
 import { GODS, INTRO, ITEM_NAMES } from './lore.js';
 import { Post, DEFAULT_GFX } from './post.js';
 import { Grass } from './grass.js';
-import { wind, windState } from './materials.js';
+import { wind, windState, grassPhase } from './materials.js';
 import { loadTreeModels } from './models.js';
 import { Weather } from './weather.js';
 import { DevTools } from './devtools.js';
@@ -599,6 +599,7 @@ class Game {
     if (inp.consume('F2') || inp.consume('Backquote')) this.dev.toggle();
     if (inp.consume('KeyG')) this.setQuality(!this.quality);
     wind.value += dt;
+    grassPhase.value = (grassPhase.value + dt * (1.9 + windState.value.z * 2.5)) % 6283.1853;   // 1000 x 2pi
     if (this.sky) this.updateWind(dt);
     const playing = this.state === 'play' && !this.paused;
     if (playing) this.updateGame(dt);

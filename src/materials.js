@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 
 export const wind = { value: 0 };
+// Ruohon heilunnan vaihe kerrytetään ruutu kerrallaan (taajuus riippuu tuulesta). Jos vaihe laskettaisiin
+// aika x taajuus, puuskan muuttama taajuus kertoisi koko kuluneen ajan -> kasvit vipattavat vimmatusti.
+export const grassPhase = { value: 0 };
 // Tuulen tila: x,y = tuulen suunta maailmassa (xz), z = voimakkuus 0..1 (puuskat), w = varattu
 export const windState = { value: new THREE.Vector4(1, 0, 0.1, 0) };
 // Maailman suuntainen taipuma instanssin paikalliseen koordinaatistoon (puut on kierretty satunnaisesti)
@@ -56,6 +59,30 @@ function windify(mat, sway, flutter, key) {
   return mat;
 }
 
+// Sammal pintojen päälle: maailman normaalista (ylöspäin osoittavat pinnat) ja maailman sijainnin pikselöidystä
+// kohinasta -> sammal kasvaa kivien ja maapuiden päälle luonnollisin, pikselimäisin reunoin
+function mossify(mat, amount, key) {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'varying vec3 vMossN;\nvarying vec3 vMossP;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+      mat4 mm = modelMatrix;
+      #ifdef USE_INSTANCING
+        mm = modelMatrix * instanceMatrix;
+      #endif
+      vMossN = normalize(mat3(mm) * objectNormal);
+      vMossP = (mm * vec4(transformed, 1.0)).xyz;`);
+    sh.fragmentShader = 'varying vec3 vMossN;\nvarying vec3 vMossP;\nfloat mossHash(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n' +
+      sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 mp = floor(vMossP * 14.0);
+      float mn = mossHash(mp) * 0.35 + mossHash(floor(vMossP * 3.0)) * 0.65;
+      float m = smoothstep(0.6, 0.85, vMossN.y + (mn - 0.5) * 0.7) * ${amount.toFixed(2)};
+      float tone = mossHash(mp + 7.0);
+      vec3 mossCol = tone < 0.35 ? vec3(0.13, 0.23, 0.07) : (tone < 0.8 ? vec3(0.2, 0.33, 0.1) : vec3(0.32, 0.45, 0.15));
+      diffuseColor.rgb = mix(diffuseColor.rgb, mossCol, step(0.5, m) * 0.92);`);
+  };
+  mat.customProgramCacheKey = () => 'moss-' + key;
+  return mat;
+}
+
 export function makeVegetationMaterials() {
   const lam = (o) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
   const needleTex = TX.needleTexture();
@@ -66,13 +93,13 @@ export function makeVegetationMaterials() {
     bark: windify(lam({ map: TX.spruceBarkTexture() }), TREE_SWAY, 0, 'bark'),
     pineBark: windify(lam({ map: TX.pineBarkTexture() }), TREE_SWAY, 0, 'pbark'),
     birchBark: windify(lam({ map: TX.birchBarkTexture() }), TREE_SWAY * 1.6, 0, 'bbark'),
-    mossBark: lam({ map: TX.mossyBarkTexture() }),
+    mossBark: mossify(lam({ map: TX.mossyBarkTexture() }), 1.0, 'bark'),
     needles: windify(lam({ map: needleTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.025, 'needle'),
     spruceCards: windify(lam({ map: TX.spruceBranchTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'sprcard'),
     pineTufts: windify(lam({ map: TX.pineTuftTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'pinetuft'),
     birchLeaves: windify(lam({ map: TX.birchLeafCardTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY * 1.6, 0.05, 'birch'),
     bushLeaves: windify(lam({ map: bushLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), 0.08, 0.02, 'bush'),
-    rock: lam({ map: rockTex }),
+    rock: mossify(lam({ map: TX.boulderTexture() }), 0.75, 'rock'),
     blueberryLeaves: windify(lam({ map: TX.blueberryTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.12, 0.01, 'blueb'),
     cloudberryLeaves: windify(lam({ map: TX.cloudberryLeafTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.05, 0.01, 'cloudb'),
     berryBlue: lam({ color: 0x2c3c9a }),

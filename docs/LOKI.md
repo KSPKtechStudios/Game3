@@ -616,3 +616,33 @@ uudelleen (`odir`).
 
 Kohdat 24–27 on kirjattu tiedostoon `docs/HAHMO_ARVIO.md`. Käsivarren profiilin x-arvot seuraavat nyt
 käsivarsien siirtoa (`PX = DX - 0.065`), joten hartioiden leveyttä voi säätää yhdestä luvusta.
+
+## v0.21.0 — Maailma: kasvien tärinä, saniaiset, kivet ja maapuut; hartiakierros 5
+
+**Kasvien tärinä:**
+- Syy: ruohon ja saniaisten heilunnan vaihe laskettiin `uTime * (1.9 + tuuli * 2.5)`. Kun puuska muuttaa tuulen
+  voimakkuutta, taajuus kertoo koko kuluneen peliajan. Esimerkiksi 1 000 s pelin jälkeen vaihe hyppää satoja
+  radiaaneja sekunnissa, ja kasvit vipattavat vimmatusti.
+- Korjaus: vaihe kerrytetään suorittimella ruutu kerrallaan (`grassPhase += dt * taajuus`, kääritään 1 000 · 2π:hin)
+  ja välitetään varjostimelle (`uPhase`).
+
+**Saniaiset:**
+- Malli: 9 eripituista lehteä (0,75–1,2 m). Lehti nousee kaarena, levittäytyy ulospäin ja taipuu kärjestä; pinta on
+  vaakatasossa, joten lehdykät näkyvät sivuille. Aiemmin malli oli 7 lähes pystysuoraa levyä.
+- Tekstuuri 64 × 128: keskiruoti, 22 vuorottaista lehdykkäparia, liuskat, kärkeä ja tyveä kohti suippeneva muoto,
+  valo- ja varjoreuna.
+
+**Kivet ja maapuut:**
+- Juurakot (kaatuneet puut, joissa juurimätäs) on poistettu aarnimetsästä.
+- Uudet tekstuurit: siirtolohkare (`boulderTexture`: graniitin pilkut, halkeamat valoreunoineen, jäkälä) ja lahopuu
+  (64 × 128: kaarnalevyt, pystyhalkeamat, sammaltuppaat, lahonnut puu, jäkäläpilkut).
+- `mossify`-varjostin: sammal kasvaa ylöspäin osoittaville pinnoille (maailman normaali) pikselöidyn kohinan mukaan,
+  kolmella sävyllä.
+- Maapuiden sijoittelu tehdään jälkikäteen, kun puut, kivet ja jättipuut tiedetään:
+  - runko kallistetaan päiden korkeuseron mukaan
+  - hylätään, jos maasto rungon alla vaihtelee yli 1,1 m (jyrkänne), alla on kumpare tai kuoppa (yli 0,45 m) tai
+    pää on vedessä
+  - hylätään, jos runko osuu puuhun, kiveen tai kantoon (janan etäisyys) tai toiseen maapuuhun (alle 1,2 m)
+  - aarnimetsän maapuiden todennäköisyys nostettu 2,8 → 4 %, koska osa hylätään
+
+**Hartiat (kierros 5):** hartiat ovat kapeammat, ja kainalon luupainotus korjattu (`docs/HAHMO_ARVIO.md`).

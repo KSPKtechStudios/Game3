@@ -42,8 +42,8 @@ const TABLE = {
   [BIOME.NIITTY]: [['koivu', 0.035], ['kuusi', 0.012], ['kivi', 0.01], ['mustikka', 0.012]],
   [BIOME.HAVU]: [['kuusi', 0.15], ['manty', 0.03], ['kanto', 0.012], ['sieni', 0.012], ['matas', 0.012], ['keko', 0.002], ['kelo', 0.006], ['koivu', 0.02], ['kivi', 0.018], ['mustikka', 0.045]],
   // Aarnimetsä: tiheä, korkea vanha metsä, kaatuneita lahopuita ja sammaleisia kiviä
-  [BIOME.AARNI]: [['kuusi', 0.012], ['taimi', 0.01], ['kelo', 0.022], ['konkelo', 0.005], ['kanto', 0.02], ['juurakko', 0.004],
-    ['keko', 0.003], ['sieni', 0.03], ['matas', 0.045], ['koivu', 0.01], ['kivi', 0.025], ['mustikka', 0.06], ['lahopuu', 0.028]],
+  [BIOME.AARNI]: [['kuusi', 0.012], ['taimi', 0.01], ['kelo', 0.022], ['konkelo', 0.005], ['kanto', 0.02],
+    ['keko', 0.003], ['sieni', 0.03], ['matas', 0.045], ['koivu', 0.01], ['kivi', 0.025], ['mustikka', 0.06], ['lahopuu', 0.04]],
   [BIOME.SUO]: [['manty', 0.045], ['koivu', 0.03], ['lakka', 0.035]],
   [BIOME.RANTA]: [['manty', 0.02], ['kivi', 0.03]],
   [BIOME.TUNTURI]: [['kivi', 0.05], ['koivu', 0.015]],
@@ -296,6 +296,7 @@ export class World {
     const nc = CHUNK / CELL;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s3 = new THREE.Vector3(), p3 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     const seed = this.seed;
+    const pendingLogs = [];
     for (let j = 0; j < nc; j++) for (let i = 0; i < nc; i++) {
       const gx = cx * nc + i, gz = cz * nc + j;
       const r = hash2(gx, gz, seed);
@@ -309,6 +310,8 @@ export class World {
       if (!type) continue;
       const def = TYPES[type];
       if (!def.rock && T.normal(x, z).y < 0.82) continue;
+      // Maapuu: 7 m pitkä runko -> sijoitetaan myöhemmin, kun puut ja kivet tiedetään (ei päällekkäin eikä jyrkänteille)
+      if (def.log) { if (!this.removed.has(gx + ':' + gz)) pendingLogs.push({ gx, gz, x, z, h }); continue; }
       // Puut vain joka toiseen ruutuun (shakkilauta) ja irti jättipuista -> ei päällekkäisiä runkoja
       if (def.tree && (((gx + gz) & 1) !== 0 || this.nearGiant(x, z, 3.5))) continue;
       const id = gx + ':' + gz;
@@ -353,6 +356,40 @@ export class World {
       m4.compose(p3.set(g.x, g.h - 0.3, g.z), q, s3.set(s, s, s));
       const item = { type: g.type, x: g.x, y: g.h, z: g.z, r: def.r * s, hp: def.hp, id: g.id, alive: true };
       (lists[g.type] ||= []).push({ m: m4.clone(), c: new THREE.Color(t, t, t), item });
+      items.push(item);
+    }
+    // Maapuut: kallistetaan maaston mukaan; ei jyrkänteille (päiden korkeusero), ei toisten maapuiden, puiden
+    // eikä kivien päälle
+    const logsOk = [];
+    const segDist = (ax, az, bx, bz, px, pz) => {
+      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2));
+      return Math.hypot(ax + dx * t - px, az + dz * t - pz);
+    };
+    for (const L of pendingLogs) {
+      const { gx, gz, x, z, h } = L;
+      const s = 0.8 + hash2(gx, gz, seed + 3) * 0.4;
+      const yaw = hash2(gx, gz, seed + 4) * Math.PI * 2;
+      const half = 3.5 * s, dx = Math.cos(yaw), dz = -Math.sin(yaw);
+      const ax = x - dx * half, az = z - dz * half, bx = x + dx * half, bz = z + dz * half;
+      const ha = T.height(ax, az), hb = T.height(bx, bz);
+      const hq1 = T.height(x - dx * half * 0.5, z - dz * half * 0.5), hq2 = T.height(x + dx * half * 0.5, z + dz * half * 0.5);
+      const hs = [ha, hq1, h, hq2, hb];
+      if (Math.max(...hs) - Math.min(...hs) > 1.1 || Math.min(ha, hb) < 0.4) continue;            // jyrkänne tai vesi
+      const mid = (ha + hb) / 2, bend = Math.max(Math.abs(hq1 - (ha + mid) / 2), Math.abs(h - mid), Math.abs(hq2 - (hb + mid) / 2));
+      if (bend > 0.45) continue;                                                                   // kumpare tai kuoppa alla
+      let clash = false;
+      for (const it of items) if ((it.r > 0 || TYPES[it.type]?.tree) && segDist(ax, az, bx, bz, it.x, it.z) < Math.max(0.7, it.r + 0.45)) { clash = true; break; }
+      for (const o of logsOk) if (!clash && Math.min(segDist(ax, az, bx, bz, o.ax, o.az), segDist(ax, az, bx, bz, o.bx, o.bz),
+        segDist(o.ax, o.az, o.bx, o.bz, ax, az), segDist(o.ax, o.az, o.bx, o.bz, bx, bz)) < 1.2) clash = true;
+      if (clash) continue;
+      logsOk.push({ ax, az, bx, bz });
+      const pitch = Math.atan2(hb - ha, half * 2);
+      q.setFromAxisAngle(up, yaw).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), pitch));
+      m4.compose(p3.set(x, mid - 0.18, z), q, s3.set(s, s * (0.9 + hash2(gx, gz, seed + 5) * 0.2), s));
+      const t = 0.85 + hash2(gx, gz, seed + 6) * 0.3;
+      const item = { type: 'lahopuu', x, y: mid, z, r: 0, hp: TYPES.lahopuu.hp, id: gx + ':' + gz, alive: true };
+      (lists.lahopuu ||= []).push({ m: m4.clone(), c: new THREE.Color(t, t, t), item });
       items.push(item);
     }
     const lodNow = this.lodFor(cx, cz);

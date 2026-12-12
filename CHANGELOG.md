@@ -2,6 +2,18 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.21.0] — 2026-12-12
+### Korjattu
+- Kasvien ajoittainen vimmainen tärinä (heilunnan vaihe hyppäsi puuskissa).
+- Maapuut eivät enää synny päällekkäin, puiden tai kivien läpi eivätkä jyrkänteille; ne myötäilevät maastoa.
+- Kainalo ei litisty kädet alhaalla.
+### Muutettu
+- Saniaiset: uusi kaartuva malli ja yksityiskohtainen lehtitekstuuri.
+- Kivet ja lahopuut: uudet pikselitekstuurit ja pintojen päälle kasvava sammal.
+- Hartiat kapeammat.
+### Poistettu
+- Juurimättäälliset kaatuneet puut.
+
 ## [0.20.1] — 2026-12-12
 ### Korjattu
 - Kainalon ja hartian liitos ei enää ohut; olkapään yläpinta sulava.

@@ -67,6 +67,28 @@ export function terrainGrassTexture() {
   });
 }
 
+// Kivi (siirtolohkare): graniitin rakeisuus (vaaleat maasälpä- ja tummat kiillepilkut), halkeamat ja jäkäläläiskät.
+// Sammal tulee pinnan suunnan mukaan varjostimessa (mossify), joten tekstuuri on puhdasta kiveä.
+export function boulderTexture() {
+  const W = 64, H = 64;
+  const n1 = pnoise(W, H, 16, 81), n2 = pnoise(W, H, 8, 82), n3 = pnoise(W, H, 32, 83), r = rng(84);
+  const lich = pnoise(W, H, 8, 85);
+  return genTex(W, H, (x, y) => {
+    let l = 0.62 + n1(x, y) * 0.22 + n3(x, y) * 0.12;
+    const c = Math.abs(n2(x, y) - 0.5);
+    if (c < 0.025) l *= 0.6;                                                  // halkeama
+    else if (c < 0.045) l *= 1.1;                                              // halkeaman valoreuna
+    const q = r();
+    if (q < 0.06) return [cl(l * 270), cl(l * 245), cl(l * 230)];              // maasälpä
+    if (q < 0.1) return [cl(l * 120), cl(l * 118), cl(l * 116)];               // kiille
+    if (lich(x, y) > 0.74) {                                                    // jäkälä
+      const k = lich(x, y) > 0.78 ? 1.0 : 0.85;
+      return [cl(178 * k), cl(184 * k), cl(146 * k)];
+    }
+    return [cl(l * 238), cl(l * 234), cl(l * 224)];
+  });
+}
+
 export function terrainRockTexture() {
   const n1 = pnoise(64, 64, 16, 21), n2 = pnoise(64, 64, 8, 22), n3 = pnoise(64, 64, 4, 23), r = rng(24);
   return genTex(64, 64, (x, y) => {
@@ -109,28 +131,58 @@ export function barkTexture(base = [92, 64, 44], seed = 41) {
 }
 
 // Sammaloitunut kaarna lahopuille
+// Lahopuun kuori: pystysuuntaiset kaarnalevyt ja halkeamat, sammaltuppaat (vaalea valoreuna, tumma pohja),
+// jäkäläpilkut ja kuoren alta paljastunut lahonnut, punaruskea puu
 export function mossyBarkTexture() {
-  const n1 = pnoise(32, 64, 8, 47), n2 = pnoise(32, 64, 4, 48), r = rng(49);
-  return genTex(32, 64, (x, y) => {
-    const l = 0.7 + n2(x, y) * 0.4 + (r() - 0.5) * 0.15;
-    if (n1(x, y) > 0.5) return [cl(78 * l), cl(112 * l), cl(48 * l)];
-    return [cl(88 * l), cl(70 * l), cl(52 * l)];
+  const W = 64, H = 128;
+  const n1 = pnoise(W, H, 16, 47), n2 = pnoise(W, H, 6, 48), n3 = pnoise(W, H, 24, 46), r = rng(49);
+  const plate = pnoise(W, H, 4, 45);
+  return genTex(W, H, (x, y) => {
+    const crack = Math.abs(((x + n2(x, y) * 6) % 8) - 4) < 0.7;            // pystyhalkeamat
+    let l = 0.72 + plate(x, Math.floor(y / 3) * 3) * 0.3 + (r() - 0.5) * 0.08;
+    const moss = n1(x, y) * 0.75 + n3(x, y) * 0.35;
+    const rot = n3(x + 31, y + 7) > 0.72;
+    if (moss > 0.62) {                                                     // sammaltuppaat
+      const edge = moss < 0.66;
+      const tuft = (x + y * 3) % 5 === 0 ? 0.85 : 1;
+      const k = (edge ? 0.8 : 1.0 + (moss - 0.66) * 0.8) * tuft * (0.9 + r() * 0.15);
+      return [cl(70 * k), cl(112 * k), cl(40 * k)];
+    }
+    if (rot) return [cl(122 * l), cl(76 * l), cl(52 * l)];                 // lahonnut puu
+    if (r() < 0.012) return [cl(170), cl(176), cl(140)];                   // jäkäläpilkku
+    if (crack) l *= 0.55;
+    return [cl(84 * l), cl(68 * l), cl(54 * l)];
   });
 }
 
-// Saniaisen lehti: keskiruoti ja kapenevat lehdykät
+// Saniaisen lehti (kotkansiipi / metsäalvejuuri): keskiruoti, vuorottaiset lehdykät, joissa pienet liuskat;
+// lehti suippenee kärkeä ja tyveä kohti. Kärki ylhäällä (v = 1), tyvi alhaalla.
 export function fernTexture() {
-  return canvasTex(32, 64, (g) => {
-    g.clearRect(0, 0, 32, 64);
-    for (let y = 2; y < 64; y++) {
-      const t = y / 64;                         // 0 = kärki (ylhäällä), 1 = tyvi
-      const w = Math.sin(Math.min(1, t * 1.25) * Math.PI) * 14 * (1 - t * 0.25);
-      const l = 0.75 + (y % 4 < 2 ? 0.15 : 0);
-      g.fillStyle = `rgb(${cl(150 * l)},${cl(205 * l)},${cl(110 * l)})`;
-      if (y % 3 !== 0) { g.fillRect(16 - w, y, w - 1, 1); g.fillRect(17, y - 1, w - 1, 1); }
-      g.fillStyle = 'rgb(120,150,80)';
-      g.fillRect(16, y, 1, 1);
+  const W = 64, H = 128, r = rng(61);
+  return canvasTex(W, H, (g) => {
+    g.clearRect(0, 0, W, H);
+    const c = W / 2;
+    const px = (x, y, rr, gg, bb) => { g.fillStyle = `rgb(${cl(rr)},${cl(gg)},${cl(bb)})`; g.fillRect(x, y, 1, 1); };
+    for (let k = 0; k < 22; k++) {                       // lehdykät tyvestä kärkeen, vuorotellen
+      for (const side of [-1, 1]) {
+        const t = (k + (side > 0 ? 0.5 : 0)) / 22;      // 0 = kärki, 1 = tyvi
+        const y0 = 4 + t * (H - 10);
+        const len = Math.sin(Math.min(1, (1 - t) * 0.15 + t * 1.15) * Math.PI) * (c - 3) * (0.35 + 0.65 * Math.min(1, t * 2.2));
+        const tone = 0.85 + r() * 0.2;
+        for (let i = 1; i < len; i++) {
+          const x = c + side * i;
+          const yy = y0 - i * 0.45;                       // lehdykät osoittavat kärkeä kohti
+          const lob = (i % 4 < 2) ? 1.6 : 0.9;              // liuskat
+          const wdt = Math.max(1, (1 - i / len) * 3.2 + lob * 0.6);
+          for (let d = -wdt; d <= wdt; d++) {
+            const shade = d < 0 ? 1.08 : 0.84;              // yläreuna valo, alareuna varjo
+            px(Math.round(x), Math.round(yy + d), 118 * tone * shade, 176 * tone * shade, 70 * tone * shade);
+          }
+          if (i % 4 === 0) px(Math.round(x), Math.round(yy), 92 * tone, 140 * tone, 54 * tone); // liuskojen väli
+        }
+      }
     }
+    for (let y = 2; y < H; y++) { px(c, y, 110, 128, 62); px(c - 1, y, 132, 156, 74); }   // keskiruoti
   }, { mip: false });
 }
 

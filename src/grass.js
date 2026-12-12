@@ -5,22 +5,30 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { BIOME } from './terrain.js';
 import { hash2 } from './noise.js';
 import { grassBladeTexture, fernTexture } from './textures.js';
-import { wind, windState, cameraFade } from './materials.js';
+import { wind, windState, cameraFade, grassPhase } from './materials.js';
 import { surface } from './world.js';
 
 const PATCH = 16, CELL = 0.8;
 const DENSITY = { [BIOME.NIITTY]: 0.9, [BIOME.HAVU]: 0.28, [BIOME.SUO]: 0.7, [BIOME.RANTA]: 0.22, [BIOME.TUNTURI]: 0.25, [BIOME.MERI]: 0, [BIOME.AARNI]: 0.85 };
 const FERNS = { [BIOME.HAVU]: 0.05, [BIOME.AARNI]: 0.14 };
 
-// Saniainen: lehdet säteittäin, kaartuvat ulospäin
+// Saniainen: 9 eripituista lehteä säteittäin. Lehti nousee tyvestä kaarena, levittäytyy ulospäin ja taipuu kärjestä
+// alas; lehden pinta on vaakatasossa (lehdykät näkyvät sivuille, ei pystysuoria levyjä).
 function makeFern() {
   const parts = [];
-  for (let i = 0; i < 7; i++) {
-    const p = new THREE.PlaneGeometry(0.4, 1.1, 1, 3);
-    p.translate(0, 0.55, 0);
+  const N = 9;
+  for (let i = 0; i < N; i++) {
+    const L = 0.75 + ((i * 37) % 10) / 10 * 0.45;      // pituusvaihtelu
+    const p = new THREE.PlaneGeometry(0.42, 1, 1, 8);
     const pos = p.attributes.position;
-    for (let k = 0; k < pos.count; k++) { const y = pos.getY(k); pos.setZ(k, y * 0.75 - y * y * 0.35); pos.setY(k, y * 0.7); }
-    p.rotateY(i / 7 * Math.PI * 2 + (i % 2) * 0.3);
+    for (let k = 0; k < pos.count; k++) {
+      const t = pos.getY(k) + 0.5, x = pos.getX(k);  // t: 0 tyvi .. 1 kärki
+      const out = L * (0.12 + 0.88 * t);               // ulospäin
+      const up = L * (1.05 * t - 0.95 * t * t) + 0.05; // kaari: nousee ja taipuu
+      const narrow = 0.35 + 0.65 * Math.sin(Math.min(1, t * 1.1) * Math.PI * 0.95 + 0.15);
+      pos.setXYZ(k, x * narrow, up, out);              // pinta vaakatasossa, lehdykät sivuille
+    }
+    p.rotateY(i / N * Math.PI * 2 + (i % 3) * 0.25);
     parts.push(p);
   }
   const g = mergeGeometries(parts);
@@ -34,11 +42,12 @@ function cardMaterial(tex, key, sway) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind;
     sh.uniforms.uWind = windState;
-    sh.vertexShader = 'uniform float uTime;\nuniform vec4 uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.uniforms.uPhase = grassPhase;
+    sh.vertexShader = 'uniform float uTime;\nuniform vec4 uWind;\nuniform float uPhase;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 ip = instanceMatrix[3].xyz;
       vec3 wLocal = normalize(transpose(mat3(instanceMatrix)) * vec3(uWind.x, 0.0, uWind.y));
       float k = uv.y * uv.y * ${sway.toFixed(3)};
-      float ph = uTime * (1.9 + uWind.z * 2.5) + ip.x * 0.31 + ip.z * 0.23;
+      float ph = uPhase + ip.x * 0.31 + ip.z * 0.23;   // kerrytetty vaihe (ei hyppyjä puuskissa)
       transformed.x += (sin(ph) * 0.14 + sin(ph * 2.7) * 0.04) * k * (0.35 + uWind.z * 2.0);
       transformed.z += cos(ph * 0.8) * 0.08 * k * (0.35 + uWind.z);
       // puuskassa ruoho kaatuu tuulen suuntaan, aaltoillen
@@ -75,7 +84,7 @@ export class Grass {
     this.geo = makeCard();
     const mat = cardMaterial(grassBladeTexture(), 'grass', 1);
     this.fernGeo = makeFern();
-    this.fernMat = cardMaterial(fernTexture(), 'fern', 0.6);
+    this.fernMat = cardMaterial(fernTexture(), 'fern2', 0.35);
     this.mat = mat;
   }
 
@@ -130,7 +139,7 @@ export class Grass {
       if (b === BIOME.HAVU) { hh *= 0.8; col.lerp(new THREE.Color(0x5f8a34), 0.55); }
       if (b === BIOME.AARNI) { hh *= 0.42; w *= 0.85; col.lerp(new THREE.Color(0x33502a), 0.75); } // mustikkavarvikko
       if (FERNS[b] && hash2(gx, gz, seed + 9) < FERNS[b]) {
-        const fs = 0.8 + hash2(gx, gz, seed + 10) * 0.7;
+        const fs = 0.7 + hash2(gx, gz, seed + 10) * 0.6;
         q.setFromAxisAngle(up, hash2(gx, gz, seed + 11) * 6.28);
         m4.compose(pos.set(x, h - 0.05, z), q, scl.set(fs, fs, fs));
         fmats.push(m4.clone());
