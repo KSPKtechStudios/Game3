@@ -515,3 +515,32 @@ nopeampi: kaksi askelta 3,8 m:llä, eli noin 3,3 askelta/s.
 - **Parta hillitymmäksi:** paksuus 4–9 mm (oli 6–14), tupsut 2 cm (oli 3,4), ja poskiparta on matalampi.
   Huulet ja hymyn hampaat peitetään tummalla, ja suun ympärillä ei ole reunanauhaa (vaaleat juovat pois).
 - **Etukyyry noin puolet pienempi:** selkä 0,09 + 0,07, kaula -0,1, pää -0,06.
+
+## v0.16.0 — Käsivarsien kyhmyjen todellinen syy, hennot lihakset, selkä ja housujen tausta
+
+**Kyhmyjen syy (mitattu ja kuvattu rautalankamallina):**
+- Karsinnan jälkeen käsivarressa on vain muutama piste 1 cm:n viipaletta kohden.
+- Profiilikorjaus arvioi viipaleen keskipisteen pisteiden mediaanista, ja harvassa verkossa arvio oli väärä. Pisteet
+  työnnettiin väärästä keskipisteestä ulos, ja syntyi kyhmyjä.
+- Lisäksi karsinta siirteli pisteitä profiilikorjauksen jälkeen.
+
+**Korjaus:**
+- Keskipisteenä on käsivarren luulinja (T-asennossa suora, y 0,017, z 1,523), ja säteen mediaani lasketaan ±2 cm:n ikkunasta.
+- Profiili ajetaan kahdesti: ennen karsintaa (30 % omaa muotoa) ja karsinnan jälkeen lähes pyöreäksi (12 %, ±5 %).
+- Käsivarsille jätetään karsinnassa enemmän pisteitä (paino 0,4).
+
+**Lihakset:** sävy lasketaan jatkuvana kenttänä (gaussiset kummut ja uurteet) ja porrastetaan kolmeen tasoon
+(0,94 / 0,97 / 1,025), joten pinnassa on pehmeät sävyportaat eikä piirrettyjä viivoja. Vatsalihasten uurteet ovat hennot
+ja häipyvät reunoilta, ja ylimmissä kummuissa on valo.
+
+**Selkä:** selkärangan uurre ja ylempien nikamien kummut, lapaluiden vino sisäreuna, lapaluun pinnan valo ja alakulman
+varjo sekä pitkät selkälihakset.
+
+**Housut:**
+- epätasainen villa (vaaleammat ja tummemmat nypyt)
+- istuimen ja polvien kulumat sekä nahkainen istuinpaikka ommelreunoin
+- takasauma pistoineen
+- polvitaipeiden ja haarojen rypyt
+- geometriassa alkuperäiset kankaan laskokset (housujen silotus 0,45 → 0,15)
+
+**Kasvot:** parran ja nenän välinen vaalea rako on peitetty.

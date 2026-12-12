@@ -129,15 +129,37 @@ lowf = np.asarray(Image.fromarray((rng.random((SIZE // 16, SIZE // 16)) * 255).a
 skin_m = valid & ~JE & ~SO
 o[skin_m] *= (1 + (lowf[skin_m] - 0.5) * 0.07)[:, None]
 o[skin_m, 0] *= 1 + (lowf[skin_m] - 0.5) * 0.04
-# Lihakset: rintalihasten alareuna, vatsalihasten ruudut ja keskiviiva, hento varjo (pikselitaiteen tapaan porrastettu)
-tor = SH & valid & (AX < 0.2) & (Z > 0.95) & (Z < 1.5) & (Y < -0.04)
+# Lihakset (hennot, pehmeäreunaiset): sävy lasketaan jatkuvana kenttänä ja porrastetaan kolmeen tasoon
+# (varjo / perus / valo), jolloin reunat ovat siistit pikselitaiteen sävyportaat eivätkä viivoja.
+tor = SH & valid & (AX < 0.22) & (Z > 0.95) & (Z < 1.56)
+front_t = tor & (Y < -0.03)
+back_t = tor & (Y > 0.03)
+mus = np.zeros((SIZE, SIZE), np.float32)
+def gauss(d, w): return np.exp(-(d / w) ** 2)
+# Rintalihakset: alareunan varjo ja yläpuolen kumpu
 pecl = 1.255 - 0.06 * (AX / 0.14) ** 2
-o[tor & (AX < 0.15) & (Z < pecl + 0.004) & (Z > pecl - 0.022)] *= 0.95
-o[tor & (AX < 0.15) & (Z > pecl + 0.004) & (Z < pecl + 0.03)] *= 1.03
-o[tor & (AX < 0.006) & (Z > 1.04) & (Z < 1.24)] *= 0.95
-for zr in (1.2, 1.15, 1.1):
-    o[tor & (AX < 0.05) & (np.abs(Z - zr) < 0.004)] *= 0.96
-o[tor & (np.abs(AX - 0.058) < 0.005) & (Z > 1.05) & (Z < 1.22)] *= 0.96
+mus += np.where(front_t & (AX < 0.15), -0.9 * gauss(Z - (pecl - 0.008), 0.009) + 0.5 * gauss(Z - (pecl + 0.035), 0.03), 0)
+# Vatsalihakset: keskiviiva ja kolme poikittaista uurretta, kumpujen yläosa hieman vaalea
+abz = front_t & (AX < 0.065) & (Z > 1.03) & (Z < 1.23)
+fade = ss(0.065, 0.045, AX) * ss(1.03, 1.06, Z)
+grid = gauss(AX, 0.005) + sum(gauss(Z - zr, 0.006) for zr in (1.2, 1.15, 1.1))
+mus += np.where(abz, (-0.55 * np.minimum(grid, 1) + 0.25 * gauss(((Z - 1.075) % 0.05) - 0.035, 0.01)) * fade, 0)
+mus += np.where(front_t, -0.5 * gauss(AX - 0.07, 0.008) * ss(1.04, 1.08, Z) * ss(1.24, 1.2, Z), 0)   # vatsan sivuraja
+# Selkä: selkäranka (uurre + nikamien kummut), lapaluut (sisäreunan varjo, pinnan valo), pitkät selkälihakset
+spine = back_t & (AX < 0.03)
+mus += np.where(spine, -0.7 * gauss(AX, 0.006) * ss(1.0, 1.08, Z), 0)
+mus += np.where(back_t & (Z > 1.38), 0.35 * gauss(AX, 0.006) * gauss(((Z - 1.38) % 0.028) - 0.014, 0.005), 0)
+for sx in (1, -1):
+    bx = X * sx
+    med = 0.055 + (Z - 1.36) * 0.25                                                   # lapaluun sisäreuna kallistuu
+    blade = back_t & (bx > 0) & (Z > 1.3) & (Z < 1.5)
+    mus += np.where(blade, -0.55 * gauss(bx - med, 0.008) * ss(1.3, 1.34, Z) * ss(1.5, 1.46, Z), 0)
+    mus += np.where(blade, 0.45 * gauss(bx - med - 0.04, 0.025) * gauss(Z - 1.42, 0.04), 0)
+    mus += np.where(back_t & (bx > 0), -0.32 * gauss(Z - 1.3 + (bx - 0.07) * 0.4, 0.008) * gauss(bx - 0.08, 0.03), 0)   # alakulma
+    mus += np.where(back_t & (bx > 0) & (Z < 1.28), 0.3 * gauss(bx - 0.035, 0.012) * ss(1.0, 1.06, Z), 0)  # selkälihakset
+lvl = np.where(mus < -0.3, 0.94, np.where(mus < -0.12, 0.97, np.where(mus > 0.22, 1.025, 1.0)))
+o[tor] *= lvl[tor][:, None]
+
 # Rinta: nännipihat ja nännit, napa (paidan alueen 3D-paikka vastaa rintakehän pintaa)
 torso = SH & valid & (AX < 0.2) & (Z > 0.95) & (Z < 1.5)
 for nx_ in (0.094, -0.094):
@@ -202,7 +224,7 @@ vb = -Z + 1.2 * np.maximum(0, Y + 0.085) * (Z < 1.61)     # leuan alla kasvusuun
 ub = np.where(Z < 1.6, X * 1.1, ub)
 locks(beard & ~mst, ub, vb, 0.014, 0.03)
 locks(mst, Z - 0.004 * np.sin(AX * 90), AX, 0.008, 0.016, 0.05)
-paint(head & ~beard & ~nose & (AX < 0.042) & (np.abs(Z - 1.636) < 0.013) & (Y < -0.07), PAL[1], None, 0.0)   # huulet ja hampaat piiloon
+paint(head & ~beard & ~nose & (AX < 0.046) & (np.abs(Z - 1.639) < 0.02) & (Y < -0.07), PAL[1], None, 0.0)   # huulet ja hampaat piiloon
 paint(beard & (AX < 0.02) & (np.abs(Z - 1.6335) < 0.0028) & (Y < -0.09), (0.16, 0.09, 0.06), None, 0.0)   # suu: tumma rako
 edge_b = beard & ~(np.roll(beard, 1, 0) & np.roll(beard, -1, 0) & np.roll(beard, 1, 1) & np.roll(beard, -1, 1))
 o[edge_b & (Z > top - 0.01) & valid] = o[edge_b & (Z > top - 0.01) & valid] * 0.5 + SKIN_ARR * 0.5 * 0.8   # pehmeä yläraja
@@ -264,6 +286,29 @@ patch = pants & (kz < 0.065) & (th > 0.75) & (th < 2.35)                        
 pedge = patch & ((kz > 0.05) | (th < 0.88) | (th > 2.22))
 paint(patch, (0.64, 0.47, 0.3), lambda m: shade(m, (0.85, 0.97, 1.05)), 0.03)
 paint(pedge & ((np.floor(Z * 220) + np.floor(th * 30)) % 2 == 0), (0.74, 0.62, 0.44), None, 0.0)
+# Housujen elävyys: epätasainen villa (nypyt ja vaaleammat langat), kuluneet kohdat, rypyt, takasauma, istuinpaikka
+slub = np.asarray(Image.fromarray((rng.random((SIZE // 3, SIZE // 3)) * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.NEAREST)) / 255.0
+o[pants & (slub > 0.86)] *= 1.08
+o[pants & (slub < 0.1)] *= 0.92
+back_p = pants & (Y > 0.02)
+seat = back_p & (Z > 0.8) & (Z < 0.98) & (np.abs(AX - 0.075) < 0.06)
+wear = gauss(np.sqrt((AX - 0.075) ** 2 + (Z - 0.88) ** 2), 0.05)
+o[seat & (wear > 0.5)] *= 1.06                                                        # istuin kulunut vaaleaksi
+o[pants & (Y < -0.02) & (gauss(Z - 0.52, 0.05) * gauss(th - 1.55, 0.6) > 0.5) & ~patch] *= 1.05   # polvien kulumat
+# istuinpaikka toiseen pakaraan: nahkaa, ommeltu reuna
+sp = back_p & (X > 0.035) & (X < 0.125) & (Z > 0.84) & (Z < 0.93)
+paint(sp, (0.6, 0.44, 0.28), lambda m: shade(m, (0.88, 0.97, 1.04)), 0.03)
+spe = sp & ((X < 0.042) | (X > 0.118) | (Z < 0.847) | (Z > 0.923))
+paint(spe & ((np.floor(X * 260) + np.floor(Z * 260)) % 2 == 0), (0.74, 0.62, 0.44), None, 0.0)
+# takasauma keskellä pistoineen
+paint(back_p & (AX < 0.004) & (Z > 0.82) & (Z < 0.98), WOOL * 0.6, None, 0.0)
+paint(back_p & (np.abs(AX - 0.008) < 0.0025) & (Z > 0.82) & (Z < 0.98) & ((Z * 180).astype(int) % 2 == 0), (0.66, 0.56, 0.4), None, 0.0)
+# rypyt: polvitaipeet ja haarojen vinot laskokset
+for zc in (0.5, 0.535, 0.565):
+    o[back_p & (np.abs(Z - zc - 0.01 * np.sin(th * 3)) < 0.0035) & (np.abs(th + 1.55) < 0.8)] *= 0.86
+for k_ in range(4):
+    d_ = np.abs((Z - 0.86) + (AX - 0.02) * (0.6 + 0.25 * k_)) 
+    o[pants & (Y < -0.02) & (d_ < 0.003) & (AX < 0.09) & (Z > 0.8) & (Z < 0.92)] *= 0.88
 pz = pants & (Z < 1.3)
 zmax = float(np.percentile(Z[pz], 99.5)) if pz.any() else 1.02
 belt = pants & (Z > zmax - 0.05) & (Z < 1.3)                                                 # vyö

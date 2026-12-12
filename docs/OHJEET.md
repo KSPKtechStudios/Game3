@@ -85,3 +85,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     ovat sekavia**. Tukka ja parta saavat olla pikselisiä, mutta yksityiskohtaisia ("high quality"), koska ne huomaa.
 33. **Kädet pilalla, täynnä "kasvaimia".** **Naamassa jotain outoa** (kantikkuus?), ja **korvat puuttuvat**. **Parta
     turhankin tuuhea.** **Etukyyryä hillittävä.** Ukko saisi olla **rotevampi ja lihaksikkaampi**, nyt aika ohut luikku.
+34. **Kädet edelleen kyhmyiset.** **Sixpack erottuu liian hyvin**: hennompi ja laadukkaampi. **Selkään tekstuuria**:
+    lapaluut ja selkäranka saavat erottua vähän. **Peppu liian sileä**: housuihin tekstuuria ja pientä epätasaisuutta.

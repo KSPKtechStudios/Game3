@@ -113,7 +113,7 @@ wv = np.zeros(len(mesh.data.vertices), np.float32)
 for l in mesh.data.loops:
     u, vv = uvl[l.index].uv
     px, py = min(MN - 1, max(0, int(u * MN))), min(MN - 1, max(0, int((1 - vv) * MN)))
-    wv[l.vertex_index] = max(wv[l.vertex_index], 1.0 if msh[py, px] else 0.45 if mje[py, px] else 0.0)
+    wv[l.vertex_index] = max(wv[l.vertex_index], 1.0 if msh[py, px] else 0.15 if mje[py, px] else 0.0)
 # painojen pehmennys naapureihin (ei äkillistä rajaa paidan ja ihon välille)
 edges = np.array([tuple(e.vertices) for e in mesh.data.edges])
 for _ in range(4):
@@ -154,50 +154,56 @@ def arm_profile(tag):
         out.append(' '.join(row))
     print('PROF', tag, ' | '.join(out))
 arm_profile('ennen')
-verts = mesh.data.vertices
-for sg in (1, -1):
-    # Viipaleiden mediaanit (keskipiste ja säde) 1 cm:n välein, sitten tasoitus +-3 cm: kerroin muuttuu
-    # pehmeästi pitkin kättä (aiempi viipalekohtainen kerroin teki kyhmyjä)
-    pts = [(v, mw @ v.co) for v in verts]
-    pts = [(v, p) for v, p in pts if p.x * sg > 0.25 and 1.38 < p.z < 1.7]
-    bins = {}
-    for v, p in pts: bins.setdefault(int(p.x * sg * 100), []).append(p)
-    raw = {}
-    for key, lst in bins.items():
-        ys = sorted(p.y for p in lst); zs = sorted(p.z for p in lst)
-        cy, cz = ys[len(ys) // 2], zs[len(zs) // 2]
-        rs = sorted(((p.y - cy) ** 2 + (p.z - cz) ** 2) ** 0.5 for p in lst)
-        raw[key] = (cy, cz, rs[len(rs) // 2])
-    keys = sorted(raw)
-    sm_ = {}
-    for key in keys:
-        acc = [0.0, 0.0, 0.0]; wsum = 0.0
-        for k2 in range(key - 3, key + 4):
-            if k2 in raw:
-                w2 = 1.0 / (1 + abs(k2 - key))
-                for j in range(3): acc[j] += raw[k2][j] * w2
-                wsum += w2
-        sm_[key] = [a_ / wsum for a_ in acc]
-    def at(ax):
-        f = ax * 100 - 0.5
-        k0 = max(keys[0], min(keys[-1], int(f)))
-        k1 = min(keys[-1], k0 + 1)
-        a0 = sm_.get(k0) or sm_[min(keys, key=lambda kk: abs(kk - k0))]
-        a1 = sm_.get(k1) or a0
-        t = max(0.0, min(1.0, f - k0))
-        return [a0[j] + (a1[j] - a0[j]) * t for j in range(3)]
-    for v, p in pts:
-        ax = p.x * sg
-        w = sm(0.27, 0.33, ax) * (1 - sm(0.75, 0.79, ax))
-        if w <= 0: continue
-        cy, cz, med = at(ax)
-        # Uusi säde = profiili x (vain 30 % poikkileikkauksen omasta vaihtelusta): hihansuun reunus ja kankaan
-        # laskokset eivät jää kyhmyiksi
-        r0 = ((p.y - cy) ** 2 + (p.z - cz) ** 2) ** 0.5
-        if r0 < 1e-5: continue
-        rn = prof(ax) * min(1.12, max(0.88, 1 + 0.3 * (r0 / max(med, 1e-4) - 1)))
-        k_ = 1 + (rn / r0 - 1) * w
-        v.co = mwi @ Vector((p.x, cy + (p.y - cy) * k_, cz + (p.z - cz) * k_))
+def normalize_arms(own, lim_):
+    """Käsivarren säde profiiliin; own = osuus poikkileikkauksen omasta vaihtelusta, lim_ = sen raja."""
+    mw_, mwi_ = mesh.matrix_world, mesh.matrix_world.inverted()
+    verts = mesh.data.vertices
+    for sg in (1, -1):
+        # Viipaleiden mediaanit (keskipiste ja säde) 1 cm:n välein, sitten tasoitus +-3 cm: kerroin muuttuu
+        # pehmeästi pitkin kättä (aiempi viipalekohtainen kerroin teki kyhmyjä)
+        pts = [(v, mw_ @ v.co) for v in verts]
+        pts = [(v, p) for v, p in pts if p.x * sg > 0.25 and 1.38 < p.z < 1.7]
+        bins = {}
+        for v, p in pts: bins.setdefault(int(p.x * sg * 100), []).append(p)
+        raw = {}
+        # Keskipisteenä käsivarren luulinja (T-asennossa suora); harvassa verkossa viipaleen oma mediaani
+        # arvioitui väärin ja työnsi pisteitä kyhmyiksi. Säteen mediaani +-2 cm:n ikkunasta.
+        for key in bins:
+            lst = [p for k2 in range(key - 2, key + 3) for p in bins.get(k2, [])]
+            rs = sorted(((p.y - AY) ** 2 + (p.z - AZ) ** 2) ** 0.5 for p in lst)
+            raw[key] = (AY, AZ, rs[len(rs) // 2])
+        keys = sorted(raw)
+        sm_ = {}
+        for key in keys:
+            acc = [0.0, 0.0, 0.0]; wsum = 0.0
+            for k2 in range(key - 3, key + 4):
+                if k2 in raw:
+                    w2 = 1.0 / (1 + abs(k2 - key))
+                    for j in range(3): acc[j] += raw[k2][j] * w2
+                    wsum += w2
+            sm_[key] = [a_ / wsum for a_ in acc]
+        def at(ax):
+            f = ax * 100 - 0.5
+            k0 = max(keys[0], min(keys[-1], int(f)))
+            k1 = min(keys[-1], k0 + 1)
+            a0 = sm_.get(k0) or sm_[min(keys, key=lambda kk: abs(kk - k0))]
+            a1 = sm_.get(k1) or a0
+            t = max(0.0, min(1.0, f - k0))
+            return [a0[j] + (a1[j] - a0[j]) * t for j in range(3)]
+        for v, p in pts:
+            ax = p.x * sg
+            w = sm(0.27, 0.33, ax) * (1 - sm(0.75, 0.79, ax))
+            if w <= 0: continue
+            cy, cz, med = at(ax)
+            # Uusi säde = profiili x (vain 30 % poikkileikkauksen omasta vaihtelusta): hihansuun reunus ja kankaan
+            # laskokset eivät jää kyhmyiksi
+            r0 = ((p.y - cy) ** 2 + (p.z - cz) ** 2) ** 0.5
+            if r0 < 1e-5: continue
+            rn = prof(ax) * min(1 + lim_, max(1 - lim_, 1 + own * (r0 / max(med, 1e-4) - 1)))
+            k_ = 1 + (rn / r0 - 1) * w
+            v.co = mwi_ @ Vector((p.x, cy + (p.y - cy) * k_, cz + (p.z - cz) * k_))
+
+normalize_arms(0.3, 0.12)
 arm_profile('jälkeen')
 
 # Karsinta (ennen armature-muokkainta, jotta painot säilyvät)
@@ -215,7 +221,9 @@ names = [vg.name for vg in mesh.vertex_groups if any(k in vg.name for k in ('_he
 idx = {mesh.vertex_groups[n].index for n in names}
 for v in mesh.data.vertices:
     w = max((g.weight for g in v.groups if g.group in idx), default=0.0)
-    grp.add([v.index], 0.07 if w > 0.3 else 1.0, 'REPLACE')   # pää selvästi tarkempi (kasvot, korvat)
+    pw = mw @ v.co
+    arm_w = 0.4 if (abs(pw.x) > 0.25 and pw.z > 1.35) else 1.0                       # käsivarsiin enemmän pisteitä
+    grp.add([v.index], 0.07 if w > 0.3 else arm_w, 'REPLACE')   # pää selvästi tarkempi (kasvot, korvat)
 dec.vertex_group = grp.name
 dec.vertex_group_factor = 1.0
 while mesh.modifiers[0].name != 'Decimate':
@@ -240,6 +248,9 @@ for _ in range(18):
     else: lo = mid
 dec.ratio = lo
 bpy.ops.object.modifier_apply(modifier='Decimate')
+# Karsinta siirtelee pisteitä: käsivarsi taas profiiliin, nyt lähes pyöreäksi (ei kyhmyjä harvassa verkossa)
+normalize_arms(0.12, 0.05)
+arm_profile('karsinnan jälkeen')
 for p_ in mesh.data.polygons: p_.use_smooth = True     # sileä varjostus (Valheimin tapaan), ei särmikkäitä fasetteja
 
 # ---------- Kolmiulotteinen parta ----------

@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.16.0] — 2026-12-12
+### Korjattu
+- Käsivarsien kyhmyt (todellinen syy: väärin arvioitu keskipiste harvassa verkossa).
+### Muutettu
+- Hennommat, pehmeäreunaiset lihasvarjot; selkään selkäranka ja lapaluut.
+- Housuihin takasauma, istuinpaikka, kulumat, rypyt ja epätasainen villa; kankaan laskokset geometriassa.
+
 ## [0.15.0] — 2026-12-12
 ### Korjattu
 - Käsivarsien kyhmyt: tasaisesti kapenevat, sileät käsivarret.
