@@ -717,3 +717,7 @@ rimpinevan kuvaus, suonsilmät).
 - **Kivet puiden sisällä:** kivet tarkistetaan puita (myös jättipuita), katajia ja maapuita vasten, ja päällekkäiset
   poistetaan.
 - **Aarnimetsän usva:** sumu 0,0008 → 0,0016 ja maanpintausva 0,04 → 0,11.
+
+## v0.24.1 — Suon kantikkuus ja pomppiminen
+
+Kohdat 8–9 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.

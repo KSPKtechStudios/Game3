@@ -74,7 +74,7 @@ export function surface(T, x, z, h, ny, out) {
   const n2 = T.nDetail(x * 0.19 + 31, z * 0.19) * 0.5 + 0.5;
   let g = 1, r = 0, s = 0, snow = false;
   if (h < 0.2 && b === BIOME.SUO) {
-    out.copy(COL.wetPeat).lerp(COL.sphGreen, smooth(-0.1, 0.2, h) * 0.35); g = 0.3; s = 0.7;   // suolammen ranta: märkä turve, ei hiekkaa
+    out.copy(COL.wetPeat).lerp(COL.sphGreen, smooth(-0.1, 0.2, h) * 0.35); g = 0.8; s = 0.2;   // suolammen ranta: märkä turve, ei vaaleaa hiekkaa
   } else if (h < 0.2) {
     out.copy(COL.under).lerp(COL.wetsand, smooth(-3, 0.2, h)); g = 0; s = 1;
   } else if (b === BIOME.SUO) {
@@ -95,7 +95,7 @@ export function surface(T, x, z, h, ny, out) {
   } else {
     out.copy(COL.grass).lerp(COL.grass2, n1 * 0.8).lerp(COL.dry, smooth(0.7, 0.95, n2) * 0.5);
   }
-  if (h > 0.3) {
+  if (h > 0.3 && !(b === BIOME.SUO && h < 1.5)) {   // matalalla suolla jyrkät reunat (lammen rannat) eivät ole kalliota
     const rw = smooth(0.84, 0.66, ny) * (snow ? 0.6 : 1);
     if (rw > 0) { out.lerp(COL.rock, rw); r = r + (1 - r) * rw; g *= 1 - rw; s *= 1 - rw; }
   }

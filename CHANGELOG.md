@@ -2,6 +2,11 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.24.1] — 2026-12-12
+### Korjattu
+- Suon kulmikkaat porrasreunat (loivemmat muodot, ei kallioväriä eikä vaahtoa lammen rannoilla).
+- Ukon jatkuva ylös–alas-pomppiminen (korkeus luetaan samasta ruudukosta kuin näkyvä maa).
+
 ## [0.24.0] — 2026-12-12
 ### Lisätty
 - Suolle jänne–rimpi-rakenne, tiheä sara myös vedessä, tupasvilla, suon usva ja tumma humusvesi.
