@@ -725,3 +725,16 @@ Kohdat 8–9 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
 ## v0.24.2 — Suon puuryhmät ja osmankäämit
 
 Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
+
+## v0.25.0 — Pehmeämpi maasto ja vesiefektit
+
+- **Kuutiomaisuus:** maaston väri ja tekstuurisekoitus lasketaan verkon pisteisiin. Kun pisteitä oli 1,5 m välein,
+  suon nopeasti vaihtuvat väriläiskät piirtyivät kolmioina ja ruutuina. Nyt pisteitä on 1 m välein (kolmioita
+  noin 2,3-kertaisesti), ja suon värisiirtymät ovat leveämpiä. Pelaajan maataso seuraa samaa 1 m ruudukkoa.
+- **Vesiefektit** (`waterfx.js`), toimivat kaikessa vedessä (yhteinen vesitaso):
+  - askeleet vedessä: loiskahdus (hiukkaset, määrä ja korkeus syvyyden mukaan) ja laajeneva aaltorengas, noin
+    2,5 kertaa sekunnissa kävellen ja tiheämmin juosten
+  - paikallaan seistessä hiljaisia renkaita silloin tällöin
+  - hyppy vedestä: roiskahdus ja rengas ponnistuskohtaan
+  - alastulo veteen: iso roiskahdus ja kaksi rengasta
+  - renkaat laajenevat hidastuen ja häipyvät; yöllä himmeämmät

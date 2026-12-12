@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.25.0] — 2026-12-12
+### Lisätty
+- Vesiefektit: loiskahdukset askelista, roiskahdukset hypyistä ja alastuloista, laajenevat aaltorenkaat.
+### Muutettu
+- Maasto pehmeämmäksi: tiheämpi maastoverkko (1 m) ja pehmeämmät suon värisiirtymät.
+
 ## [0.24.3] — 2026-12-12
 ### Muutettu
 - Tupasvilla kasvaa vyöhykkeittäin eikä tasaisesti joka puolella.

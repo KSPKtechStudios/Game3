@@ -8,7 +8,7 @@ import { makeVegetationMaterials, makeTerrainMaterial } from './materials.js';
 import { GODS } from './lore.js';
 
 export const CHUNK = 48;
-const RES = 1.5;
+const RES = 1.0;   // maastoverkon pisteväli (m): tiheämpi verkko = pehmeämmät muodot ja värisiirtymät
 const CELL = 3;
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
@@ -80,7 +80,7 @@ export function surface(T, x, z, h, ny, out) {
     out.copy(COL.under).lerp(COL.wetsand, smooth(-3, 0.2, h)); g = 0; s = 1;
   } else if (b === BIOME.SUO) {
     const n3 = T.nDetail(x * 0.11 - 17, z * 0.11 + 5) * 0.5 + 0.5;
-    out.copy(COL.sphGreen).lerp(COL.sphOchre, smooth(0.35, 0.7, n1)).lerp(COL.sphRed, smooth(0.6, 0.8, n3) * 0.85);
+    out.copy(COL.sphGreen).lerp(COL.sphOchre, smooth(0.25, 0.8, n1)).lerp(COL.sphRed, smooth(0.5, 0.9, n3) * 0.8);   // leveät, pehmeät siirtymät
     out.lerp(COL.wetPeat, smooth(0.45, 0.24, h) * 0.8);                       // märkä turve lampien reunoilla
     out.lerp(COL.bogIsle, T.bogIsland(x, z) * 0.7);                             // puusaarekkeet
     g = 0.5; s = 0.5;
