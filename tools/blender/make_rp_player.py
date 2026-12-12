@@ -25,14 +25,30 @@ from mathutils import Vector
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 def sm(a, b, x):
     t = min(1.0, max(0.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
-AZ, AY, DX = 1.523, 0.017, 0.072          # käsivarren akseli (maailma) ja hartioiden levennys per puoli
+AZ, AY, DX = 1.523, 0.017, 0.05           # käsivarren akseli (maailma) ja hartioiden levennys per puoli
 mw, mwi = mesh.matrix_world, mesh.matrix_world.inverted()
+# Kainalon painotus: kainalon alueen pisteet seurasivat käsivartta lähes kokonaan, joten kädet alas laskettuina kainalo
+# litistyi ohueksi. Osa käsivarren painosta siirretään ylimmälle selkänikamalle -> kainaloon jää täyteläinen poimu.
+_vg = {g.name.rsplit('_walking_', 1)[-1]: g.index for g in mesh.vertex_groups}
+for v in mesh.data.vertices:
+    x, y, z = mw @ v.co
+    ax, sg = abs(x), (1 if x > 0 else -1)
+    side = 'l' if x > 0 else 'r'
+    d = ((ax - 0.17) ** 2 + (y - 0.0) ** 2 * 0.6 + (z - 1.43) ** 2) ** 0.5
+    f = 0.55 * (1 - sm(0.03, 0.085, d)) * (1 - sm(AZ - 0.01, AZ + 0.03, z))       # vain kainalon alapuoli
+    if f <= 0.01: continue
+    moved = 0.0
+    for g in v.groups:
+        if g.group in (_vg.get('upperarm_' + side), _vg.get('upperarm_twist_' + side)):
+            dw = g.weight * f; g.weight -= dw; moved += dw
+    if moved > 0 and 'spine_03' in _vg:
+        mesh.vertex_groups[_vg['spine_03']].add([v.index], moved, 'ADD')
 for v in mesh.data.vertices:
     x, y, z = mw @ v.co
     ax, sg = abs(x), (1 if x > 0 else -1)
     ft = sm(0.98, 1.45, z) * (1 - sm(1.56, 1.64, z))          # rintakehä levenee kohti hartioita
     fn = sm(1.50, 1.55, z) * (1 - sm(1.60, 1.66, z))          # niska
-    nx = x * (1 + 0.27 * ft) * (1 + 0.18 * fn)
+    nx = x * (1 + 0.22 * ft) * (1 + 0.18 * fn)
     ny = y * (1 + 0.14 * ft) * (1 + 0.14 * fn)
     nz = z
     # Rintalihakset: eturintakehä pullistuu (keskellä painauma), hartioiden epäkäslihas nostaa niskan ja hartian välin
@@ -52,7 +68,7 @@ for v in mesh.data.vertices:
     if dl_ < 0.13 and z > 1.4:
         wdel = max(0.0, 1 - ((dl_ - 0.06) / 0.055) ** 2) * sm(1.4, 1.48, z) * sm(0.1, 0.16, ax)
         odir = dv.normalized()
-        nx += sg * max(0.0, odir.x * sg) * 0.02 * wdel           # pyöreä, paksu hartialihas joka suuntaan
+        nx += sg * max(0.0, odir.x * sg) * 0.01 * wdel           # pyöreä hartialihas (sivulle maltillisesti)
         nz += max(0.0, odir.z) * 0.006 * wdel                   # yläpinta vain vähän (ei kyhmyä olkapään päälle)
         ny += odir.y * 0.018 * wdel
     wa = sm(0.16, 0.3, ax) * sm(1.28, 1.4, z)                 # käsivarsialue
@@ -164,7 +180,7 @@ print('KORVA ennen karsintaa', len(_e), 'max|x|', round(max((abs(p.x) for p in _
 # käsivarteen (~3,5 cm), ja silotus kutisti hihaosan. Säde normalisoidaan jokaisessa 1 cm:n viipaleessa tasaisesti
 # kapenevaan profiiliin (hartia -> kyynärpää -> kyynärvarren lihas -> ranne); poikkileikkauksen muoto säilyy.
 PX = DX - 0.065                                 # profiilin x-arvot seuraavat käsivarsien siirtoa
-PROF = [(x_ + PX, r_) for x_, r_ in [(0.215, 0.086), (0.27, 0.084), (0.33, 0.074), (0.40, 0.063), (0.47, 0.051), (0.53, 0.047),
+PROF = [(x_ + PX, r_) for x_, r_ in [(0.215, 0.086), (0.27, 0.084), (0.33, 0.08), (0.40, 0.07), (0.47, 0.051), (0.53, 0.047),
                                      (0.58, 0.051), (0.66, 0.043), (0.73, 0.035), (0.79, 0.032), (0.84, 0.031)]]   # roteva: hartia, hauis, kyynärvarsi
 def prof(ax):
     if ax <= PROF[0][0]: return PROF[0][1]
