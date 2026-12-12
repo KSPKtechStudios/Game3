@@ -22,7 +22,7 @@ export class Particles {
     this.c = new THREE.Color();
   }
 
-  emit(x, y, z, count, color, { speed = 2, up = 2, grav = -9, life = 0.8, spread = 0.3, glow = 1 } = {}) {
+  emit(x, y, z, count, color, { speed = 2, up = 2, grav = -9, life = 0.8, spread = 0.3, glow = 1, vel = null } = {}) {
     this.c.set(color).multiplyScalar(glow);
     for (let k = 0; k < count; k++) {
       const i = this.i++ % this.n, j = i * 3;
@@ -30,9 +30,9 @@ export class Particles {
       this.pos[j + 1] = y + (Math.random() - 0.5) * spread;
       this.pos[j + 2] = z + (Math.random() - 0.5) * spread;
       const a = Math.random() * Math.PI * 2, s = Math.random() * speed;
-      this.vel[j] = Math.cos(a) * s;
-      this.vel[j + 1] = up * (0.5 + Math.random() * 0.5);
-      this.vel[j + 2] = Math.sin(a) * s;
+      this.vel[j] = Math.cos(a) * s + (vel ? vel[0] : 0);
+      this.vel[j + 1] = up * (0.5 + Math.random() * 0.5) + (vel ? vel[1] : 0);
+      this.vel[j + 2] = Math.sin(a) * s + (vel ? vel[2] : 0);
       const v = 0.8 + Math.random() * 0.4;
       this.col[j] = this.c.r * v; this.col[j + 1] = this.c.g * v; this.col[j + 2] = this.c.b * v;
       this.life[i] = life * (0.6 + Math.random() * 0.6);

@@ -117,6 +117,22 @@ const COMP_FS = COMMON + `
   uniform mat4 viewProj; uniform float time; uniform float aoStrength; uniform float ssr;
   uniform vec3 fogColor; uniform vec3 fogSun; uniform float fogDensity; uniform float mist;
   uniform vec3 lightDir; uniform vec3 lightColor; uniform vec3 skyTop; uniform float sunSpread;
+  uniform vec2 halfRes; uniform float near; uniform float far;
+  float linZ(vec2 uv){ float z = textureLod(tDepth, uv, 0.0).x; return near * far / (far - z * (far - near)); }
+  // Bilateraalinen ylösskaalaus: puolikkaan resoluution AO/valo ei vuoda runkojen reunojen yli
+  vec4 upsample(sampler2D t, vec2 uv){
+    vec2 p = uv * halfRes - 0.5; vec2 f = fract(p); vec2 base = (floor(p) + 0.5) / halfRes;
+    float dc = linZ(uv);
+    vec4 acc = vec4(0.0); float ws = 0.0;
+    for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
+      vec2 o = vec2(float(i), float(j));
+      vec2 suv = base + o / halfRes;
+      float bw = (i == 0 ? 1.0 - f.x : f.x) * (j == 0 ? 1.0 - f.y : f.y);
+      float w = (bw + 1e-3) * exp(-abs(linZ(suv) - dc) / (0.03 * dc + 0.05));
+      acc += textureLod(t, suv, 0.0) * w; ws += w;
+    }
+    return acc / max(ws, 1e-5);
+  }
   float distAt(vec2 uv){ float z = textureLod(tDepth, uv, 0.0).x; return z >= 0.99999 ? 1e5 : length(worldAt(uv, z) - camPos); }
   vec2 waveGrad(vec2 p){
     vec2 g = vec2(0.0);
@@ -142,7 +158,7 @@ const COMP_FS = COMMON + `
     vec3 wp = worldAt(vUv, z);
     vec3 rd = normalize(wp - camPos);
     float dist = sky ? 1e5 : length(wp - camPos);
-    if (!sky) col *= mix(1.0, textureLod(tAO, vUv, 0.0).r, aoStrength);
+    if (!sky) col *= mix(1.0, upsample(tAO, vUv).r, aoStrength);
 
     float tw = waterT(camPos, rd);
     if (tw < dist) {
@@ -188,7 +204,7 @@ const COMP_FS = COMMON + `
       wp = P; dist = tw; sky = false;
     }
     if (!sky) col = applyFog(col, wp, dist, rd);
-    vec3 vol = textureLod(tVol, vUv, 0.0).rgb;
+    vec3 vol = upsample(tVol, vUv).rgb;
     col += vol / (1.0 + 0.6 * vol);   // pehmeä kompressio: sironta ei koskaan puhkaise kuvaa valkoiseksi
     gl_FragColor = vec4(clamp(col, 0.0, 60.0), clamp(dist, 0.0, 6e4));   // rajaus: yksikään virhe ei pääse bloomiin
   }`;
@@ -282,6 +298,7 @@ export class Post {
       viewProj: { value: new THREE.Matrix4() }, time: { value: 0 }, aoStrength: { value: 0.6 }, ssr: { value: 1 },
       fogColor: { value: new THREE.Color() }, fogSun: { value: new THREE.Color() }, fogDensity: { value: 0.005 }, mist: { value: 0.2 },
       lightDir: { value: new THREE.Vector3() }, lightColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() }, sunSpread: { value: 5 },
+      halfRes: { value: new THREE.Vector2(hw, hh) }, near: { value: 0.1 }, far: { value: 800 },
     });
     this.dofMat = mk(DOF_FS, { tInput: { value: this.rtComp.texture }, res: { value: new THREE.Vector2(W, H) }, focus: { value: 7 }, maxR: { value: 5 }, enabled: { value: 1 } });
     this.quad = new FullScreenQuad(null);
@@ -311,6 +328,7 @@ export class Post {
     this.rtScene.setSize(W, H); this.rtComp.setSize(W, H);
     for (const t of [this.rtAO, this.rtAO2, this.rtVol, this.rtVol2]) t.setSize(hw, hh);
     this.aoMat.uniforms.res.value.set(hw, hh);
+    this.compMat.uniforms.halfRes.value.set(hw, hh);
     this.dofMat.uniforms.res.value.set(W, H);
     this.composer.setPixelRatio(pr);
     this.composer.setSize(w, h);
@@ -357,7 +375,7 @@ export class Post {
     const vu = this.volMat.uniforms;
     cam(vu);
     vu.lightDir.value.copy(lightDir);
-    vu.lightColor.value.copy(lightCol);
+    vu.lightColor.value.copy(lightCol).multiplyScalar(sky.sunDir.y > 0 ? 1 : 0.1); // kuu: vain aavistus säteitä
     // Avoimessa maastossa vain häivähdys sirontaa; metsässä latvuston varjot piirtävät säteet näkyviin
     vu.density.value = (0.0002 + sky.forest * 0.001 + sky.deep * 0.004) * (1 + sky.mist * 0.3);
     vu.gAniso.value = 0.5 + sky.deep * 0.2;
@@ -371,6 +389,7 @@ export class Post {
     cu.lightDir.value.copy(lightDir); cu.lightColor.value.copy(lightCol);
     cu.skyTop.value.copy(sky.uniforms.top.value);
     cu.sunSpread.value = sky.sunSpread;
+    cu.near.value = camera.near; cu.far.value = camera.far;
 
     this.dofMat.uniforms.focus.value = this.focus;
     this.dofMat.uniforms.maxR.value = 2.5 * this.renderer.getPixelRatio();

@@ -3,6 +3,15 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 
 export const wind = { value: 0 };
+// Tuulen tila: x,y = tuulen suunta maailmassa (xz), z = voimakkuus 0..1 (puuskat), w = varattu
+export const windState = { value: new THREE.Vector4(1, 0, 0.1, 0) };
+// Maailman suuntainen taipuma instanssin paikalliseen koordinaatistoon (puut on kierretty satunnaisesti)
+const WIND_LOCAL = `
+      #ifdef USE_INSTANCING
+        vec3 wLocal = normalize(transpose(mat3(instanceMatrix)) * vec3(uWind.x, 0.0, uWind.y));
+      #else
+        vec3 wLocal = vec3(uWind.x, 0.0, uWind.y);
+      #endif`;
 const TREE_SWAY = 0.0009; // 27 m hongan latva huojuu noin 0,7 m
 
 // Lähellä kameraa oleva kasvillisuus häivytetään ditheröimällä, jottei se peitä näkymää
@@ -21,7 +30,8 @@ export function cameraFade(sh, near, far) {
 function windify(mat, sway, flutter, key) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind;
-    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.uniforms.uWind = windState;
+    sh.vertexShader = 'uniform float uTime;\nuniform vec4 uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>${WIND_LOCAL}
       #ifdef USE_INSTANCING
         vec3 ip = instanceMatrix[3].xyz;
       #else
@@ -30,11 +40,15 @@ function windify(mat, sway, flutter, key) {
       float hgt = max(position.y - 0.4, 0.0);
       float gust = 0.55 + 0.45 * sin(uTime * 0.21 + ip.x * 0.012) * sin(uTime * 0.13 + ip.z * 0.015 + 1.0);
       float ph = uTime * 0.85 + ip.x * 0.05 + ip.z * 0.04;
-      float sw = (sin(ph) + 0.35 * sin(ph * 2.1 + 1.3)) * ${sway.toFixed(5)} * hgt * hgt * gust;
+      float sw = (sin(ph) + 0.35 * sin(ph * 2.1 + 1.3)) * ${sway.toFixed(5)} * hgt * hgt * gust * (1.0 + uWind.z * 1.5);
       transformed.x += sw;
       transformed.z += sw * 0.6;
+      // Puuskassa koko puu taipuu tuulen suuntaan; korkeus toiseen -> korkeat puut taipuvat eniten.
+      // Puuskan aikana taipuma myös "pumppaa" hieman (puu ei jähmety kallistukseen).
+      float lean = ${sway.toFixed(5)} * hgt * hgt * uWind.z * 3.2 * (0.85 + 0.15 * sin(uTime * 1.7 + ip.x * 0.2));
+      transformed += wLocal * lean;
+      transformed.y -= lean * lean / max(hgt, 1.0) * 0.5;
       transformed += normal * sin(uTime * 5.0 + position.x * 3.0 + position.z * 3.0 + ip.x) * ${flutter.toFixed(4)};`);
-    cameraFade(sh, 1.0, 2.8);
     // Kaksipuolinen kortti: ei käännetä normaalia takapuolella, muuten takaa katsottu kasvi jää mustaksi
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
   };

@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { BIOME } from './terrain.js';
 import { hash2 } from './noise.js';
 import { grassBladeTexture, fernTexture } from './textures.js';
-import { wind, cameraFade } from './materials.js';
+import { wind, windState, cameraFade } from './materials.js';
 import { surface } from './world.js';
 
 const PATCH = 16, CELL = 0.8;
@@ -33,14 +33,19 @@ function cardMaterial(tex, key, sway) {
   const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind;
-    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.uniforms.uWind = windState;
+    sh.vertexShader = 'uniform float uTime;\nuniform vec4 uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 ip = instanceMatrix[3].xyz;
+      vec3 wLocal = normalize(transpose(mat3(instanceMatrix)) * vec3(uWind.x, 0.0, uWind.y));
       float k = uv.y * uv.y * ${sway.toFixed(3)};
-      float ph = uTime * 1.9 + ip.x * 0.31 + ip.z * 0.23;
-      transformed.x += (sin(ph) * 0.14 + sin(ph * 2.7) * 0.04) * k;
-      transformed.z += cos(ph * 0.8) * 0.08 * k;`);
+      float ph = uTime * (1.9 + uWind.z * 2.5) + ip.x * 0.31 + ip.z * 0.23;
+      transformed.x += (sin(ph) * 0.14 + sin(ph * 2.7) * 0.04) * k * (1.0 + uWind.z * 2.0);
+      transformed.z += cos(ph * 0.8) * 0.08 * k;
+      // puuskassa ruoho kaatuu tuulen suuntaan, aaltoillen
+      float wave = 0.7 + 0.3 * sin(uTime * 3.0 - dot(ip.xz, vec2(uWind.x, uWind.y)) * 0.25);
+      transformed += wLocal * uWind.z * 0.5 * k * wave;
+      transformed.y -= uWind.z * 0.15 * k * wave;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
-    cameraFade(sh, 0.8, 1.8);
   };
   mat.customProgramCacheKey = () => key;
   return mat;

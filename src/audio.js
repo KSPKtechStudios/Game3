@@ -1,4 +1,5 @@
-// Äänitehosteet syntetisoidaan Web Audiolla (ei äänitiedostoja -> toimii offline).
+// Äänitehosteet syntetisoidaan Web Audiolla. Taustahumina (assets/audio/humina.mp3) on upotettu pakettiin.
+import huminaMp3 from '../assets/audio/humina.mp3';
 export class Sfx {
   constructor() { this.ctx = null; this.muted = false; }
 
@@ -15,6 +16,29 @@ export class Sfx {
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.startWind();
+    this.startAmbience();
+  }
+
+  // Metsän humina: saumaton silmukka, voimakkuutta ohjaa peli (metsän tiheys, puuskat)
+  startAmbience() {
+    this.ambGain = this.ctx.createGain();
+    this.ambGain.gain.value = 0;
+    this.ambGain.connect(this.master);
+    const buf = huminaMp3.buffer.slice(huminaMp3.byteOffset, huminaMp3.byteOffset + huminaMp3.byteLength);
+    this.ctx.decodeAudioData(buf).then((audio) => {
+      const src = this.ctx.createBufferSource();
+      src.buffer = audio; src.loop = true;
+      src.connect(this.ambGain);
+      src.start(0, Math.random() * audio.duration);
+    }).catch(() => { /* ei ääntä, peli toimii silti */ });
+  }
+
+  // level 0..1 humina, gust 0..1 synteettinen tuulikohina
+  setWind(level, gust) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (this.ambGain) this.ambGain.gain.setTargetAtTime(level, t, 1.2);
+    if (this.windGain) this.windGain.gain.setTargetAtTime(0.03 + gust * 0.06, t, 0.8);
   }
 
   toggleMute() {
@@ -57,6 +81,7 @@ export class Sfx {
     const f = this.ctx.createBiquadFilter();
     f.type = 'lowpass'; f.frequency.value = 380;
     const g = this.ctx.createGain(); g.gain.value = 0.05;
+    this.windGain = g;
     const lfo = this.ctx.createOscillator(); lfo.frequency.value = 0.08;
     const lg = this.ctx.createGain(); lg.gain.value = 0.035;
     lfo.connect(lg); lg.connect(g.gain);

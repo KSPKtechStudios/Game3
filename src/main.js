@@ -13,7 +13,7 @@ import { Input } from './input.js';
 import { GODS, INTRO, ITEM_NAMES } from './lore.js';
 import { Post, DEFAULT_GFX } from './post.js';
 import { Grass } from './grass.js';
-import { wind } from './materials.js';
+import { wind, windState } from './materials.js';
 import { loadTreeModels } from './models.js';
 
 const SAVE_KEY = 'saraja-save-v1';
@@ -159,6 +159,53 @@ class Game {
   onLockChange(locked) {
     if (!locked && this.state === 'play' && !this.input.noLock) { this.paused = true; this.ui.showPause(true); this.save(); }
     if (locked) { this.paused = false; this.ui.showPause(false); }
+  }
+
+  // ---------- Tuuli ----------
+  // Perustuuli + satunnaiset puuskat (illalla ja yöllä useammin ja voimakkaampina). Ohjaa puiden ja ruohon
+  // taipumaa (windState), tuulessa lentäviä roskia ja metsän huminaa.
+  updateWind(dt) {
+    const W = this.windCtl ||= { angle: Math.random() * 6.28, env: 0, phase: 'idle', t: 8, peak: 0, strength: 0.1, debris: 0 };
+    const nightish = Math.max(this.sky.night, 1 - Math.min(1, Math.abs(this.sky.sunDir.y) / 0.3));
+    W.angle += Math.sin(this.sky.elapsed * 0.05) * dt * 0.03;
+    W.t -= dt;
+    if (W.phase === 'idle' && W.t <= 0) {
+      W.phase = 'rise'; W.t = 3 + Math.random() * 2;
+      W.peak = (0.45 + Math.random() * 0.4) * (0.75 + nightish * 0.4);
+      W.angle += (Math.random() - 0.5) * 0.8;
+    } else if (W.phase === 'rise') {
+      W.env = Math.min(1, W.env + dt / 3.5);
+      if (W.t <= 0) { W.phase = 'hold'; W.t = 4 + Math.random() * 7; }
+    } else if (W.phase === 'hold') {
+      if (W.t <= 0) W.phase = 'fall';
+    } else if (W.phase === 'fall') {
+      W.env = Math.max(0, W.env - dt / 5);
+      if (W.env <= 0) { W.phase = 'idle'; W.t = (nightish > 0.5 ? 10 : 22) + Math.random() * (nightish > 0.5 ? 20 : 40); }
+    }
+    const ease = W.env * W.env * (3 - 2 * W.env);
+    const base = 0.06 + nightish * 0.1;
+    W.strength = Math.min(1, base + ease * W.peak);
+    const dx = Math.cos(W.angle), dz = Math.sin(W.angle);
+    windState.value.set(dx, dz, W.strength, 0);
+
+    // Tuulessa lentävät roskat (lehtiä, neulasia, kaarnanpaloja) kameran ympärillä, tuulen yläpuolelta
+    if (this.state === 'play' && W.strength > 0.25) {
+      W.debris += dt * (W.strength - 0.25) * 90;
+      const c = this.camera.position, T = this.world.terrain;
+      const cols = [0xb08a3a, 0x8a6a30, 0x6f8a3a, 0xc4a24a, 0x5a4630, 0x9aa05a];
+      while (W.debris >= 1) {
+        W.debris -= 1;
+        const side = (Math.random() - 0.5) * 40, back = 10 + Math.random() * 20;
+        const x = c.x - dx * back - dz * side, z = c.z - dz * back + dx * side;
+        const y = T.height(x, z) + 0.3 + Math.random() * 7;
+        const sp = 5 + W.strength * 9;
+        this.particles.emit(x, y, z, 1, cols[(Math.random() * cols.length) | 0], {
+          speed: 0.8, up: 0.6, grav: -0.35, life: 4 + Math.random() * 3, spread: 0.5, vel: [dx * sp, 0.4, dz * sp],
+        });
+      }
+    }
+    // Humina: hiljainen pohja, metsässä voimakkaampi (aarnimetsässä eniten), puuskassa hieman lisää
+    this.sfx.setWind(0.03 + this.sky.forest * 0.1 + this.sky.deep * 0.12 + W.strength * 0.1, W.strength);
   }
 
   setQuality(q) {
@@ -521,6 +568,7 @@ class Game {
     if (inp.consume('KeyO')) this.ui.toggleSettings();
     if (inp.consume('KeyG')) this.setQuality(!this.quality);
     wind.value += dt;
+    if (this.sky) this.updateWind(dt);
     const playing = this.state === 'play' && !this.paused;
     if (playing) this.updateGame(dt);
     else if (this.state === 'dead') this.hiisi.update(dt, this.player, this.sky.isNight, this.campfires.list, this);
