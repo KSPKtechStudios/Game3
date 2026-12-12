@@ -208,3 +208,13 @@ Bloom levittää yhdenkin NaN-pikselin koko kuvaan, joten koko ruutu muuttuu mus
 - **DOF oletuksena pois** (sumensi kuvaa). Asetusavain on nyt `saraja-gfx3`.
 - **Suorituskyky:** aarnimetsässä näkösäteellä noin 1,6 M kolmiota puissa (lähellä 0,9 M täysmalleina, kaukana 0,74 M LOD-malleina) ja
   0,25 M maastossa. Kohtuullinen nykyiselle GPU:lle. Headless SwiftShader on hidas (ruutu yli 30 s), joten testeissä pitkä aikakatkaisu.
+
+## 2026-12-12 — Sessio 1, jatko: puhtaampi kuva ja koivun lehvästö (v0.6.1)
+- **Halot runkojen ympärillä:** volumetrinen valo ja SSAO lasketaan puolella resoluutiolla, ja tavallinen gaussinen sumennus
+  vuoti tummien runkojen reunojen yli. Nyt **bilateraalinen (syvyyttä kunnioittava) sumennus**: näytteiden paino putoaa, kun
+  lineaarinen syvyys eroaa.
+- **Bloom:** 0.07, säde 0.35, kynnys 1.8 (aiemmin 0.16 / 0.5 / 1.0), joten vain todella kirkkaat kohdat (aurinko, tuli) hehkuvat.
+- **Usva:** perussumu 0,0019, maanpinnan usva 0,02, auringon puoleinen metsähehku heikompi ja volumetrinen tiheys noin 2/3 aiemmasta.
+- **Kameran häivytys** lehvästölle 1,0–2,8 m (aiemmin 1,6–4,2), joten pistekuviota näkyy vähemmän.
+- **Koivu (Blender):** isot riippuvat lehtiverhot vaihdettiin pieniin lehtiryppäisiin (3 ristikkäistä, eri suuntiin kallistettua
+  korttia, 0,75–1,1 m) 0,42 m välein oksia pitkin. Tuloksena ilmava ja kolmiulotteinen latvus. 1912 / LOD 546 kolmiota.

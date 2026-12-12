@@ -133,15 +133,15 @@ export class Sky {
     // Sumu: horisontin väri, sinertävä varjopuolella; auringon puolella lämmin hehku
     this.fogColor.copy(hor).lerp(new THREE.Color(0.32, 0.45, 0.55), 0.35 * (1 - night)).lerp(top, 0.1);
     this.fogSun.setRGB(1.0, 0.78 - dusk * 0.2, 0.5 - dusk * 0.25).multiplyScalar((1 - night) * 1.3).lerp(this.fogColor, night);
-    this.fogDensity = 0.0024 + night * 0.003 + dusk * 0.0015;
-    this.mist = 0.04 + dusk * 0.25 + night * 0.15;
+    this.fogDensity = 0.0019 + night * 0.0025 + dusk * 0.0012;
+    this.mist = 0.02 + dusk * 0.18 + night * 0.1;
     if (sd.y > 0) this.rayColor.setRGB(1.0, 0.82 - dusk * 0.2, 0.55 - dusk * 0.25).multiplyScalar(2.6);
     else this.rayColor.setRGB(0.35, 0.45, 0.75).multiplyScalar(0.5 * night);
     // Metsän sisällä: sakeampi, viileämpi ja tummempi usva; voimakkaammat valonsäteet latvuston aukoista
     const F = this.forest, day = 1 - night;
     // Valheim-tyyli: varjon puolella sinivihreä usva, auringon suunnassa lämmin kultainen hehku
     this.fogColor.lerp(new THREE.Color(0.13, 0.25, 0.3).multiplyScalar(0.4 + 0.6 * day), F * 0.6);
-    this.fogSun.lerp(new THREE.Color(1.0, 0.6, 0.3).multiplyScalar(1.5 * day), F * 0.7 * (1 - night));
+    this.fogSun.lerp(new THREE.Color(1.0, 0.62, 0.32).multiplyScalar(1.05 * day), F * 0.6 * (1 - night));
     this.sunSpread = 5 - F * 3.2;   // metsässä auringon hehku leviää laajemmalle
     // Usva vain kevyesti: aarnimetsä hämärtyy valosta, ei paksusta sumusta
     const D = this.deep;

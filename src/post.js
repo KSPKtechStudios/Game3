@@ -93,13 +93,22 @@ const VOL_FS = COMMON + `
   }`;
 
 // Erotettava 9-näytteen gaussinen sumennus (AO / volumetriikka)
+// Syvyyttä kunnioittava (bilateraalinen) erotettava sumennus: AO ja volumetrinen valo eivät vuoda
+// runkojen ja muiden etualan kohteiden reunojen yli (ei hehkuvia "haloja").
 const BLUR_FS = `
-  uniform sampler2D tInput; uniform vec2 dir; varying vec2 vUv;
+  uniform sampler2D tInput; uniform sampler2D tDepth; uniform vec2 dir; uniform float near; uniform float far; varying vec2 vUv;
+  float lin(vec2 uv){ float z = textureLod(tDepth, uv, 0.0).x; return near * far / (far - z * (far - near)); }
   void main(){
-    vec4 s = textureLod(tInput, vUv, 0.0) * 0.2270270270;
-    s += (textureLod(tInput, vUv + dir * 1.3846153846, 0.0) + textureLod(tInput, vUv - dir * 1.3846153846, 0.0)) * 0.3162162162;
-    s += (textureLod(tInput, vUv + dir * 3.2307692308, 0.0) + textureLod(tInput, vUv - dir * 3.2307692308, 0.0)) * 0.0702702703;
-    gl_FragColor = s;
+    float dc = lin(vUv);
+    vec4 acc = textureLod(tInput, vUv, 0.0) * 0.227; float wsum = 0.227;
+    float offs[2]; offs[0] = 1.3846; offs[1] = 3.2308;
+    float wts[2]; wts[0] = 0.3162; wts[1] = 0.0703;
+    for (int i = 0; i < 2; i++) for (int s = -1; s <= 1; s += 2) {
+      vec2 uv = vUv + dir * offs[i] * float(s);
+      float w = wts[i] * exp(-abs(lin(uv) - dc) / (0.04 * dc + 0.05));
+      acc += textureLod(tInput, uv, 0.0) * w; wsum += w;
+    }
+    gl_FragColor = acc / wsum;
   }`;
 
 // ---------- Kokoaminen: AO + sumu + vesi + volumetriikka ----------
@@ -267,7 +276,7 @@ export class Post {
     const depth = this.rtScene.depthTexture;
     this.aoMat = mk(AO_FS, { ...cu(), tDepth: { value: depth }, proj: { value: new THREE.Matrix4() }, res: { value: new THREE.Vector2(hw, hh) }, kernel: { value: kernel() }, radius: { value: 0.7 } });
     this.volMat = mk(VOL_FS, { ...cu(), tDepth: { value: depth }, tShadow: { value: null }, shadowMatrix: { value: new THREE.Matrix4() }, lightDir: { value: new THREE.Vector3() }, lightColor: { value: new THREE.Color() }, density: { value: 0.02 }, maxDist: { value: 90 }, gAniso: { value: 0.55 } });
-    this.blurMat = mk(BLUR_FS, { tInput: { value: null }, dir: { value: new THREE.Vector2() } });
+    this.blurMat = mk(BLUR_FS, { tInput: { value: null }, tDepth: { value: depth }, dir: { value: new THREE.Vector2() }, near: { value: 0.1 }, far: { value: 800 } });
     this.compMat = mk(COMP_FS, {
       ...cu(), tScene: { value: this.rtScene.texture }, tDepth: { value: depth }, tAO: { value: this.white }, tVol: { value: this.black },
       viewProj: { value: new THREE.Matrix4() }, time: { value: 0 }, aoStrength: { value: 0.6 }, ssr: { value: 1 },
@@ -279,7 +288,7 @@ export class Post {
 
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new FramePass(this));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.16, 0.5, 1.0);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.07, 0.35, 1.8);
     this.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, night: { value: 0 }, forest: { value: 0 }, time: { value: 0 }, grain: { value: 1 }, ca: { value: 1 } }, vertexShader: VS, fragmentShader: GRADE_FS });
     this.smaa = new SMAAPass(W, H);
     this.composer.addPass(this.bloom);
@@ -341,6 +350,7 @@ export class Post {
     const lightDir = this.v.copy(L.position).sub(L.target.position).normalize();
     const lightCol = new THREE.Color().copy(L.color).multiplyScalar(L.intensity);
 
+    this.blurMat.uniforms.near.value = camera.near; this.blurMat.uniforms.far.value = camera.far;
     cam(this.aoMat.uniforms);
     this.aoMat.uniforms.proj.value.copy(camera.projectionMatrix);
 
@@ -349,7 +359,7 @@ export class Post {
     vu.lightDir.value.copy(lightDir);
     vu.lightColor.value.copy(lightCol);
     // Avoimessa maastossa vain häivähdys sirontaa; metsässä latvuston varjot piirtävät säteet näkyviin
-    vu.density.value = (0.0003 + sky.forest * 0.0015 + sky.deep * 0.006) * (1 + sky.mist * 0.3);
+    vu.density.value = (0.0002 + sky.forest * 0.001 + sky.deep * 0.004) * (1 + sky.mist * 0.3);
     vu.gAniso.value = 0.5 + sky.deep * 0.2;
 
     const cu = this.compMat.uniforms;

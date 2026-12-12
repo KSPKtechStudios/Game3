@@ -259,7 +259,7 @@ def pine(name, h, crown_start, limbs, tuft_size, bend, seed, lod=False):
 
 # ---------------- Koivu ----------------
 def leaf_card(b, top, d, length, width, rng):
-    """Riippuva lehtikortti (rauduskoivun riippuvat varvut): yläreuna oksassa, roikkuu alaspäin.
+    """Riippuva lehtikortti (rauduskoivun varvut): yläreuna oksassa, roikkuu alaspäin.
     UV: v = 1 kiinnityskohdassa (ylhäällä), v = 0 kärjessä."""
     side = Vector((-d.y, d.x, 0))
     side = Vector((1, 0, 0)) if side.length < 1e-4 else side.normalized()
@@ -267,6 +267,16 @@ def leaf_card(b, top, d, length, width, rng):
     bot = top + hang * length
     sw = side * (width / 2)
     b.face([bot - sw, bot + sw, top + sw, top - sw], [(0, 0), (1, 0), (1, 1), (0, 1)])
+
+
+def leaf_cluster(b, p, d, size, rng, cards=3):
+    """Pieni lehtirypäs: ristikkäiset, eri suuntiin kallistetut pienet kortit -> ilmava, kolmiulotteinen lehvästö
+    (ei isoja litteitä levyjä)."""
+    for k in range(cards):
+        yaw = math.atan2(d.y, d.x) + k / cards * math.pi + rng.uniform(-0.4, 0.4)
+        dd = Vector((math.cos(yaw), math.sin(yaw), rng.uniform(-0.6, 0.3))).normalized()
+        ln = size * rng.uniform(0.8, 1.2)
+        leaf_card(b, p + UP * ln * 0.45 + dd * rng.uniform(-0.15, 0.15), dd, ln, ln * 0.95, rng)
 
 
 def birch(name, h, seed, lod=False):
@@ -290,18 +300,17 @@ def birch(name, h, seed, lod=False):
             p = lp[0].lerp(lp[-1], dist / L)
             d = (lp[-1] - lp[0]).normalized()
             for s in (-1, 1):
-                off = Vector((-d.y, d.x, 0)).normalized() * s * rng.uniform(0.2, 0.6)
-                ln = rng.uniform(1.2, 2.2) * (0.8 if lod else 1.0)
-                leaf_card(fb, p + off + UP * 0.3, d, ln, ln * 0.9, rng)
-                if not lod and rng.random() < 0.6:
-                    tube(tb, [p, p + off + (d * 0.3 - UP * 0.4) * ln * 0.6], [0.012, 0.005], 3, v_scale=0.25, u_repeat=0.3)
-            dist += (0.9 if lod else 0.55) * rng.uniform(0.8, 1.2)
-        leaf_card(fb, lp[-1] + UP * 0.4, (lp[-1] - lp[0]).normalized(), 1.8, 1.6, rng)
+                off = Vector((-d.y, d.x, 0)).normalized() * s * rng.uniform(0.25, 0.8) + UP * rng.uniform(-0.3, 0.4)
+                sz = rng.uniform(0.75, 1.1) * (1.25 if lod else 1.0)
+                leaf_cluster(fb, p + off, d, sz, rng, 2 if lod else 3)
+                if not lod and rng.random() < 0.7:
+                    tube(tb, [p, p + off], [0.014, 0.006], 3, v_scale=0.25, u_repeat=0.3)
+            dist += (0.8 if lod else 0.42) * rng.uniform(0.8, 1.2)
+        leaf_cluster(fb, lp[-1] + UP * 0.2, (lp[-1] - lp[0]).normalized(), 1.1, rng, 4)
     # latva
     top = path[-1]
-    for k in range(4):
-        a = k / 4 * math.tau
-        leaf_card(fb, top + UP * 0.6, Vector((math.cos(a), math.sin(a), 0)), 1.6, 1.5, rng)
+    for k in range(5):
+        leaf_cluster(fb, top + UP * (0.2 + k * 0.3) + Vector((rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), 0)), Vector((1, 0, 0)), 1.0, rng, 3)
     tb.finish('trunk', 'bark')
     fb.finish('foliage', 'needles')
     export(name, tb.tris + fb.tris, lod)

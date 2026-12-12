@@ -47,3 +47,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     aarnimetsästä puuttuu pimeä tunnelma (liian vähän puita) ja sumu tekee koko paikasta sumean.
 16. **Referenssit:** Valheimin mäntymetsä, jossa korkeat tummat rungot, korkea latvus, auringon suunnassa lämmin oranssi usva
     ja varjon puolella sinivihreä.
+17. **Vähemmän bloomia ja outoa usvaa; koivun lehdet ovat tasaisia levyjä, tee paremmiksi.**

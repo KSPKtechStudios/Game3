@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.6.1] — 2026-12-12
+### Korjattu
+- Hehkuvat halot runkojen ympärillä (bilateraalinen sumennus); bloomia ja usvaa vähemmän.
+### Muutettu
+- Koivun lehvästö pienistä ristikkäisistä lehtiryppäistä isojen litteiden levyjen sijaan.
+
 ## [0.6.0] — 2026-12-12
 ### Muutettu
 - Männyt ja hongat paljon tuuheammiksi; uusi Blender-koivu riippuvine lehtiverhoineen; uusi hilseinen kuusen kaarna.

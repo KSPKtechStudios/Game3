@@ -34,7 +34,7 @@ function windify(mat, sway, flutter, key) {
       transformed.x += sw;
       transformed.z += sw * 0.6;
       transformed += normal * sin(uTime * 5.0 + position.x * 3.0 + position.z * 3.0 + ip.x) * ${flutter.toFixed(4)};`);
-    cameraFade(sh, 1.6, 4.2);
+    cameraFade(sh, 1.0, 2.8);
     // Kaksipuolinen kortti: ei käännetä normaalia takapuolella, muuten takaa katsottu kasvi jää mustaksi
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
   };
