@@ -1,0 +1,27 @@
+{
+  "name": "saraja",
+  "version": "1.0.0",
+  "description": "Saraja – muinaissuomalainen selviytymisseikkailu selaimessa",
+  "main": "index.js",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KSPKtechStudios/game3.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/KSPKtechStudios/game3/issues"
+  },
+  "homepage": "https://github.com/KSPKtechStudios/game3#readme",
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "type": "module"
+}

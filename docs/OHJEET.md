@@ -1,0 +1,21 @@
+# Ohjeloki — käyttäjän pyynnöt ja ohjeet
+
+Kaikki käyttäjän antamat ohjeet kirjataan tähän aikajärjestyksessä, jotta seuraava työsessio näkee,
+mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
+
+## 2026-12-12 — Sessio 1
+
+1. **Pelin luominen**: Tee Valheimin kaltainen seikkailu- ja selviytymispeli.
+   - Teema: **muinaissuomalainen mytologia**.
+   - Grafiikka: **pikseligrafiikan ja hyvän grafiikan yhdistelmä** (kuten Valheim).
+   - Kuvakulma: **kolmas persoona**.
+   - Nimi: **Saraja**.
+   - Alusta: **selain**, pelattava paikallisesti/offline.
+2. **Dokumentointi**: Pidä lokeja, muutoslokia ja tehtävälistoja, joista näkee
+   - mitä ohjeita käyttäjä on antanut,
+   - mitä on tehty ja muokattu,
+   - kokonaiskuvan edistymisestä seuraavia sessioita varten.
+3. **Ensimmäiset työvaiheet** (käyttäjän järjestys): maailman generointi, hahmon liikkumisen fysiikka,
+   pelaajahahmon malli ja muinaissuomalaiset mytologiaelementit.
+4. **Repositorio**: Kloonaa `KSPKtechStudios/Game3` ja vie peli sinne. Kaikki Unreal-tiedostot saa poistaa.
+   *Huom:* kloonatussa repossa oli vain `README.md`, eikä siinä ollut Unreal-tiedostoja poistettavaksi.

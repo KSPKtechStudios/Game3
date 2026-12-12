@@ -1,1 +1,67 @@
-# Game3
+# Saraja
+
+**Saraja** on selaimessa toimiva kolmannen persoonan seikkailu- ja selviytymispeli, joka ammentaa
+muinaissuomalaisesta mytologiasta. Tyyli yhdistää pikseligrafiikan ja low-poly-3D:n, eli matalaresoluutioisen
+renderöinnin, dynaamisen valaistuksen, varjot, sumun, vuorokausirytmin ja revontulet.
+
+> Pohjolan rajamailla lepää Saraja, saari jonka seitakivissä vanhat jumalat nukkuvat. Sampo on vaiennut,
+> ja pimeän tullen hiidet nousevat korvesta. Etsi viisi seitaa, herätä niiden haltijat ja anna Sammon jauhaa jälleen.
+
+## Pelaaminen
+
+Avaa `dist/saraja.html` selaimessa. Tiedosto on täysin itsenäinen eikä tarvitse verkkoyhteyttä tai
+palvelinta. Peli tallentuu automaattisesti selaimen `localStorage`en.
+
+| Näppäin | Toiminto |
+|---|---|
+| WASD | liiku |
+| Shift | juokse (kuluttaa kestävyyttä) |
+| Välilyönti | hyppää |
+| Hiiri | katso ympärille (osoitin lukittuu klikatessa), vasen painike = kirveen isku |
+| Oikea hiiren painike + raahaus | katso ympärille, jos osoittimen lukitus ei ole käytettävissä |
+| Rulla | kameran etäisyys |
+| E | poimi marjat / herätä seita |
+| B | rakenna nuotio (5 puuta + 3 kiveä) |
+| F | syö marja (lakka ensin) |
+| Q | Väinämöisen laulu (siunauksen jälkeen) |
+| P | vaihda pikselikokoa (1–4) |
+| M | äänet päälle/pois |
+| Esc | tauko |
+
+## Sisältö
+
+- **Proseduraalinen saari** (säteeltään noin 900 m): biomeina niitty, havumetsä, suo, ranta ja tunturi, sekä järviä ja meri.
+- **Kasvillisuus**: kuuset, koivut, männyt, kivet, mustikka- ja lakkamättäät sekä heinät ja kaislat.
+- **Fysiikka**: painovoima, hyppy, juoksu ja kestävyys, uiminen ja hukkuminen, liukuminen jyrkillä rinteillä, putoamisvahinko sekä törmäykset puihin ja kiviin.
+- **Viisi seitakiveä**: Ukko, Tapio, Ahti, Mielikki ja Väinämöinen. Jokainen antaa runosäkeen ja pysyvän siunauksen.
+- **Hiidet**: yön olentoja, jotka vaanivat pelaajaa, väistävät nuotioita ja palavat savuksi auringon noustessa.
+- **Nuotiot**: valo, lämpö (parantaa), suoja hiisiltä ja uudelleensyntymispaikka.
+- **Vuorokausi**: 12 minuutin päivä, tähdet, kuu ja revontulet.
+- **Tavoite**: kun kaikki viisi seitaa on herätetty, Sampo herää.
+
+## Kehitys
+
+```bash
+npm install
+npm run build      # -> dist/saraja.html
+```
+
+Lähdekoodi on kansiossa `src/`:
+
+| Tiedosto | Sisältö |
+|---|---|
+| `main.js` | pääsilmukka, pelilogiikka, kamera, tallennus |
+| `world.js` | maastolohkot, kasvillisuus, vesi, seitakivet |
+| `terrain.js` | korkeus- ja biomifunktiot |
+| `player.js` | pelaajahahmo ja liikefysiikka |
+| `hiisi.js` | viholliset |
+| `sky.js` | taivas, aurinko, kuu, tähdet, revontulet |
+| `campfires.js`, `particles.js` | nuotiot ja hiukkaset |
+| `audio.js` | syntetisoidut äänitehosteet (Web Audio) |
+| `ui.js`, `index.html` | käyttöliittymä |
+| `lore.js` | jumalat, säkeet, tarinatekstit |
+
+Projektin dokumentaatio on kansiossa [`docs/`](docs/): [ohjeloki](docs/OHJEET.md), [työloki](docs/LOKI.md),
+[tehtävälista](docs/TODO.md) ja [muutosloki](CHANGELOG.md).
+
+Grafiikkamoottorina on [three.js](https://threejs.org/) (MIT-lisenssi), joka on niputettu `dist/saraja.html`-tiedostoon.

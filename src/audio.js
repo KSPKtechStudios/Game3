@@ -1,0 +1,87 @@
+// Äänitehosteet syntetisoidaan Web Audiolla (ei äänitiedostoja -> toimii offline).
+export class Sfx {
+  constructor() { this.ctx = null; this.muted = false; }
+
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    try {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch { return; }
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.5;
+    this.master.connect(this.ctx.destination);
+    const len = this.ctx.sampleRate * 2;
+    this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = this.noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.startWind();
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.master) this.master.gain.value = this.muted ? 0 : 0.5;
+    return this.muted;
+  }
+
+  noise(dur, freq, q, vol, type = 'bandpass', delay = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + delay;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const f = this.ctx.createBiquadFilter();
+    f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(f); f.connect(g); g.connect(this.master);
+    src.start(t, Math.random()); src.stop(t + dur + 0.05);
+  }
+
+  tone(freq, dur, type, vol, slideTo = null, delay = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+
+  startWind() {
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf; src.loop = true;
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.value = 380;
+    const g = this.ctx.createGain(); g.gain.value = 0.05;
+    const lfo = this.ctx.createOscillator(); lfo.frequency.value = 0.08;
+    const lg = this.ctx.createGain(); lg.gain.value = 0.035;
+    lfo.connect(lg); lg.connect(g.gain);
+    src.connect(f); f.connect(g); g.connect(this.master);
+    src.start(); lfo.start();
+  }
+
+  swish() { this.noise(0.15, 1800, 0.8, 0.12, 'bandpass'); }
+  chop() { this.noise(0.12, 900, 1.2, 0.7); this.tone(140, 0.08, 'square', 0.12); }
+  stone() { this.noise(0.09, 2600, 2, 0.6); this.tone(900, 0.05, 'square', 0.06); }
+  fell() { this.noise(0.9, 300, 0.7, 0.6, 'lowpass'); this.tone(90, 0.6, 'triangle', 0.25, 40); }
+  hit() { this.tone(220, 0.15, 'sawtooth', 0.22, 70); this.noise(0.1, 700, 1, 0.4); }
+  hurt() { this.tone(320, 0.22, 'square', 0.18, 110); }
+  growl() { this.tone(75, 0.8, 'sawtooth', 0.14, 48); this.tone(110, 0.6, 'sawtooth', 0.06, 60, 0.1); }
+  pick() { this.tone(660, 0.08, 'triangle', 0.25); this.tone(990, 0.1, 'triangle', 0.2, null, 0.07); }
+  eat() { this.noise(0.08, 1200, 2, 0.3); this.noise(0.08, 1100, 2, 0.3, 'bandpass', 0.12); }
+  fire() { this.noise(0.6, 500, 0.5, 0.5, 'lowpass'); this.tone(200, 0.4, 'triangle', 0.1, 400); }
+  thunder() { this.noise(2.2, 160, 0.4, 1.2, 'lowpass'); this.noise(0.25, 2000, 0.5, 0.5, 'highpass'); }
+  // Kanteleen näppäilyä: D-molli-pentatoniikka
+  kantele(n = 6) {
+    const notes = [293.7, 349.2, 392, 440, 523.3, 587.3, 698.5];
+    for (let i = 0; i < n; i++) {
+      const f = notes[(Math.random() * notes.length) | 0];
+      this.tone(f, 1.4, 'triangle', 0.18, null, i * 0.17);
+      this.tone(f * 2, 0.6, 'sine', 0.05, null, i * 0.17);
+    }
+  }
+}

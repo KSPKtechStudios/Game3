@@ -1,0 +1,469 @@
+// Saraja — pääsilmukka ja pelilogiikka.
+import * as THREE from 'three';
+import { World, TYPES } from './world.js';
+import { WATER_LEVEL, BIOME_NAMES } from './terrain.js';
+import { Player } from './player.js';
+import { HiisiManager } from './hiisi.js';
+import { Sky } from './sky.js';
+import { Particles } from './particles.js';
+import { Campfires } from './campfires.js';
+import { Sfx } from './audio.js';
+import { UI } from './ui.js';
+import { Input } from './input.js';
+import { GODS, INTRO, ITEM_NAMES } from './lore.js';
+
+const SAVE_KEY = 'saraja-save-v1';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+
+class Game {
+  constructor() {
+    this.canvas = document.getElementById('game');
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.BasicShadowMap;
+    this.pixelScale = 3;
+    this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 800);
+    this.sfx = new Sfx();
+    this.ui = new UI(this);
+    this.input = new Input(this.canvas, this);
+    this.state = 'menu';
+    this.paused = false;
+    this.camYaw = 0.6; this.camPitch = 0.35; this.camDist = 7; this.curDist = 7;
+    this.effects = [];
+    document.getElementById('intro').textContent = INTRO;
+    addEventListener('resize', () => this.resize());
+    addEventListener('beforeunload', () => { if (this.state !== 'menu') this.save(); });
+    this.resize();
+
+    const save = this.loadSave();
+    this.setupWorld(save ? save.seed : (Math.random() * 1e9) | 0, save);
+    this.ui.showMenu(!!save);
+    this.clock = new THREE.Clock();
+    this.renderer.setAnimationLoop(() => this.loop());
+  }
+
+  resize() {
+    const w = innerWidth, h = innerHeight;
+    this.renderer.setPixelRatio(1 / this.pixelScale);
+    this.renderer.setSize(w, h);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  hasSave() { return !!localStorage.getItem(SAVE_KEY); }
+  loadSave() {
+    try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.v === 1 ? d : null; } catch { return null; }
+  }
+
+  save() {
+    if (!this.world) return;
+    const p = this.player;
+    const data = {
+      v: 1, seed: this.world.seed, pos: [p.pos.x, p.pos.y, p.pos.z], hp: p.hp, inv: this.inv,
+      removed: [...this.world.removed], fires: this.campfires.list.map((f) => [f.x, f.z]),
+      awake: this.world.seitas.filter((s) => s.awake).map((s) => s.god.id),
+      t: this.sky.t, day: this.sky.day, respawn: this.respawn, won: this.won,
+    };
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch { /* tallennustila täynnä */ }
+  }
+
+  findSpawn(T) {
+    for (let r = 0; r < 300; r += 4) {
+      for (let a = 0; a < Math.PI * 2; a += 0.5) {
+        const x = Math.cos(a) * r, z = Math.sin(a) * r;
+        const h = T.height(x, z);
+        if (h > 1.5 && h < 12 && T.normal(x, z).y > 0.9) return { x, z };
+      }
+    }
+    return { x: 0, z: 0 };
+  }
+
+  setupWorld(seed, save) {
+    if (this.world) this.world.dispose();
+    this.scene = new THREE.Scene();
+    this.scene.fog = new THREE.Fog(0x9fb4c4, 60, 225);
+    this.sky = new Sky(this.scene);
+    this.particles = new Particles(this.scene);
+    this.world = new World(this.scene, seed, new Set(save?.removed || []));
+    this.player = new Player(this.scene, this.world);
+    this.hiisi = new HiisiManager(this.scene, this.world, this.particles, this.sfx);
+    this.campfires = new Campfires(this.scene, this.world, this.particles);
+    this.inv = { puu: 0, kivi: 0, mustikka: 0, lakka: 0 };
+    this.blessed = new Set();
+    this.won = false;
+    this.biome = 1;
+    const T = this.world.terrain;
+    const sp = this.findSpawn(T);
+    this.spawnPoint = sp;
+    this.respawn = { x: sp.x, z: sp.z };
+    const p = this.player;
+    p.pos.set(sp.x, T.height(sp.x, sp.z), sp.z);
+    if (save) {
+      p.pos.set(save.pos[0], save.pos[1], save.pos[2]);
+      Object.assign(this.inv, save.inv);
+      (save.fires || []).forEach(([x, z]) => this.campfires.add(x, z));
+      for (const s of this.world.seitas) if ((save.awake || []).includes(s.god.id)) { this.world.awakenSeita(s); this.blessed.add(s.god.id); }
+      this.sky.t = save.t ?? 0.3;
+      this.sky.day = save.day ?? 1;
+      if (save.respawn) this.respawn = save.respawn;
+      this.won = !!save.won;
+      if (this.won) this.sky.auroraBoost = 1;
+    }
+    this.applyBlessings();
+    if (save) p.hp = clamp(save.hp ?? p.maxHp, 1, p.maxHp);
+    p.facing = this.camYaw + Math.PI;
+    p.animate(0, 0, false);
+    this.world.preload(p.pos.x, p.pos.z, 2);
+    this.saveTimer = 0; this.ukkoTimer = 8; this.songCd = 0;
+    this.wasNight = this.sky.isNight;
+  }
+
+  start(cont) {
+    this.sfx.init();
+    if (!cont) {
+      localStorage.removeItem(SAVE_KEY);
+      this.setupWorld((Math.random() * 1e9) | 0, null);
+    }
+    this.state = 'play';
+    this.ui.hideMenu();
+    this.input.requestLock();
+    this.ui.toast(cont ? `Palaat Sarajaan. Päivä ${this.sky.day}.` : 'Heräät Sarajan niityltä. Etsi seitakivien valopylväät.', 'myth');
+    if (!cont) setTimeout(() => this.ui.toast('Kaada puita ja kerää kiviä. Nuotio (B) suojaa yöltä.'), 1500);
+    this.save();
+  }
+
+  resume() {
+    this.paused = false;
+    this.ui.showPause(false);
+    if (!this.input.noLock) this.input.requestLock();
+  }
+
+  onLockChange(locked) {
+    if (!locked && this.state === 'play' && !this.input.noLock) { this.paused = true; this.ui.showPause(true); this.save(); }
+    if (locked) { this.paused = false; this.ui.showPause(false); }
+  }
+
+  applyBlessings() {
+    const p = this.player;
+    p.maxHp = 100 + (this.blessed.has('mielikki') ? 50 : 0);
+    p.maxSt = 100 + (this.blessed.has('tapio') ? 50 : 0);
+    this.ui.blessings(GODS.filter((g) => this.blessed.has(g.id)));
+  }
+
+  // ---------- Toiminnot ----------
+  resolveSwing() {
+    const p = this.player;
+    const fx = Math.sin(p.facing), fz = Math.cos(p.facing);
+    let hitAny = false;
+    for (const h of this.hiisi.list) {
+      if (h.dead) continue;
+      const dx = h.pos.x - p.pos.x, dz = h.pos.z - p.pos.z, d = Math.hypot(dx, dz);
+      if (d < 2.7 && (dx * fx + dz * fz) / Math.max(d, 0.01) > 0.35) {
+        this.hiisi.damage(h, this.blessed.has('ukko') ? 35 : 25, fx, fz);
+        if (h.dead) this.ui.toast('Hiisi hajosi savuksi.', 'good');
+        hitAny = true;
+      }
+    }
+    if (hitAny) return;
+    const cx = p.pos.x + fx * 1.1, cz = p.pos.z + fz * 1.1;
+    let best = null, bd = Infinity;
+    for (const it of this.world.nearbyItems(cx, cz, 0.9)) {
+      const def = TYPES[it.type];
+      if (!def || !def.hp || !def.drop) continue;
+      const d = Math.hypot(it.x - cx, it.z - cz);
+      if (d < bd) { bd = d; best = it; }
+    }
+    if (!best) return;
+    const def = TYPES[best.type];
+    best.hp--;
+    const hy = Math.max(best.y, p.pos.y) + 1;
+    if (def.tree) { this.sfx.chop(); this.particles.emit(best.x, hy, best.z, 8, 0xc9a26b, { speed: 3, up: 3 }); }
+    else { this.sfx.stone(); this.particles.emit(best.x, hy - 0.4, best.z, 8, 0x8a8a86, { speed: 3, up: 3 }); }
+    if (best.hp <= 0) {
+      this.world.removeItem(best);
+      const [k, n] = def.drop;
+      const amount = n + (Math.random() < 0.5 ? 1 : 0);
+      this.inv[k] += amount;
+      this.ui.toast(`+${amount} ${ITEM_NAMES[k]}`, 'good');
+      if (def.tree) {
+        this.sfx.fell();
+        this.particles.emit(best.x, best.y + 4, best.z, 40, best.type === 'koivu' ? 0x74a03c : 0x24452a, { speed: 3, up: 2, spread: 3, life: 1.4, grav: -4 });
+      } else {
+        this.particles.emit(best.x, best.y + 0.5, best.z, 25, 0x77756f, { speed: 4, up: 4, spread: 1 });
+      }
+    }
+  }
+
+  findFocus() {
+    const p = this.player;
+    let best = null, bd = Infinity;
+    for (const s of this.world.seitas) {
+      const d = Math.hypot(s.x - p.pos.x, s.z - p.pos.z);
+      if (d < 4.5 && d < bd) { bd = d; best = { kind: 'seita', target: s }; }
+    }
+    if (best) return best;
+    for (const it of this.world.nearbyItems(p.pos.x, p.pos.z, 2.2)) {
+      if (!TYPES[it.type]?.pick) continue;
+      const d = Math.hypot(it.x - p.pos.x, it.z - p.pos.z);
+      if (d < bd) { bd = d; best = { kind: 'pick', target: it }; }
+    }
+    if (best) return best;
+    const fx = Math.sin(p.facing), fz = Math.cos(p.facing);
+    for (const it of this.world.nearbyItems(p.pos.x + fx * 1.1, p.pos.z + fz * 1.1, 0.9)) {
+      const def = TYPES[it.type];
+      if (def?.drop) return { kind: def.tree ? 'chop' : 'mine', target: it };
+    }
+    return null;
+  }
+
+  interact(focus) {
+    if (!focus) return;
+    if (focus.kind === 'seita') {
+      const s = focus.target;
+      if (s.awake) { this.ui.rune(s.god); return; }
+      this.awaken(s);
+    } else if (focus.kind === 'pick') {
+      const it = focus.target;
+      const [k, n] = TYPES[it.type].pick;
+      this.world.removeItem(it);
+      this.inv[k] += n;
+      this.sfx.pick();
+      this.ui.toast(`+${n} ${ITEM_NAMES[k]}`, 'good');
+    }
+  }
+
+  awaken(s) {
+    this.world.awakenSeita(s);
+    this.blessed.add(s.god.id);
+    this.applyBlessings();
+    this.player.hp = this.player.maxHp;
+    this.sfx.kantele(8);
+    this.ui.rune(s.god);
+    this.particles.emit(s.x, s.y + 2, s.z, 80, 0xffd27a, { speed: 5, up: 6, grav: -2, life: 2, spread: 2 });
+    if (s.god.id === 'ukko') { this.sfx.thunder(); this.sky.flash = 1; }
+    const count = this.world.seitas.filter((x) => x.awake).length;
+    this.ui.toast(`${s.god.name} herää. Seitoja herätetty ${count}/5.`, 'myth');
+    if (count === 5 && !this.won) {
+      this.won = true;
+      this.sky.auroraBoost = 1;
+      setTimeout(() => { this.sfx.kantele(14); this.ui.showWin(); if (document.pointerLockElement) document.exitPointerLock(); }, 5000);
+    }
+    this.save();
+  }
+
+  eat() {
+    const p = this.player;
+    if (p.hp >= p.maxHp) { this.ui.toast('Olet jo täysissä voimissa.'); return; }
+    const mult = this.blessed.has('mielikki') ? 2 : 1;
+    if (this.inv.lakka > 0) { this.inv.lakka--; p.hp += 35 * mult; this.ui.toast(`Söit lakan. +${35 * mult} elinvoimaa`, 'good'); }
+    else if (this.inv.mustikka > 0) { this.inv.mustikka--; p.hp += 12 * mult; this.ui.toast(`Söit mustikan. +${12 * mult} elinvoimaa`, 'good'); }
+    else { this.ui.toast('Sinulla ei ole marjoja. Etsi mustikoita metsästä tai lakkoja suolta.', 'bad'); return; }
+    p.hp = Math.min(p.hp, p.maxHp);
+    this.sfx.eat();
+  }
+
+  build() {
+    const p = this.player;
+    if (this.inv.puu < 5 || this.inv.kivi < 3) { this.ui.toast(`Nuotioon tarvitaan 5 puuta ja 3 kiveä (sinulla ${this.inv.puu} ja ${this.inv.kivi}).`, 'bad'); return; }
+    const x = p.pos.x + Math.sin(p.facing) * 2.2, z = p.pos.z + Math.cos(p.facing) * 2.2;
+    if (this.world.terrain.height(x, z) < 0.3) { this.ui.toast('Et voi sytyttää tulta veteen.', 'bad'); return; }
+    this.inv.puu -= 5; this.inv.kivi -= 3;
+    this.campfires.add(x, z);
+    this.respawn = { x, z };
+    this.sfx.fire();
+    this.ui.toast('Nuotio sytytetty. Se lämmittää, karkottaa hiidet ja on nyt lepopaikkasi.', 'good');
+    this.save();
+  }
+
+  song() {
+    if (!this.blessed.has('vainamoinen')) return;
+    if (this.songCd > 0) { this.ui.toast(`Ääni lepää vielä ${Math.ceil(this.songCd)} s.`); return; }
+    this.songCd = 40;
+    this.sfx.kantele(10);
+    const p = this.player;
+    let n = 0;
+    for (const h of this.hiisi.list) {
+      if (!h.dead && Math.hypot(h.pos.x - p.pos.x, h.pos.z - p.pos.z) < 20) { this.hiisi.kill(h); n++; }
+    }
+    for (let i = 0; i < 24; i++) {
+      const a = i / 24 * Math.PI * 2;
+      this.particles.emit(p.pos.x + Math.cos(a) * 3, p.pos.y + 1, p.pos.z + Math.sin(a) * 3, 3, 0xffe08a, { speed: 6, up: 1, grav: 0, life: 1.2 });
+    }
+    this.ui.toast(n ? `Väinämöisen laulu kaikuu: ${n} hiittä vajoaa suohon!` : 'Väinämöisen laulu kaikuu korvessa.', 'myth');
+  }
+
+  lightning(x, z) {
+    const T = this.world.terrain;
+    const y0 = T.height(x, z);
+    const pts = [];
+    let px = x, pz = z;
+    for (let i = 0; i <= 12; i++) {
+      const y = y0 + 70 - i * (70 / 12);
+      pts.push(new THREE.Vector3(px, y, pz));
+      px = x + (Math.random() - 0.5) * 3 * (1 - i / 12); pz = z + (Math.random() - 0.5) * 3 * (1 - i / 12);
+    }
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xdfe8ff, fog: false }));
+    this.scene.add(line);
+    this.effects.push({ obj: line, t: 0.3 });
+    this.sky.flash = 1;
+    this.sfx.thunder();
+    this.particles.emit(x, y0 + 0.5, z, 40, 0xbcd0ff, { speed: 6, up: 5, life: 0.8 });
+  }
+
+  die() {
+    this.state = 'dead';
+    this.player.alive = false;
+    this.ui.showDeath(true);
+    setTimeout(() => {
+      const p = this.player, T = this.world.terrain;
+      p.pos.set(this.respawn.x, T.height(this.respawn.x, this.respawn.z) + 0.5, this.respawn.z);
+      p.vel.set(0, 0, 0);
+      p.hp = p.maxHp * 0.6; p.stamina = p.maxSt; p.alive = true;
+      this.inv.mustikka = Math.floor(this.inv.mustikka / 2);
+      this.inv.lakka = Math.floor(this.inv.lakka / 2);
+      this.hiisi.clearAll();
+      this.ui.showDeath(false);
+      this.state = 'play';
+      this.ui.toast('Palasit Tuonelan rannalta. Puolet marjoistasi jäi virtaan.', 'bad');
+      this.save();
+    }, 3500);
+  }
+
+  // ---------- Silmukka ----------
+  updateGame(dt) {
+    const p = this.player, inp = this.input, T = this.world.terrain;
+    p.update(dt, inp, this.camYaw, this);
+    this.hiisi.update(dt, p, this.sky.isNight, this.campfires.list, this);
+
+    const focus = this.findFocus();
+    if (inp.consume('KeyE')) this.interact(focus);
+    if (inp.consume('KeyB')) this.build();
+    if (inp.consume('KeyF')) this.eat();
+    if (inp.consume('KeyQ')) this.song();
+
+    let prompt = '';
+    if (focus?.kind === 'seita') prompt = focus.target.awake ? `<b>[E]</b> Kuuntele: ${focus.target.god.name}` : `<b>[E]</b> Herätä seita: <span style="color:${hex(focus.target.god.color)}">${focus.target.god.name}</span>`;
+    else if (focus?.kind === 'pick') prompt = `<b>[E]</b> Poimi ${focus.target.type === 'lakka' ? 'lakat' : 'mustikat'}`;
+    else if (focus?.kind === 'chop') prompt = '<b>[Hiiri]</b> Kaada puu';
+    else if (focus?.kind === 'mine') prompt = '<b>[Hiiri]</b> Louhi kiveä';
+    this.ui.prompt(prompt);
+
+    // Nuotion lämpö
+    const nf = this.campfires.nearest(p.pos.x, p.pos.z);
+    const warm = nf && nf.dist < 6;
+    if (warm) p.hp = Math.min(p.maxHp, p.hp + 3 * dt);
+    const st = [];
+    if (warm) st.push('🔥 Tulen lämpö');
+    if (p.swimming) st.push(this.blessed.has('ahti') ? '🌊 Ahti kantaa' : '🌊 Uit — kestävyys kuluu');
+    if (this.blessed.has('vainamoinen')) st.push(this.songCd > 0 ? `Laulu ${Math.ceil(this.songCd)} s` : 'Laulu valmis [Q]');
+    this.ui.status(st.join('<br>'));
+    this.songCd = Math.max(0, this.songCd - dt);
+
+    // Ukon salama
+    if (this.blessed.has('ukko') && this.sky.isNight) {
+      this.ukkoTimer -= dt;
+      if (this.ukkoTimer <= 0) {
+        let target = null, td = 35;
+        for (const h of this.hiisi.list) { if (h.dead) continue; const d = Math.hypot(h.pos.x - p.pos.x, h.pos.z - p.pos.z); if (d < td) { td = d; target = h; } }
+        if (target) { this.lightning(target.pos.x, target.pos.z); this.hiisi.kill(target); this.ukkoTimer = 12; }
+        else this.ukkoTimer = 2;
+      }
+    }
+
+    // Vuorokausi-ilmoitukset
+    if (this.sky.isNight !== this.wasNight) {
+      this.wasNight = this.sky.isNight;
+      if (this.sky.isNight) { this.ui.toast('Yö laskeutuu. Hiidet heräävät — pysy tulen lähellä.', 'bad'); this.sfx.growl(); }
+      else this.ui.toast(`Aurinko nousee. Päivä ${this.sky.day}.`, 'myth');
+    }
+
+    if (p.hp <= 0 && p.alive) this.die();
+
+    this.saveTimer += dt;
+    if (this.saveTimer > 15) { this.saveTimer = 0; this.save(); }
+
+    this.biome = T.biome(p.pos.x, p.pos.z, p.pos.y);
+    this.ui.info(`Päivä ${this.sky.day} · ${this.sky.timeName()} · ${BIOME_NAMES[this.biome]}`);
+    this.ui.bars(p);
+    this.ui.inv(this.inv);
+
+    // Kompassi: herättämättömät seidat ja lepopaikka
+    const heading = -this.camYaw;
+    const marks = [];
+    for (const s of this.world.seitas) {
+      const dx = s.x - p.pos.x, dz = s.z - p.pos.z;
+      marks.push({ bearing: Math.atan2(dx, -dz), color: s.awake ? '#ffd27a' : hex(s.god.color), label: s.awake ? '✦' : '◆' });
+    }
+    marks.push({ bearing: Math.atan2(this.respawn.x - p.pos.x, -(this.respawn.z - p.pos.z)), color: '#ff8a3a', label: '▲' });
+    this.ui.compass(heading, marks);
+  }
+
+  updateCamera(dt) {
+    const inp = this.input;
+    if (this.state === 'menu') {
+      this.camYaw += dt * 0.04;
+      this.camPitch = 0.28; this.camDist = 13;
+    } else {
+      this.camYaw -= inp.mouseDX * 0.0028;
+      this.camPitch = clamp(this.camPitch + inp.mouseDY * 0.0028, -0.25, 1.25);
+      this.camDist = clamp(this.camDist + inp.wheel * 0.8, 2.5, 14);
+      if (inp.down('ArrowLeft')) this.camYaw += dt * 2;
+      if (inp.down('ArrowRight')) this.camYaw -= dt * 2;
+      if (inp.down('ArrowUp')) this.camPitch = clamp(this.camPitch + dt, -0.25, 1.25);
+      if (inp.down('ArrowDown')) this.camPitch = clamp(this.camPitch - dt, -0.25, 1.25);
+    }
+    const p = this.player.pos, T = this.world.terrain;
+    const tx = p.x, ty = p.y + 1.6, tz = p.z;
+    const cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch);
+    const ox = Math.sin(this.camYaw) * cp, oy = sp, oz = Math.cos(this.camYaw) * cp;
+    let dist = this.camDist;
+    for (let i = 1; i <= 10; i++) {
+      const d = this.camDist * i / 10;
+      if (T.height(tx + ox * d, tz + oz * d) + 0.4 > ty + oy * d) { dist = Math.max(1.2, d - this.camDist / 10); break; }
+    }
+    // Ettei kamera jää puun latvuksen sisään
+    for (const it of this.world.nearbyItems(tx, tz, this.camDist + 2)) {
+      const def = TYPES[it.type];
+      if (!def?.tree) continue;
+      const fr = it.r * 2.4, px = it.x - tx, pz = it.z - tz, L2 = ox * ox + oz * oz;
+      if (L2 < 1e-4) continue;
+      const t = (px * ox + pz * oz) / L2;
+      if (t < 1 || t > dist) continue;
+      const qx = ox * t - px, qz = oz * t - pz;
+      if (qx * qx + qz * qz > fr * fr) continue;
+      const y = ty + oy * t, s = it.r / def.r;
+      if (y < it.y + 1.2 * s || y > it.y + 7 * s) continue;
+      dist = Math.max(2, t - fr);
+    }
+    this.curDist = dist < this.curDist ? dist : this.curDist + (dist - this.curDist) * Math.min(1, dt * 4);
+    const cam = this.camera.position;
+    cam.set(tx + ox * this.curDist, ty + oy * this.curDist, tz + oz * this.curDist);
+    cam.y = Math.max(cam.y, Math.max(T.height(cam.x, cam.z), WATER_LEVEL) + 0.35);
+    this.camera.lookAt(tx, ty, tz);
+  }
+
+  loop() {
+    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const inp = this.input;
+    if (inp.consume('KeyP')) { this.pixelScale = this.pixelScale >= 4 ? 1 : this.pixelScale + 1; this.resize(); this.ui.toast(`Pikselikoko: ${this.pixelScale}`); }
+    if (inp.consume('KeyM')) this.ui.toast(this.sfx.toggleMute() ? 'Äänet pois' : 'Äänet päällä');
+    const playing = this.state === 'play' && !this.paused;
+    if (playing) this.updateGame(dt);
+    else if (this.state === 'dead') this.hiisi.update(dt, this.player, this.sky.isNight, this.campfires.list, this);
+    this.sky.update(this.paused ? 0 : dt, this.player.pos, this.camera);
+    this.world.update(this.player.pos.x, this.player.pos.z, this.paused ? 0 : dt);
+    this.updateCamera(dt);
+    this.particles.update(dt);
+    this.campfires.update(dt, this.player.pos.x, this.player.pos.z, this.sky.night);
+    for (let i = this.effects.length - 1; i >= 0; i--) {
+      const e = this.effects[i];
+      e.t -= dt;
+      if (e.t <= 0) { this.scene.remove(e.obj); e.obj.geometry.dispose(); this.effects.splice(i, 1); }
+    }
+    this.renderer.render(this.scene, this.camera);
+    inp.endFrame();
+  }
+}
+
+window.__saraja = new Game();

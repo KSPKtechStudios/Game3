@@ -1,0 +1,50 @@
+// Näppäimistö ja hiiri. Osoittimen lukitus; jos sitä ei saa (esim. iframe), kamera
+// käännetään raahaamalla hiiren oikealla painikkeella.
+export class Input {
+  constructor(canvas, game) {
+    this.canvas = canvas;
+    this.game = game;
+    this.keys = new Set();
+    this.pressed = new Set();
+    this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0;
+    this.locked = false; this.rmb = false; this.noLock = false;
+
+    addEventListener('keydown', (e) => {
+      if (!this.keys.has(e.code)) this.pressed.add(e.code);
+      this.keys.add(e.code);
+      if (['Space', 'Tab'].includes(e.code)) e.preventDefault();
+    });
+    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('blur', () => this.keys.clear());
+    canvas.addEventListener('mousedown', (e) => {
+      game.sfx.init();
+      if (e.button === 0 && game.state === 'play') {
+        if (!this.locked && !this.noLock) this.requestLock();
+        else this.pressed.add('Attack');
+      }
+      if (e.button === 2) this.rmb = true;
+    });
+    addEventListener('mouseup', (e) => { if (e.button === 2) this.rmb = false; });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    addEventListener('mousemove', (e) => {
+      if (this.locked || this.rmb) { this.mouseDX += e.movementX || 0; this.mouseDY += e.movementY || 0; }
+    });
+    canvas.addEventListener('wheel', (e) => { this.wheel += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
+    document.addEventListener('pointerlockchange', () => {
+      this.locked = document.pointerLockElement === canvas;
+      game.onLockChange(this.locked);
+    });
+    document.addEventListener('pointerlockerror', () => { this.noLock = true; });
+  }
+
+  requestLock() {
+    try {
+      const p = this.canvas.requestPointerLock();
+      if (p && p.catch) p.catch(() => { this.noLock = true; });
+    } catch { this.noLock = true; }
+  }
+
+  down(code) { return this.keys.has(code); }
+  consume(code) { if (this.pressed.has(code)) { this.pressed.delete(code); return true; } return false; }
+  endFrame() { this.pressed.clear(); this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0; }
+}

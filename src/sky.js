@@ -1,0 +1,136 @@
+// Taivas: vuorokausirytmi, aurinko/kuu, tähdet ja revontulet.
+import * as THREE from 'three';
+import { smooth } from './terrain.js';
+
+const VERT = `
+varying vec3 vDir;
+void main(){
+  vDir = position;
+  vec4 p = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * p;
+  gl_Position.z = gl_Position.w * 0.9999;
+}`;
+
+const FRAG = `
+uniform vec3 top; uniform vec3 hor; uniform vec3 sunDir;
+uniform float night; uniform float time; uniform float aurora;
+varying vec3 vDir;
+float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+  float a=hash(vec3(i,0.0)), b=hash(vec3(i+vec2(1,0),0.0)), c=hash(vec3(i+vec2(0,1),0.0)), d=hash(vec3(i+vec2(1,1),0.0));
+  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+void main(){
+  vec3 d = normalize(vDir);
+  float h = max(d.y, 0.0);
+  vec3 col = mix(hor, top, pow(h, 0.55));
+  if (d.y < 0.0) col = mix(hor, hor*0.55, min(-d.y*3.0, 1.0));
+  float s = max(dot(d, sunDir), 0.0);
+  col += vec3(1.0,0.75,0.45) * pow(s, 10.0) * 0.4 * (1.0-night);
+  col += vec3(1.0,0.96,0.85) * smoothstep(0.9975, 0.999, s) * (1.0-night);
+  float m = max(dot(d, -sunDir), 0.0);
+  col += vec3(0.85,0.9,1.0) * smoothstep(0.9988, 0.9994, m) * night;
+  float st = step(0.9965, hash(floor(d*160.0)));
+  col += vec3(st) * night * smoothstep(0.0, 0.25, d.y) * (0.6 + 0.4*sin(time*3.0 + hash(floor(d*160.0))*20.0));
+  if (aurora > 0.0 && d.y > 0.03) {
+    vec2 uv = d.xz / (d.y + 0.25) * 1.4;
+    float w = vnoise(uv*1.3 + vec2(time*0.04, 0.0))*4.0;
+    float a = sin(uv.x*1.7 + uv.y*0.6 + time*0.08 + w);
+    a = smoothstep(0.55, 1.0, a) * smoothstep(0.03, 0.3, d.y) * smoothstep(0.95, 0.45, d.y);
+    float curtain = 0.6 + 0.4*vnoise(vec2(uv.x*8.0, time*0.3));
+    col += vec3(0.15, 1.0, 0.55) * a * curtain * aurora * 0.55;
+    col += vec3(0.55, 0.15, 0.85) * a * a * aurora * 0.25;
+  }
+  gl_FragColor = vec4(col, 1.0);
+  #include <colorspace_fragment>
+}`;
+
+const DAY_TOP = new THREE.Color(0x4f86c6), DAY_HOR = new THREE.Color(0xc4d6df);
+const DUSK_TOP = new THREE.Color(0x3a4a80), DUSK_HOR = new THREE.Color(0xf0905a);
+const NIGHT_TOP = new THREE.Color(0x02040c), NIGHT_HOR = new THREE.Color(0x0b1424);
+
+export class Sky {
+  constructor(scene) {
+    this.scene = scene;
+    this.t = 0.3;
+    this.day = 1;
+    this.dayLength = 720;
+    this.flash = 0;
+    this.auroraBoost = 0;
+    this.elapsed = 0;
+    this.uniforms = {
+      top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3() },
+      night: { value: 0 }, time: { value: 0 }, aurora: { value: 0 },
+    };
+    const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.uniforms, side: THREE.BackSide, depthWrite: false, fog: false });
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), mat);
+    this.dome.frustumCulled = false;
+    this.dome.renderOrder = -1;
+    scene.add(this.dome);
+
+    this.sun = new THREE.DirectionalLight(0xffffff, 2);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    const sc = this.sun.shadow.camera;
+    sc.left = sc.bottom = -55; sc.right = sc.top = 55; sc.near = 1; sc.far = 320;
+    this.sun.shadow.bias = -0.0005;
+    this.sun.shadow.normalBias = 0.08;
+    scene.add(this.sun, this.sun.target);
+    this.hemi = new THREE.HemisphereLight(0xbfd8ff, 0x4a4030, 1);
+    scene.add(this.hemi);
+    this.sunDir = new THREE.Vector3();
+    this.isNight = false;
+    this.night = 0;
+    this.update(0, new THREE.Vector3(), null);
+  }
+
+  timeName() {
+    const t = this.t;
+    if (t < 0.22) return 'Yö';
+    if (t < 0.32) return 'Aamu';
+    if (t < 0.45) return 'Aamupäivä';
+    if (t < 0.58) return 'Keskipäivä';
+    if (t < 0.7) return 'Iltapäivä';
+    if (t < 0.8) return 'Ilta';
+    return 'Yö';
+  }
+
+  update(dt, center, camera) {
+    const prev = this.t;
+    this.t += dt / this.dayLength;
+    if (this.t >= 1) this.t -= 1;
+    if (prev < 0.25 && this.t >= 0.25) this.day++;
+    this.elapsed += dt;
+
+    const ang = (this.t - 0.25) * Math.PI * 2;
+    const sd = this.sunDir.set(Math.cos(ang), Math.sin(ang), 0.35).normalize();
+    const night = smooth(0.12, -0.18, sd.y);
+    this.night = night;
+    this.isNight = sd.y < -0.08;
+    const dusk = (1 - smooth(0, 0.4, Math.abs(sd.y))) * (1 - night * 0.6);
+
+    const top = this.uniforms.top.value.copy(DAY_TOP).lerp(NIGHT_TOP, night).lerp(DUSK_TOP, dusk * 0.6);
+    const hor = this.uniforms.hor.value.copy(DAY_HOR).lerp(NIGHT_HOR, night).lerp(DUSK_HOR, dusk * 0.7);
+    this.uniforms.sunDir.value.copy(sd);
+    this.uniforms.night.value = night;
+    this.uniforms.time.value = this.elapsed;
+    this.uniforms.aurora.value = night * (0.5 + 0.5 * this.auroraBoost);
+    if (this.scene.fog) this.scene.fog.color.copy(hor).lerp(top, 0.15);
+
+    const cx = Math.round(center.x / 2) * 2, cz = Math.round(center.z / 2) * 2;
+    if (sd.y > 0) {
+      this.sun.position.set(cx + sd.x * 150, center.y + sd.y * 150, cz + sd.z * 150);
+      this.sun.color.setRGB(1, 0.92 - dusk * 0.25, 0.8 - dusk * 0.4);
+      this.sun.intensity = 2.4 * smooth(0, 0.12, sd.y);
+    } else {
+      this.sun.position.set(cx - sd.x * 150, center.y - sd.y * 150, cz - sd.z * 150);
+      this.sun.color.setRGB(0.55, 0.65, 1.0);
+      this.sun.intensity = 0.6 * smooth(0, 0.12, -sd.y);
+    }
+    this.sun.target.position.set(cx, center.y, cz);
+    this.flash = Math.max(0, this.flash - dt * 4);
+    this.hemi.intensity = 1.15 - night * 0.8 + this.flash * 3;
+    this.hemi.color.setRGB(0.75, 0.84, 1.0).lerp(new THREE.Color(0.3, 0.4, 0.75), night);
+    this.hemi.groundColor.setRGB(0.3, 0.26, 0.18).lerp(new THREE.Color(0.05, 0.06, 0.1), night);
+    if (camera) this.dome.position.copy(camera.position);
+  }
+}
