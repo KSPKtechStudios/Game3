@@ -53,3 +53,10 @@ Seuraavaksi harkittavaksi:
 |---|----------|-----|---------|
 | 8 | Kulmat liian kantikkaita | Maastoverkossa on piste 1,5 m välein, mutta jänteiden reunat olivat noin 1 m:n mittaisia ja mättäissä oli 0,6 m:n kohinaa, joten verkko piirsi ne porrasmaisesti. Lisäksi jyrkät reunat väritettiin kallioksi (harmaa) ja suolammen ranta hiekkatekstuurilla | Jänteet 11 m välein ja loivat reunat (noin 4 m), isommat mättäät, lampareiden loiva reuna, pieni kohina pois. Matalalla suolla ei kallioväriä, ranta tummaa turvetta. Suolla ei rantavaahtoa |
 | 9 | Ukko menee ylös ja alas koko ajan | Ukon korkeus luettiin tarkasta maastofunktiosta, jossa on pienempiä töyssyjä kuin näkyvä 1,5 m verkko piirtää | Maan korkeus samasta 1,5 m ruudukosta (bilineaarisesti) kuin näkyvä maa, ja näkyvä pystyliike pehmennetään. Mitattu: 16 m kävely suon poikki, pystysuunta vaihtui kerran |
+
+## Kierros 3 (v0.24.2)
+
+| # | Havainto | Syy | Korjaus |
+|---|----------|-----|---------|
+| 10 | Suolla ei ole puita juuri ollenkaan | Puu vaati kuivaa maata 2,5 m säteellä joka suuntaan, ja jänne–rimpi-maastossa sellaisia paikkoja on vähän | Avosuolle satunnaisia kitumäntyryhmiä (oma kohina); kuivuustarkistus 1,2 m säteellä ja vain avovesi (alle 0,02 m) estää. Mitattu: 17 kitumäntyä 60 m säteellä märällä suolla |
+| 11 | Osmankäämit puuttuvat | — | Blender-malli `osmankaami` (5 vartta ja ruskeat tähkät, 16 lehteä), vedenrajassa ja matalassa vedessä |

@@ -38,6 +38,7 @@ export const TYPES = {
   suomanty: { geo: 'suomanty', lod: 'suomantyLod', mats: ['pineBark', 'pineTufts'], r: 0.2, hp: 3, drop: ['puu', 2], tree: true, top: 6 },
   tupas: { geo: 'tupas', mats: ['moss', 'sedge'], r: 0, wet: true, sink: 0.05 },   // saratuppaat myös matalassa vedessä
   varpu: { geo: 'varpu', mats: ['bogShrub'], r: 0, sink: 0.04 },
+  osmankaami: { geo: 'osmankaami', mats: ['cattailHead', 'sedge', 'cattailStalk'], r: 0, wet: true, sink: 0 },
   pokkelo: { geo: 'kelo', mats: ['keloBark'], r: 0.12, hp: 2, drop: ['puu', 1] },
 };
 
@@ -52,7 +53,7 @@ const TABLE = {
   // Aarnimetsä: tiheä, korkea vanha metsä, kaatuneita lahopuita ja sammaleisia kiviä
   [BIOME.AARNI]: [['kuusi', 0.012], ['taimi', 0.01], ['kelo', 0.022], ['konkelo', 0.005], ['kanto', 0.02],
     ['keko', 0.003], ['sieni', 0.03], ['matas', 0.05], ['koivu', 0.01], ['kivi', 0.025], ['mustikka', 0.08], ['lahopuu', 0.04], ['kataja', 0.01], ['pensas', 0.025]],
-  [BIOME.SUO]: [['suomanty', 0.09], ['koivu', 0.025], ['manty', 0.02], ['lakka', 0.05], ['tupas', 0.11], ['varpu', 0.14], ['pokkelo', 0.012], ['matas', 0.02]],
+  [BIOME.SUO]: [['suomanty', 0.09], ['koivu', 0.025], ['manty', 0.02], ['lakka', 0.05], ['tupas', 0.11], ['varpu', 0.14], ['pokkelo', 0.012], ['matas', 0.02], ['osmankaami', 0.05]],
   [BIOME.RANTA]: [['manty', 0.02], ['kivi', 0.03]],
   [BIOME.TUNTURI]: [['kivi', 0.05], ['koivu', 0.015]],
   [BIOME.MERI]: [],
@@ -123,7 +124,7 @@ export class World {
       kataja: M.treeModels.kataja || M.makeBush(0x2a3a2a), pensas: M.treeModels.pensas || M.makeBush(0x3a5a2a),
       suomanty: M.treeModels.suomanty || M.makePine(), suomantyLod: M.treeModels.suomanty_lod || M.treeModels.suomanty || M.makePine(),
       taimi: M.treeModels.taimi || M.makeSpruce(), taimiLod: M.treeModels.taimi_lod || M.treeModels.taimi || M.makeSpruce(),
-      tupas: M.treeModels.tupas || M.makeBush(0x4a6a2a), varpu: M.treeModels.varpu || M.makeBush(0x7a3a2a),
+      tupas: M.treeModels.tupas || M.makeBush(0x4a6a2a), osmankaami: M.treeModels.osmankaami || M.makeBush(0x5c3a1e), varpu: M.treeModels.varpu || M.makeBush(0x7a3a2a),
       honka: M.treeModels.honka || M.makeHonka(27), honkaLod: M.treeModels.honka_lod || M.treeModels.honka || M.makeHonka(27),
       spruceLod: M.treeModels.kuusi_lod || M.makeSpruce(), pineLod: M.treeModels.manty_lod || M.makePine(),
       bigSpruceLod: M.treeModels.aarnikuusi_lod || M.treeModels.aarnikuusi || M.makeSpruce({ h: 26, w: 3.2, tiers: 22, bare: 7, dead: 10 }), bigSpruce: M.treeModels.aarnikuusi || M.makeSpruce({ h: 26, w: 3.2, tiers: 22, bare: 7, dead: 10 }), log: M.makeLog(),
@@ -333,14 +334,18 @@ export class World {
       if (h < 0.3 && !def.wet) continue;                     // lammissa vain pökkelöt ja tupaat
       if (b === BIOME.SUO) {
         // Puusto suon reunoilla ja saarekkeilla; avosuolla vain harvoja kitumäntyjä
-        if (def.tree && T.bogMask(x, z) > 0.8 && T.bogIsland(x, z) < 0.5 && hash2(gx, gz, seed + 21) > 0.12) continue;
+        // Avosuolla puita vain satunnaisissa kitumäntyryhmissä (oma kohina) ja harvakseltaan; reunoilla ja saarekkeilla enemmän
+        const grove = T.nBog(x * 0.03 - 150, z * 0.03 + 80) > 0.45;
+        if (def.tree && T.bogMask(x, z) > 0.8 && T.bogIsland(x, z) < 0.5 && !grove && hash2(gx, gz, seed + 21) > 0.1) continue;
+        if (def.tree && grove && type !== 'suomanty' && hash2(gx, gz, seed + 22) > 0.3) continue;   // ryhmissä lähinnä kitumäntyjä
         // Puut ja pökkelöt vain kuivalle (jänteet, mättäät, saarekkeet): lammet ja rimmet ovat aina puuttomia
         if (def.tree || type === 'pokkelo' || type === 'varpu') {
-          if (h < 0.4) continue;
+          if (h < 0.3) continue;
           let wetNear = false;
-          for (const [ox, oz] of [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) if (T.height(x + ox, z + oz) < 0.18) { wetNear = true; break; }
+          for (const [ox, oz] of [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) if (T.height(x + ox, z + oz) < 0.02) { wetNear = true; break; }
           if (wetNear && type !== 'varpu') continue;
         }
+        if (type === 'osmankaami' && (h > 0.14 || h < -0.28)) continue;   // osmankäämit vedenrajassa ja matalassa vedessä
       }
       if (!def.rock && T.normal(x, z).y < 0.82) continue;
       // Maapuu: 7 m pitkä runko -> sijoitetaan myöhemmin, kun puut ja kivet tiedetään (ei päällekkäin eikä jyrkänteille)

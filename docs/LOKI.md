@@ -721,3 +721,7 @@ rimpinevan kuvaus, suonsilmät).
 ## v0.24.1 — Suon kantikkuus ja pomppiminen
 
 Kohdat 8–9 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
+
+## v0.24.2 — Suon puuryhmät ja osmankäämit
+
+Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.

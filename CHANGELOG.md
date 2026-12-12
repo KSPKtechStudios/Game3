@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.24.2] — 2026-12-12
+### Lisätty
+- Osmankäämit suolammikoiden reunoille.
+### Korjattu
+- Suolle taas puita: satunnaisia kitumäntyryhmiä avosuolla.
+
 ## [0.24.1] — 2026-12-12
 ### Korjattu
 - Suon kulmikkaat porrasreunat (loivemmat muodot, ei kallioväriä eikä vaahtoa lammen rannoilla).

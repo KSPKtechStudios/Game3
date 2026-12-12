@@ -627,6 +627,30 @@ def varpu(name, seed):
     export(name, fol.tris, False)
 
 
+def osmankaami(name, seed):
+    """Osmankäämi (~1,8 m): kimppu pitkiä, kapeita lehtiä ja varsia, joiden päässä ruskea makkaramainen tähkä."""
+    rng = random.Random(seed)
+    reset()
+    heads, fol, stalks = Builder(), Builder(), Builder()
+    for k in range(5):
+        a = rng.uniform(0, math.tau); r = rng.uniform(0.0, 0.22)
+        base = Vector((math.cos(a) * r, math.sin(a) * r, -0.1))
+        hgt = rng.uniform(1.4, 2.0)
+        lean = Vector((rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08), 0))
+        top = base + UP * hgt + lean
+        tube(stalks, [base, base + UP * hgt * 0.5 + lean * 0.3, top], [0.012, 0.01, 0.008], 4, v_scale=0.5, u_repeat=0.5)
+        h0 = top - UP * 0.32
+        tube(heads, [h0, h0 + UP * 0.08, h0 + UP * 0.24, top - UP * 0.06], [0.03, 0.038, 0.036, 0.026], 6, v_scale=1.0)
+    for k in range(16):
+        a = rng.uniform(0, math.tau); r = rng.uniform(0.0, 0.25)
+        c = Vector((math.cos(a) * r, math.sin(a) * r, -0.1))
+        cross_card(fol, c, rng.uniform(0.12, 0.2), rng.uniform(1.1, 1.7), a, rng.uniform(0.05, 0.3))
+    heads.finish('trunk', 'head')
+    fol.finish('foliage', 'leaves')
+    stalks.finish('extra', 'stalk')
+    export(name, heads.tris + fol.tris + stalks.tris, False)
+
+
 def export(name, tris, lod):
     fname = name + ('_lod' if lod else '')
     if not lod:
@@ -657,3 +681,4 @@ if __name__ == '__main__':
     pensas('pensas', 58)
     tupas('tupas', 59)
     varpu('varpu', 60)
+    osmankaami('osmankaami', 61)

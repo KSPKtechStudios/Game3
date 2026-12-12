@@ -122,3 +122,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     vaikeakulkuisuutta.
     Sopimus: Claude käy läpi nevakuvat, hakee tietoa suosta ja tekee listan siitä, mitä suo kaipaa (`docs/SUO_ARVIO.md`).
 47. Suolla kulmat ovat liian kantikkaita, ja ukko "bugaa" välillä niin, että se menee ylös ja alas koko ajan.
+48. Suolla ei ole oikeastaan puita ollenkaan; satunnaisia ryhmiä pieniä kitukasvuisia puita. Osmankäämejä tms.
