@@ -240,3 +240,13 @@ Bloom levittää yhdenkin NaN-pikselin koko kuvaan, joten koko ruutu muuttuu mus
   sinertävinä viiruina. Nyt koostamisessa on **bilateraalinen ylösskaalaus** (4 näytettä, painotus syvyyseron mukaan).
 - **Pikselimössö:** kameran lähellä oleva ditheröintihäivytys poistettiin puilta ja ruoholta (pistekuvio ilman TAA:ta).
 - **Kuunvalon säteet** ovat 10 % auringon tasosta.
+
+## 2026-12-12 — Sessio 1, jatko: hillitymmät tuulihiukkaset (v0.7.1)
+- Hiukkaset ovat **vain metsässä**, ja niiden määrä kasvaa metsän tiheyden (`sky.forest`) mukaan. Avoimessa maastossa ei ole mitään.
+- Kaksi tasoa:
+  - **pieni pöly/siitepöly** (vaalea, pieni, `particles`): kun tuulen voimakkuus on yli 0,12, nopeus noin 28/s × (voimakkuus − 0,12) × metsä
+  - **kunnon roskat** (lehdet, neulaset, kaarna, `debris`): vain kun voimakkuus on yli 0,45, nopeus 14/s × (voimakkuus − 0,45) × metsä
+- Mitattu 6 s simuloinnilla:
+  - niitty, kova puuska: 0 / 0
+  - metsä, kevyt tuuli: 22 pölyä / 0 roskaa
+  - metsä, kova puuska: 105 pölyä / 34 roskaa (aiemmin noin 320 roskaa)

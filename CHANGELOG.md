@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.7.1] — 2026-12-12
+### Muutettu
+- Tuulihiukkaset vain metsissä; pientä pölyä useammin, kunnon roskia harvoin (noin kymmenesosa entisestä).
+
 ## [0.7.0] — 2026-12-12
 ### Lisätty
 - Tuuli: puuskat (yöllä useammin ja voimakkaammin), joissa puut taipuvat tuulen suuntaan, ruoho kaatuu ja roskat lentävät.

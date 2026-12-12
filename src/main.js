@@ -189,21 +189,25 @@ class Game {
     const dx = Math.cos(W.angle), dz = Math.sin(W.angle);
     windState.value.set(dx, dz, W.strength, 0);
 
-    // Tuulessa lentävät roskat (lehtiä, neulasia, kaarnanpaloja) kameran ympärillä, tuulen yläpuolelta
-    if (this.state === 'play' && W.strength > 0.25) {
-      W.debris += dt * (W.strength - 0.25) * 140;
+    // Tuulessa lentävät hiukkaset vain metsässä (määrä metsän tiheyden mukaan):
+    //  - pieni pöly/siitepöly: yleisempää, jo kevyessä tuulessa
+    //  - kunnon roskat (lehdet, neulaset, kaarna): harvoin, vain kovissa puuskissa
+    const forest = this.sky.forest;
+    if (this.state === 'play' && forest > 0.15) {
+      W.dust = (W.dust || 0) + dt * Math.max(0, W.strength - 0.12) * 28 * forest;
+      W.debris += dt * Math.max(0, W.strength - 0.45) * 14 * forest;
       const c = this.camera.position, T = this.world.terrain;
-      const cols = [0xb08a3a, 0x8a6a30, 0x6f8a3a, 0xc4a24a, 0x5a4630, 0x9aa05a];
-      while (W.debris >= 1) {
-        W.debris -= 1;
+      const spawn = (sys, color, size) => {
         const side = (Math.random() - 0.5) * 30, back = 4 + Math.random() * 22;
         const x = c.x - dx * back - dz * side, z = c.z - dz * back + dx * side;
-        const y = T.height(x, z) + 0.3 + Math.random() * 7;
-        const sp = 5 + W.strength * 9;
-        this.debris.emit(x, y, z, 1, cols[(Math.random() * cols.length) | 0], {
-          speed: 0.8, up: 0.6, grav: -0.35, life: 4 + Math.random() * 3, spread: 0.5, vel: [dx * sp, 0.4, dz * sp],
-        });
-      }
+        const y = T.height(x, z) + 0.3 + Math.random() * 6;
+        const sp = (3 + W.strength * 8) * size;
+        sys.emit(x, y, z, 1, color, { speed: 0.5, up: 0.4, grav: size > 0.9 ? -0.35 : -0.05, life: 4 + Math.random() * 3, spread: 0.5, vel: [dx * sp, 0.3, dz * sp] });
+      };
+      const dustCols = [0xd8d0b0, 0xc8c098, 0xe0d8c0];
+      while (W.dust >= 1) { W.dust -= 1; spawn(this.particles, dustCols[(Math.random() * 3) | 0], 0.8); }
+      const cols = [0xb08a3a, 0x8a6a30, 0x6f8a3a, 0xc4a24a, 0x5a4630];
+      while (W.debris >= 1) { W.debris -= 1; spawn(this.debris, cols[(Math.random() * cols.length) | 0], 1); }
     }
     // Humina: hiljainen pohja, metsässä voimakkaampi (aarnimetsässä eniten), puuskassa hieman lisää
     this.sfx.setWind(0.03 + this.sky.forest * 0.1 + this.sky.deep * 0.12 + W.strength * 0.1, W.strength);
