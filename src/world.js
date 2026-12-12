@@ -16,6 +16,9 @@ export const TYPES = {
   kuusi: { geo: 'spruce', mats: ['bark', 'needles'], r: 0.42, hp: 4, drop: ['puu', 3], tree: true, top: 12 },
   koivu: { geo: 'birch', mats: ['birchBark', 'birchLeaves'], r: 0.28, hp: 3, drop: ['puu', 2], tree: true, top: 9 },
   manty: { geo: 'pine', mats: ['pineBark', 'needles'], r: 0.36, hp: 4, drop: ['puu', 3], tree: true, top: 11 },
+  honka: { geo: 'honka', mats: ['pineBark', 'needles'], r: 0.55, hp: 6, drop: ['puu', 5], tree: true, top: 28 },
+  aarnikuusi: { geo: 'bigSpruce', mats: ['bark', 'needles'], r: 0.6, hp: 6, drop: ['puu', 5], tree: true, top: 26 },
+  lahopuu: { geo: 'log', mats: ['mossBark'], r: 0, hp: 3, drop: ['puu', 2], log: true },
   kivi: { geo: 'rock', mats: ['rock'], r: 0.85, hp: 4, drop: ['kivi', 2], rock: true },
   mustikka: { geo: 'bush', mats: ['bushLeaves', 'solid'], r: 0, pick: ['mustikka', 3] },
   lakka: { geo: 'lakka', mats: ['bushLeaves', 'solid'], r: 0, pick: ['lakka', 2] },
@@ -24,7 +27,9 @@ export const TYPES = {
 // Ruoho hoidetaan grass.js:ssä, joten taulukossa on vain esineet
 const TABLE = {
   [BIOME.NIITTY]: [['koivu', 0.035], ['kuusi', 0.012], ['kivi', 0.01], ['mustikka', 0.012]],
-  [BIOME.HAVU]: [['kuusi', 0.16], ['manty', 0.03], ['koivu', 0.02], ['kivi', 0.018], ['mustikka', 0.045]],
+  [BIOME.HAVU]: [['kuusi', 0.15], ['manty', 0.03], ['aarnikuusi', 0.012], ['honka', 0.01], ['koivu', 0.02], ['kivi', 0.018], ['mustikka', 0.045]],
+  // Aarnimetsä: tiheä, korkea vanha metsä, kaatuneita lahopuita ja sammaleisia kiviä
+  [BIOME.AARNI]: [['aarnikuusi', 0.1], ['honka', 0.075], ['kuusi', 0.05], ['koivu', 0.01], ['kivi', 0.025], ['mustikka', 0.06], ['lahopuu', 0.028]],
   [BIOME.SUO]: [['manty', 0.045], ['koivu', 0.03], ['lakka', 0.035]],
   [BIOME.RANTA]: [['manty', 0.02], ['kivi', 0.03]],
   [BIOME.TUNTURI]: [['kivi', 0.05], ['koivu', 0.015]],
@@ -35,7 +40,7 @@ const C = (hex) => new THREE.Color(hex);
 const COL = {
   sand: C(0xcdb98a), wetsand: C(0x8a7c5c), grass: C(0x6a9636), grass2: C(0x93ab46), dry: C(0xa8a050),
   forest: C(0x4c5a2c), needles: C(0x6e5a38), moss: C(0x6f8236), peat: C(0x5a4630),
-  rock: C(0x8a8884), lichen: C(0x9a9670), snow: C(0xf0f4f8), under: C(0x5e5442),
+  rock: C(0x8a8884), deepMoss: C(0x48662a), lichen: C(0x9a9670), snow: C(0xf0f4f8), under: C(0x5e5442),
 };
 
 // Pinnan väri (palautetaan out-parametrissa) ja tekstuurien sekoituspainot [ruoho, kivi, maa]
@@ -53,6 +58,8 @@ export function surface(T, x, z, h, ny, out) {
   } else if (b === BIOME.TUNTURI) {
     if (h > 46) { out.copy(COL.snow); snow = true; g = 0.3; s = 0.7; }
     else { out.copy(COL.lichen).lerp(COL.rock, n1); r = 0.55; g = 0.45; }
+  } else if (b === BIOME.AARNI) {
+    out.copy(COL.deepMoss).lerp(COL.needles, smooth(0.5, 0.8, n1) * 0.7).lerp(COL.moss, smooth(0.6, 0.9, n2) * 0.4); g = 0.55; s = 0.45;
   } else if (b === BIOME.HAVU) {
     out.copy(COL.forest).lerp(COL.needles, smooth(0.35, 0.75, n1)); g = 0.35; s = 0.65;
   } else {
@@ -81,6 +88,7 @@ export class World {
     this.geos = {
       spruce: M.makeSpruce(), birch: M.makeBirch(), pine: M.makePine(), rock: M.makeRock(),
       bush: M.makeBush(0x2a3a9a), lakka: M.makeBush(0xf09a2a),
+      honka: M.makeHonka(27), bigSpruce: M.makeSpruce({ h: 26, w: 3.4, tiers: 24, bare: 4.5, dead: 12 }), log: M.makeLog(),
     };
     this.makeWater();
     this.makeSeitas();
@@ -262,6 +270,8 @@ export class World {
       const tint = new THREE.Color(1, 1, 1);
       const t = 0.85 + hash2(gx, gz, seed + 6) * 0.3;
       tint.setRGB(t * (0.95 + hash2(gx, gz, seed + 8) * 0.1), t * (0.95 + hash2(gx, gz, seed + 7) * 0.1), t);
+      if (type === 'kivi' && (b === BIOME.AARNI || b === BIOME.HAVU)) tint.multiply(new THREE.Color(0.7, 0.95, 0.55)); // sammaloitunut
+      if (type === 'honka' || type === 'aarnikuusi') s = 0.85 + hash2(gx, gz, seed + 3) * 0.3;
       q.setFromAxisAngle(up, hash2(gx, gz, seed + 4) * Math.PI * 2);
       p3.set(x, h - (def.tree ? 0.3 : 0.15), z);
       s3.set(s, sy, s);

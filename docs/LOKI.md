@@ -68,3 +68,27 @@ pikselimäisillä tekstuureilla (Valheim-referenssi).
 **Testattu**
 - Headless Chromium (SwiftShader): päivä, metsä, ilta ja yö kuvattu. Konsolissa ei virheitä.
 - **Ei mitattu FPS:ää oikealla näytönohjaimella**, ja jälkikäsittely on raskaampi kuin ennen. Jos peli nykii, paina G.
+
+## 2026-12-12 — Sessio 1, jatko: aarnimetsä (v0.3.0)
+**Tavoite:** salaperäinen, usvainen ja korkea vanha metsä (Valheimin Black Forest ja käyttäjän valokuvat suomalaisesta aarnimetsästä).
+
+**Tehty**
+- Uusi biomi **Aarnimetsä** (`BIOME.AARNI`): oma kohinakenttä `nForest`, joka on lisätty viimeisenä, jotta vanhat siemenet tuottavat
+  saman maaston. Biomi muodostaa laikkuja havumetsän sisään (ei aloitusniityn lähelle).
+- Uudet puut:
+  - **honka** noin 27 m: pitkä paljas runko, kuivia oksantynkiä ja rosoinen latvus ylhäällä
+  - **aarnikuusi** noin 26 m: 24 oksakerrosta, 4,5 m paljas tyvi ja kuolleita alaoksia
+  - kummastakin saa 5 puuta
+- **Lahopuut** (sammaloitunut kaarna, pilkottavissa) ja sammaloituneet kivet. Aluskasvillisuutena matala mustikkavarvikko ja **saniaiset**.
+- **Tuuli**: puu taipuu korkeuden neliön mukaan (latva liikkuu eniten), ja puuskat vaihtelevat ajan ja paikan mukaan. Rungot käyttävät
+  samaa kaavaa kuin latvukset, joten puu huojuu yhtenä kappaleena. Hongan latva liikkuu noin 0,7 m.
+- **Metsän tunnelma**: kameran ympäristön metsätiheys (`sky.forest`) sakeuttaa usvaa ja sumua, viilentää ja tummentaa sumun väriä,
+  vähentää taivasvaloa noin 38 % ja vaimentaa värikylläisyyttä. Valonsäteet voimistuvat latvuston aukoissa.
+- **Tarina**: aarnimetsän hämärässä hiidet liikkuvat myös päivällä (enintään 2 kerrallaan) eivätkä pala auringossa. Ensimmäisellä
+  käynnillä tulee ilmoitus.
+- **Kamera**: väistää vain runkoja. Lähellä oleva lehvästö, rungot ja ruoho häivytetään ditheröimällä (`cameraFade`),
+  joten kamera ei hypi pelaajan selkään tiheässä metsässä.
+
+**Testattu**
+- Headless Chromium: aarnimetsä päivällä ja illalla. Konsolissa ei virheitä.
+- **Ei mitattu FPS:ää oikealla koneella.** Aarnimetsä on tiheä, ja jos se nykii, G-näppäin auttaa.

@@ -91,6 +91,7 @@ export class Sky {
     this.sunDir = new THREE.Vector3();
     this.fogColor = new THREE.Color(); this.fogSun = new THREE.Color(); this.rayColor = new THREE.Color();
     this.fogDensity = 0.006; this.mist = 0.3;
+    this.forest = 0; // 0..1, kuinka syvällä metsässä kamera on
     this.isNight = false;
     this.night = 0;
     this.update(0, new THREE.Vector3(), null);
@@ -134,6 +135,13 @@ export class Sky {
     this.mist = 0.1 + dusk * 0.45 + night * 0.25;
     if (sd.y > 0) this.rayColor.setRGB(1.0, 0.82 - dusk * 0.2, 0.55 - dusk * 0.25).multiplyScalar(2.6);
     else this.rayColor.setRGB(0.35, 0.45, 0.75).multiplyScalar(0.5 * night);
+    // Metsän sisällä: sakeampi, viileämpi ja tummempi usva; voimakkaammat valonsäteet latvuston aukoista
+    const F = this.forest, day = 1 - night;
+    this.fogColor.lerp(new THREE.Color(0.2, 0.27, 0.28).multiplyScalar(0.35 + 0.65 * day), F * 0.55);
+    this.fogSun.lerp(this.fogColor, F * 0.3);
+    this.fogDensity += F * 0.011;
+    this.mist += F * 0.5;
+    this.rayColor.multiplyScalar(1 + F * 1.4);
     if (this.scene.fog) this.scene.fog.color.copy(this.fogColor);
 
     const cx = Math.round(center.x / 2) * 2, cz = Math.round(center.z / 2) * 2;
@@ -148,7 +156,7 @@ export class Sky {
     }
     this.sun.target.position.set(cx, center.y, cz);
     this.flash = Math.max(0, this.flash - dt * 4);
-    this.hemi.intensity = 1.0 - night * 0.62 + this.flash * 3;
+    this.hemi.intensity = (1.0 - night * 0.62) * (1 - this.forest * 0.38) + this.flash * 3;
     this.hemi.color.setRGB(0.75, 0.84, 1.0).lerp(new THREE.Color(0.3, 0.4, 0.75), night);
     this.hemi.groundColor.setRGB(0.3, 0.26, 0.18).lerp(new THREE.Color(0.05, 0.06, 0.1), night);
     if (camera) this.dome.position.copy(camera.position);

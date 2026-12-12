@@ -3,8 +3,8 @@ import { makeRng, createNoise2D } from './noise.js';
 
 export const WORLD_RADIUS = 900;
 export const WATER_LEVEL = 0;
-export const BIOME = { RANTA: 0, NIITTY: 1, HAVU: 2, SUO: 3, TUNTURI: 4, MERI: 5 };
-export const BIOME_NAMES = ['Ranta', 'Niitty', 'Havumetsä', 'Suo', 'Tunturi', 'Meri'];
+export const BIOME = { RANTA: 0, NIITTY: 1, HAVU: 2, SUO: 3, TUNTURI: 4, MERI: 5, AARNI: 6 };
+export const BIOME_NAMES = ['Ranta', 'Niitty', 'Havumetsä', 'Suo', 'Tunturi', 'Meri', 'Aarnimetsä'];
 
 export const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -20,6 +20,7 @@ export class Terrain {
     this.nMnt = createNoise2D(r);
     this.nRidge = createNoise2D(r);
     this.nDetail = createNoise2D(r);
+    this.nForest = createNoise2D(r); // lisätty viimeisenä, jotta vanhat maailmat pysyvät samoina
   }
 
   fbm(n, x, z, oct, f) {
@@ -30,6 +31,8 @@ export class Terrain {
 
   moisture(x, z) { return this.fbm(this.nMoist, x, z, 3, 0.0021) * 0.5 + 0.5; }
   mountainMask(x, z) { return smooth(0.12, 0.5, this.fbm(this.nMnt, x, z, 2, 0.0014)); }
+  // Aarnimetsä: vanhan metsän laikut havumetsän sisällä
+  forestMask(x, z) { return smooth(0.08, 0.4, this.fbm(this.nForest, x, z, 2, 0.0032)); }
   bogMask(x, z) { return smooth(0.6, 0.72, this.moisture(x, z)) * (1 - this.mountainMask(x, z)); }
 
   height(x, z) {
@@ -68,6 +71,7 @@ export class Terrain {
     if (this.bogMask(x, z) > 0.5) return BIOME.SUO;
     if (h < 1.4) return BIOME.RANTA;
     if (this.mountainMask(x, z) > 0.5 && h > 20) return BIOME.TUNTURI;
-    return this.moisture(x, z) > 0.48 ? BIOME.HAVU : BIOME.NIITTY;
+    if (this.moisture(x, z) > 0.48) return h < 28 && this.forestMask(x, z) > 0.5 && Math.hypot(x, z) > 70 ? BIOME.AARNI : BIOME.HAVU;
+    return BIOME.NIITTY;
   }
 }

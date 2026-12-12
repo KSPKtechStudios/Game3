@@ -24,3 +24,6 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 6. **Grafiikan suunta** (referenssikuva Valheimista): tavoitteena on Valheim-tyylinen, melko realistinen
    ympäristö ja muhkea tunnelma, jossa tekstuurit ovat pikselimäisiä. Edellinen versio oli liian pikselitaidetta.
    Tekstuurien ei tarvitse olla huippulaatuisia eikä 4K.
+7. **Salaperäinen ja usvainen aarnimetsä**: haluttiin Valheimin Black Forestin kaltainen tunnelma, jossa on hyvin
+   korkeita mäntyjä ja kuusia, jotka huojuvat tuulessa. Referensseinä oli kolme valokuvaa suomalaisesta aarnimetsästä:
+   pitkärunkoisia honkia, tummaa kuusikkoa ja pitkospuut, sammal- ja mustikkapohja, saniaisia sekä lahopuita.

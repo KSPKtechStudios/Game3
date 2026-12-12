@@ -108,6 +108,32 @@ export function barkTexture(base = [92, 64, 44], seed = 41) {
   });
 }
 
+// Sammaloitunut kaarna lahopuille
+export function mossyBarkTexture() {
+  const n1 = pnoise(32, 64, 8, 47), n2 = pnoise(32, 64, 4, 48), r = rng(49);
+  return genTex(32, 64, (x, y) => {
+    const l = 0.7 + n2(x, y) * 0.4 + (r() - 0.5) * 0.15;
+    if (n1(x, y) > 0.5) return [cl(78 * l), cl(112 * l), cl(48 * l)];
+    return [cl(88 * l), cl(70 * l), cl(52 * l)];
+  });
+}
+
+// Saniaisen lehti: keskiruoti ja kapenevat lehdykät
+export function fernTexture() {
+  return canvasTex(32, 64, (g) => {
+    g.clearRect(0, 0, 32, 64);
+    for (let y = 2; y < 64; y++) {
+      const t = y / 64;                         // 0 = kärki (ylhäällä), 1 = tyvi
+      const w = Math.sin(Math.min(1, t * 1.25) * Math.PI) * 14 * (1 - t * 0.25);
+      const l = 0.75 + (y % 4 < 2 ? 0.15 : 0);
+      g.fillStyle = `rgb(${cl(150 * l)},${cl(205 * l)},${cl(110 * l)})`;
+      if (y % 3 !== 0) { g.fillRect(16 - w, y, w - 1, 1); g.fillRect(17, y - 1, w - 1, 1); }
+      g.fillStyle = 'rgb(120,150,80)';
+      g.fillRect(16, y, 1, 1);
+    }
+  }, { mip: false });
+}
+
 export function birchBarkTexture() {
   const r = rng(51), n1 = pnoise(32, 64, 8, 52);
   const marks = new Uint8Array(32 * 64);

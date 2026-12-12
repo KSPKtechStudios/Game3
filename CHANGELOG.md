@@ -2,6 +2,15 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.3.0] — 2026-12-12
+### Lisätty
+- Aarnimetsä-biomi: noin 27 m hongat ja noin 26 m aarnikuuset, lahopuut, saniaiset, mustikkavarvikko ja sammaleiset kivet.
+- Metsän tiheyteen reagoiva usva, hämärä ja värimäärittely; voimakkaammat valonsäteet latvuston läpi.
+- Hiidet liikkuvat aarnimetsässä myös päivällä.
+### Muutettu
+- Tuuli: koko puu (runko ja latvus) huojuu korkeuden mukaan, puuskittain.
+- Kamera: lähellä oleva kasvillisuus häivytetään ditheröimällä, eikä kamera enää hyppää pelaajan selkään.
+
 ## [0.2.0] — 2026-12-12
 ### Muutettu
 - Grafiikka Valheim-tyyliseksi: täysi resoluutio, pikselimäiset tekstuurit, jälkikäsittely

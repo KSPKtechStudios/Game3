@@ -12,7 +12,12 @@
 ## Valmis (v0.2.0)
 - [x] Valheim-tyylinen grafiikka: pikselitekstuurit, jälkikäsittely, ruohikko, uudet puut ja hahmot
 
+## Valmis (v0.3.0)
+- [x] Aarnimetsä: korkeat hongat ja kuuset, lahopuut, saniaiset, usva, tuulessa huojuvat puut
+
 ## Seuraavaksi (ehdotus)
+- [ ] Pitkospuut aarnimetsän ja suon halki (käyttäjän referenssikuva)
+- [ ] Varjot huojuvista puista (oma depth-materiaali tuulelle)
 - [ ] Suorituskyvyn mittaus ja optimointi (puiden LOD, varjojen kaskadit)
 - [ ] Vesi: heijastukset, rantavaahto ja aallot
 - [ ] Hahmoille luustoanimaatio tai hienompi malli (valinnainen)

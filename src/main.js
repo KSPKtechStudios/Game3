@@ -1,7 +1,7 @@
 // Saraja — pääsilmukka ja pelilogiikka.
 import * as THREE from 'three';
 import { World, TYPES } from './world.js';
-import { WATER_LEVEL, BIOME_NAMES } from './terrain.js';
+import { WATER_LEVEL, BIOME_NAMES, BIOME } from './terrain.js';
 import { Player } from './player.js';
 import { HiisiManager } from './hiisi.js';
 import { Sky } from './sky.js';
@@ -189,7 +189,7 @@ class Game {
     const def = TYPES[best.type];
     best.hp--;
     const hy = Math.max(best.y, p.pos.y) + 1;
-    if (def.tree) { this.sfx.chop(); this.particles.emit(best.x, hy, best.z, 8, 0xc9a26b, { speed: 3, up: 3 }); }
+    if (!def.rock) { this.sfx.chop(); this.particles.emit(best.x, hy, best.z, 8, 0xc9a26b, { speed: 3, up: 3 }); }
     else { this.sfx.stone(); this.particles.emit(best.x, hy - 0.4, best.z, 8, 0x8a8a86, { speed: 3, up: 3 }); }
     if (best.hp <= 0) {
       this.world.removeItem(best);
@@ -223,7 +223,7 @@ class Game {
     const fx = Math.sin(p.facing), fz = Math.cos(p.facing);
     for (const it of this.world.nearbyItems(p.pos.x + fx * 1.1, p.pos.z + fz * 1.1, 0.9)) {
       const def = TYPES[it.type];
-      if (def?.drop) return { kind: def.tree ? 'chop' : 'mine', target: it };
+      if (def?.drop) return { kind: def.rock ? 'mine' : 'chop', target: it };
     }
     return null;
   }
@@ -404,6 +404,26 @@ class Game {
       }
     }
     this.biome = T.biome(p.pos.x, p.pos.z, p.pos.y);
+    // Metsän tiheys kameran ympärillä -> sumu, hämärä ja valonsäteet (sky.forest)
+    this.forestT = (this.forestT || 0) - dt;
+    if (this.forestT <= 0) {
+      this.forestT = 0.25;
+      let f = 0;
+      const c = this.camera.position;
+      for (const [ox, oz] of [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14], [10, 10], [-10, -10]]) {
+        const b = T.biome(c.x + ox, c.z + oz);
+        f += b === BIOME.AARNI ? 1 : b === BIOME.HAVU ? 0.35 : 0;
+      }
+      this.forestTarget = f / 7;
+    }
+    this.sky.forest += ((this.forestTarget || 0) - this.sky.forest) * Math.min(1, dt * 0.6);
+    if (this.biome !== this.lastBiome) {
+      if (this.biome === BIOME.AARNI && !this.aarniSeen) {
+        this.aarniSeen = true;
+        this.ui.toast('Astut aarnimetsään. Täällä hämärässä hiidet eivät nuku päivälläkään.', 'myth');
+      }
+      this.lastBiome = this.biome;
+    }
     this.ui.info(`Päivä ${this.sky.day} · ${this.sky.timeName()} · ${BIOME_NAMES[this.biome]}`);
     this.ui.bars(p);
     this.ui.inv(this.inv);
@@ -446,7 +466,8 @@ class Game {
     for (const it of this.world.nearbyItems(tx, tz, this.camDist + 2)) {
       const def = TYPES[it.type];
       if (!def?.tree) continue;
-      const fr = it.r * 4.5, px = it.x - tx, pz = it.z - tz, L2 = ox * ox + oz * oz;
+      // Väistetään vain runkoa; lähellä oleva lehvästö häivytetään shaderissa (materials.js cameraFade)
+      const fr = it.r * 1.6, px = it.x - tx, pz = it.z - tz, L2 = ox * ox + oz * oz;
       if (L2 < 1e-4) continue;
       const t = (px * ox + pz * oz) / L2;
       if (t < 1 || t > dist) continue;

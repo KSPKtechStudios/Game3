@@ -36,7 +36,8 @@ palvelinta. Peli tallentuu automaattisesti selaimen `localStorage`en.
 
 ## Sisältö
 
-- **Proseduraalinen saari** (säteeltään noin 900 m): biomeina niitty, havumetsä, suo, ranta ja tunturi, sekä järviä ja meri.
+- **Proseduraalinen saari** (säteeltään noin 900 m): biomeina niitty, havumetsä, **aarnimetsä**, suo, ranta ja tunturi, sekä järviä ja meri.
+- **Aarnimetsä**: noin 27 m hongat ja jättikuuset huojuvat tuulessa, maassa lahopuita ja saniaisia, ja usva sakenee metsän sisällä.
 - **Kasvillisuus**: kuuset, koivut, männyt, kivet, mustikka- ja lakkamättäät sekä heinät ja kaislat.
 - **Fysiikka**: painovoima, hyppy, juoksu ja kestävyys, uiminen ja hukkuminen, liukuminen jyrkillä rinteillä, putoamisvahinko sekä törmäykset puihin ja kiviin.
 - **Viisi seitakiveä**: Ukko, Tapio, Ahti, Mielikki ja Väinämöinen. Jokainen antaa runosäkeen ja pysyvän siunauksen.

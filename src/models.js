@@ -57,16 +57,28 @@ function prep(geo, color, o = {}) {
 const two = (a, b) => mergeGeometries([mergeGeometries(a), mergeGeometries(b)], true);
 
 // Kuusi (~12 m): oksakerroksia kartioina, alareunassa roikkuvat neulaset
-export function makeSpruce() {
-  const trunk = [prep(new THREE.CylinderGeometry(0.14, 0.36, 12, 8, 4), 0xffffff, { ty: 6, smooth: true, uvScale: [2, 5], seed: 1 })];
+// Kuolleet oksantyngät rungossa (aarnimetsän vanhat puut)
+function stubs(list, n, y0, y1, len, seed) {
+  for (let i = 0; i < n; i++) {
+    const a = hash2(i, seed, 5) * Math.PI * 2, y = y0 + (y1 - y0) * hash2(i, seed, 6), l = len * (0.5 + hash2(i, seed, 7));
+    list.push(prep(new THREE.CylinderGeometry(0.015, 0.05, l, 4), 0xd0c8c0, {
+      rz: Math.PI / 2 - 0.35, ry: a, tx: Math.cos(a) * l * 0.45, ty: y - 0.15, tz: -Math.sin(a) * l * 0.45, seed: seed + i, uvScale: [1, 0.3],
+    }));
+  }
+}
+
+// Kuusi: h = korkeus, w = alimman oksakerroksen säde, bare = paljaan rungon pituus
+export function makeSpruce({ h = 12, w = 2.5, tiers: N = 14, bare = 1.6, dead = 0 } = {}) {
+  const k = h / 12;
+  const trunk = [prep(new THREE.CylinderGeometry(0.14 * k, 0.36 * k * 1.1, h, 8, 6), 0xffffff, { ty: h / 2, smooth: true, uvScale: [2, h / 2.4], jitter: 0.05 * k, seed: 1 })];
+  if (dead) stubs(trunk, dead, 1.2, bare + 1, 1.6, 300);
   const tiers = [];
-  const N = 14;
   for (let i = 0; i < N; i++) {
     const t = i / (N - 1);
-    const r = 2.5 * Math.pow(1 - t, 0.9) + 0.3, h = r * 1.15 + 0.6, y = 1.6 + t * 10.2 - h * 0.35;
-    tiers.push(prep(new THREE.ConeGeometry(r, h, 11, 2, true), 0xffffff, {
-      ty: y + h / 2, ry: i * 1.7, jitter: 0.45, jitterY: 1.2, seed: 10 + i, vary: 0.08,
-      sphere: [0, y + h * 0.2, 0, 0.55], uvScale: [3, 1],
+    const r = w * Math.pow(1 - t, 0.9) + 0.3, th = r * 1.15 + 0.6, y = bare + t * (h - bare - 1.6) - th * 0.35;
+    tiers.push(prep(new THREE.ConeGeometry(r, th, 11, 2, true), 0xffffff, {
+      ty: y + th / 2, ry: i * 1.7, jitter: 0.45 + 0.1 * k, jitterY: 1.2, seed: 10 + i, vary: 0.08,
+      sphere: [0, y + th * 0.2, 0, 0.55], uvScale: [3, 1],
     }));
   }
   return two(trunk, tiers);
@@ -84,6 +96,30 @@ export function makeBirch() {
 }
 
 // Mänty (~11 m): pitkä oranssinruskea runko, latvus ylhäällä
+// Honka (~27 m): pitkä paljas runko, kuivia oksantynkiä, rosoinen latvus aivan ylhäällä
+export function makeHonka(h = 27) {
+  const trunk = [prep(new THREE.CylinderGeometry(0.22, 0.55, h, 8, 8), 0xffffff, { ty: h / 2, smooth: true, uvScale: [2, h / 2], jitter: 0.12, seed: 5 })];
+  stubs(trunk, 14, 4, h * 0.75, 1.4, 400);
+  const crown = [];
+  for (let i = 0; i < 10; i++) {
+    const a = i * 2.4, rad = 0.5 + (i % 4) * 0.8 + hash2(i, 9, 1) * 0.6;
+    const y = h * 0.78 + hash2(i, 9, 2) * h * 0.2, r = 1.1 + hash2(i, 9, 3) * 0.9;
+    crown.push(prep(new THREE.IcosahedronGeometry(r, 1), 0xd8f0c8, {
+      tx: Math.cos(a) * rad, ty: y, tz: Math.sin(a) * rad, sy: 0.5, jitter: 0.5, seed: 500 + i, vary: 0.1,
+      sphere: [0, h * 0.88, 0, 0.6], uvScale: [3, 2],
+    }));
+    // oksa latvusmöhkäleeseen
+    trunk.push(prep(new THREE.CylinderGeometry(0.04, 0.09, rad + 0.3, 4), 0xffffff, {
+      rz: Math.PI / 2 - 0.25, ry: -a, tx: Math.cos(a) * rad * 0.5, ty: y - 0.25, tz: Math.sin(a) * rad * 0.5, seed: 600 + i, uvScale: [1, 0.5],
+    }));
+  }
+  return two(trunk, crown);
+}
+
+export function makeLog() {
+  return prep(new THREE.CylinderGeometry(0.3, 0.4, 7, 8, 4), 0xffffff, { rz: Math.PI / 2, ty: 0.3, jitter: 0.1, uvScale: [2, 5], smooth: true, seed: 700 });
+}
+
 export function makePine() {
   const trunk = [prep(new THREE.CylinderGeometry(0.15, 0.32, 10.5, 7, 4), 0xffffff, { ty: 5.25, smooth: true, uvScale: [2, 5], jitter: 0.1, seed: 3 })];
   const crown = [];

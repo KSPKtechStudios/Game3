@@ -1,5 +1,6 @@
 // Hiidet: yöllä korvesta nousevat pahat metsänhenget.
 import * as THREE from 'three';
+import { BIOME } from './terrain.js';
 import { hiisiSkinTexture, barkTexture, leafTexture } from './textures.js';
 
 const wrapAngle = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -73,12 +74,13 @@ export class HiisiManager {
 
   alive() { return this.list.filter((h) => !h.dead).length; }
 
-  spawn(px, pz, fires) {
+  spawn(px, pz, fires, deepOnly = false) {
     const T = this.world.terrain;
     for (let tries = 0; tries < 12; tries++) {
       const a = Math.random() * Math.PI * 2, d = 32 + Math.random() * 20;
       const x = px + Math.cos(a) * d, z = pz + Math.sin(a) * d;
       if (T.height(x, z) < 0.5) continue;
+      if (deepOnly && T.biome(x, z) !== BIOME.AARNI) continue;
       if (fires.some((f) => Math.hypot(f.x - x, f.z - z) < 16)) continue;
       const m = makeHiisi();
       const s = 0.85 + Math.random() * 0.35;
@@ -116,12 +118,14 @@ export class HiisiManager {
 
   update(dt, player, isNight, fires, game) {
     const T = this.world.terrain;
-    if (isNight) {
-      this.spawnT -= dt;
-      const max = Math.min(2 + game.sky.day, 8);
+    // Aarnimetsän hämärässä hiidet liikkuvat myös päivällä (harvemmin)
+    const deepWoods = !isNight && game.biome === BIOME.AARNI;
+    if (isNight || deepWoods) {
+      this.spawnT -= dt * (deepWoods ? 0.5 : 1);
+      const max = deepWoods ? 2 : Math.min(2 + game.sky.day, 8);
       if (this.spawnT <= 0) {
         this.spawnT = 6 + Math.random() * 6;
-        if (this.alive() < max) this.spawn(player.pos.x, player.pos.z, fires);
+        if (this.alive() < max) this.spawn(player.pos.x, player.pos.z, fires, deepWoods);
       }
     } else {
       this.spawnT = 3;
@@ -137,7 +141,7 @@ export class HiisiManager {
         if (h.dieT <= 0) { this.scene.remove(h.group); h.skin.dispose(); this.list.splice(i, 1); }
         continue;
       }
-      if (!isNight) {
+      if (!isNight && !(h.burnT === null && T.biome(h.pos.x, h.pos.z) === BIOME.AARNI)) {
         if (h.burnT === null) h.burnT = Math.random() * 3;
         h.burnT -= dt;
         if (Math.random() < 0.6) this.particles.emit(h.pos.x, h.pos.y + 1.2, h.pos.z, 1, 0xff8a3a, { speed: 0.6, up: 2, grav: 0.5, life: 0.7 });

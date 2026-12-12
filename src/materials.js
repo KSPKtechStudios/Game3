@@ -3,8 +3,22 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 
 export const wind = { value: 0 };
+const TREE_SWAY = 0.0009; // 27 m hongan latva huojuu noin 0,7 m
 
-// Tuuli: koko kasvi heiluu korkeuden mukaan, lehdet värisevät
+// Lähellä kameraa oleva kasvillisuus häivytetään ditheröimällä, jottei se peitä näkymää
+export function cameraFade(sh, near, far) {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    {
+      float camD = length(vViewPosition);
+      float fadeT = smoothstep(${near.toFixed(2)}, ${far.toFixed(2)}, camD);
+      vec2 q = mod(floor(gl_FragCoord.xy), 4.0);
+      float bayer = (mod(q.x + q.y * 2.0, 4.0) * 4.0 + mod(q.x * 2.0 + q.y, 4.0) + 0.5) / 16.0;
+      if (fadeT < 1.0 && bayer > fadeT) discard;
+    }`);
+}
+
+// Tuuli: puu taipuu korkeuden neliön mukaan (latva liikkuu eniten), puuskat vaihtelevat ajassa ja paikassa,
+// lehdet värisevät. Rungot ja latvukset käyttävät samaa kaavaa, joten ne liikkuvat yhdessä.
 function windify(mat, sway, flutter, key) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind;
@@ -14,12 +28,14 @@ function windify(mat, sway, flutter, key) {
       #else
         vec3 ip = vec3(0.0);
       #endif
-      float hgt = max(position.y - 0.3, 0.0);
-      float ph = uTime * 1.2 + ip.x * 0.11 + ip.z * 0.07;
-      float sw = (sin(ph) + 0.4 * sin(ph * 2.3 + 1.7)) * ${sway.toFixed(4)} * hgt;
+      float hgt = max(position.y - 0.4, 0.0);
+      float gust = 0.55 + 0.45 * sin(uTime * 0.21 + ip.x * 0.012) * sin(uTime * 0.13 + ip.z * 0.015 + 1.0);
+      float ph = uTime * 0.85 + ip.x * 0.05 + ip.z * 0.04;
+      float sw = (sin(ph) + 0.35 * sin(ph * 2.1 + 1.3)) * ${sway.toFixed(5)} * hgt * hgt * gust;
       transformed.x += sw;
-      transformed.z += sw * 0.5;
+      transformed.z += sw * 0.6;
       transformed += normal * sin(uTime * 5.0 + position.x * 3.0 + position.z * 3.0 + ip.x) * ${flutter.toFixed(4)};`);
+    cameraFade(sh, 1.6, 4.2);
     // Kaksipuolinen kortti: ei käännetä normaalia takapuolella, muuten takaa katsottu kasvi jää mustaksi
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
   };
@@ -34,12 +50,13 @@ export function makeVegetationMaterials() {
   const bushLeaf = TX.leafTexture([70, 110, 52], 72);
   const rockTex = TX.terrainRockTexture();
   return {
-    bark: lam({ map: TX.barkTexture([96, 68, 48], 41) }),
-    pineBark: lam({ map: TX.barkTexture([150, 92, 56], 43) }),
-    birchBark: lam({ map: TX.birchBarkTexture() }),
-    needles: windify(lam({ map: needleTex, alphaTest: 0.5, side: THREE.DoubleSide }), 0.006, 0.02, 'needle'),
-    birchLeaves: windify(lam({ map: birchLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), 0.008, 0.05, 'birch'),
-    bushLeaves: windify(lam({ map: bushLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), 0.03, 0.02, 'bush'),
+    bark: windify(lam({ map: TX.barkTexture([96, 68, 48], 41) }), TREE_SWAY, 0, 'bark'),
+    pineBark: windify(lam({ map: TX.barkTexture([150, 92, 56], 43) }), TREE_SWAY, 0, 'pbark'),
+    birchBark: windify(lam({ map: TX.birchBarkTexture() }), TREE_SWAY * 1.6, 0, 'bbark'),
+    mossBark: lam({ map: TX.mossyBarkTexture() }),
+    needles: windify(lam({ map: needleTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.025, 'needle'),
+    birchLeaves: windify(lam({ map: birchLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY * 1.6, 0.05, 'birch'),
+    bushLeaves: windify(lam({ map: bushLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), 0.08, 0.02, 'bush'),
     rock: lam({ map: rockTex }),
     solid: lam({}),
   };

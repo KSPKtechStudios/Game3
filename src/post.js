@@ -69,16 +69,17 @@ const AtmoShader = {
 };
 
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, night: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, night: { value: 0 }, forest: { value: 0 } },
   vertexShader: VS,
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float night; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float night; uniform float forest; varying vec2 vUv;
     void main(){
       vec3 c = texture2D(tDiffuse, vUv).rgb;
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(c, c * vec3(0.82, 0.98, 1.12), (1.0 - smoothstep(0.0, 0.35, l)) * 0.45);  // sinivihreät varjot
       c = mix(c, c * vec3(1.12, 1.0, 0.84), smoothstep(0.35, 1.4, l) * 0.35 * (1.0 - night)); // lämpimät valot
-      c = mix(vec3(l), c, 1.18 - night * 0.25);                                              // kylläisyys
+      c = mix(vec3(l), c, 1.18 - night * 0.25 - forest * 0.22);                              // kylläisyys (metsässä vaimeampi)
+      c = mix(c, c * vec3(0.9, 1.0, 0.97), forest * 0.5);                                    // metsän vihertävä hämärä
       vec2 v = vUv - 0.5;
       c *= 1.0 - 0.42 * pow(length(v * vec2(1.1, 1.3)), 2.2);
       gl_FragColor = vec4(max(c, 0.0), 1.0);
@@ -132,6 +133,7 @@ export class Post {
     u.fogDensity.value = sky.fogDensity;
     u.mist.value = sky.mist;
     this.grade.uniforms.night.value = sky.night;
+    this.grade.uniforms.forest.value = sky.forest;
 
     this.renderer.setRenderTarget(this.rt);
     this.renderer.render(scene, camera);

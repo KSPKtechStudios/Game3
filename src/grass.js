@@ -4,12 +4,47 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BIOME } from './terrain.js';
 import { hash2 } from './noise.js';
-import { grassBladeTexture } from './textures.js';
-import { wind } from './materials.js';
+import { grassBladeTexture, fernTexture } from './textures.js';
+import { wind, cameraFade } from './materials.js';
 import { surface } from './world.js';
 
 const PATCH = 16, CELL = 0.8;
-const DENSITY = { [BIOME.NIITTY]: 0.9, [BIOME.HAVU]: 0.28, [BIOME.SUO]: 0.7, [BIOME.RANTA]: 0.22, [BIOME.TUNTURI]: 0.25, [BIOME.MERI]: 0 };
+const DENSITY = { [BIOME.NIITTY]: 0.9, [BIOME.HAVU]: 0.28, [BIOME.SUO]: 0.7, [BIOME.RANTA]: 0.22, [BIOME.TUNTURI]: 0.25, [BIOME.MERI]: 0, [BIOME.AARNI]: 0.85 };
+const FERNS = { [BIOME.HAVU]: 0.05, [BIOME.AARNI]: 0.14 };
+
+// Saniainen: lehdet säteittäin, kaartuvat ulospäin
+function makeFern() {
+  const parts = [];
+  for (let i = 0; i < 7; i++) {
+    const p = new THREE.PlaneGeometry(0.4, 1.1, 1, 3);
+    p.translate(0, 0.55, 0);
+    const pos = p.attributes.position;
+    for (let k = 0; k < pos.count; k++) { const y = pos.getY(k); pos.setZ(k, y * 0.75 - y * y * 0.35); pos.setY(k, y * 0.7); }
+    p.rotateY(i / 7 * Math.PI * 2 + (i % 2) * 0.3);
+    parts.push(p);
+  }
+  const g = mergeGeometries(parts);
+  const n = g.attributes.normal;
+  for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
+  return g;
+}
+
+function cardMaterial(tex, key, sway) {
+  const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = wind;
+    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec3 ip = instanceMatrix[3].xyz;
+      float k = uv.y * uv.y * ${sway.toFixed(3)};
+      float ph = uTime * 1.9 + ip.x * 0.31 + ip.z * 0.23;
+      transformed.x += (sin(ph) * 0.14 + sin(ph * 2.7) * 0.04) * k;
+      transformed.z += cos(ph * 0.8) * 0.08 * k;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
+    cameraFade(sh, 0.8, 1.8);
+  };
+  mat.customProgramCacheKey = () => key;
+  return mat;
+}
 
 function makeCard() {
   const parts = [];
@@ -33,19 +68,9 @@ export class Grass {
     this.radius = 46;
     this.last = null;
     this.geo = makeCard();
-    const mat = new THREE.MeshLambertMaterial({ map: grassBladeTexture(), alphaTest: 0.45, side: THREE.DoubleSide });
-    mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = wind;
-      sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-        vec3 ip = instanceMatrix[3].xyz;
-        float k = uv.y * uv.y;
-        float ph = uTime * 1.9 + ip.x * 0.31 + ip.z * 0.23;
-        transformed.x += (sin(ph) * 0.14 + sin(ph * 2.7) * 0.04) * k;
-        transformed.z += cos(ph * 0.8) * 0.08 * k;`);
-      // Kaksipuolinen kortti: ei käännetä normaalia takapuolella, muuten takaa katsottu kasvi jää mustaksi
-    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
-  };
-    mat.customProgramCacheKey = () => 'grass';
+    const mat = cardMaterial(grassBladeTexture(), 'grass', 1);
+    this.fernGeo = makeFern();
+    this.fernMat = cardMaterial(fernTexture(), 'fern', 0.6);
     this.mat = mat;
   }
 
@@ -67,7 +92,7 @@ export class Grass {
       this.queue = need;
       for (const [k, p] of this.patches) {
         const d = Math.hypot((p.cx + 0.5) * PATCH - px, (p.cz + 0.5) * PATCH - pz);
-        if (d > this.radius + PATCH * 1.6) { this.scene.remove(p.mesh); p.mesh.dispose(); this.patches.delete(k); }
+        if (d > this.radius + PATCH * 1.6) { this.drop(p); this.patches.delete(k); }
       }
     }
     let budget = this.queue.length > 10 ? 3 : 1;
@@ -80,7 +105,7 @@ export class Grass {
   build(cx, cz) {
     const T = this.world.terrain, seed = this.world.seed + 991;
     const n = PATCH / CELL;
-    const mats = [], cols = [];
+    const mats = [], cols = [], fmats = [], fcols = [];
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     const pos = new THREE.Vector3(), scl = new THREE.Vector3(), col = new THREE.Color();
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -98,6 +123,14 @@ export class Grass {
       let w = 0.9 + hash2(gx, gz, seed + 4) * 0.5, hh = 0.55 + hash2(gx, gz, seed + 5) * 0.45;
       if (b === BIOME.SUO) { hh *= 1.8; col.lerp(new THREE.Color(0xa09a50), 0.45); }
       if (b === BIOME.HAVU) { hh *= 0.8; col.lerp(new THREE.Color(0x5f8a34), 0.55); }
+      if (b === BIOME.AARNI) { hh *= 0.42; w *= 0.85; col.lerp(new THREE.Color(0x33502a), 0.75); } // mustikkavarvikko
+      if (FERNS[b] && hash2(gx, gz, seed + 9) < FERNS[b]) {
+        const fs = 0.8 + hash2(gx, gz, seed + 10) * 0.7;
+        q.setFromAxisAngle(up, hash2(gx, gz, seed + 11) * 6.28);
+        m4.compose(pos.set(x, h - 0.05, z), q, scl.set(fs, fs, fs));
+        fmats.push(m4.clone());
+        fcols.push(new THREE.Color(0x6a9a40).multiplyScalar(0.8 + hash2(gx, gz, seed + 12) * 0.4));
+      }
       col.multiplyScalar(1.25 * v);
       q.setFromAxisAngle(up, hash2(gx, gz, seed + 6) * Math.PI);
       m4.compose(pos.set(x, h - 0.05, z), q, scl.set(w, hh, w));
@@ -111,11 +144,24 @@ export class Grass {
     im.castShadow = false;
     im.computeBoundingSphere();
     this.scene.add(im);
-    return { cx, cz, mesh: im };
+    let fern = null;
+    if (fmats.length) {
+      fern = new THREE.InstancedMesh(this.fernGeo, this.fernMat, fmats.length);
+      fmats.forEach((m, k) => { fern.setMatrixAt(k, m); fern.setColorAt(k, fcols[k]); });
+      fern.receiveShadow = true;
+      fern.computeBoundingSphere();
+      this.scene.add(fern);
+    }
+    return { cx, cz, mesh: im, fern };
+  }
+
+  drop(p) {
+    this.scene.remove(p.mesh); p.mesh.dispose();
+    if (p.fern) { this.scene.remove(p.fern); p.fern.dispose(); }
   }
 
   dispose() {
-    for (const p of this.patches.values()) { this.scene.remove(p.mesh); p.mesh.dispose(); }
+    for (const p of this.patches.values()) this.drop(p);
     this.patches.clear();
   }
 }
