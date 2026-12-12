@@ -238,22 +238,25 @@ paint(brow & (Z < arch - 0.0015), PAL[0], None, 0.0)
 # Silmät: valkuainen, iiris, pupilli ja valopiste; yläluomen tumma ripsiviiva ja kulmien varjo
 eyes = np.zeros_like(valid)
 for ex in (0.031, -0.028):
-    ey, ez = -0.088, 1.7195
-    dd = np.sqrt((X - ex) ** 2 + (Y - ey) ** 2 + (Z - ez) ** 2)
-    ball = head & (dd < 0.0145) & (Y < ey)
-    rr = np.sqrt((X - ex) ** 2 + (Z - ez) ** 2)
-    paint(ball, (0.86, 0.82, 0.76), None, 0.0)
-    paint(ball & (rr < 0.0064), (0.3, 0.4, 0.47), None, 0.0)
-    paint(ball & (rr < 0.0064) & (Z > ez + 0.002), (0.22, 0.3, 0.36), None, 0.0)
-    paint(ball & (rr < 0.0029), (0.05, 0.05, 0.06), None, 0.0)
-    paint(ball & (np.abs(X - ex - 0.002) < 0.0012) & (np.abs(Z - ez - 0.0022) < 0.0012), (0.95, 0.93, 0.88), None, 0.0)
-    eyes |= ball
-    lash = head & ~ball & (Y < -0.075) & (np.abs(X - ex) < 0.016) & (Z > ez + 0.003) & (Z < ez + 0.0075)
-    paint(lash, (0.24, 0.14, 0.09), None, 0.0)
-    lid = head & ~ball & ~brow & ~lash & (Y < -0.07) & (np.abs(X - ex) < 0.02) & (Z > ez + 0.0075) & (Z < arch - 0.004)
-    o[lid & valid] *= 0.8
-    under = head & ~ball & (Y < -0.075) & (np.abs(X - ex) < 0.014) & (Z < ez - 0.006) & (Z > ez - 0.011)
-    o[under & valid] *= 0.92
+    # Selkeä pikselitaiteen silmä suoraan kasvojen pintaan (mantelin muoto): valkuainen, iiris, pupilli, valopiste,
+    # tumma ripsireuna ylhäällä ja ohut luomen varjo. Silmäkuoppaa ei tummenneta (ei syvällä olevaa ilmettä).
+    ez = 1.7195
+    dx, dz = X - ex, Z - ez
+    half = 0.0052 * np.clip(1 - (dx / 0.0155) ** 2, 0, 1) ** 0.6
+    alm = head & (Y < -0.08) & (np.abs(dx) < 0.0155) & (np.abs(dz) < half)
+    paint(alm, (0.88, 0.85, 0.8), None, 0.0)
+    paint(alm & (np.abs(dx) > 0.011), (0.74, 0.62, 0.56), None, 0.0)                      # silmäkulmat
+    ir = np.sqrt((dx + 0.0005) ** 2 + dz ** 2)
+    paint(alm & (ir < 0.0047), (0.32, 0.43, 0.5), None, 0.0)
+    paint(alm & (ir < 0.0047) & (dz > 0.0015), (0.23, 0.32, 0.38), None, 0.0)
+    paint(alm & (ir < 0.0021), (0.05, 0.05, 0.06), None, 0.0)
+    paint(alm & (np.abs(dx - 0.0015) < 0.001) & (np.abs(dz - 0.0015) < 0.001), (0.97, 0.95, 0.9), None, 0.0)
+    paint(alm & (dz > half - 0.0016), (0.2, 0.12, 0.08), None, 0.0)                         # ripsireuna
+    eyes |= alm
+    lidl = head & ~alm & (Y < -0.08) & (np.abs(dx) < 0.016) & (dz > 0) & (dz < half + 0.0035)
+    o[lidl & valid] *= 0.9                                                                  # yläluomen poimu
+    under = head & ~alm & (Y < -0.08) & (np.abs(dx) < 0.013) & (dz < -half) & (dz > -half - 0.0025)
+    o[under & valid] *= 0.95
 # Korvat: iho, korvalehden sisäpuolella varjo
 paint(ear, SKIN, lambda m: shade(m, (0.78, 0.88, 0.96, 1.02), LF), 0.01)
 o[ear & valid & (AX < 0.083) & (AX > 0.07)] *= 0.86

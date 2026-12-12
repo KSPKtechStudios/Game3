@@ -87,3 +87,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     turhankin tuuhea.** **Etukyyryä hillittävä.** Ukko saisi olla **rotevampi ja lihaksikkaampi**, nyt aika ohut luikku.
 34. **Kädet edelleen kyhmyiset.** **Sixpack erottuu liian hyvin**: hennompi ja laadukkaampi. **Selkään tekstuuria**:
     lapaluut ja selkäranka saavat erottua vähän. **Peppu liian sileä**: housuihin tekstuuria ja pientä epätasaisuutta.
+35. **Naama hämärän mallinen**: silmät ovat syvällä ja erikoisesti. **Hyppyanimaatio**: ei liian korkea hyppy, vaan
+    sopiva perus videopelin hyppy, ja hyvä animaatio.

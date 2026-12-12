@@ -544,3 +544,25 @@ varjo sekä pitkät selkälihakset.
 - geometriassa alkuperäiset kankaan laskokset (housujen silotus 0,45 → 0,15)
 
 **Kasvot:** parran ja nenän välinen vaalea rako on peitetty.
+
+## v0.17.0 — Selkeät silmät ja hyppyanimaatio
+
+**Silmät:**
+- Syy: valokuvamallin hymyilevät, siristävät silmät, karsinnan kaventama luomirako, silmäkuoppien tummennus ja
+  8 mm eteen nostettu kulmakaari. Silmämunaa ei näkynyt lainkaan, vain tummat raot.
+- Mallissa (`make_rp_player.py`) silmäkuopat täytetään loivaksi pinnaksi (y = -0,1055 + 12·dx², pehmeä reuna), ja
+  kulmakaarta nostetaan enää 3 mm.
+- Pikseliskinissä mantelin muotoinen silmä maalataan suoraan pintaan: valkuainen, punertavat silmäkulmat, sinertävä
+  kaksisävyinen iiris, pupilli, valopiste ja tumma ripsireuna. Yläluomella on ohut poimu ja alla hento varjo.
+  Silmäkuoppaa ei enää tummenneta.
+
+**Hyppy:**
+- Fysiikka: lähtönopeus 8,5 → 6,4 m/s, joten korkeus on noin 0,85 m ja ilma-aika noin 0,5 s (mitattu oikealla
+  päivityskoodilla).
+- Animaatio (`applyPose` ja asennot `JUMP_RISE`, `JUMP_FALL`, `LAND` tiedostossa `player.js`):
+  - noustessa johtava jalka nousee polvi ylhäällä, toinen jalka on koukussa ja kädet nousevat eteen ylös
+  - pystynopeus sekoittaa asennon laskeutumisasentoon: jalat ojentuvat kohti maata ja kädet levenevät tasapainoksi
+  - johtava jalka vaihtuu joka hypyllä
+  - alastulossa polvet joustavat, lantio laskee enintään 15 cm ja selkä taipuu eteen; joustoa on iskun voiman mukaan
+    (35–100 %), ja se palautuu 0,45 sekunnissa
+  - sama ilma-asento tulee, kun putoaa reunalta yli 0,15 s

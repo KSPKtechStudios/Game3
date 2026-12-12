@@ -214,6 +214,33 @@ function applyRun(rp, root, w, ph) {
   rp.bounce = -0.02 + 0.04 * Math.cos(4 * Math.PI * (ph - 0.43));
 }
 
+// Vapaa asento juoksun luille: P = { leg: [[reisi, polvi, jalkaterä maahan nähden] x2], arm: [[sivulle, eteen(-), kyynärpää] x2],
+// spine }; sekoitetaan nykyiseen asentoon painolla w. Jalat ja kädet rakennetaan lepoasennosta.
+function applyPose(rp, root, w, P) {
+  const B = rp.runBones, cur = B.map((b) => b && b.quaternion.clone());
+  const rot = (i, ang, ax = 1, ay = 0, az = 0) => { if (B[i]) rotateBoneAboutSide(B[i], root, ang, ax, ay, az); };
+  const reset = (i) => { if (B[i]) B[i].quaternion.copy(rp.runBase[i]); };
+  for (let side = 0; side < 2; side++) {
+    const [th, kn, fa] = P.leg[side], o = side * 3;
+    reset(o); rot(o, th); reset(o + 1); rot(o + 1, kn); reset(o + 2); rot(o + 2, fa - th - kn);
+  }
+  for (let side = 0; side < 2; side++) {
+    const [ab, fw, el] = P.arm[side], sg = side === 0 ? 1 : -1, o = 6 + side * 2;
+    reset(o); rot(o, ab * sg, 0, 0, 1); rot(o, fw); reset(o + 1); rot(o + 1, el);
+  }
+  if (B[10]) { B[10].quaternion.copy(cur[10]); rot(10, P.spine || 0); }
+  B.forEach((b, i) => { if (b) { const r = b.quaternion.clone(); b.quaternion.copy(cur[i]).slerp(r, w); } });
+}
+function mixPose(a, b, t) {
+  const m = (x, y) => Array.isArray(x) ? x.map((v, i) => m(v, y[i])) : x + (y - x) * t;
+  return { leg: m(a.leg, b.leg), arm: m(a.arm, b.arm), spine: m(a.spine, b.spine) };
+}
+// Hyppy: noustessa johtava jalka polvi ylhäällä, toinen koukussa, kädet ylös eteen; laskeutuessa jalat ojentuvat
+// alas kohti maata ja kädet levenevät tasapainoksi; alastulossa polvet joustavat ja selkä taipuu eteen.
+const JUMP_RISE = { leg: [[-1.0, 1.55, 0.35], [-0.15, 0.75, 0.3]], arm: [[0.25, -0.85, -0.75], [0.25, -0.55, -0.6]], spine: 0.05 };
+const JUMP_FALL = { leg: [[-0.5, 0.65, -0.05], [-0.25, 0.45, -0.05]], arm: [[0.7, -0.35, -0.45], [0.7, -0.3, -0.45]], spine: 0.1 };
+const LAND = { leg: [[-0.8, 1.4, 0], [-0.65, 1.25, 0]], arm: [[0.3, -0.45, -0.6], [0.3, -0.4, -0.6]], spine: 0.32 };
+
 export class Player {
   constructor(scene, world) {
     this.world = world;
@@ -307,7 +334,9 @@ export class Player {
     } else {
       vel.y -= 25 * dt;
       if (input.consume('Space') && this.onGround && this.stamina > 8) {
-        vel.y = 8.5; this.stamina -= 8; this.stDelay = 0.8; this.onGround = false;
+        // Perushyppy: noin 0,8 m korkea, noin 0,5 s ilmassa (oli 1,45 m)
+        vel.y = 6.4; this.stamina -= 8; this.stDelay = 0.8; this.onGround = false;
+        this.jumped = true; this.airT = 0; this.jumpLead = !this.jumpLead;
       }
     }
 
@@ -335,12 +364,18 @@ export class Player {
     const wasGround = this.onGround;
     if (pos.y <= g2) {
       if (!wasGround && vel.y < -17) this.damage((-vel.y - 17) * 4, game);
+      if (!wasGround && (this.jumped || this.airT > 0.25)) {   // laskeutuminen: polvet joustavat iskun mukaan
+        this.landT = 0; this.landAmt = Math.min(1, Math.max(0.35, -vel.y / 9));
+      }
+      this.jumped = false;
       pos.y = g2; vel.y = 0; this.onGround = true;
     } else if (wasGround && vel.y <= 0 && pos.y - g2 < 0.6 && !this.swimming) {
       pos.y = g2; vel.y = 0; this.onGround = true;
     } else {
       this.onGround = false;
     }
+    this.airT = this.onGround ? 0 : (this.airT || 0) + dt;
+    if (this.landT !== undefined) this.landT += dt;
 
     // Kestävyys ja elinvoima
     if (this.stDelay > 0) this.stDelay -= dt;
@@ -428,7 +463,7 @@ export class Player {
     if (moving) rp.runPhase = (rp.runPhase + dt * hs / 3.8) % 1;
     rp.idleW += ((moving ? 0 : 1) - rp.idleW) * Math.min(1, dt * 3.5);
     const iw = rp.idleW * rp.idleW * (3 - 2 * rp.idleW);
-    this.idleTime = moving || this.swingT >= 0 ? 0 : (this.idleTime || 0) + dt;
+    this.idleTime = moving || this.swingT >= 0 || !this.onGround ? 0 : (this.idleTime || 0) + dt;
     // Mixer kirjoittaa luun arvon vain, kun se muuttuu: palautetaan ensin animaation oma asento kaikille luille,
     // muuten alla olevat korjaukset kertautuisivat joka ruudulla paikallaan seistessä
     const B = rp.all;
@@ -456,7 +491,21 @@ export class Player {
       B.forEach((b, i) => b.quaternion.slerp(rp.idleQ[i], iw));
       if (rp.hip) rp.hip.position.lerp(rp.idleHip, iw);
     }
-    m.inner.position.y = 0.9 + (this.swimming ? Math.sin(this.time * 2) * 0.05 : rp.bounce * rw);
+    // Hyppy ja alastulo
+    const inAir = !this.onGround && !this.swimming && (this.jumped || this.airT > 0.15);
+    rp.airW = (rp.airW || 0) + ((inAir ? 1 : 0) - (rp.airW || 0)) * Math.min(1, dt * (inAir ? 14 : 18));
+    let dip = 0;
+    if (rp.airW > 0.01) {
+      const f = Math.max(-1, Math.min(1, this.vel.y / 6.4));
+      const P = mixPose(JUMP_FALL, JUMP_RISE, (f + 1) / 2);
+      if (this.jumpLead) P.leg.reverse();
+      applyPose(rp, m.root, rp.airW, P);
+    }
+    if (this.landT !== undefined && this.landT < 0.45 && this.onGround) {
+      const t = this.landT, lw = this.landAmt * (t < 0.07 ? t / 0.07 : Math.pow(1 - (t - 0.07) / 0.38, 2));
+      if (lw > 0.01) { applyPose(rp, m.root, lw, LAND); dip = 0.15 * lw; }
+    }
+    m.inner.position.y = 0.9 + (this.swimming ? Math.sin(this.time * 2) * 0.05 : rp.bounce * rw) - dip;
     const t = this.time, idle = iw;
     const breath = Math.sin(t * 2 * Math.PI / 4.2);           // rauhallinen hengitys, noin 4 s
     m.inner.rotation.z = Math.sin(t * 0.45) * 0.008 * idle;   // painonsiirto jalalta toiselle

@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.17.0] — 2026-12-12
+### Lisätty
+- Hyppyanimaatio: ponnistus polvi ylhäällä, ilma-asento pystynopeuden mukaan, joustava alastulo.
+### Muutettu
+- Hyppy matalammaksi: noin 0,85 m (oli 1,45 m).
+- Silmät: selkeä pikselitaiteen silmä (iiris, pupilli, valopiste), silmäkuopat eivät enää syviä.
+
 ## [0.16.0] — 2026-12-12
 ### Korjattu
 - Käsivarsien kyhmyt (todellinen syy: väärin arvioitu keskipiste harvassa verkossa).

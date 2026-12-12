@@ -87,7 +87,15 @@ for v in mesh.data.vertices:
             wj = sm(1.565, 1.6, z) * (1 - sm(1.66, 1.7, z))
             d.x += x * 0.08 * wj                                       # leveämpi, kulmikkaampi leuka
         wbw = sm(-0.05, -0.075, y) * sm(1.718, 1.73, z) * (1 - sm(1.75, 1.765, z)) * (1 - sm(0.055, 0.07, ax))
-        d.y -= 0.008 * wbw                                             # kulmakaari esiin
+        d.y -= 0.003 * wbw                                             # kulmakaari hieman esiin
+        # Silmäkuopat täytetään loivaksi pinnaksi: valokuvamallin hymyilevät, siristävät silmät ja karsinta tekivät
+        # niistä syvät raot. Silmä maalataan tälle pinnalle (rp_pixelskin.py).
+        for ex_ in (0.031, -0.028):
+            dx_, dz_ = x - ex_, z - 1.7195
+            we = (1 - sm(0.012, 0.024, abs(dx_))) * (1 - sm(0.007, 0.016, abs(dz_)))
+            tgt = -0.1055 + 12 * dx_ * dx_
+            if we > 0 and y < -0.07 and y > tgt:
+                d.y += (tgt - y) * we
         v.co = mwi @ (Vector((x, y, z)) + d)
 
 bpy.context.view_layer.objects.active = arm
