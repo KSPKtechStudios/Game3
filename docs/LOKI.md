@@ -415,3 +415,34 @@ tarkistamaan, saako sen julkaista julkisessa repossa ja verkkopelissä.
   Pelin alkaessa pyydetään koko näyttö ja vaakasuunta (iPhonen Safari ei tue tätä).
 - HUD tiivistyy: palkit ja ilmoitukset ylös, pienempi pikapalkki. Pystyasennossa näytetään kehotus kääntää puhelin.
 - Testattu Playwrightin Pixel 7 -emuloinnilla: liike, kameran kääntö, isku, tauko ja jatko. Tietokoneversio on ennallaan.
+
+## v0.12.0 — Uusi pikselitekstuuri, siistimpi malli, raskas kävely ja oma juoksu
+
+**Miksi kulmat näyttivät oudoilta:** vartalossa oli yhä valokuvatun t-paidan muoto: rypyt, helma ja hihansuut näkyivät
+paljaalla iholla terävinä reunoina. Lisäksi tasainen (flat) varjostus korosti jokaista karsinnan vinoa kolmiota.
+- `make_rp_player.py`: paidan alue (pikseliskinin maski UV:n kautta) silotetaan (Smooth, 30 kierrosta), ja housujen
+  laskokset silotetaan kevyesti. Karsinta on symmetrinen (X-akseli), ja kolmioita on 2 400 (oli 1 800). Päätä karsitaan
+  vähemmän (paino 0,18), ja varjostus on sileä.
+
+**Pikseliskin v2** (`tools/rp_pixelskin.py`, 256 × 256):
+- Valokuvasta otetaan vain alueet ja voimakkaasti sumennettu muotovarjostus. Kaikki värit ja yksityiskohdat maalataan
+  3D-sijainnin (sijaintikartta) perusteella rajatuilla paleteilla, ja varjostus on porrastettu sävyportaiksi.
+- Kasvot: selkeät silmät (valkuainen, harmaansininen iiris, pupilli), paksut kulmat tummalla alareunalla, syvät silmäkuopat,
+  ruskea parta ja viikset säikeineen ja ääriviivoineen, suun viiva. Hiukset ovat ruskeat, säikeet taaksepäin.
+- Housut: villa harvalla kudoksella, sivusaumat ja pistot, polvipaikat ommelreunoin, nahkavyö ja pronssisolki, säärisiteet
+  (villanauhakierre ja ristiin kulkevat nahkanauhat). Kengissä pohja ja nauhat.
+- Housujen sävyt ovat vaaleammat, koska pelin valaistus tummentaa niitä.
+- Työjärjestys: `rp_posmap.py` → `rp_pixelskin.py` (tekee myös maskit.npz) → `make_rp_player.py`.
+
+**Animaatio:**
+- Kävely on raskaampi:
+  - perusvauhti 3,6 m/s, ja klipin kierros vastaa 5,0 m:ä
+  - lantion keinunta lähes kaksinkertainen, joten paino laskeutuu joka askeleella
+  - ylävartalo keinuu tukijalan päälle lantion sivuliikkeen tahdissa
+  - käsien heilahdus on laajempi ja kyynärpäät hieman koukussa
+- Juoksu on oma asentonsa, ja kävelystä siirrytään siihen pehmeästi:
+  - selkä etukenossa ja katse eteenpäin, lantio matalampi ja loikkaava
+  - reiden heilahdus ×1,85 ja säären ×2,2: polvi nousee ja kantapää potkaisee taakse
+  - polvet ovat koukussa
+  - kyynärpäät ovat noin 75° koukussa ja kädet heiluvat sivuilla
+  - askel on pitkä: kierros vastaa 10,6 m:ä, eli 8,2 m/s vauhdissa noin 3,1 askelta/s

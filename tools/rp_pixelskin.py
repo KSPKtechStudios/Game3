@@ -1,25 +1,25 @@
-"""Pikseliskin fotoskannatulle hahmomallille (Renderpeople "Nathan").
+"""Pikseliskin fotoskannatulle hahmomallille (Renderpeople "Nathan"), versio 2: puhdas pikselitaide.
 
-Ajo: python3 tools/rp_pixelskin.py <tex-kansio> <ulostulo.png> [sijaintikartta.npy] [koko] [värit]
-Sijaintikartta tehdään Blenderillä: tools/blender/rp_posmap.py (kasvojen parta, kulmat ja silmäkuopat).
+Ajo: python3 tools/rp_pixelskin.py <tex-kansio> <sijaintikartta.npy> <ulos.png> <maskit.npz> [koko]
+ - sijaintikartta tehdään Blenderillä: tools/blender/rp_posmap.py (jokaisen tekstuuripikselin 3D-paikka)
+ - maskit.npz (paita, housut) menee mallin tekoon: paidan rypyt ja helmat silotetaan pois (make_rp_player.py)
 Lähdetiedostot (FBX, tekstuurit) EIVÄT ole repossa lisenssisyistä; ne annetaan polkuna.
 
-Vaiheet:
- 1. Uudelleenväritys aikakauteen sopivaksi:
-    - paita (mask01) -> pellava
-    - farkut (mask02) -> villahousut
-    - kengät (iso tumma alue) -> nahka; tavaramerkkimäiset raidat häviävät
-    - tummat hiukset ja parta -> vaaleat
- 2. UV-saarten ulkopuoli täytetään saarten väreillä (ei tummia saumoja pienennettäessä).
- 3. Valheim-tyylinen pikselöinti: vaatteissa isot pikselit, iho sileä; 128x128, 24 väriä.
+Valokuvasta käytetään vain kaksi asiaa: mikä alue on mitäkin (paita, farkut, kengät, iho) ja muotojen
+pehmeä varjostus. Kaikki värit ja yksityiskohdat maalataan 3D-sijainnin perusteella rajatuilla paleteilla:
+ - iho: lämmin perussävy, varjostus porrastettuna (pikselitaiteen sävyportaat)
+ - kasvot: selkeät silmät, paksut kulmat, tuuhea parta ja viikset säikeineen, suun viiva
+ - hiukset: ruskeat, säikeet taaksepäin
+ - housut: villa, sivusaumat pistoineen, vyö ja pronssisolki, polvipaikat, säärissä kääreet ristinauhoineen
+ - kengät: nahka, pohja ja nauhat
+Koordinaatit (Blender, metreinä): x sivulle (+ = hahmon vasen), y taakse (kasvot -y), z ylös.
 """
 import sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
-src, out = sys.argv[1], sys.argv[2]
-args = sys.argv[3:]
-posmap = args.pop(0) if args and args[0].endswith('.npy') else None
+src, posmap_path, out, masks_out = sys.argv[1:5]
+SIZE = int(sys.argv[5]) if len(sys.argv) > 5 else 256
 N = 1024
 pre = src.rstrip('/') + '/rp_nathan_animated_003_'
 dif = np.asarray(Image.open(pre + 'dif.jpg').convert('RGB').resize((N, N), Image.BOX)).astype(np.float32) / 255
@@ -35,7 +35,7 @@ h = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r -
 lum = dif @ np.array([0.3, 0.59, 0.11], np.float32)
 
 
-def grow(m, n):   # dilataatio n pikseliä (max-suodin siirroilla)
+def grow(m, n):
     o = m.copy()
     for _ in range(n):
         o = o | np.roll(o, 1, 0) | np.roll(o, -1, 0) | np.roll(o, 1, 1) | np.roll(o, -1, 1)
@@ -46,98 +46,166 @@ def shrink(m, n):
     return ~grow(~m, n)
 
 
-# Maskit ovat hieman saaria pienemmät: kasvatetaan värin perusteella (vaaleansininen paita, sininen farkku)
+# ---------- 1. Alueet valokuvasta ----------
 shirt = shirt | (grow(shirt, 10) & (h > 185) & (h < 235) & (s < 0.4) & (v > 0.45))
 jeans = jeans | (grow(jeans, 10) & ~shirt & (h > 195) & (h < 235) & (s > 0.15) & (v > 0.18) & (v < 0.75))
 bg = (~shirt) & (~jeans) & (h > 200) & (h < 245) & (s > 0.2) & (v > 0.1) & (v < 0.42)
 rest = ~shirt & ~jeans & ~bg
-dark = rest & (v < 0.2) & (s < 0.2)      # kengät ovat lähes harmaan mustia; hiukset ruskeampia
-shoes = grow(shrink(dark, 3), 16) & rest            # isot tummat alueet = kengät (pupillit yms. karsiutuvat)
-shoes = shoes | (grow(shoes, 14) & rest & (s < 0.18) & (v > 0.5))   # kenkien valkoiset raidat ja reunat nahaksi
-hair = rest & ~shoes & (h > 5) & (h < 50) & (s > 0.18) & (v < 0.38)
+dark = rest & (v < 0.2) & (s < 0.2)
+shoes = grow(shrink(dark, 3), 16) & rest
+shoes = shoes | (grow(shoes, 14) & rest & (s < 0.18) & (v > 0.5))
+P = np.load(posmap_path)
+known = np.isfinite(P[..., 0]) & ~bg
+np.savez_compressed(masks_out, shirt=shirt & known, jeans=jeans & known)
 
-o = dif.copy()
-# Iho sileäksi (valokuvan läiskät pois) ja tummat partasänget/kulmat selkeäksi ruskeaksi
-skin = rest & ~shoes & ~hair & (h < 45) & (s > 0.18) & (v > 0.32)
-if skin.any():
-    from PIL import ImageFilter as _F
-    sm = np.asarray(Image.fromarray((dif * 255).astype(np.uint8)).filter(_F.GaussianBlur(6))).astype(np.float32) / 255
-    o[skin] = sm[skin] * 0.7 + dif[skin] * 0.3
-beard = rest & ~shoes & ~skin & grow(skin, 4) & (v < 0.45)
-o[beard] = np.array([0.42, 0.28, 0.17], np.float32) * np.clip(0.8 + lum[beard], 0.8, 1.2)[:, None]
-# Paita -> paljas iho (paidan laskokset pehmeänä varjostuksena), farkut -> alkukantaiset nahkahousut
-skin0 = rest & (h < 40) & (s > 0.2) & (v > 0.45) & ~grow(jeans, 2)
-skin_col = (dif[skin0].mean(0) if skin0.any() else np.array([0.82, 0.6, 0.46], np.float32)) * 0.4 + np.array([0.88, 0.66, 0.5], np.float32) * 0.6   # lämmin, vaalea iho
-from PIL import ImageFilter as _F0
-lumb = np.asarray(Image.fromarray((lum * 255).astype(np.uint8)).filter(_F0.GaussianBlur(10))).astype(np.float32) / 255
-o[shirt] = skin_col * np.clip(0.88 + (lumb[shirt] - lumb[shirt].mean()) * 0.9, 0.72, 1.12)[:, None]
-# Kasvojen ja käsien iho samaan sävyyn kuin vartalo (valokuvan rusketus teki päästä tumman), muodot varjostuksena
-if skin.any():
-    o[skin] = skin_col * np.clip(0.95 + (lumb[skin] - lumb[skin].mean()) * 1.1, 0.7, 1.15)[:, None]
-hide = np.array([0.30, 0.24, 0.18], np.float32)   # tumma harmaanruskea nahka erottuu ihosta
-o[jeans] = hide * np.clip(lum[jeans] / 0.33, 0.55, 1.35)[:, None]
-lea = np.array([0.36, 0.22, 0.12], np.float32)
-o[shoes] = lea * (0.85 + 0.2 * np.clip(lum[shoes], 0, 1))[:, None]   # tasainen nahka: raidat häviävät
-blond = np.array([0.74, 0.56, 0.28], np.float32)
-o[hair] = blond * np.clip(0.55 + lum[hair] * 2.2, 0.5, 1.25)[:, None]
 
-# 1b. Valheim-tyyliset kasvot: tuuhea parta ja viikset (peittää hymyn), paksut kulmat ja syvät silmäkuopat.
-#     Alueet määritetään 3D-sijainnin mukaan (x sivulle, y taakse, z ylös; kasvot -y-suuntaan).
-beardm = np.zeros(bg.shape, bool)
-if posmap:
-    P = np.load(posmap)
-    if P.shape[0] != N:
-        P = np.stack([np.asarray(Image.fromarray(P[..., i]).resize((N, N), Image.NEAREST)) for i in range(3)], -1)
-    ok = np.isfinite(P[..., 0]) & ~bg
-    X, Y, Z = (np.nan_to_num(P[..., i], nan=9.0) for i in range(3))
-    ax_ = np.abs(X)
-    def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
-    headm = ok & (ax_ < 0.11) & (Z > 1.55) & (Z < 1.9)
-    top = 1.664 + 0.04 * ss(0.022, 0.062, ax_) + 0.02 * ss(-0.04, -0.01, Y)      # viikset nenän alla, poskiparta ja pulisongit
-    low = np.where(Y < -0.04, 1.565, 1.6)                                          # parta roikkuu leuan alle
-    nose = (Y < -0.127) & (Z > 1.652) & (ax_ < 0.02)
-    beardm = headm & (Y < 0.005) & (Z < top) & (Z > low) & ~nose
-    rng0 = np.random.default_rng(3)
-    tuft = np.asarray(Image.fromarray((rng0.random((N // 12, N // 12)) * 255).astype(np.uint8)).resize((N, N), Image.BILINEAR)) / 255
-    bcol = np.array([0.34, 0.21, 0.1], np.float32)   # tumma ruskea, erottuu selvästi ihosta
-    o[beardm] = bcol * (0.72 + 0.4 * tuft[beardm])[:, None] * np.clip(0.75 + lum[beardm], 0.85, 1.1)[:, None]
-    lips = beardm & ((h < 18) | (h > 340)) & (s > 0.3) & (Z > 1.615) & (Z < 1.65) & (ax_ < 0.028)
-    o[lips] = bcol * 0.7                                                           # suu jää tummaksi raoksi parran keskelle
-    arch = 1.73 + 0.008 * (1 - ss(0.0, 0.05, np.abs(ax_ - 0.035)))
-    brow = headm & (Y < -0.055) & (ax_ > 0.008) & (ax_ < 0.064) & (Z > arch - 0.006) & (Z < arch + 0.016)
-    o[brow] = np.array([0.32, 0.2, 0.1], np.float32) * (0.8 + 0.3 * tuft[brow])[:, None]
-    sock = headm & (Y < -0.06) & (ax_ > 0.01) & (ax_ < 0.06) & (Z > 1.69) & (Z < arch - 0.006) & ~brow
-    o[sock] *= (0.62 + 0.2 * ss(1.69, 1.705, Z[sock]))[:, None]                      # kulmien varjo: tuimempi katse
-    beardm = beardm & ~lips
+def blur(a, rad):
+    return np.asarray(Image.fromarray(np.clip(a * 255, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(rad))).astype(np.float32) / 255
 
-# 2. Täytetään tausta saarten väreillä (reunat eivät tummu pienennettäessä)
-known = ~bg
-o[bg] = 0
-for _ in range(40):
-    acc = np.zeros_like(o); cnt = np.zeros(known.shape, np.float32)
+
+lumb = blur(lum, 7)   # vain muodot, ei valokuvan kuvioita
+
+# ---------- 2. Pienennys lopulliseen kokoon ----------
+k = N // SIZE
+
+
+def down_mask(m):   # enemmistö k x k -lohkossa
+    return m.reshape(SIZE, k, SIZE, k).mean((1, 3)) > 0.5
+
+
+def down_val(a):
+    return a.reshape(SIZE, k, SIZE, k).mean((1, 3))
+
+
+with np.errstate(invalid='ignore'):
+    import warnings
+    warnings.simplefilter('ignore')
+    Ps = np.nanmean(P.reshape(SIZE, k, SIZE, k, 3), axis=(1, 3))
+valid = np.isfinite(Ps[..., 0]) & ~down_mask(bg)
+X, Y, Z = (np.nan_to_num(Ps[..., i], nan=9.0) for i in range(3))
+AX = np.abs(X)
+SG = np.where(X > 0, 1.0, -1.0)
+SH, JE, SO = down_mask(shirt), down_mask(jeans), down_mask(shoes)
+L = down_val(lumb)
+rng = np.random.default_rng(11)
+noise = rng.uniform(-1, 1, (SIZE, SIZE)).astype(np.float32)
+
+
+def ss(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def shade(m, levels=(0.84, 0.92, 0.99, 1.04)):
+    """Porrastettu varjostus alueen omasta kirkkaudesta (pikselitaiteen sävyportaat)."""
+    l = L[m]
+    if l.size == 0:
+        return np.ones(0, np.float32)
+    lo, hi = np.percentile(l, 8), np.percentile(l, 92)
+    t = np.clip((l - lo) / (hi - lo + 1e-6), 0, 0.999)
+    return np.array(levels, np.float32)[(t * len(levels)).astype(int)]
+
+
+o = np.zeros((SIZE, SIZE, 3), np.float32)
+
+
+def paint(mask, col, sh=None, jit=0.025):
+    m = mask & valid
+    c = np.array(col, np.float32)
+    f = sh(m) if callable(sh) else np.ones(int(m.sum()), np.float32)
+    o[m] = c * (f * (1 + jit * noise[m]))[:, None]
+
+
+head = valid & (AX < 0.11) & (Z > 1.55) & (Z < 1.92) & ~SH
+
+# ---------- 3. Iho ----------
+SKIN = (0.86, 0.63, 0.47)
+paint(valid & ~JE & ~SO, SKIN, shade)
+
+# ---------- 4. Kasvot ----------
+top = 1.664 + 0.04 * ss(0.022, 0.062, AX) + 0.02 * ss(-0.04, -0.01, Y)
+low = np.where(Y < -0.04, 1.565, 1.6)
+nose = (Y < -0.127) & (Z > 1.652) & (AX < 0.02)
+beard = head & (Y < 0.005) & (Z < top) & (Z > low) & ~nose
+BEARD = np.array((0.46, 0.29, 0.14), np.float32)
+strand = ((X * 330 + 100).astype(int) % 3 == 0) & ((Z * 300).astype(int) % 4 != 0)   # säännölliset pystysäikeet
+inner = np.roll(beard, 1, 0) & np.roll(beard, -1, 0) & np.roll(beard, 1, 1) & np.roll(beard, -1, 1)
+paint(beard, BEARD, lambda m: shade(m, (0.9, 0.97, 1.02)), 0.015)
+paint(beard & strand, BEARD * 0.78, None, 0.0)
+paint(beard & ~inner & (Z < top - 0.008), BEARD * 0.62, None, 0.0)
+paint(beard & (AX < 0.021) & (np.abs(Z - 1.636) < 0.0035) & (Y < -0.09), (0.2, 0.11, 0.07), None, 0.0)   # suu
+arch = 1.73 + 0.008 * (1 - ss(0.0, 0.05, np.abs(AX - 0.033)))
+brow = head & (Y < -0.07) & (AX > 0.009) & (AX < 0.06) & (Z > arch - 0.004) & (Z < arch + 0.012)
+paint(brow, (0.36, 0.22, 0.11), None, 0.05)
+paint(brow & (Z < arch), (0.24, 0.14, 0.08), None, 0.0)
+eyes = np.zeros_like(valid)
+for ex in (0.031, -0.028):
+    ey, ez = -0.088, 1.7195
+    dd = np.sqrt((X - ex) ** 2 + (Y - ey) ** 2 + (Z - ez) ** 2)
+    ball = head & (dd < 0.0145) & (Y < ey)
+    rr = np.sqrt((X - ex) ** 2 + (Z - ez) ** 2)
+    paint(ball, (0.84, 0.8, 0.74), None, 0.0)                     # valkuainen
+    paint(ball & (rr < 0.0062), (0.28, 0.36, 0.42), None, 0.0)    # iiris
+    paint(ball & (rr < 0.0028), (0.05, 0.05, 0.06), None, 0.0)    # pupilli
+    eyes |= ball
+    lid = head & ~ball & ~brow & (Y < -0.07) & (np.abs(X - ex) < 0.02) & (Z > ez + 0.004) & (Z < arch - 0.004)
+    o[lid & valid] *= 0.72                                          # syvät silmäkuopat
+hline = np.where(Y < -0.07, 1.8, 1.785)
+hairm = head & ~beard & ~brow & ~eyes & ((Z > hline) | (Y > 0.02) & (Z > 1.67) | (Y > -0.035) & (Z > 1.755) & (AX > 0.055))
+HAIR = np.array((0.5, 0.33, 0.16), np.float32)
+paint(hairm, HAIR, lambda m: shade(m, (0.9, 0.97, 1.02)), 0.015)
+paint(hairm & ((np.arctan2(X, Y + 0.01) * 45).astype(int) % 3 == 0), HAIR * 0.8, None, 0.0)
+
+# ---------- 5. Housut ----------
+WOOL = np.array((0.5, 0.39, 0.27), np.float32)   # pelin valaistuksessa tummuu, joten pohjasävy on vaalea
+pants = JE & valid
+paint(pants, WOOL, lambda m: shade(m, (0.72, 0.84, 0.95, 1.03)), 0.04)
+o[pants & ((np.floor(X * 400) + np.floor(Z * 400)) % 2 == 0)] *= 0.94     # kudos
+th = np.arctan2(-Y, (X - SG * 0.106) * SG)          # kulma säären ympäri: 0 ulkosivu, >0 edessä
+paint(pants & (Z < 0.98) & (np.abs(th) < 0.16), WOOL * 0.62, None, 0.0)                       # sivusauma
+paint(pants & (Z < 0.98) & (np.abs(th - 0.24) < 0.08) & ((Z * 160).astype(int) % 2 == 0), (0.66, 0.56, 0.4), None, 0.0)
+kz = np.abs(Z - 0.52)
+patch = pants & (kz < 0.065) & (th > 0.75) & (th < 2.35)                                     # polvipaikat
+pedge = patch & ((kz > 0.05) | (th < 0.88) | (th > 2.22))
+paint(patch, (0.64, 0.47, 0.3), lambda m: shade(m, (0.85, 0.97, 1.05)), 0.03)
+paint(pedge & ((np.floor(Z * 220) + np.floor(th * 30)) % 2 == 0), (0.74, 0.62, 0.44), None, 0.0)
+pz = pants & (Z < 1.3)
+zmax = float(np.percentile(Z[pz], 99.5)) if pz.any() else 1.02
+belt = pants & (Z > zmax - 0.05) & (Z < 1.3)                                                 # vyö
+paint(belt, (0.25, 0.15, 0.08), None, 0.03)
+paint(belt & (Z > zmax - 0.012), (0.36, 0.23, 0.12), None, 0.0)
+paint(belt & (Z < zmax - 0.042), (0.17, 0.1, 0.06), None, 0.0)
+buckle = belt & (AX < 0.03) & (Y < -0.06) & (Z > zmax - 0.046) & (Z < zmax - 0.004)          # pronssisolki
+paint(buckle, (0.76, 0.56, 0.24), None, 0.0)
+paint(buckle & (AX < 0.016) & (Z > zmax - 0.034) & (Z < zmax - 0.016), (0.25, 0.15, 0.08), None, 0.0)
+wrap = pants & (Z > 0.11) & (Z < 0.42)                                                       # säärisiteet
+paint(wrap, (0.68, 0.6, 0.45), lambda m: shade(m, (0.8, 0.93, 1.04)), 0.03)
+paint(wrap & ((Z * 46 + th / np.pi * 0.9) % 1.0 < 0.22), (0.38, 0.32, 0.23), None, 0.0)
+cr, cr2 = (Z * 11 + th / np.pi) % 1.0, (Z * 11 - th / np.pi) % 1.0
+paint(wrap & ((np.abs(cr - 0.5) < 0.06) | (np.abs(cr2 - 0.5) < 0.06)) & (Z > 0.13), (0.24, 0.14, 0.08), None, 0.0)
+
+# ---------- 6. Kengät ----------
+boots = SO & valid
+paint(boots, (0.46, 0.29, 0.16), lambda m: shade(m, (0.76, 0.9, 1.02)), 0.03)
+paint(boots & (Z < 0.022), (0.17, 0.11, 0.07), None, 0.0)
+paint(boots & (Y < -0.03) & (Z > 0.05) & (np.abs(X - SG * 0.106) < 0.03) & ((Z * 120).astype(int) % 2 == 0), (0.62, 0.5, 0.34), None, 0.0)
+
+# ---------- 7. Taustan täyttö (saarten reunat eivät tummu) ----------
+kn = valid.copy()
+o[~kn] = 0
+for _ in range(24):
+    acc = np.zeros_like(o)
+    cnt = np.zeros(kn.shape, np.float32)
     for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        k = np.roll(known, (dy, dx), (0, 1))
-        acc += np.roll(o, (dy, dx), (0, 1)) * k[..., None]
-        cnt += k
-    fill = (~known) & (cnt > 0)
+        kk = np.roll(kn, (dy, dx), (0, 1))
+        acc += np.roll(o, (dy, dx), (0, 1)) * kk[..., None]
+        cnt += kk
+    fill = (~kn) & (cnt > 0)
     o[fill] = acc[fill] / cnt[fill][:, None]
-    known = known | fill
+    kn = kn | fill
+o[~kn] = SKIN
 
-# 3. Pikselöinti Valheimin tapaan:
-#    - vaatteet: isot, selvästi erottuvat pikselit (noin kolme kertaa karkeampi ruudukko) ja kevyt kudosvaihtelu
-#    - iho ja kasvot: tasainen, sileä sävy (vähän yksityiskohtia), jotta valaistus tekee muodot
-from PIL import ImageFilter
-SIZE = int(args[0]) if len(args) > 0 else 128
-COLORS = int(args[1]) if len(args) > 1 else 24
-BLOCK = 3
-full = Image.fromarray((np.clip(o, 0, 1) * 255).astype(np.uint8))
-fine = np.asarray(full.resize((SIZE, SIZE), Image.BOX).filter(ImageFilter.GaussianBlur(0.45))).astype(np.float32)
-coarse = np.asarray(full.resize((SIZE // BLOCK, SIZE // BLOCK), Image.BOX).resize((SIZE, SIZE), Image.NEAREST)).astype(np.float32)
-rng = np.random.default_rng(7)
-weave = rng.uniform(0.9, 1.08, (SIZE // BLOCK + 1, SIZE // BLOCK + 1)).repeat(BLOCK, 0).repeat(BLOCK, 1)[:SIZE, :SIZE]
-cloth = np.asarray(Image.fromarray(((jeans | shoes | beardm) * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.NEAREST)) > 127   # paljas iho sileänä
-outp = np.where(cloth[..., None], coarse * weave[..., None], fine)
-img = Image.fromarray(np.clip(outp, 0, 255).astype(np.uint8))
-img = img.quantize(colors=COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
+img = Image.fromarray((np.clip(o, 0, 1) * 255).astype(np.uint8))
 img.save(out)
-print('pikseliskin', out, img.size, 'paita', shirt.mean().round(3), 'housut', jeans.mean().round(3), 'kengät', shoes.mean().round(3), 'hiukset', hair.mean().round(3), 'parta', beardm.mean().round(4))
+print('pikseliskin v2', out, img.size, 'housut', round(float(pants.mean()), 3), 'parta', round(float(beard.mean()), 4),
+      'hiukset', round(float(hairm.mean()), 4), 'vyön yläreuna z', round(zmax, 3))

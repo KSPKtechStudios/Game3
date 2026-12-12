@@ -73,3 +73,6 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     vikkelä.** **Pieni lepoanimaatio**: hento hengitys ja käsien liike näkyvät koko ajan, pään kääntely vasta noin 20 s
     paikallaan olon jälkeen (tai muu sopiva aika).
 29. **Laitteen tunnistus, jotta peliä voi testata mobiilissa.**
+30. **Naama on erikoinen ja epäselkeä**, ja olemuksessa on **outoja, luonnottomia kulmia**. **Paremmat tekstuurit**, esim.
+    pikselitaiteena hienoja yksityiskohtia housuihin. Sen jälkeen animaatiot: kävely on liian vikkelä, siihen kaivataan
+    **raskautta ja painoa**. **Juoksu kokonaan omaksi**: hieman etukenossa juokseva ukko, kädet heiluvat vähän sivuilla.

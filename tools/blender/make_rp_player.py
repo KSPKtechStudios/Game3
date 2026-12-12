@@ -1,6 +1,6 @@
 """Fotoskannattu pelaajahahmo (Renderpeople "Nathan", animoitu) pelikäyttöön.
 
-Ajo:  python tools/blender/make_rp_player.py <hahmo.fbx> <pikseliskin.png> <ulos.glb> [kolmiot]
+Ajo:  python tools/blender/make_rp_player.py <hahmo.fbx> <pikseliskin.png> <maskit.npz> <ulos.glb> [kolmiot]
 Lähde-FBX ja alkuperäiset tekstuurit eivät ole repossa (lisenssi). Pikseliskin tehdään ensin: tools/rp_pixelskin.py.
 
 - Mesh karsitaan (Decimate, collapse) noin 1500 kolmioon: selvästi kulmikas, pelin muiden mallien tyyliin.
@@ -10,8 +10,8 @@ Lähde-FBX ja alkuperäiset tekstuurit eivät ole repossa (lisenssi). Pikseliski
 import sys
 import bpy
 
-fbx, skin, out = sys.argv[1], sys.argv[2], sys.argv[3]
-target = int(sys.argv[4]) if len(sys.argv) > 4 else 1800
+fbx, skin, masks, out = sys.argv[1:5]
+target = int(sys.argv[5]) if len(sys.argv) > 5 else 2400
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=fbx)
@@ -86,12 +86,43 @@ for eb in arm.data.edit_bones:
 bpy.ops.object.mode_set(mode='OBJECT')
 bpy.context.view_layer.objects.active = mesh
 
+# Paidan muoto pois: valokuvatun t-paidan rypyt, helma ja hihansuut näkyivät paljaalla iholla outoina kulmina.
+# Paidan alue (pikseliskinin maski UV:n kautta) silotetaan voimakkaasti, housujen laskokset kevyesti.
+import numpy as np
+mk = np.load(masks)
+msh, mje = mk['shirt'], mk['jeans']
+MN = msh.shape[0]
+uvl = mesh.data.uv_layers.active.data
+wv = np.zeros(len(mesh.data.vertices), np.float32)
+for l in mesh.data.loops:
+    u, vv = uvl[l.index].uv
+    px, py = min(MN - 1, max(0, int(u * MN))), min(MN - 1, max(0, int((1 - vv) * MN)))
+    wv[l.vertex_index] = max(wv[l.vertex_index], 1.0 if msh[py, px] else 0.45 if mje[py, px] else 0.0)
+# painojen pehmennys naapureihin (ei äkillistä rajaa paidan ja ihon välille)
+edges = np.array([tuple(e.vertices) for e in mesh.data.edges])
+for _ in range(4):
+    nb = wv.copy()
+    np.maximum.at(nb, edges[:, 0], wv[edges[:, 1]] * 0.8)
+    np.maximum.at(nb, edges[:, 1], wv[edges[:, 0]] * 0.8)
+    wv = nb
+sg_ = mesh.vertex_groups.new(name='silotus')
+for i, w in enumerate(wv):
+    if w > 0.01: sg_.add([i], float(w), 'REPLACE')
+smo = mesh.modifiers.new('Silotus', 'SMOOTH')
+smo.factor, smo.iterations, smo.vertex_group = 0.9, 30, 'silotus'
+bpy.context.view_layer.objects.active = mesh
+while mesh.modifiers[0].name != 'Silotus':
+    bpy.ops.object.modifier_move_up(modifier='Silotus')
+bpy.ops.object.modifier_apply(modifier='Silotus')
+
 # Karsinta (ennen armature-muokkainta, jotta painot säilyvät)
 bpy.context.view_layer.objects.active = mesh
 dec = mesh.modifiers.new('Decimate', 'DECIMATE')
 dec.decimate_type = 'COLLAPSE'
 dec.ratio = min(1.0, target / tris)
 dec.use_collapse_triangulate = True
+dec.use_symmetry = True          # symmetrinen karsinta: tasaisempi, tarkoituksellisen näköinen muoto
+dec.symmetry_axis = 'X'
 # Karsinnan voimakkuus vertex-ryhmällä: vartalo 1,0, pää (pää-, leuka-, silmä-, kaulaluiden painot) 0,3
 #  -> päätä karsitaan vähemmän, jotta kasvot eivät vääristy
 grp = mesh.vertex_groups.new(name='karsinta')
@@ -99,7 +130,7 @@ names = [vg.name for vg in mesh.vertex_groups if any(k in vg.name for k in ('_he
 idx = {mesh.vertex_groups[n].index for n in names}
 for v in mesh.data.vertices:
     w = max((g.weight for g in v.groups if g.group in idx), default=0.0)
-    grp.add([v.index], 0.3 if w > 0.3 else 1.0, 'REPLACE')
+    grp.add([v.index], 0.18 if w > 0.3 else 1.0, 'REPLACE')
 dec.vertex_group = grp.name
 dec.vertex_group_factor = 1.0
 while mesh.modifiers[0].name != 'Decimate':
@@ -124,6 +155,7 @@ for _ in range(18):
     else: lo = mid
 dec.ratio = lo
 bpy.ops.object.modifier_apply(modifier='Decimate')
+for p_ in mesh.data.polygons: p_.use_smooth = True     # sileä varjostus (Valheimin tapaan), ei särmikkäitä fasetteja
 after = sum(len(p.vertices) - 2 for p in mesh.data.polygons)
 
 # Pikseliskin-materiaali

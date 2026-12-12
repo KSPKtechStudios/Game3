@@ -106,7 +106,7 @@ export async function loadTreeModels() {
       if (!o.isMesh) return;
       const map = o.material.map;
       map.magFilter = THREE.NearestFilter; map.minFilter = THREE.NearestMipmapLinearFilter; map.needsUpdate = true;
-      o.material = new THREE.MeshLambertMaterial({ map, flatShading: true }); // tasainen varjostus: veistetty low-poly-ilme
+      o.material = new THREE.MeshLambertMaterial({ map }); // sileä varjostus: ei särmikkäitä fasetteja (Valheimin tapaan)
     });
     // Animaation ensimmäinen ruutu on riggauksen T-asento (ei kävelyä): leikataan pois, muuten hahmo välähtää T-asennossa
     const full = g.animations[0];

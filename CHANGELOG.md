@@ -2,6 +2,15 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.12.0] — 2026-12-12
+### Lisätty
+- Oma juoksuanimaatio: etukeno, korkeat polvet, koukistetut kyynärpäät, kädet heiluvat sivuilla.
+- Housuihin pikselitaiteen yksityiskohdat: saumat ja pistot, polvipaikat, vyö ja pronssisolki, säärisiteet.
+### Muutettu
+- Pikselitekstuuri tehty uudelleen (256 px): selkeät kasvot, silmät, kulmat ja parta; puhtaat sävyportaat valokuvakohinan sijaan.
+- Mallista poistettu valokuvatun paidan rypyt ja reunat; sileä varjostus, symmetrinen karsinta.
+- Kävely raskaammaksi: hitaampi tahti, syvempi lantion keinunta, ylävartalon keinunta. Perusvauhti 4,2 → 3,6 m/s.
+
 ## [0.11.0] — 2026-12-12
 ### Lisätty
 - Mobiiliohjaus: automaattinen laitetunnistus, virtuaalitatti, kameran kääntö raahaamalla, nipistyszoomaus
