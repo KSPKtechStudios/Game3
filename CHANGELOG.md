@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.8.0] — 2026-12-12
+### Lisätty
+- Kehittäjätyökalut (F2 / §): aika, kuolemattomuus, lento, nopeus, sää, tuuli, sumu, teleporttaus, seidat, hiidet, FPS ja kolmiot.
+- Säätilat: selkeä, pilvinen, usva, tuulinen, sade, myrsky + automaattinen vaihtelu; sade ja sateen ääni.
+- Aarnimetsään naava, kelot, konkelot, kannot, juurakot, muurahaiskeot, kärpässienet, sammalmättäät ja kuusentaimet.
+### Muutettu
+- Mustikka- ja lakkavarvut mallinnettu uudelleen Blenderissä uusin pikselitekstuurein.
+
 ## [0.7.2] — 2026-12-12
 ### Korjattu
 - Kasvit eivät enää heilu jatkuvasti kuin myrskyssä; voimakas liike vain puuskissa.

@@ -15,6 +15,8 @@ import { Post, DEFAULT_GFX } from './post.js';
 import { Grass } from './grass.js';
 import { wind, windState } from './materials.js';
 import { loadTreeModels } from './models.js';
+import { Weather } from './weather.js';
+import { DevTools } from './devtools.js';
 
 const SAVE_KEY = 'saraja-save-v1';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -38,6 +40,7 @@ class Game {
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 800);
     this.sfx = new Sfx();
     this.ui = new UI(this);
+    this.dev = new DevTools(this);
     this.input = new Input(this.canvas, this);
     this.state = 'menu';
     this.paused = false;
@@ -100,6 +103,8 @@ class Game {
     this.scene.fog = this.quality ? null : new THREE.Fog(0x9fb4c4, 60, 225);
     this.sky = new Sky(this.scene);
     this.particles = new Particles(this.scene);
+    this.weather = new Weather(this.scene);
+    this.sky.weather = this.weather.cur;
     this.debris = new Particles(this.scene, 500, 0.17); // tuulessa lentävät lehdet ja roskat
     this.world = new World(this.scene, seed, new Set(save?.removed || []));
     this.player = new Player(this.scene, this.world);
@@ -158,6 +163,7 @@ class Game {
   }
 
   onLockChange(locked) {
+    if (!locked && this.dev && this.dev.open) return; // työkalut auki: ei taukoa
     if (!locked && this.state === 'play' && !this.input.noLock) { this.paused = true; this.ui.showPause(true); this.save(); }
     if (locked) { this.paused = false; this.ui.showPause(false); }
   }
@@ -172,7 +178,7 @@ class Game {
     W.t -= dt;
     if (W.phase === 'idle' && W.t <= 0) {
       W.phase = 'rise'; W.t = 3 + Math.random() * 2;
-      W.peak = (0.45 + Math.random() * 0.4) * (0.75 + nightish * 0.4);
+      W.peak = Math.min(1, (0.45 + Math.random() * 0.4) * (0.75 + nightish * 0.4) * (this.weather ? this.weather.cur.gust : 1));
       W.angle += (Math.random() - 0.5) * 0.8;
     } else if (W.phase === 'rise') {
       W.env = Math.min(1, W.env + dt / 3.5);
@@ -181,11 +187,12 @@ class Game {
       if (W.t <= 0) W.phase = 'fall';
     } else if (W.phase === 'fall') {
       W.env = Math.max(0, W.env - dt / 5);
-      if (W.env <= 0) { W.phase = 'idle'; W.t = (nightish > 0.5 ? 10 : 22) + Math.random() * (nightish > 0.5 ? 20 : 40); }
+      if (W.env <= 0) { W.phase = 'idle'; W.t = ((nightish > 0.5 ? 10 : 22) + Math.random() * (nightish > 0.5 ? 20 : 40)) / (this.weather ? this.weather.cur.gust : 1); }
     }
     const ease = W.env * W.env * (3 - 2 * W.env);
     const base = 0.03 + nightish * 0.05;
-    W.strength = Math.min(1, base + ease * W.peak);
+    W.strength = Math.min(1, base + (this.weather ? this.weather.cur.wind : 0) + ease * W.peak);
+    if (this.dev && this.dev.windOverride !== null) W.strength = this.dev.windOverride;
     const dx = Math.cos(W.angle), dz = Math.sin(W.angle);
     windState.value.set(dx, dz, W.strength, 0);
 
@@ -213,6 +220,12 @@ class Game {
     }
     // Humina: hiljainen pohja, metsässä voimakkaampi (aarnimetsässä eniten), puuskassa hieman lisää
     this.sfx.setWind(0.03 + this.sky.forest * 0.1 + this.sky.deep * 0.12 + W.strength * 0.1, W.strength);
+  }
+
+  forceGust() {
+    const W = this.windCtl;
+    if (!W) return;
+    W.phase = 'rise'; W.t = 3; W.peak = 0.9; W.angle += (Math.random() - 0.5) * 0.8;
   }
 
   setQuality(q) {
@@ -573,13 +586,18 @@ class Game {
     if (inp.consume('KeyP')) { this.pixelScale = this.pixelScale >= 4 ? 1 : this.pixelScale + 1; this.resize(); this.ui.toast(`Pikselikoko: ${this.pixelScale}`); }
     if (inp.consume('KeyM')) this.ui.toast(this.sfx.toggleMute() ? 'Äänet pois' : 'Äänet päällä');
     if (inp.consume('KeyO')) this.ui.toggleSettings();
+    if (inp.consume('F2') || inp.consume('Backquote')) this.dev.toggle();
     if (inp.consume('KeyG')) this.setQuality(!this.quality);
     wind.value += dt;
     if (this.sky) this.updateWind(dt);
     const playing = this.state === 'play' && !this.paused;
     if (playing) this.updateGame(dt);
     else if (this.state === 'dead') this.hiisi.update(dt, this.player, this.sky.isNight, this.campfires.list, this);
-    this.sky.update(this.paused ? 0 : dt, this.player.pos, this.camera);
+    this.sky.fogMul = this.dev.fogMul;
+    this.sky.update(this.paused ? 0 : dt * this.dev.timeScale, this.player.pos, this.camera);
+    this.weather.update(this.paused ? 0 : dt, this.sky, this.camera.position, windState.value);
+    this.sfx.setRain(this.weather.cur.rain);
+    this.dev.update(dt);
     this.world.update(this.player.pos.x, this.player.pos.z, this.paused ? 0 : dt);
     this.grass.update(this.player.pos.x, this.player.pos.z);
     this.updateCamera(dt);
@@ -593,13 +611,13 @@ class Game {
     }
     this.post.focus = this.curDist;
     if (this.quality) {
-      try { this.post.render(this.scene, this.camera, this.sky); }
+      try { this.post.render(this.scene, this.camera, this.sky); this.renderStats = this.post.sceneTris; }
       catch (e) {
         // Jos raskas renderöinti kaatuu tällä näytönohjaimella, vaihdetaan kevyeen tilaan eikä jäädä mustaan ruutuun
         reportError('Korkea grafiikka kaatui, vaihdettiin kevyeen tilaan: ' + (e && e.message));
         this.setQuality(false);
       }
-    } else this.renderer.render(this.scene, this.camera);
+    } else { this.renderer.render(this.scene, this.camera); this.renderStats = this.renderer.info.render.triangles; }
     inp.endFrame();
   }
 }

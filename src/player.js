@@ -84,7 +84,7 @@ export class Player {
   }
 
   damage(amount, game) {
-    if (!this.alive) return;
+    if (!this.alive || game.dev?.god) return;
     this.hp -= amount;
     this.lastHurt = 0;
     game.sfx.hurt();
@@ -118,8 +118,10 @@ export class Player {
       if (!ahti && len > 0) { this.stamina -= 6 * dt; this.stDelay = 1; }
     }
     if (this.swingT >= 0) speed *= 0.5;
+    const dev = game.dev;
+    if (dev) speed *= dev.speed * (dev.fly ? 2 : 1);
 
-    const accel = this.onGround || this.swimming ? 10 : 2.5;
+    const accel = this.onGround || this.swimming || dev?.fly ? 10 : 2.5;
     const k = Math.min(1, accel * dt);
     vel.x += (mx * speed - vel.x) * k;
     vel.z += (mz * speed - vel.z) * k;
@@ -136,7 +138,13 @@ export class Player {
       }
     }
 
-    if (this.swimming) {
+    if (dev?.fly) {
+      // Lentotila: ei painovoimaa, välilyönti ylös, Ctrl alas
+      const v = (input.down('Space') ? 1 : 0) - (input.down('ControlLeft') || input.down('KeyC') ? 1 : 0);
+      vel.y += (v * 9 * dev.speed - vel.y) * Math.min(1, dt * 8);
+      this.swimming = false;
+      input.consume('Space');
+    } else if (this.swimming) {
       const targetY = WATER_LEVEL - 1.05;
       vel.y += ((targetY - pos.y) * 10 - vel.y * 4) * dt;
       input.consume('Space');

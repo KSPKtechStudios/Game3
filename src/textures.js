@@ -359,6 +359,125 @@ export function birchLeafCardTexture() {
   });
 }
 
+// Mustikan varpu (64 px): vihreä varsi, vuorottelevat pienet soikeat lehdet, vaaleampi yläpinta
+export function blueberryTexture() {
+  const P = ['#1f3a1c', '#2b5024', '#3a662c', '#4c7d36', '#67974a'].map(hex);
+  const ST = hex('#4f7a2e');
+  const r = rng(191);
+  return pixelArt(64, 64, (put, line) => {
+    for (let k = 0; k < 5; k++) {
+      const x0 = 10 + k * 11 + (r() - 0.5) * 6, lean = (r() - 0.5) * 0.5;
+      const h = 40 + r() * 22;
+      for (let y = 0; y < h; y++) put(x0 + lean * y * 0.4, 63 - y, ST);
+      for (let y = 8; y < h; y += 5) {
+        const side = (y / 5) % 2 ? 1 : -1, cx = x0 + lean * y * 0.4 + side * 4, cy = 63 - y;
+        for (let j = -2; j <= 2; j++) for (let i = -3; i <= 3; i++) {
+          if ((i * i) / 9 + (j * j) / 4 > 1) continue;
+          put(cx + i, cy + j, P[Math.max(0, Math.min(4, 2 + (j < 0 ? 1 : -1) + (i * side > 1 ? 1 : 0)))]);
+        }
+      }
+    }
+  });
+}
+
+// Lakan lehti (64 px): munuaismainen, viisiliuskainen, ryppyinen, keskisuonet
+export function cloudberryLeafTexture() {
+  const P = ['#2a4a1e', '#3a6226', '#4b7a30', '#5f913c', '#79a84c'].map(hex);
+  const V = hex('#8fb860');
+  const r = rng(201);
+  return pixelArt(64, 64, (put, line) => {
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+      const dx = x - 32, dy = y - 38, a = Math.atan2(dy, dx), d = Math.hypot(dx, dy);
+      const lobe = 24 + Math.cos(a * 5) * 4 + (r() - 0.5) * 1.5;
+      if (d > lobe || (dy > 6 && Math.abs(dx) < 3)) continue;
+      const wr = Math.sin(d * 0.9 + Math.cos(a * 10) * 2) > 0.3 ? 1 : 0;
+      put(x, y, P[Math.min(4, 1 + wr + (dy < 0 ? 1 : 0))]);
+    }
+    for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k - 2) * 0.6; line(32, 40, 32 + Math.cos(a) * 20, 40 + Math.sin(a) * 20, V); }
+  });
+}
+
+// Kelon kaarna (64x128): hopeanharmaa, kuoreton pinta, pitkittäiset syyt ja halkeamat
+export function keloBarkTexture() {
+  const C = ['#4a4844', '#6c6964', '#86827b', '#9d9890', '#b6b0a6', '#cbc5ba'].map(hex);
+  const r = rng(211);
+  const cols = Array.from({ length: 64 }, () => r());
+  return pixelArt(64, 128, (put) => {
+    for (let y = 0; y < 128; y++) for (let x = 0; x < 64; x++) {
+      const g = Math.sin(x * 0.9 + Math.sin(y * 0.05 + x * 0.2) * 2.5);
+      let ci = g > 0.6 ? 4 : g > -0.2 ? 3 : 2;
+      if (cols[x] < 0.08 && (y + x * 3) % 40 < 30) ci = 0;     // syvät halkeamat
+      else if (cols[x] < 0.14) ci = 1;
+      if (r() < 0.04) ci = 5;
+      put(x, y, C[ci]);
+    }
+  });
+}
+
+// Naava (64x128): ohuet, haaroittuvat harmaanvihreät rihmat roikkuvat yläreunasta (v=1)
+export function naavaTexture() {
+  const P = ['#5f6e58', '#76866c', '#8e9e82', '#a9b89a', '#c2cfb2'].map(hex);
+  const r = rng(221);
+  return pixelArt(64, 128, (put) => {
+    const strand = (x, y, len, depth) => {
+      for (let i = 0; i < len; i++) {
+        x += (r() - 0.5) * 0.9; y += 1;
+        put(x, y, P[Math.min(4, 1 + ((i + depth) % 3) + (r() < 0.2 ? 1 : 0))]);
+        if (depth < 2 && r() < 0.05) strand(x, y, len * 0.5, depth + 1);
+      }
+    };
+    for (let k = 0; k < 22; k++) strand(4 + r() * 56, 0, 50 + r() * 75, 0);
+  });
+}
+
+// Kärpässienen lakki: punainen, valkoiset pilkut (UV-pallo: v napa -> napa)
+export function mushroomCapTexture() {
+  const r = rng(231);
+  return pixelArt(32, 32, (put) => {
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const under = y > 18;                                   // lakin alapinta (heltat)
+      put(x, y, under ? hex(x % 2 ? '#e8e0cc' : '#d4cbb4') : hex(r() < 0.1 ? '#b81e14' : '#d42a1c'));
+    }
+    for (let k = 0; k < 16; k++) { const x = (r() * 32) | 0, y = (r() * 16) | 0; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) put((x + i) % 32, y + j, hex('#f4eee0')); }
+  });
+}
+
+// Kannon katkaisupinta: vuosirenkaat ja säteittäiset halkeamat
+export function stumpTopTexture() {
+  const C = ['#5a4028', '#7a5a38', '#9a7a52', '#b89a6c'].map(hex);
+  const r = rng(241);
+  return pixelArt(64, 64, (put) => {
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+      const d = Math.hypot(x - 32, y - 32), a = Math.atan2(y - 32, x - 32);
+      let ci = (Math.floor(d / 2.6 + Math.sin(a * 3) * 0.4) % 2) ? 2 : 3;
+      if (d > 28) ci = 0;
+      if (Math.abs(Math.sin(a * 4 + 0.3)) < 0.04 && d > 6) ci = 0;
+      if (r() < 0.05) ci = Math.max(1, ci - 1);
+      put(x, y, C[ci]);
+    }
+  });
+}
+
+// Muurahaiskeko: ruosteenruskeita neulasia ja risuja
+export function anthillTexture() {
+  const C = ['#3c2414', '#5e3a1e', '#7c4e28', '#9a6634', '#b88048'].map(hex);
+  const r = rng(251);
+  return pixelArt(64, 64, (put, line) => {
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) put(x, y, C[1 + ((r() * 2) | 0)]);
+    for (let k = 0; k < 260; k++) { const x = r() * 64, y = r() * 64, a = r() * 6.28, l = 2 + r() * 3; line(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, C[r() < 0.5 ? 3 : 4]); }
+    for (let k = 0; k < 40; k++) put(r() * 64, r() * 64, C[0]);
+  });
+}
+
+// Sammal: tiheä, pehmeä vihreä
+export function mossTexture() {
+  const C = ['#2c4a1c', '#3a5e24', '#4a722c', '#5c8636', '#729c44'].map(hex);
+  const r = rng(261), n = pnoise(64, 64, 8, 262);
+  return pixelArt(64, 64, (put) => {
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) put(x, y, C[Math.max(0, Math.min(4, Math.floor(n(x, y) * 4 + r() * 1.6)))]);
+  });
+}
+
 // Lehvästö: lehtiryppäitä, joiden välissä on reikiä
 export function leafTexture(base = [120, 170, 70], seed = 71) {
   const r = rng(seed);

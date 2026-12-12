@@ -13,7 +13,7 @@ void main(){
 
 const FRAG = `
 uniform vec3 top; uniform vec3 hor; uniform vec3 sunDir;
-uniform float night; uniform float time; uniform float aurora;
+uniform float night; uniform float time; uniform float aurora; uniform float cloud;
 varying vec3 vDir;
 float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
@@ -25,15 +25,17 @@ void main(){
   vec3 col = mix(hor, top, pow(h, 0.55));
   if (d.y < 0.0) col = mix(hor, hor*0.55, min(-d.y*3.0, 1.0));
   float s = max(dot(d, sunDir), 0.0);
-  col += vec3(1.0,0.75,0.45) * pow(s, 8.0) * 0.6 * (1.0-night);
-  col += vec3(1.0,0.9,0.7) * pow(s, 64.0) * 1.5 * (1.0-night);
-  col += vec3(1.0,0.96,0.85) * smoothstep(0.9975, 0.999, s) * 12.0 * (1.0-night);
+  col = mix(col, vec3(dot(col, vec3(0.3, 0.4, 0.3))) * 0.92, cloud * 0.55);   // pilvisellä harmaampi taivas
+  float sunVis = 1.0 - cloud * 0.85;
+  col += vec3(1.0,0.75,0.45) * pow(s, 8.0) * 0.6 * (1.0-night) * sunVis;
+  col += vec3(1.0,0.9,0.7) * pow(s, 64.0) * 1.5 * (1.0-night) * sunVis;
+  col += vec3(1.0,0.96,0.85) * smoothstep(0.9975, 0.999, s) * 12.0 * (1.0-night) * sunVis;
   // Pilvet
   if (d.y > 0.0) {
     vec2 cuv = d.xz / (d.y + 0.12) * 0.9 + vec2(time * 0.004, time * 0.0015);
     float c = vnoise(cuv * 1.5) * 0.5 + vnoise(cuv * 3.1) * 0.3 + vnoise(cuv * 6.7) * 0.2;
-    c = smoothstep(0.48, 0.78, c) * smoothstep(0.0, 0.18, d.y);
-    vec3 cc = mix(hor * 1.15, vec3(1.0, 0.98, 0.95), 0.55 * (1.0 - night)) * (1.0 - night * 0.85);
+    c = smoothstep(0.48 - cloud * 0.4, 0.78 - cloud * 0.3, c) * smoothstep(0.0, 0.18, d.y);
+    vec3 cc = mix(hor * 1.15, vec3(1.0, 0.98, 0.95), 0.55 * (1.0 - night)) * (1.0 - night * 0.85) * (1.0 - cloud * 0.45);
     cc += vec3(1.0, 0.7, 0.4) * pow(s, 4.0) * 0.8 * (1.0 - night);
     col = mix(col, cc, c * 0.75);
   }
@@ -72,7 +74,7 @@ export class Sky {
     this.elapsed = 0;
     this.uniforms = {
       top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3() },
-      night: { value: 0 }, time: { value: 0 }, aurora: { value: 0 },
+      night: { value: 0 }, time: { value: 0 }, aurora: { value: 0 }, cloud: { value: 0 },
     };
     const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.uniforms, side: THREE.BackSide, depthWrite: false, fog: false });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), mat);
@@ -150,6 +152,15 @@ export class Sky {
     const D = this.deep;
     this.fogDensity += F * 0.0008 + D * 0.0008;
     this.mist += F * 0.03 + D * 0.04;
+    // Sää ja kehittäjätyökalujen sumukerroin
+    const W = this.weather || { fog: 1, mist: 0, cloud: 0 };
+    this.fogDensity *= W.fog * (this.fogMul ?? 1);
+    this.mist = (this.mist + W.mist) * Math.min(2, this.fogMul ?? 1);
+    this.uniforms.cloud.value = W.cloud;
+    const fl = this.fogColor.r * 0.3 + this.fogColor.g * 0.4 + this.fogColor.b * 0.3;
+    this.fogColor.lerp(new THREE.Color(fl, fl * 1.02, fl * 1.06), W.cloud * 0.5);
+    this.fogSun.lerp(this.fogColor, W.cloud * 0.7);
+    this.rayColor.multiplyScalar(1 - W.cloud * 0.8);
     this.rayColor.multiplyScalar(1 + F * 0.8 + D * 1.2);
     if (this.scene.fog) this.scene.fog.color.copy(this.fogColor);
 
@@ -157,7 +168,7 @@ export class Sky {
     if (sd.y > 0) {
       this.sun.position.set(cx + sd.x * 170, center.y + sd.y * 170, cz + sd.z * 170);
       this.sun.color.setRGB(1, 0.92 - dusk * 0.25, 0.8 - dusk * 0.4);
-      this.sun.intensity = 3.2 * smooth(0, 0.12, sd.y) * (1 - this.deep * 0.25);
+      this.sun.intensity = 3.2 * smooth(0, 0.12, sd.y) * (1 - this.deep * 0.25) * (1 - W.cloud * 0.6);
     } else {
       this.sun.position.set(cx - sd.x * 170, center.y - sd.y * 170, cz - sd.z * 170);
       this.sun.color.setRGB(0.55, 0.65, 1.0);
@@ -165,7 +176,7 @@ export class Sky {
     }
     this.sun.target.position.set(cx, center.y, cz);
     this.flash = Math.max(0, this.flash - dt * 4);
-    this.hemi.intensity = (1.0 - night * 0.62) * (1 - this.forest * 0.2 - this.deep * 0.5) + this.flash * 3;
+    this.hemi.intensity = (1.0 - night * 0.62) * (1 - this.forest * 0.2 - this.deep * 0.5) * (1 - W.cloud * 0.2) + this.flash * 3;
     this.hemi.color.setRGB(0.75, 0.84, 1.0).lerp(new THREE.Color(0.3, 0.4, 0.75), night);
     this.hemi.groundColor.setRGB(0.3, 0.26, 0.18).lerp(new THREE.Color(0.05, 0.06, 0.1), night);
     if (camera) this.dome.position.copy(camera.position);

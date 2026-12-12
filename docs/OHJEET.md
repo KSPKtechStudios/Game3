@@ -54,3 +54,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 19. **Yöllä näkyy raitoja**, **pikselimössöä** lähellä kameraa ja **kuun säteet ovat överit** (auringolle sopii laskiessa).
 20. **Pölyä ja roskaa liikaa**, ja niitä pitäisi olla vain metsissä. Pieniä partikkeleita saa näkyä useammin, kunnon roskia harvemmin.
 21. **Kasvit heiluvat liikaa**, ja näyttää kuin olisi jatkuva myrsky. **Yötaivaalla näkyy raitoja** (valkoisia täpliä).
+22. **Kehittäjätyökalut** (aika, kuolemattomuus, säätilat yms.), **paremmat marjapuskien mallit ja tekstuurit** sekä
+    **lisää elämää aarnimetsään**: harvakseltaan nuoria kuusia, konkeloita ja kelopuita. Vapauksia saa ottaa.

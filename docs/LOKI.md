@@ -258,3 +258,35 @@ Bloom levittää yhdenkin NaN-pikselin koko kuvaan, joten koko ruutu muuttuu mus
 - **Yön valkoiset täplät:** `PointsMaterial` ei reagoi valoon, joten vaaleat pölyhiukkaset hehkuivat yöllä valkoisina.
   Nyt pöly- ja roskahiukkasten väri kerrotaan ympäristön valolla (yöllä noin 7 %, aarnimetsässä vielä tummempi).
 - **Tähdet:** pieniä teräviä pisteitä satunnaisessa kohdassa solua (320 solua/rad). Aiemmin ne olivat isoja koko solun kokoisia ruutuja.
+
+## 2026-12-12 — Sessio 1, jatko: kehittäjätyökalut, säätilat, marjavarvut, aarnimetsän elämä (v0.8.0)
+**Kehittäjätyökalut** (`src/devtools.js`, F2 tai §):
+- info: FPS, kolmiot (pääkohtauksen renderöinnistä), lohkot, sijainti, biomi, sää, tuuli ja metsätiheys
+- aika: liukusäädin, aamu, päivä, ilta ja yö, nopeus ⏸ / 1× / 10× / 60× (`sky.update(dt * timeScale)`)
+- pelaaja: kuolemattomuus (ei vahinkoa, täysi kestävyys), lentotila (välilyönti/Ctrl), nopeus 3×, parannus, +20 kaikkea
+- sää: esiasetukset + auto, tuulen käsisäätö / auto, "puuska nyt", sumukerroin 0–3×
+- maailma: teleporttaus kuhunkin biomiin, aloituspaikkaan ja lähimmälle seidalle, kaikkien seitojen herätys, hiiden kutsu ja hiisien poisto
+- Paneelin ollessa auki osoitinlukitus vapautetaan eikä peli mene tauolle.
+
+**Säätilat** (`src/weather.js`): selkeä, pilvinen, usva, tuulinen, sade ja myrsky.
+- Autotila vaihtaa sään 2,5–7 min välein painotetusti (usva todennäköisempi aamuisin ja öisin). Siirtymät liukuvat (auto 25 s, käsin 2,5 s).
+- Vaikutukset: sumu × ja usva +, pilvisyys (taivaan pilvipeite, harmaampi taivas ja sumu, aurinko −60 %, valonsäteet himmenevät),
+  perustuuli ja puuskakerroin.
+- Sade on viivapisaroita, jotka kääritään maailmankoordinaateissa kameran ympärille, tuuli kallistaa niitä ja niiden väri seuraa valoa.
+  Sateen ääni on suodatettua kohinaa.
+
+**Marjavarvut (Blender):**
+- Mustikka: 16 ristikkäistä varpukorttia (`blueberryTexture`, varret ja soikeat lehdet) ja 18 sinistä marjapalloa.
+- Lakka: neljä kasvia, kukin kolmella lähes vaakatasoisella liuskalehdellä (`cloudberryLeafTexture`), sekä nystyräiset oranssit marjat
+  (9 pientä palloa) varren päässä.
+- Pelissä varvut on skaalattu isommiksi (mustikka noin 1,5×, lakka noin 2×), jotta ne erottuvat ruohosta.
+
+**Aarnimetsän elämä (Blender + uudet pikselitekstuurit):**
+- **Naava** roikkuu aarnikuusten oksilta ja kuolleista alaoksista (uusi kolmas materiaaliryhmä, heiluu tuulessa).
+- **Kelo**: hopeanharmaa pystyyn kuollut mänty, kierteinen runko, kuivat kiemuraiset oksat ja katkennut latva (`keloBarkTexture`). Siitä saa 4 puuta.
+- **Konkelo**: kelo, joka nojaa 30–50° kulmassa.
+- **Kanto**: juurenniskat ja vuosirenkainen katkaisupinta (`stumpTopTexture`).
+- **Juurakko**: kaatuneen puun pystyyn noussut maa-juurilevy ja maassa makaava runko.
+- **Muurahaiskeko** (`anthillTexture`), **kärpässienet** (`mushroomCapTexture`) ja **sammalmättäät** (`mossTexture`).
+- **Taimet**: harvakseltaan nuoria kuusia (kuusimalli 0,22–0,47×).
+- Osa näistä on myös havumetsässä harvemmin. Mallien lataaja tukee nyt 1–3 materiaaliryhmää (trunk / foliage / extra).

@@ -17,6 +17,16 @@ export class Sfx {
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.startWind();
     this.startAmbience();
+    // Sade: suodatettu kohina, voimakkuus säätilan mukaan
+    const rs = this.ctx.createBufferSource(); rs.buffer = this.noiseBuf; rs.loop = true;
+    const rf = this.ctx.createBiquadFilter(); rf.type = 'bandpass'; rf.frequency.value = 2400; rf.Q.value = 0.4;
+    this.rainGain = this.ctx.createGain(); this.rainGain.gain.value = 0;
+    rs.connect(rf); rf.connect(this.rainGain); this.rainGain.connect(this.master); rs.start();
+  }
+
+  setRain(level) {
+    if (!this.ctx || !this.rainGain) return;
+    this.rainGain.gain.setTargetAtTime(level * 0.12, this.ctx.currentTime, 1.0);
   }
 
   // Metsän humina: saumaton silmukka, voimakkuutta ohjaa peli (metsän tiheys, puuskat)

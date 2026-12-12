@@ -33,6 +33,7 @@ palvelinta. Peli tallentuu automaattisesti selaimen `localStorage`en.
 | O | grafiikka-asetukset (volumetrinen valo, SSAO, SSR, DOF, bloom, SMAA, filmirae) |
 | P | koko näkymän pikselöinti (1–4) |
 | M | äänet päälle/pois |
+| F2 / § | kehittäjätyökalut (aika, kuolemattomuus, lento, sää, teleporttaus…) |
 | Esc | tauko |
 
 ## Sisältö

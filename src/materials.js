@@ -73,6 +73,18 @@ export function makeVegetationMaterials() {
     birchLeaves: windify(lam({ map: TX.birchLeafCardTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY * 1.6, 0.05, 'birch'),
     bushLeaves: windify(lam({ map: bushLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), 0.08, 0.02, 'bush'),
     rock: lam({ map: rockTex }),
+    blueberryLeaves: windify(lam({ map: TX.blueberryTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.12, 0.01, 'blueb'),
+    cloudberryLeaves: windify(lam({ map: TX.cloudberryLeafTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.05, 0.01, 'cloudb'),
+    berryBlue: lam({ color: 0x2c3c9a }),
+    berryOrange: lam({ color: 0xf0962a }),
+    keloBark: lam({ map: TX.keloBarkTexture() }),
+    naava: windify(lam({ map: TX.naavaTexture(), alphaTest: 0.45, side: THREE.DoubleSide }), TREE_SWAY, 0.06, 'naava'),
+    stumpTop: lam({ map: TX.stumpTopTexture() }),
+    soil: lam({ map: TX.terrainSoilTexture(), color: 0x8a6a4a }),
+    anthill: lam({ map: TX.anthillTexture() }),
+    mushStem: lam({ color: 0xeee6d2 }),
+    mushCap: lam({ map: TX.mushroomCapTexture() }),
+    moss: lam({ map: TX.mossTexture() }),
     solid: lam({}),
   };
 }

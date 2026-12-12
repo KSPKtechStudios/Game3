@@ -15,12 +15,23 @@ import mantyLod from '../assets/models/manty_lod.glb';
 import honkaLod from '../assets/models/honka_lod.glb';
 import koivuGlb from '../assets/models/koivu.glb';
 import koivuLod from '../assets/models/koivu_lod.glb';
+import mustikkaGlb from '../assets/models/mustikka.glb';
+import lakkaGlb from '../assets/models/lakka.glb';
+import keloGlb from '../assets/models/kelo.glb';
+import kantoGlb from '../assets/models/kanto.glb';
+import juurakkoGlb from '../assets/models/juurakko.glb';
+import kekoGlb from '../assets/models/keko.glb';
+import sienetGlb from '../assets/models/sienet.glb';
+import matasGlb from '../assets/models/matas.glb';
 
 // Blenderissä tehdyt puumallit (tools/blender/make_trees.py -> assets/models/*.glb), upotettu pakettiin
 export const treeModels = {};
 const GLBS = {
   kuusi: [kuusiGlb, 'spruce'], aarnikuusi: [aarnikuusiGlb, 'spruce'], manty: [mantyGlb, 'pine'], honka: [hankaGlb, 'pine'],
   koivu: [koivuGlb, 'pine'], koivu_lod: [koivuLod, 'pine'],
+  mustikka: [mustikkaGlb, 'pine'], lakka: [lakkaGlb, 'pine'],
+  kelo: [keloGlb, 'solid'], kanto: [kantoGlb, 'solid'], juurakko: [juurakkoGlb, 'solid'], keko: [kekoGlb, 'solid'],
+  sienet: [sienetGlb, 'solid'], matas: [matasGlb, 'solid'],
   kuusi_lod: [kuusiLod, 'spruce'], aarnikuusi_lod: [aarnikuusiLod, 'spruce'], manty_lod: [mantyLod, 'pine'], honka_lod: [honkaLod, 'pine'],
 };
 
@@ -55,9 +66,16 @@ export async function loadTreeModels() {
   for (const [name, [bytes, kind]] of Object.entries(GLBS)) {
     const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     const gltf = await loader.parseAsync(buf, '');
-    let trunk = null, foliage = null;
-    gltf.scene.traverse((o) => { if (o.isMesh) { if (o.name.startsWith('trunk')) trunk = o; if (o.name.startsWith('foliage')) foliage = o; } });
-    treeModels[name] = mergeGeometries([prepGlbPart(trunk, kind, false, 1), prepGlbPart(foliage, kind, true, 2)], true);
+    // Osat ryhminä järjestyksessä: 0 runko, 1 lehvästö, 2 lisä (esim. naava). Puuttuvat ohitetaan.
+    const parts = { trunk: null, foliage: null, extra: null };
+    gltf.scene.traverse((o) => { if (o.isMesh) for (const k in parts) if (o.name.startsWith(k)) parts[k] = o; });
+    const geos = [];
+    for (const k of ['trunk', 'foliage', 'extra']) {
+      if (!parts[k]) continue;
+      const soft = kind !== 'solid' && k !== 'trunk';   // korteille pehmeät normaalit; kiinteille omat
+      geos.push(prepGlbPart(parts[k], kind, soft, geos.length + 1));
+    }
+    treeModels[name] = mergeGeometries(geos, true);
   }
   return treeModels;
 }

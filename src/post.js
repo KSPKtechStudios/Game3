@@ -399,6 +399,7 @@ export class Post {
 
     this.renderer.setRenderTarget(this.rtScene);
     this.renderer.render(scene, camera);
+    this.sceneTris = this.renderer.info.render.triangles;
     // Varjokartta on päivitetty nyt; volumetriikka lukee sen
     vu.tShadow.value = L.shadow.map ? L.shadow.map.texture : null;
     vu.shadowMatrix.value.copy(L.shadow.matrix);
