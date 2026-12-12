@@ -5,6 +5,15 @@ kesken jääneet asiat ja seuraavat askeleet.
 
 ---
 
+## 2026-12-12 – Istunto 1 (jatko 4): push puuttuu
+**Tehty**
+- Tarkistettu GitHub: projektia ei näy missään haarassa (main = Initial commit, Clauden haarassa vain dokumentit). Ei käyttäjän koneen yhteyttä (Remote Control -kansioita ei ole).
+- Annettu käsiohjeet: uusi taso + Landscape-maasto testiradan tilalle.
+
+**Seuraavaksi**
+- Selvitä miksi push ei näy (haara, Push origin -nappi, LFS, eri repo).
+- Kun projekti repossa: C++-pohja (mahd. proseduraalinen maasto myöhemmin).
+
 ## 2026-12-12 – Istunto 1 (jatko 3): Unreal valittu
 **Tehty**
 - Päätös: Unreal 5 + C++. Lisätty `.gitignore` (Unreal) ja `.gitattributes` (Git LFS).
