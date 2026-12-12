@@ -130,6 +130,16 @@ function buildRPModel() {
     if (dd < best) { best = dd; idleT = t; }
   }
   mixer.setTime(idleT); model.updateMatrixWorld(true);
+  // Lepoasento kaikille luille (kävelyn lepokohta, jalat suorina): pysähtyessä koko asento liukuu tähän pehmeästi
+  const all = [];
+  model.traverse((o) => { if (o.isBone) all.push(o); });
+  const idleQ = all.map((bb) => bb.quaternion.clone());
+  legs.forEach((bb, k) => { idleQ[all.indexOf(bb)] = legBind[k].clone(); });
+  const idleHip = hip ? hip.position.clone() : null;
+  // Juoksun luut: [reisi, sääri, jalkaterä] molemmille puolille, olka- ja kyynärvarret, ylin selkänikama
+  const runBones = ['_upperleg_l', '_lowerleg_l', '_foot_l', '_upperleg_r', '_lowerleg_r', '_foot_r',
+    '_upperarm_l', '_lowerarm_l', '_upperarm_r', '_lowerarm_r', '_spine_03'].map(bone);
+  const runBase = runBones.map((bb) => { const li = legs.indexOf(bb); return li >= 0 ? legBind[li].clone() : idleQ[all.indexOf(bb)].clone(); });
   // Kirves oikeaan käteen: asetetaan maailmaan lepoasennossa ja liitetään käden luuhun
   const hand = bone('_hand_r');
   const axe = new THREE.Group();
@@ -149,7 +159,7 @@ function buildRPModel() {
   return { root, inner, rp: { model, mixer, action, dur, idleT, upR: bone('_upperarm_r'), loR: bone('_lowerarm_r'), head: bone('_head'),
     upL: bone('_upperarm_l'), sp2: bone('_spine_02'), sp3: bone('_spine_03'), neck: bone('_neck'),
     shL: bone('_shoulder_l'), shR: bone('_shoulder_r'), loL: bone('_lowerarm_l'), legs, legBind, legMean, legKind, arms, armMean,
-    hip, hipMean, idleW: 1, runW: 0, look: { yaw: 0, pitch: 0, ty: 0, tp: 0, next: 0 } } };
+    hip, hipMean, idleW: 1, runW: 0, all, idleQ, idleHip, runBones, runBase, runPhase: 0, walkRate: 0, bounce: 0, look: { yaw: 0, pitch: 0, ty: 0, tp: 0, next: 0 } } };
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3();
@@ -161,6 +171,45 @@ function rotateBoneAboutSide(boneObj, rootObj, angle, ax = 1, ay = 0, az = 0) {
   const qWorld = new THREE.Quaternion().setFromAxisAngle(_ax, angle);
   const qLocal = _q2.clone().invert().multiply(qWorld).multiply(_q2);
   boneObj.quaternion.premultiply(qLocal);
+}
+
+// Juoksusykli (vaihe 0..1 = kaksi askelta, vasen jalka; oikea puolen syklin jäljessä). Kulmat radiaaneina hahmon
+// sivuttaisakselin ympäri: negatiivinen = eteen. 0 = kantaisku, 0-0,35 tukivaihe, 0,35 ponnistus, sitten lentovaihe
+// ja jalan heilautus eteen polvi korkealla. Jalkaterän kulma annetaan maahan nähden (kantapää alas iskussa, varvas ponnistuksessa).
+const RUN_THIGH = [[0, -0.55], [0.15, -0.1], [0.35, 0.45], [0.5, 0.15], [0.65, -0.45], [0.85, -0.9]];
+const RUN_KNEE = [[0, 0.25], [0.15, 0.62], [0.35, 0.4], [0.5, 1.45], [0.65, 1.9], [0.85, 0.95]];
+const RUN_FOOT = [[0, -0.2], [0.15, 0], [0.3, 0.2], [0.4, 0.65], [0.55, 0.8], [0.7, 0.45], [0.88, 0.05]];
+function cyc(keys, p) {   // jaksollinen Catmull-Rom: sulava liike ilman pysähdyksiä avainkohdissa
+  const n = keys.length;
+  let i = n - 1;
+  for (let k = 0; k < n; k++) if (keys[k][0] <= p) i = k;
+  const j = (i + 1) % n, t0 = keys[i][0], t1 = j === 0 ? 1 : keys[j][0];
+  const t = (p - t0 + (p < t0 ? 1 : 0)) / ((t1 - t0 + 1) % 1 || 1);
+  const a = keys[(i - 1 + n) % n][1], b = keys[i][1], c = keys[j][1], d = keys[(j + 1) % n][1];
+  return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+}
+
+// Juoksuasento: jalat ja kädet rakennetaan lepoasennosta proseduraalisesti ja sekoitetaan kävelyyn painolla w
+function applyRun(rp, root, w, ph) {
+  const B = rp.runBones, walkQ = B.map((b) => b && b.quaternion.clone());
+  const rot = (i, ang, ax = 1, ay = 0, az = 0) => { if (B[i]) rotateBoneAboutSide(B[i], root, ang, ax, ay, az); };
+  const reset = (i) => { if (B[i]) B[i].quaternion.copy(rp.runBase[i]); };
+  for (let side = 0; side < 2; side++) {
+    const p = (ph + side * 0.5) % 1, o = side * 3;
+    const th = cyc(RUN_THIGH, p), kn = cyc(RUN_KNEE, p), ft = cyc(RUN_FOOT, p) - th - kn;
+    reset(o); rot(o, th); reset(o + 1); rot(o + 1, kn); reset(o + 2); rot(o + 2, ft);
+  }
+  // Kädet: vastakkain jalkojen kanssa, kyynärpäät koukussa, hieman sivuilla; eteen tullessa koukistuu lisää (vauhdin otto)
+  for (let side = 0; side < 2; side++) {
+    const sg = side === 0 ? 1 : -1, o = 6 + side * 2;
+    const arm = 0.62 * Math.cos(2 * Math.PI * (ph + side * 0.5 - 0.85));   // + = taakse
+    reset(o); rot(o, 0.3 * sg, 0, 0, 1); rot(o, arm - 0.12);
+    reset(o + 1); rot(o + 1, -1.3 - 0.45 * Math.max(0, -arm) / 0.62);
+  }
+  if (B[10]) { B[10].quaternion.copy(walkQ[10]); rot(10, 0.13 * Math.cos(2 * Math.PI * (ph - 0.85)), 0, 1, 0); }   // hartiat kiertyvät lantiota vastaan
+  B.forEach((b, i) => { if (b) { const r = b.quaternion.clone(); b.quaternion.copy(walkQ[i]).slerp(r, w); } });
+  // Pystyliike: matalimmillaan tukivaiheen keskellä, korkeimmillaan lentovaiheessa (molemmat jalat ilmassa)
+  rp.bounce = -0.02 + 0.04 * Math.cos(4 * Math.PI * (ph - 0.43));
 }
 
 export class Player {
@@ -216,7 +265,7 @@ export class Player {
 
     let speed = 3.6;
     const sprinting = input.down('ShiftLeft') && len > 0 && this.stamina > 0 && !this.swimming;
-    if (sprinting) { speed = 8.2; this.stamina -= 18 * dt; this.stDelay = 1; }
+    if (sprinting) { speed = 6.2; this.stamina -= 18 * dt; this.stDelay = 1; }
     if (this.swimming) {
       speed = ahti ? 6 : 2.8;
       if (!ahti && len > 0) { this.stamina -= 6 * dt; this.stDelay = 1; }
@@ -365,52 +414,48 @@ export class Player {
   animateRP(dt, hs, sprinting) {
     const m = this.model, rp = m.rp;
     const moving = hs > 0.3 || this.swimming;
-    // Juoksu on oma asentonsa: etukeno, polvet nousevat, kyynärpäät koukussa, kädet heiluvat sivuilla
-    rp.runW += ((sprinting && moving && !this.swimming ? 1 : 0) - rp.runW) * Math.min(1, dt * 4);
+    rp.runW += ((sprinting && moving && !this.swimming ? 1 : 0) - rp.runW) * Math.min(1, dt * 5);
     const run = rp.runW;
-    const tilt = this.swimming ? 1.3 : 0.07 * run;
-    m.inner.rotation.x += (tilt - m.inner.rotation.x) * Math.min(1, dt * 8);
-    m.inner.position.y = 0.9 + (this.swimming ? Math.sin(this.time * 2) * 0.05 : 0);
-    if (moving) {
-      // Klipissä on neljä askelta. Kävellen kierros vastaa 5,0 m:ä (3,6 m/s -> noin 2,9 askelta/s),
-      // juosten 10,6 m:ä (8,2 m/s -> noin 3,1 askelta/s, pitkä loikka).
-      const dist = 5.0 + 5.6 * run;
-      const rate = this.swimming ? 0.3 : Math.min(hs, 9) / dist;
-      this.rpTime = (this.rpTime + dt * rate * rp.dur) % rp.dur;
-    } else {
-      // lepoasentoon lyhintä reittiä syklin sisällä
-      let d = rp.idleT - this.rpTime;
-      if (d > rp.dur / 2) d -= rp.dur; if (d < -rp.dur / 2) d += rp.dur;
-      this.rpTime = (this.rpTime + d * Math.min(1, dt * 4) + rp.dur) % rp.dur;
-    }
-    rp.idleW += ((moving ? 0 : 1) - rp.idleW) * Math.min(1, dt * 5);
+    m.inner.rotation.x += ((this.swimming ? 1.3 : 0.05 * run) - m.inner.rotation.x) * Math.min(1, dt * 8);
+    // Kävelyklipin tahti: kierros (neljä askelta) vastaa 5,0 m:ä. Pysähtyessä klippi hidastuu (ei kelausta taaksepäin),
+    // ja koko asento liukuu lepoasentoon.
+    if (moving) rp.walkRate = this.swimming ? 0.3 : Math.min(hs, 9) / 5.0;
+    else rp.walkRate *= Math.max(0, 1 - dt * 5);
+    this.rpTime = (this.rpTime + dt * rp.walkRate * rp.dur) % rp.dur;
+    // Juoksusykli: kaksi askelta 4,3 m:llä (6,2 m/s -> noin 2,9 askelta/s)
+    if (moving) rp.runPhase = (rp.runPhase + dt * hs / 4.3) % 1;
+    rp.idleW += ((moving ? 0 : 1) - rp.idleW) * Math.min(1, dt * 3.5);
+    const iw = rp.idleW * rp.idleW * (3 - 2 * rp.idleW);
     this.idleTime = moving || this.swingT >= 0 ? 0 : (this.idleTime || 0) + dt;
-    // Mixer kirjoittaa luun arvon vain, kun se muuttuu: palautetaan ensin animaation oma asento,
+    // Mixer kirjoittaa luun arvon vain, kun se muuttuu: palautetaan ensin animaation oma asento kaikille luille,
     // muuten alla olevat korjaukset kertautuisivat joka ruudulla paikallaan seistessä
-    const bones = rp.bones || (rp.bones = [...new Set([rp.sp2, rp.sp3, rp.neck, rp.head, rp.upL, rp.upR, rp.loR, rp.loL, rp.shL, rp.shR, ...rp.legs, ...rp.arms].filter(Boolean))]);
-    if (!rp.base) { rp.base = bones.map((b) => b.quaternion.clone()); rp.hipBase = rp.hip ? rp.hip.position.clone() : null; }
-    else { bones.forEach((b, i) => b.quaternion.copy(rp.base[i])); if (rp.hip) rp.hip.position.copy(rp.hipBase); }
+    const B = rp.all;
+    if (!rp.base) { rp.base = B.map((b) => b.quaternion.clone()); rp.hipBase = rp.hip ? rp.hip.position.clone() : null; }
+    else { B.forEach((b, i) => b.quaternion.copy(rp.base[i])); if (rp.hip) rp.hip.position.copy(rp.hipBase); }
     rp.mixer.setTime(this.rpTime);
-    bones.forEach((b, i) => rp.base[i].copy(b.quaternion));
+    B.forEach((b, i) => rp.base[i].copy(b.quaternion));
     if (rp.hip) rp.hipBase.copy(rp.hip.position);
-    const walkW = 1 - rp.idleW, rw = run * walkW;
-    // Lantio: syvempi keinunta (paino laskeutuu joka askeleella), juostessa matalampi ja loikkaava
+    const walkW = 1 - iw, rw = run * walkW;
+    // Lantio: syvempi keinunta (paino laskeutuu joka askeleella); juoksussa pystyliike tulee juoksusyklistä
     if (rp.hip) {
       const hp = rp.hip.position, hm = rp.hipMean;
-      hp.y = hm.y + (hp.y - hm.y) * (1 + walkW * (0.9 + 1.3 * run)) - 3.5 * rw;
+      hp.y = hm.y + (hp.y - hm.y) * (1 + 0.9 * walkW);
+      hp.lerp(hm, run);
     }
-    // Jalat: pidempi askel (kävellen x1,35, juosten reisi x1,85 ja sääri x2,2), paikallaan suorat jalat
-    const ex = { thigh: 1 + walkW * (0.35 + 0.5 * run), shin: 1 + walkW * (0.3 + 0.9 * run), foot: 1 + walkW * 0.15, twist: 1 };
-    rp.legs.forEach((b, i) => {
-      _q.copy(rp.legMean[i]).slerp(b.quaternion, ex[rp.legKind[i]]);
-      b.quaternion.copy(_q).slerp(rp.legBind[i], rp.idleW);
-    });
-    // Kädet: kävellessä hieman laajempi heilahdus, juostessa reilusti
-    const ea = [1 + walkW * (0.25 + 0.55 * run), 1 + walkW * (0.25 + 0.55 * run), 1 + walkW * 0.15, 1 + walkW * 0.15];
+    // Kävely: pidempi askel ja laajempi käsien heilahdus (poikkeama syklin keskiasennosta x1,25-1,35)
+    const ex = { thigh: 1 + 0.35 * walkW, shin: 1 + 0.3 * walkW, foot: 1 + 0.15 * walkW, twist: 1 };
+    rp.legs.forEach((b, i) => b.quaternion.copy(_q.copy(rp.legMean[i]).slerp(b.quaternion, ex[rp.legKind[i]])));
+    const ea = [1 + 0.25 * walkW, 1 + 0.25 * walkW, 1 + 0.15 * walkW, 1 + 0.15 * walkW];
     rp.arms.forEach((b, i) => { if (b) b.quaternion.copy(_q.copy(rp.armMean[i]).slerp(b.quaternion, ea[i])); });
     m.root.updateMatrixWorld(true);
-    if (rw > 0.01) for (const b of rp.legs) if (/lowerleg_[lr]$/.test(b.name)) rotateBoneAboutSide(b, m.root, 0.28 * rw);   // polvet koukussa
-    const t = this.time, idle = rp.idleW;
+    if (run > 0.01) applyRun(rp, m.root, run, rp.runPhase); else rp.bounce = 0;
+    // Paikallaan: koko asento lepoasentoon (pehmeä käyrä, ei nykäisyä)
+    if (iw > 0.001) {
+      B.forEach((b, i) => b.quaternion.slerp(rp.idleQ[i], iw));
+      if (rp.hip) rp.hip.position.lerp(rp.idleHip, iw);
+    }
+    m.inner.position.y = 0.9 + (this.swimming ? Math.sin(this.time * 2) * 0.05 : rp.bounce * rw);
+    const t = this.time, idle = iw;
     const breath = Math.sin(t * 2 * Math.PI / 4.2);           // rauhallinen hengitys, noin 4 s
     m.inner.rotation.z = Math.sin(t * 0.45) * 0.008 * idle;   // painonsiirto jalalta toiselle
     // Raskas kävely: ylävartalo keinuu tukijalan päälle lantion sivuliikkeen tahdissa
@@ -424,9 +469,9 @@ export class Player {
     if (rp.sp3) { rotateBoneAboutSide(rp.sp3, m.root, 0.15 + 0.1 * rw - 0.022 * breath * idle); rp.sp3.updateMatrixWorld(true); }
     if (rp.shL) { rotateBoneAboutSide(rp.shL, m.root, 0.03 * breath * idle, 0, 0, 1); rp.shL.updateMatrixWorld(true); }
     if (rp.shR) { rotateBoneAboutSide(rp.shR, m.root, -0.03 * breath * idle, 0, 0, 1); rp.shR.updateMatrixWorld(true); }
-    // Katselu: vasta noin 20 s paikallaan olon jälkeen, uusi suunta muutaman sekunnin välein
+    // Katselu: vasta noin 10 s paikallaan olon jälkeen, uusi suunta muutaman sekunnin välein
     const L = rp.look;
-    if (this.idleTime > 20) {
+    if (this.idleTime > 10) {
       L.next -= dt;
       if (L.next <= 0) {
         const r = Math.random();
@@ -446,7 +491,7 @@ export class Player {
       rotateBoneAboutSide(rp.head, m.root, L.yaw * 0.6, 0, 1, 0);
     }
     // Kädet roikkuvat luonnollisesti; kävellessä hieman irti kyljistä. Paikallaan pieni hengityksen tahtinen liike.
-    const abd = 0.02 + 0.05 * walkW + 0.24 * rw;          // juostessa kädet sivuilla
+    const abd = (0.02 + 0.05 * walkW) * (1 - run);       // juoksun kädet tulevat juoksusyklistä
     const swayL = (Math.sin(t * 0.9) * 0.03 + breath * 0.012) * idle, swayR = (Math.sin(t * 0.9 + 2.1) * 0.03 + breath * 0.012) * idle;
     if (rp.upL) {
       rotateBoneAboutSide(rp.upL, m.root, abd + 0.012 * breath * idle, 0, 0, 1);
@@ -456,8 +501,8 @@ export class Player {
       rotateBoneAboutSide(rp.upR, m.root, -abd - 0.012 * breath * idle, 0, 0, 1);
       rotateBoneAboutSide(rp.upR, m.root, swayR);
     }
-    // Kyynärpäät: kävellen lähes suorat, juostessa noin 75 asteen koukussa
-    const elb = -0.12 * walkW - 1.2 * rw;
+    // Kyynärpäät: kävellen lähes suorat (juoksussa koukistus tulee juoksusyklistä)
+    const elb = -0.12 * walkW * (1 - run);
     if (rp.loL) rotateBoneAboutSide(rp.loL, m.root, elb);
     if (rp.loR && this.swingT < 0) rotateBoneAboutSide(rp.loR, m.root, elb);
     if (this.swingT >= 0 && rp.upR) {

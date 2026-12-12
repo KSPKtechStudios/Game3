@@ -37,6 +37,16 @@ for v in mesh.data.vertices:
     nz = z
     wa = sm(0.16, 0.3, ax) * sm(1.28, 1.4, z)                 # käsivarsialue
     if wa > 0:
+        # Rannekellon patti pois (valokuvamallin oikeassa ranteessa): säde rajataan ranteen normaaliin paksuuteen
+        wr = sm(0.54, 0.58, ax) * (1 - sm(0.69, 0.72, ax))
+        if wr > 0:
+            ry, rz = y - AY, z - AZ
+            rr = (ry * ry + rz * rz) ** 0.5
+            lim = 0.036
+            if rr > lim:
+                k_ = 1 + (lim / rr - 1) * wr
+                y, z = AY + ry * k_, AZ + rz * k_
+                ny, nz = y, z
         thick = 1.0 + 0.32 * (1 - sm(0.6, 0.82, ax))          # olka- ja kyynärvarsi paksummiksi, käsi vähemmän
         nx = nx * (1 - wa) + (x + sg * DX) * wa
         ny = ny * (1 - wa) + ((y - AY) * thick + AY) * wa
@@ -156,6 +166,69 @@ for _ in range(18):
 dec.ratio = lo
 bpy.ops.object.modifier_apply(modifier='Decimate')
 for p_ in mesh.data.polygons: p_.use_smooth = True     # sileä varjostus (Valheimin tapaan), ei särmikkäitä fasetteja
+
+# ---------- Kolmiulotteinen parta ----------
+# Partasvyöhykkeen pinnat kopioidaan, kopio työnnetään ulospäin (paksuus kasvaa kohti leukaa) ja leuan alta venytetään
+# kahdeksi riippuvaksi tupsuksi. Reunat suljetaan nauhalla kasvoihin. Kopio perii UV:t (partatekstuuri) ja luupainot.
+import bmesh
+from math import cos
+bm = bmesh.new(); bm.from_mesh(mesh.data)
+bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+def wpos(vv): return mw @ vv.co
+def top_of(ax, y): return 1.664 + 0.04 * sm(0.022, 0.062, ax) + 0.02 * sm(-0.04, -0.01, y)
+def in_beard(p):
+    ax = abs(p.x)
+    if not (ax < 0.1 and p.y < 0.005 and 1.555 < p.z < 1.75): return False
+    if p.y < -0.127 and p.z > 1.652 and ax < 0.02: return False                     # nenä
+    low = 1.565 if p.y < -0.04 else 1.6
+    return low - 0.005 < p.z < top_of(ax, p.y) + 0.004
+bfaces = [f for f in bm.faces if all(in_beard(wpos(vv)) for vv in f.verts)]
+ret = bmesh.ops.duplicate(bm, geom=bfaces)
+vmap = {o_: n_ for o_, n_ in ret['vert_map'].items() if isinstance(o_, bmesh.types.BMVert)}
+new_faces = [g_ for g_ in ret['geom'] if isinstance(g_, bmesh.types.BMFace)]
+bm.normal_update()
+r3 = mw.to_3x3()
+for ov, nv in vmap.items():
+    p = wpos(ov)
+    ax = abs(p.x)
+    nrm = (r3 @ ov.normal).normalized()
+    tp = top_of(ax, p.y)
+    fade = sm(tp + 0.002, tp - 0.016, p.z)                                         # ohenee yläreunaa kohti
+    chin = sm(1.66, 1.6, p.z) * sm(-0.02, -0.07, p.y)
+    t = (0.006 + 0.008 * chin) * fade
+    if abs(p.z - 1.64) < 0.014 and ax < 0.032 and p.y < -0.085: t = 0.003 * fade      # viikset ohuemmat
+    q = p + nrm * t
+    hang = sm(1.625, 1.575, p.z) * sm(-0.01, -0.06, p.y)                            # leuan alla riippuva osa
+    clump = 0.7 + 0.3 * cos(p.x * 95)                                               # kaksi tupsua
+    q.z -= 0.034 * hang * clump
+    q.y += 0.004 * hang                                                             # riippuu alas, ei eteen
+    nv.co = mwi @ q
+# Reunanauha: avoimet reunat kopion ja alkuperäisen välille
+bset = set(new_faces)
+center = Vector((0, -0.01, 1.68))
+for f in new_faces:
+    for e in f.edges:
+        if sum(1 for lf in e.link_faces if lf in bset) != 1: continue
+        inv = {nv_: ov_ for ov_, nv_ in vmap.items()}
+        a_, b_ = e.verts
+        if a_ not in inv or b_ not in inv: continue
+        mid = (wpos(a_) + wpos(b_)) / 2
+        if abs(mid.x) < 0.035 and abs(mid.z - 1.637) < 0.016 and mid.y < -0.08: continue   # suun aukko: ei nauhaa
+        try:
+            rf = bm.faces.new((a_, b_, inv[b_], inv[a_]))
+        except ValueError:
+            continue
+        rf.smooth = True
+        c_ = sum((wpos(vv) for vv in rf.verts), Vector()) / 4
+        rf.normal_update()
+        if (r3 @ rf.normal).dot(c_ - center) < 0: rf.normal_flip()
+        uvl_ = bm.loops.layers.uv.active
+        for lp in rf.loops:                                                         # nauhan UV: kopion UV:t
+            src_v = lp.vert if lp.vert in inv else vmap.get(lp.vert, lp.vert)
+            lf_ = next((l2 for l2 in src_v.link_loops if l2.face in bset), None)
+            if lf_: lp[uvl_].uv = lf_[uvl_].uv
+bm.to_mesh(mesh.data); bm.free()
+print('PARTA', len(bfaces), 'pintaa kopioitu')
 after = sum(len(p.vertices) - 2 for p in mesh.data.polygons)
 
 # Pikseliskin-materiaali

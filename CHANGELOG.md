@@ -2,6 +2,17 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.13.0] — 2026-12-12
+### Lisätty
+- Kolmiulotteinen parta (kaksi riippuvaa tupsua).
+- Ihoon nännit, napa, hento karvoitus ja sävyvaihtelu.
+### Korjattu
+- Nykiminen kävellessä (kävelyklipin sauma) ja pysähtyessä (asento liukuu nyt pehmeästi lepoon).
+- Oikean ranteen patti (alkuperäisen mallin rannekello).
+### Muutettu
+- Juoksu on oma animaationsa: lentovaihe, polvet ylhäällä, kädet pumppaavat sivuilla. Juoksuvauhti 8,2 → 6,2 m/s.
+- Ympärille katselu alkaa 10 s paikallaan olon jälkeen (oli 20 s).
+
 ## [0.12.0] — 2026-12-12
 ### Lisätty
 - Oma juoksuanimaatio: etukeno, korkeat polvet, koukistetut kyynärpäät, kädet heiluvat sivuilla.

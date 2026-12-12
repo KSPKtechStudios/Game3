@@ -446,3 +446,33 @@ paljaalla iholla terävinä reunoina. Lisäksi tasainen (flat) varjostus korosti
   - polvet ovat koukussa
   - kyynärpäät ovat noin 75° koukussa ja kädet heiluvat sivuilla
   - askel on pitkä: kierros vastaa 10,6 m:ä, eli 8,2 m/s vauhdissa noin 3,1 askelta/s
+
+## v0.13.0 — 3D-parta, ihon yksityiskohdat, sujuva pysähdys ja oikea juoksu
+
+**Malli** (`make_rp_player.py`):
+- Kolmiulotteinen parta: partavyöhykkeen pinnat kopioidaan karsinnan jälkeen, kopio työnnetään ulos (6–14 mm,
+  paksuus kasvaa kohti leukaa, ohenee yläreunaa kohti) ja leuan alta venytetään kahdeksi riippuvaksi tupsuksi
+  (3,4 cm). Avoimet reunat suljetaan nauhalla kasvoihin, paitsi suun aukossa. Kopio perii luupainot, joten parta
+  liikkuu pään mukana. Kolmioita on yhteensä noin 3 300.
+- Rannekellon patti: oikean ranteen kohdalla (|x| 0,54–0,72 T-asennossa) säde rajataan 3,6 cm:iin. Kellon kohdalla
+  säde oli 6,4 cm, kun ranne on muuten noin 3,3 cm.
+
+**Pikseliskin:** nännipihat ja nännit, napa, harva rintakarvoitus, vatsakarvat navan alla, kyynärvarsien karvat ja
+hento ihon sävyvaihtelu. Partaa on vaalennettu, ja sen ääriviiva on pehmeämpi, koska muoto tulee nyt geometriasta.
+
+**Animaatio:**
+- **Nykimisen syyt:**
+  1. Kävelyklipin alku ja loppu eivät täsmänneet, joten jalka hyppäsi joka toisella askeleella. Silmukan saumassa
+     jalka liikkui 0,14 m ruudussa, kun normaali on 0,05 m. `makeLoop` poistaa alun ja lopun eron lineaarisesti kaikista
+     raidoista, ja nyt sauma on 0,049 m.
+  2. Pysähtyessä klippiä kelattiin lyhintä reittiä lepokohtaan, joskus taaksepäin. Nyt klippi vain hidastuu, ja koko
+     asento (kaikki luut ja lantio) liukuu pehmeällä käyrällä valmiiksi laskettuun lepoasentoon.
+  Mitattuna pysähdyksessä jalan suurin liike on 0,065 m ruudussa, eikä piikkejä ole.
+- **Juoksu on kokonaan oma proseduraalinen syklinsä**, ei nopeutettu kävely:
+  - jalat: avainkohdat reidelle, polvelle ja jalkaterälle (kantaisku, tukivaihe, ponnistus, lentovaihe, polvi korkealla)
+    jaksollisella Catmull-Rom-käyrällä
+  - lentovaihe: lantio nousee ja molemmat jalat irtoavat maasta (alempi jalka 13–24 cm, seistessä 8–9 cm)
+  - kädet: vastakkain jalkojen kanssa, sivuilla (0,3 rad), kyynärpäät 75–100° koukussa ja koukistuvat lisää eteen
+    tullessa (vauhdin otto). Hartiat kiertyvät lantiota vastaan.
+  - vauhti 8,2 → 6,2 m/s, noin 2,9 askelta/s
+- Katselu alkaa 10 s paikallaan olon jälkeen.

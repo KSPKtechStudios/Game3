@@ -69,6 +69,30 @@ export let playerModel = null;
 export let playerRP = null;
 
 // Poistetaan animaatiosta eteenpäin siirtymä (root motion): x/z-liike miinus lineaarinen kulku, y (keinunta) säilyy
+// Saumaton silmukka: klipin alku ja loppu eivät täsmänneet (jalka hyppäsi joka toisella askeleella).
+// Jokaisesta raidasta poistetaan alun ja lopun ero lineaarisesti koko klipin matkalle (kvaternioissa ensin
+// merkkien jatkuvuus, lopuksi normalisointi).
+function makeLoop(clip) {
+  for (const t of clip.tracks) {
+    const v = t.values, vs = t.getValueSize(), n = v.length / vs;
+    if (n < 3) continue;
+    const quat = vs === 4;
+    if (quat) for (let i = 1; i < n; i++) {
+      let d = 0; for (let c = 0; c < 4; c++) d += v[i * 4 + c] * v[(i - 1) * 4 + c];
+      if (d < 0) for (let c = 0; c < 4; c++) v[i * 4 + c] *= -1;
+    }
+    for (let c = 0; c < vs; c++) {
+      const diff = v[(n - 1) * vs + c] - v[c];
+      for (let i = 0; i < n; i++) v[i * vs + c] -= diff * (i / (n - 1));
+    }
+    if (quat) for (let i = 0; i < n; i++) {
+      const l = Math.hypot(v[i * 4], v[i * 4 + 1], v[i * 4 + 2], v[i * 4 + 3]) || 1;
+      for (let c = 0; c < 4; c++) v[i * 4 + c] /= l;
+    }
+  }
+  return clip;
+}
+
 function inPlace(clip) {
   // Vain juuri ja lantio saavat sijaintiraidat: muut luut pysyvät mallin (levennetyissä) lepopaikoissaan,
   // animaatio kiertää niitä. Muuten alkuperäiset sijainnit vetäisivät siirretyt käsivarsiluut takaisin ja malli vääntyisi.
@@ -112,7 +136,7 @@ export async function loadTreeModels() {
     const full = g.animations[0];
     const fps = 30, frames = Math.round(full.duration * fps);
     const clip = THREE.AnimationUtils.subclip(full, 'kavely', 2, frames, fps);
-    playerRP = { scene: g.scene, clip: inPlace(clip) };
+    playerRP = { scene: g.scene, clip: makeLoop(inPlace(clip)) };
   } catch (e) { console.warn('Fotoskannattu hahmo ei latautunut', e); }
   for (const [name, [bytes, kind]] of Object.entries(GLBS)) {
     const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);

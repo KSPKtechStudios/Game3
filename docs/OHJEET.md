@@ -76,3 +76,7 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 30. **Naama on erikoinen ja epäselkeä**, ja olemuksessa on **outoja, luonnottomia kulmia**. **Paremmat tekstuurit**, esim.
     pikselitaiteena hienoja yksityiskohtia housuihin. Sen jälkeen animaatiot: kävely on liian vikkelä, siihen kaivataan
     **raskautta ja painoa**. **Juoksu kokonaan omaksi**: hieman etukenossa juokseva ukko, kädet heiluvat vähän sivuilla.
+31. **Parta outo**, sen saisi olla kolmiulotteinen. Kroppaan **nännit ja pienet tekstuurin vaihtelut** (karvoja jossain).
+    **Käteen jäänyt patti** (alkuperäisen mallin rannekello). **Kävelystä pysähtyessä ärsyttävä nykiminen.**
+    **Juoksu naurettava**: liian nopea, ja se näyttää nopealta kävelyltä. Oikeassa juoksussa jalat käyvät ilmassa ja
+    käsillä otetaan vauhtia. Lepoanimaation katselu saa alkaa jo **10 s** paikallaan olon jälkeen.

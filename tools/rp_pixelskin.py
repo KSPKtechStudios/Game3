@@ -122,17 +122,39 @@ head = valid & (AX < 0.11) & (Z > 1.55) & (Z < 1.92) & ~SH
 SKIN = (0.86, 0.63, 0.47)
 paint(valid & ~JE & ~SO, SKIN, shade)
 
+# Ihon elävyys: hento laaja-alainen sävyvaihtelu (punertavammat ja kalpeammat kohdat)
+lowf = np.asarray(Image.fromarray((rng.random((SIZE // 16, SIZE // 16)) * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.BICUBIC)).astype(np.float32) / 255
+skin_m = valid & ~JE & ~SO
+o[skin_m] *= (1 + (lowf[skin_m] - 0.5) * 0.07)[:, None]
+o[skin_m, 0] *= 1 + (lowf[skin_m] - 0.5) * 0.04
+# Rinta: nännipihat ja nännit, napa (paidan alueen 3D-paikka vastaa rintakehän pintaa)
+torso = SH & valid & (AX < 0.2) & (Z > 0.95) & (Z < 1.5)
+for nx_ in (0.094, -0.094):
+    rn = np.sqrt((X - nx_) ** 2 + (Z - 1.297) ** 2)
+    front = torso & (Y < -0.06)
+    paint(front & (rn < 0.0125), (0.7, 0.48, 0.39), None, 0.02)
+    paint(front & (rn < 0.0055), (0.6, 0.38, 0.31), None, 0.0)
+paint(torso & (Y < -0.06) & (AX < 0.008) & (np.abs(Z - 1.075) < 0.007), (0.52, 0.34, 0.26), None, 0.0)
+# Karvoitus: harvat tummat pikselit rintakehän keskellä, navan alla (vatsakarvat) ja kyynärvarsissa
+HAIRY = np.array((0.5, 0.34, 0.22), np.float32)
+dots = rng.random((SIZE, SIZE))
+chest = torso & (Y < -0.05) & (AX < 0.075) & (Z > 1.2) & (Z < 1.38) & (dots < 0.13 * (1 - ss(0.025, 0.07, AX)))
+trail = torso & (Y < -0.05) & (AX < 0.014) & (Z > 0.99) & (Z < 1.16) & (dots < 0.22)
+fore = valid & ~JE & ~SO & (AX > 0.42) & (AX < 0.66) & (Z > 1.45) & (dots < 0.04)
+for mm in (chest, trail, fore):
+    o[mm & valid] = o[mm & valid] * 0.7 + HAIRY * 0.3
+
 # ---------- 4. Kasvot ----------
 top = 1.664 + 0.04 * ss(0.022, 0.062, AX) + 0.02 * ss(-0.04, -0.01, Y)
 low = np.where(Y < -0.04, 1.565, 1.6)
 nose = (Y < -0.127) & (Z > 1.652) & (AX < 0.02)
 beard = head & (Y < 0.005) & (Z < top) & (Z > low) & ~nose
-BEARD = np.array((0.46, 0.29, 0.14), np.float32)
+BEARD = np.array((0.54, 0.35, 0.18), np.float32)
 strand = ((X * 330 + 100).astype(int) % 3 == 0) & ((Z * 300).astype(int) % 4 != 0)   # säännölliset pystysäikeet
 inner = np.roll(beard, 1, 0) & np.roll(beard, -1, 0) & np.roll(beard, 1, 1) & np.roll(beard, -1, 1)
 paint(beard, BEARD, lambda m: shade(m, (0.9, 0.97, 1.02)), 0.015)
-paint(beard & strand, BEARD * 0.78, None, 0.0)
-paint(beard & ~inner & (Z < top - 0.008), BEARD * 0.62, None, 0.0)
+paint(beard & strand, BEARD * 0.82, None, 0.0)
+paint(beard & ~inner & (Z < top - 0.008), BEARD * 0.84, None, 0.0)   # pehmeä reuna (parta on nyt 3D)
 paint(beard & (AX < 0.021) & (np.abs(Z - 1.636) < 0.0035) & (Y < -0.09), (0.2, 0.11, 0.07), None, 0.0)   # suu
 arch = 1.73 + 0.008 * (1 - ss(0.0, 0.05, np.abs(AX - 0.033)))
 brow = head & (Y < -0.07) & (AX > 0.009) & (AX < 0.06) & (Z > arch - 0.004) & (Z < arch + 0.012)
