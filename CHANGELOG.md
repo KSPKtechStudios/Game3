@@ -8,3 +8,5 @@ Kategoriat: Lisätty, Muutettu, Korjattu, Poistettu.
 - 2026-12-12 – Dokumentaatio- ja kirjanpitorakenne: `CLAUDE.md`, `README.md`,
   `TODO.md`, `CHANGELOG.md`, `docs/PROJEKTI.md`, `docs/MYTOLOGIA.md`,
   `docs/TYOLOKI.md`, `docs/PYYNNOT.md`, `docs/PAATOKSET.md`.
+- 2026-12-12 – `.gitignore` ja `.gitattributes` (Git LFS) Unreal-projektille,
+  `docs/UNREAL_ASENNUS.md`.

@@ -16,6 +16,7 @@ Tarkempi visio: `docs/PROJEKTI.md`.
 4. `docs/PAATOKSET.md` – tehdyt päätökset ja avoimet kysymykset
 5. `docs/PYYNNOT.md` – käyttäjän pyynnöt sellaisenaan
 6. `CHANGELOG.md` – muutokset versioittain
+7. `docs/UNREAL_ASENNUS.md` – Unreal-projektin asetukset ja työnjako
 
 ## Kirjanpitosäännöt (PAKOLLISET joka istunnossa)
 - **Käyttäjän pyyntö** → kirjaa `docs/PYYNNOT.md`:hen (päivämäärä, pyyntö lyhyesti
@@ -32,3 +33,10 @@ Tarkempi visio: `docs/PROJEKTI.md`.
   pelin sisäiset tekstit suomeksi (myöhemmin mahdollisesti käännökset).
 - Kysy käyttäjältä ennen isoja suunnanmuutoksia (pelimoottori, taidetyyli, laajuus).
 - Pidä muutokset pieninä ja commitoi usein, selkeillä viesteillä.
+
+## Tekninen pohja
+- **Unreal Engine 5, C++-projekti** (Third Person -pohja). Claude kirjoittaa C++-logiikan
+  (`Source/`); käyttäjä tekee editorityön (kentät, materiaalit, Blueprintit) Clauden ohjeilla.
+- Claude ei voi ajaa Unrealia tässä ympäristössä → koodi testataan käyttäjän koneella.
+  Pyydä käyttäjältä käännösvirheet/lokit tekstinä.
+- Binääriassetit (.uasset, .umap, .blend, .fbx, .png...) Git LFS:llä (`.gitattributes`).

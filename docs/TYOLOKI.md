@@ -5,6 +5,14 @@ kesken jääneet asiat ja seuraavat askeleet.
 
 ---
 
+## 2026-12-12 – Istunto 1 (jatko 3): Unreal valittu
+**Tehty**
+- Päätös: Unreal 5 + C++. Lisätty `.gitignore` (Unreal) ja `.gitattributes` (Git LFS).
+- Kirjoitettu `docs/UNREAL_ASENNUS.md`: projektin luonti, kytkentä repoon, pikselitekstuurien asetukset.
+
+**Seuraavaksi**
+- Käyttäjä luo projektin repoon ja pushaa → Claude tarkistaa rakenteen ja aloittaa C++-koodin.
+
 ## 2026-12-12 – Istunto 1 (jatko 2): Unreal vs selain
 **Tehty**
 - Vastattu: low-poly + pixel-tekstuurit onnistuvat Unrealissa; selaimen nopeus; suositus Unreal 5.

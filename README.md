@@ -14,3 +14,4 @@ yhdistelmällä. Maailma perustuu muinaissuomalaiseen mytologiaan.
 | [docs/TYOLOKI.md](docs/TYOLOKI.md) | Istuntokohtainen työloki |
 | [docs/PYYNNOT.md](docs/PYYNNOT.md) | Käyttäjän pyynnöt |
 | [docs/PAATOKSET.md](docs/PAATOKSET.md) | Päätökset ja avoimet kysymykset |
+| [docs/UNREAL_ASENNUS.md](docs/UNREAL_ASENNUS.md) | Unreal-projektin luonti ja asetukset |
