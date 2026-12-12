@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.20.0] — 2026-12-12
+### Muutettu
+- Rotevat hartiat: hartialihakset, epäkäslihas, syvempi yläselkä ja paksumpi yläkäsivarsi.
+- Pienemmät korvat, tukka korvien takana, parran alaosa pyöreämpi.
+### Korjattu
+- Iho näkyi parran reunoilla; tummat viivat niskassa; selän vyölinja suoraksi.
+
 ## [0.19.0] — 2026-12-12
 ### Korjattu
 - Korvat: uudet korvalehdet omalla piirretyllä pikselitekstuurilla.

@@ -33,3 +33,16 @@ K = käyttäjän havainto, C = Clauden oma havainto.
 | 18 | K | Nännit ovat liian alhaalla | Paikka oli 1,297 m, noin 23 cm hartialinjan alapuolella | 1,33 m. Rintalihasten alareuna ja rintakarvat nostettu samassa suhteessa | ✔ |
 | 19 | K | Kävely on vieläkin hieman liian vikkelä | 3,6 m/s ja 2,9 askelta/s | 3,2 m/s ja 2,3 askelta/s. Askelta pidennetään liioittelemalla jalkojen liikettä enemmän (reisi ×1,55, sääri ×1,45), joten jalat eivät liu'u | ✔ |
 | 10–12 | C | Olkapään kohouma, parran kulmikas alaosa, niskan viivat; selän vyölinja (#6) | — | Seuraavalle kierrokselle | avoin |
+
+## Kierros 3 (v0.20.0)
+
+| # | Lähde | Havainto | Syy | Korjaus | Tila |
+|---|-------|----------|-----|---------|------|
+| 20 | K | Hartiat ovat ohuet: leveys on sopiva, mutta niissä ei ole massaa | Olkapää oli litteä ja ohut niskasta käsivarteen | Käsivarret 2 cm ulommas. Hartialihas työntyy olkanivelen ympäriltä ulos joka suuntaan (sivulle 2,0, ylös 1,6, edestä taakse 1,8 cm). Epäkäslihas nostaa 1,7 cm ja syventää 12 %. Rintakehän yläosa hartioiden kohdalta 12 % syvempi. Yläkäsivarsi olkapään alla säteeltään 8,4 cm | ✔ |
+| 21 | K | Korvat ovat liian suuret | 7,4 × 4,6 cm | 6,3 × 3,9 cm, kulma pienempi | ✔ |
+| 22 | K | Korvan taakse ei mene tukkaa | Koko skannatun korvan alue maalattiin iholle, vaikka uusi korvalehti peittää siitä vain etuosan | Iholla on vain korvalehden alle jäävä alue. Korvan taakse ja ylle tukkaa niskan hiusrajaan asti | ✔ |
+| 23 | K | Parrassa näkyy ihoa | Parran 3D-kuori ulottuu reunoilla laajemmalle kuin tekstuurin parta-alue | Tekstuurin partaa kasvatettu 3 px alas ja sivuille | ✔ |
+| 6 | C | Selän vyölinja aaltoilee | Kaksi syytä: silotus siirsi paidan pintaa pystysuunnassa, ja farkku- ja paitamaskit sekoittuivat värin perusteella | Kaksivaiheinen ketju: `make_rp_player.py` tekee silotuksen jälkeisen sijaintikartan (`POSMAP_OUT`), ja pikseliskin vetää vyölinjan sen korkeuksilla. Housut leikataan suoraan vyölinjasta | ✔ (yläreunassa pientä epätasaisuutta) |
+| 11 | C | Parran alaosa on kulmikas laatikko | Kopio seurasi leuan kulmikasta muotoa | Riippuva alaosa kapenee 28 % (pyöreä, suippeneva) | ✔ |
+| 12 | C | Niskan sivuilla on tummia viivoja | Parran reunanauha leuan takareunassa | Parran paksuus häipyy taaksepäin, joten takareunaan ei jää nauhaa | ✔ |
+| 10 | C | Olkapään kohouma | Käsivarren profiilin alku hartialla | Hartialihaksen uusi muoto peittää; tarkistetaan | avoin |

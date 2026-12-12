@@ -96,3 +96,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     ole tasan (toinen jalka nousee), ja kellon patti on kädessä edelleen.
 38. Kierros 2: kellon kohdalla on vielä pieni kohouma, korvien alueet ovat erikoiset, hypyssä toisen jalan pitäisi nousta
     vähän enemmän, ja nännit ovat liian alhaalla. Lisäksi kävely on vieläkin hieman liian vikkelä.
+39. Kierros 3: hartiat ovat aika ohuet (leveys sopiva, mutta niissä ei ole massaa), korvat ovat liian suuret, korvan
+    taakse ei mene tukkaa ja parrassa näkyy ihoa. Tämän jälkeen korjataan Clauden omat havainnot.

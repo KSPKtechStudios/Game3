@@ -597,3 +597,17 @@ Kohdat 15–19 on kirjattu tiedostoon `docs/HAHMO_ARVIO.md`. Tekniset huomiot:
   alueelta (4 px marginaali) ja jonka paikka välitetään tiedostolla `<skin>.ear.json`.
 - Ranteen sävy otetaan viereisen kyynärvarren mediaanista.
 - Kävely: 3,2 m/s, klipin kierros 5,6 m, reisi ×1,55, sääri ×1,45, jalkaterä ×1,2.
+
+## v0.20.0 — Arviokierros 3
+
+Kohdat 20–23 ja Clauden omat kohdat 6, 11 ja 12 on kirjattu tiedostoon `docs/HAHMO_ARVIO.md`.
+
+**Uusi työjärjestys** (vyölinjan takia):
+1. `rp_posmap.py`
+2. `rp_pixelskin.py`
+3. `POSMAP_OUT=final.npy make_rp_player.py` (pysähtyy silotuksen jälkeen ja tallentaa sijaintikartan)
+4. `rp_pixelskin.py … final.npy`
+5. `make_rp_player.py`
+
+**Bugi:** hartiakoodissa muuttujanimi `out` ylikirjoitti tiedostonimen, ja vienti kaatui. Muuttuja on nimetty
+uudelleen (`odir`).

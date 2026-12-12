@@ -1,6 +1,6 @@
 """Pikseliskin fotoskannatulle hahmomallille (Renderpeople "Nathan"), versio 2: puhdas pikselitaide.
 
-Ajo: python3 tools/rp_pixelskin.py <tex-kansio> <sijaintikartta.npy> <ulos.png> <maskit.npz> [koko]
+Ajo: python3 tools/rp_pixelskin.py <tex-kansio> <sijaintikartta.npy> <ulos.png> <maskit.npz> [silotettu-sijaintikartta.npy]
  - sijaintikartta tehdään Blenderillä: tools/blender/rp_posmap.py (jokaisen tekstuuripikselin 3D-paikka)
  - maskit.npz (paita, housut) menee mallin tekoon: paidan rypyt ja helmat silotetaan pois (make_rp_player.py)
 Lähdetiedostot (FBX, tekstuurit) EIVÄT ole repossa lisenssisyistä; ne annetaan polkuna.
@@ -19,7 +19,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 src, posmap_path, out, masks_out = sys.argv[1:5]
-SIZE = int(sys.argv[5]) if len(sys.argv) > 5 else 512
+SIZE = 512
+posmap_final = sys.argv[5] if len(sys.argv) > 5 else None   # make_rp_player.py:n silotuksen jälkeinen sijaintikartta
 N = 1024
 pre = src.rstrip('/') + '/rp_nathan_animated_003_'
 dif = np.asarray(Image.open(pre + 'dif.jpg').convert('RGB').resize((N, N), Image.BOX)).astype(np.float32) / 255
@@ -89,10 +90,21 @@ SH, JE, SO = down_mask(shirt), down_mask(jeans), down_mask(shoes)
 SO = SO & (np.nan_to_num(Ps[..., 2], nan=9.0) < 0.35)   # kengät vain maan lähellä (rannekellon tumma hihna tulkittiin kengäksi)
 # Vyötärö korkeuden mukaan (maskien raja oli repaleinen): kaikki vyön yläreunan alapuolella on housua
 _z0 = np.nan_to_num(Ps[..., 2], nan=9.0)
+if posmap_final:   # vyölinja lopullisen (silotetun) muodon korkeuden mukaan -> suora myös selässä
+    with np.errstate(invalid='ignore'):
+        _pf = np.nanmean(np.load(posmap_final).reshape(SIZE, k, SIZE, k, 3), axis=(1, 3))
+    _z0 = np.where(np.isfinite(_pf[..., 2]), _pf[..., 2], _z0)
 ZMAX0 = float(np.percentile(_z0[JE & (_z0 < 1.3)], 99.5))
-_waist = SH & (_z0 < ZMAX0) & (_z0 > 0.8) & (np.abs(np.nan_to_num(Ps[..., 0], nan=9.0)) < 0.25)
+_waist = SH & (_z0 < ZMAX0 - 0.03) & (_z0 > 0.8)   # vain selvästi vyön alle roikkuva paidan helma; yläreuna = housujen oma reuna & (np.abs(np.nan_to_num(Ps[..., 0], nan=9.0)) < 0.25)
 JE = JE | _waist
 SH = SH & ~_waist
+# Housujen yläreuna suoraksi: farkku- ja paitamaskit sekoittuivat värin perusteella (vaaleansininen/sininen), mikä
+# teki reunasta sahalaitaisen; kaikki vyölinjan yläpuolella oleva vartalo on ihoa
+_trim = JE & (_z0 > ZMAX0 - 0.004) & (_z0 < 1.3) & (np.abs(np.nan_to_num(Ps[..., 0], nan=9.0)) < 0.25)
+JE = JE & ~_trim
+SH = SH | _trim
+if posmap_final:   # vartalon ja housujen korkeus lopullisesta muodosta (silotus siirsi paidan pintaa pystysuunnassa)
+    Z = np.where((SH | JE) & np.isfinite(_pf[..., 2]) & (Z < 1.45), np.nan_to_num(_pf[..., 2], nan=9.0), Z)
 L = down_val(lumb)
 LF = down_val(blur(lum, 16))   # kasvoille vielä pehmeämpi muotovarjostus (ei valokuvan läiskiä)
 rng = np.random.default_rng(11)
@@ -222,8 +234,12 @@ top = 1.664 + 0.028 * ss(0.022, 0.062, AX) + 0.012 * ss(-0.04, -0.01, Y)
 low = np.where(Y < -0.04, 1.565, 1.6)
 nose = (Y < -0.127) & (Z > 1.652) & (AX < 0.02)
 photo_skin = down_mask((h < 45) & (s > 0.15) & (v > 0.3))
-ear = head & (AX > 0.062) & (Z > 1.662) & (Z < 1.765) & (Y > -0.036) & (Y < 0.024) & photo_skin
+# Korvan kohta päässä: vain uuden korvalehden alle jäävä alue on ihoa (korvalehti 6,3 x 3,9 cm, etureuna y -0,03);
+# skannatun korvan muu alue (korvan takana ja yllä) kuuluu tukkaan
+ear = head & (AX > 0.055) & (Z > 1.676) & (Z < 1.75) & (Y > -0.036) & (Y < 0.009)
 beard = head & (Y < 0.005) & (Z < top) & (Z > low) & ~nose & ~ear
+# Parran 3D-kuori ulottuu reunoilla tekstuurin partaa laajemmalle: parta kasvaa 3 px alas ja sivuille (ei ihoa parrassa)
+beard = beard | (grow(beard, 3) & head & ((Z < 1.645) | (AX > 0.05)) & ~nose & ~ear & (Y < 0.01))
 mst = beard & (Z > 1.634) & (AX < 0.036) & (Y < -0.085)
 ub = np.arctan2(X, -(Y + 0.01)) * 0.085 * (0.75 + 0.25 * ss(1.58, 1.66, Z))            # kapenee kohti leukaa
 vb = -Z + 1.2 * np.maximum(0, Y + 0.085) * (Z < 1.61)     # leuan alla kasvusuunta kohti kurkkua (riippuva tupsu)
@@ -278,7 +294,7 @@ o[head & valid & (np.abs(AX - 0.016) < 0.0035) & (Z > 1.672) & (Z < 1.71) & (Y <
 hn = np.asarray(Image.fromarray((hrng.random((SIZE // 2, SIZE // 2)) * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.NEAREST)) / 255.0
 hline_f = 1.803 - 0.004 * np.cos(np.clip(AX / 0.045, 0, 1) * np.pi) + 0.006 * ss(0.03, 0.05, AX) - 0.03 * ss(0.05, 0.068, AX)
 hline = np.where(Y < -0.05, hline_f + (hn - 0.5) * 0.003, 1.785)
-hairm = head & ~ear & ~beard & ~brow & ~eyes & ((Z > hline) | (Y > 0.02) & (Z > 1.67) | (Y > -0.035) & (Z > 1.755) & (AX > 0.055))
+hairm = head & ~ear & ~beard & ~brow & ~eyes & ((Z > hline) | (Y > 0.02) & (Z > 1.67) | (Y > -0.035) & (Z > 1.755) & (AX > 0.055) | (Y > 0.009) & (Z > 1.662) & (AX > 0.045))
 stray = head & ~hairm & ~brow & ~eyes & (Y < -0.05) & (Z > hline - 0.004) & (Z <= hline) & (hn > 0.75)   # harvat karvat rajan alla
 cx_, cy_, cz_ = 0.0, 0.035, 1.87
 phi = np.arctan2(X - cx_, -(Y - cy_))
