@@ -91,7 +91,8 @@ export class Sky {
     this.sunDir = new THREE.Vector3();
     this.fogColor = new THREE.Color(); this.fogSun = new THREE.Color(); this.rayColor = new THREE.Color();
     this.fogDensity = 0.006; this.mist = 0.3;
-    this.forest = 0; // 0..1, kuinka syvällä metsässä kamera on
+    this.forest = 0; // 0..1, kuinka tiheää metsää kameran ympärillä on (havu + aarni)
+    this.deep = 0;   // 0..1, kuinka syvällä aarnimetsässä ollaan (vain aarni) -> hämärä ja valopylväät
     this.isNight = false;
     this.night = 0;
     this.update(0, new THREE.Vector3(), null);
@@ -139,16 +140,18 @@ export class Sky {
     const F = this.forest, day = 1 - night;
     this.fogColor.lerp(new THREE.Color(0.2, 0.27, 0.28).multiplyScalar(0.35 + 0.65 * day), F * 0.55);
     this.fogSun.lerp(this.fogColor, F * 0.3);
-    this.fogDensity += F * 0.011;
-    this.mist += F * 0.5;
-    this.rayColor.multiplyScalar(1 + F * 1.4);
+    // Usva vain kevyesti: aarnimetsä hämärtyy valosta, ei paksusta sumusta
+    const D = this.deep;
+    this.fogDensity += F * 0.004 + D * 0.0045;
+    this.mist += F * 0.2 + D * 0.25;
+    this.rayColor.multiplyScalar(1 + F * 0.8 + D * 1.2);
     if (this.scene.fog) this.scene.fog.color.copy(this.fogColor);
 
     const cx = Math.round(center.x / 2) * 2, cz = Math.round(center.z / 2) * 2;
     if (sd.y > 0) {
       this.sun.position.set(cx + sd.x * 170, center.y + sd.y * 170, cz + sd.z * 170);
       this.sun.color.setRGB(1, 0.92 - dusk * 0.25, 0.8 - dusk * 0.4);
-      this.sun.intensity = 3.2 * smooth(0, 0.12, sd.y);
+      this.sun.intensity = 3.2 * smooth(0, 0.12, sd.y) * (1 - this.deep * 0.25);
     } else {
       this.sun.position.set(cx - sd.x * 170, center.y - sd.y * 170, cz - sd.z * 170);
       this.sun.color.setRGB(0.55, 0.65, 1.0);
@@ -156,7 +159,7 @@ export class Sky {
     }
     this.sun.target.position.set(cx, center.y, cz);
     this.flash = Math.max(0, this.flash - dt * 4);
-    this.hemi.intensity = (1.0 - night * 0.62) * (1 - this.forest * 0.38) + this.flash * 3;
+    this.hemi.intensity = (1.0 - night * 0.62) * (1 - this.forest * 0.2 - this.deep * 0.45) + this.flash * 3;
     this.hemi.color.setRGB(0.75, 0.84, 1.0).lerp(new THREE.Color(0.3, 0.4, 0.75), night);
     this.hemi.groundColor.setRGB(0.3, 0.26, 0.18).lerp(new THREE.Color(0.05, 0.06, 0.1), night);
     if (camera) this.dome.position.copy(camera.position);

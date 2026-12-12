@@ -27,3 +27,6 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 7. **Salaperäinen ja usvainen aarnimetsä**: haluttiin Valheimin Black Forestin kaltainen tunnelma, jossa on hyvin
    korkeita mäntyjä ja kuusia, jotka huojuvat tuulessa. Referensseinä oli kolme valokuvaa suomalaisesta aarnimetsästä:
    pitkärunkoisia honkia, tummaa kuusikkoa ja pitkospuut, sammal- ja mustikkapohja, saniaisia sekä lahopuita.
+8. **Aarnimetsän valo**: valoa vähemmän. Kun astuu aarnimetsään, näytön pitää hämärtyä ja ilman muuttua aivan kevyesti
+   usvaiseksi. Auringonvalon pitää tulla kevyinä valonsäteinä (god rays) oksiston välistä maahan. Tämä on
+   "viimeinen mukava tunnelmanluoja".

@@ -92,3 +92,18 @@ pikselimäisillä tekstuureilla (Valheim-referenssi).
 **Testattu**
 - Headless Chromium: aarnimetsä päivällä ja illalla. Konsolissa ei virheitä.
 - **Ei mitattu FPS:ää oikealla koneella.** Aarnimetsä on tiheä, ja jos se nykii, G-näppäin auttaa.
+
+## 2026-12-12 — Sessio 1, jatko: aarnimetsän valo ja valopylväät (v0.3.1)
+- Uusi kerroin **`sky.deep`** (0..1), joka reagoi vain aarnimetsään. Se seuraa kohdearvoa hitaasti (noin 2 s), joten
+  aarnimetsään astuessa näkymä **hämärtyy pehmeästi**:
+  - valotus laskee 1,05:stä noin 0,73:een (vain päivällä)
+  - taivasvalo vähenee jopa 45 %
+  - suora auringonvalo vähenee 25 %
+- Usvaa vähennettiin edellisestä versiosta, jotta se jää kevyeksi. Hämärä tulee nyt valosta eikä paksusta sumusta.
+- **Valopylväät** (`src/lightshafts.js`): enintään 48 additiivista läpikuultavaa kartiopylvästä kiinteässä 7 m ruudukossa,
+  vain aarnimetsässä.
+  - Pylväät osoittavat auringon suuntaan, joten ne ovat aamulla ja illalla pitkiä ja vinoja.
+  - Ne syntyvät latvustossa ja häviävät maahan.
+  - Niissä on pehmeät reunat, hidas hehkunvaihtelu (oksat ja pilvet auringon edessä) ja pölyn välke.
+  - Ne häivytetään kameran lähellä, ja ne näkyvät vain päivällä, kun aurinko on riittävän korkealla.
+- Testattu headless Chromiumilla aamulla ja aamupäivällä. Konsolissa ei virheitä.

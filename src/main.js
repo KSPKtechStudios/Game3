@@ -13,6 +13,7 @@ import { Input } from './input.js';
 import { GODS, INTRO, ITEM_NAMES } from './lore.js';
 import { Post } from './post.js';
 import { Grass } from './grass.js';
+import { LightShafts } from './lightshafts.js';
 import { wind } from './materials.js';
 
 const SAVE_KEY = 'saraja-save-v1';
@@ -98,6 +99,7 @@ class Game {
     this.world = new World(this.scene, seed, new Set(save?.removed || []));
     this.player = new Player(this.scene, this.world);
     this.grass = new Grass(this.scene, this.world);
+    this.shafts = new LightShafts(this.scene, this.world);
     this.hiisi = new HiisiManager(this.scene, this.world, this.particles, this.sfx);
     this.campfires = new Campfires(this.scene, this.world, this.particles);
     this.inv = { puu: 0, kivi: 0, mustikka: 0, lakka: 0 };
@@ -408,15 +410,20 @@ class Game {
     this.forestT = (this.forestT || 0) - dt;
     if (this.forestT <= 0) {
       this.forestT = 0.25;
-      let f = 0;
+      let f = 0, deep = 0;
       const c = this.camera.position;
       for (const [ox, oz] of [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14], [10, 10], [-10, -10]]) {
         const b = T.biome(c.x + ox, c.z + oz);
         f += b === BIOME.AARNI ? 1 : b === BIOME.HAVU ? 0.35 : 0;
+        deep += b === BIOME.AARNI ? 1 : 0;
       }
       this.forestTarget = f / 7;
+      this.deepTarget = deep / 7;
     }
     this.sky.forest += ((this.forestTarget || 0) - this.sky.forest) * Math.min(1, dt * 0.6);
+    // Aarnimetsään astuessa näkymä hämärtyy pehmeästi parin sekunnin aikana
+    this.sky.deep += ((this.deepTarget || 0) - this.sky.deep) * Math.min(1, dt * 0.45);
+    this.renderer.toneMappingExposure = 1.05 - this.sky.deep * 0.32 * (1 - this.sky.night);
     if (this.biome !== this.lastBiome) {
       if (this.biome === BIOME.AARNI && !this.aarniSeen) {
         this.aarniSeen = true;
@@ -503,6 +510,7 @@ class Game {
     this.sky.update(this.paused ? 0 : dt, this.player.pos, this.camera);
     this.world.update(this.player.pos.x, this.player.pos.z, this.paused ? 0 : dt);
     this.grass.update(this.player.pos.x, this.player.pos.z);
+    this.shafts.update(dt, this.player.pos.x, this.player.pos.z, this.sky);
     this.updateCamera(dt);
     this.particles.update(dt);
     this.campfires.update(dt, this.player.pos.x, this.player.pos.z, this.sky.night);

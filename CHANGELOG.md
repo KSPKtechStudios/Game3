@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.3.1] — 2026-12-12
+### Lisätty
+- Valopylväät (god rays) latvuston läpi aarnimetsässä; seuraavat auringon suuntaa.
+### Muutettu
+- Aarnimetsään astuessa näkymä hämärtyy pehmeästi (valotus, taivasvalo, auringonvalo); usva on kevyempää.
+
 ## [0.3.0] — 2026-12-12
 ### Lisätty
 - Aarnimetsä-biomi: noin 27 m hongat ja noin 26 m aarnikuuset, lahopuut, saniaiset, mustikkavarvikko ja sammaleiset kivet.
