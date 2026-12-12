@@ -38,3 +38,7 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     *Huom:* käyttäjän Blender MCP on auki käyttäjän omalla koneella, eikä pilvi-istunto tavoita sitä. Siksi Blender (5.3) asennettiin
     Python-moduulina (`pip install bpy`) ja mallit tehtiin skriptillä `tools/blender/make_trees.py`.
 12. **Efektejä liikaa**: v0.4.0:n efektit olivat yhdessä liian voimakkaita. Ne pitää hillitä.
+13. **Huonolaatuiset säteet näkyvät edelleen, puut liian lähekkäin; tee männyt ja kuuset kunnolla Blenderissä ja anna niille
+    paremmat, tarkemmat ja siistit pikselitekstuurit.**
+    *Huom:* käyttäjän kuvakaappauksissa näkyi vanha versio (v0.1–v0.3). Syy oli raw.githackin välimuisti: haaralinkki tarjosi
+    yhä ensimmäistä versiota. Korjattu commit-linkillä ja versionumerolla valikossa.

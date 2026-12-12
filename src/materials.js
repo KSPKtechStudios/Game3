@@ -49,8 +49,8 @@ export function makeVegetationMaterials() {
   const bushLeaf = TX.leafTexture([70, 110, 52], 72);
   const rockTex = TX.terrainRockTexture();
   return {
-    bark: windify(lam({ map: TX.barkTexture([96, 68, 48], 41) }), TREE_SWAY, 0, 'bark'),
-    pineBark: windify(lam({ map: TX.barkTexture([150, 92, 56], 43) }), TREE_SWAY, 0, 'pbark'),
+    bark: windify(lam({ map: TX.spruceBarkTexture() }), TREE_SWAY, 0, 'bark'),
+    pineBark: windify(lam({ map: TX.pineBarkTexture() }), TREE_SWAY, 0, 'pbark'),
     birchBark: windify(lam({ map: TX.birchBarkTexture() }), TREE_SWAY * 1.6, 0, 'bbark'),
     mossBark: lam({ map: TX.mossyBarkTexture() }),
     needles: windify(lam({ map: needleTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.025, 'needle'),

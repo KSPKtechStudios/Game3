@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.5.0] — 2026-12-12
+### Muutettu
+- Kuuset, aarnikuuset, männyt ja hongat mallinnettu uudelleen Blenderissä (oikeat oksamuodot, tupsut) + LOD-mallit.
+- Uudet pikselitaidetekstuurit: kuusenoksa, männyn neulastupsu, kuusen ja männyn kaarna.
+- Väljempi metsä: jättipuut omassa ruudukossaan, puille minimietäisyys.
+### Korjattu
+- Pelauslinkki osoittaa committiin (githackin välimuisti näytti vanhaa versiota); versionumero valikossa.
+
 ## [0.4.1] — 2026-12-12
 ### Muutettu
 - Efektit hillitymmiksi: filmirae ja kromaattinen aberraatio oletuksena pois, kevyempi DOF, bloom, SSAO, sumu ja värimäärittely.

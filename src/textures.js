@@ -164,52 +164,160 @@ export function needleTexture() {
   });
 }
 
-// Kuusen oksakortti: keskiruoti tyvestä kärkeen, sivuversot vinosti eteenpäin, tiheät neulaset.
-// Kortin muoto kapenee kärkeä kohti (v = 0 tyvi = kuvan alareuna).
-export function spruceBranchTexture() {
-  const r = rng(111);
-  return canvasTex(64, 64, (g) => {
-    g.clearRect(0, 0, 64, 64);
-    const needle = (x, y, l) => {
-      g.fillStyle = `rgb(${cl(48 * l)},${cl(92 * l)},${cl(56 * l)})`;
-      g.fillRect(Math.round(x), Math.round(y), 1, 1);
+// ---------- Pikselitaidetekstuurit (rajattu paletti, piirretyt muodot) ----------
+function pixelArt(w, h, draw) {
+  return canvasTex(w, h, (g) => {
+    g.clearRect(0, 0, w, h);
+    const img = g.createImageData(w, h);
+    const put = (x, y, c) => {
+      x = Math.round(x); y = Math.round(y);
+      if (x < 0 || y < 0 || x >= w || y >= h) return;
+      const i = (y * w + x) * 4;
+      img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
     };
-    for (let y = 62; y >= 3; y -= 2) {
-      const t = (63 - y) / 63;
-      const half = 29 * Math.sin(Math.min(1, t * 1.25 + 0.12) * Math.PI * 0.92);
-      for (const side of [-1, 1]) {
-        const len = half * (0.75 + r() * 0.3);
-        for (let s = 0; s < len; s += 0.7) {
-          const x = 32 + side * s, yy = y - s * 0.55;
-          const l = 0.6 + r() * 0.55 + (s / len) * 0.25;
-          needle(x, yy, l);
-          if (r() < 0.8) needle(x + side * 0.5, yy - 1, l * 0.9);
-          if (r() < 0.7) needle(x, yy + 1, l * 0.8);
-          if (r() < 0.35) needle(x - side, yy - 2, l * 1.1);
+    const line = (x0, y0, x1, y1, c) => {
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+      for (let i = 0; i <= n; i++) put(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c);
+    };
+    draw(put, line, img);
+    g.putImageData(img, 0, 0);
+  });
+}
+const hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+
+// Kuusen oksa (128 px): keskiranka tyvestä (alhaalla) kärkeen, vuorottelevat sivuversot ja niiden pikkuversot,
+// neulaset lyhyinä vinoina vetoina. Varjopuoli tummempi, versojen kärjissä vaaleaa uutta kasvua.
+export function spruceBranchTexture() {
+  const P = ['#14281b', '#1d3824', '#264a2d', '#315c35', '#3f6f3e', '#55864a', '#77a35a'].map(hex);
+  const TW = ['#3a2a1e', '#5a402b'].map(hex);
+  const r = rng(131);
+  return pixelArt(128, 128, (put, line) => {
+    const needleRow = (x0, y0, x1, y1, dirSide, light) => {
+      const n = Math.hypot(x1 - x0, y1 - y0);
+      const ux = (x1 - x0) / n, uy = (y1 - y0) / n;
+      for (let s = 0; s < n; s += 1.3) {
+        const k = s / n, x = x0 + ux * s, y = y0 + uy * s;
+        const len = 3 + (1 - k) * 2 + (r() < 0.3 ? 1 : 0);
+        for (const sd of [-1, 1]) {
+          // neulanen osoittaa eteenpäin ja sivulle
+          const nx = ux * 0.55 + -uy * sd * 0.85, ny = uy * 0.55 + ux * sd * 0.85;
+          const shade = sd === dirSide ? light : light - 2;
+          const ci = Math.max(0, Math.min(6, shade + (k > 0.8 ? 1 : 0) + (r() < 0.15 ? 1 : 0) - (r() < 0.1 ? 1 : 0)));
+          line(x, y, x + nx * len, y + ny * len, P[ci]);
         }
       }
+      // uusi vaalea kasvu kärjessä
+      for (let i = 0; i < 3; i++) put(x1 + ux * i, y1 + uy * i, P[6]);
+    };
+    const cx = 64;
+    const twigs = [];
+    for (let i = 0, y = 118; y > 12; i++, y -= 8) {
+      const t = (124 - y) / 112;
+      const half = 58 * Math.sin(Math.min(1, t * 1.15 + 0.12) * Math.PI * 0.9);
+      const side = i % 2 ? 1 : -1;
+      const len = half * (0.85 + r() * 0.2);
+      const ex = cx + side * len * 0.82, ey = y - len * 0.58;
+      twigs.push([cx, y, ex, ey, side, t]);
     }
-    g.fillStyle = 'rgb(92,64,44)';
-    for (let y = 63; y > 4; y--) g.fillRect(32, y, 1, 1);
+    // varjoisimmat (alimmat) ensin, kärjet päällimmäisiksi
+    for (const [x0, y0, x1, y1, side, t] of twigs) {
+      needleRow(x0, y0, x1, y1, side, 3);
+      const L = Math.hypot(x1 - x0, y1 - y0);
+      for (let s = 6; s < L - 4; s += 6) {
+        const k = s / L, bx = x0 + (x1 - x0) * k, by = y0 + (y1 - y0) * k;
+        const sl = (L - s) * 0.4 + 3;
+        needleRow(bx, by, bx + side * sl * 0.45, by - sl * 0.9, side, 4);
+      }
+      line(x0, y0, x1, y1, TW[1]);
+    }
+    needleRow(cx, 12, cx, 2, 1, 5);
+    line(cx, 126, cx, 6, TW[0]);
+    line(cx + 1, 126, cx + 1, 30, TW[1]);
   });
 }
 
-// Männyn neulastupsu: säteittäisiä neulasryppäitä, sinivihreä, epäsäännöllinen pyöreähkö siluetti
+// Männyn neulastupsu (128 px): useita versoja keskeltä, pitkät sinivihreät neulasparit kaartuvat ylöspäin.
 export function pineTuftTexture() {
-  const r = rng(121);
-  return canvasTex(64, 64, (g) => {
-    g.clearRect(0, 0, 64, 64);
-    const centers = [[32, 32, 1]];
-    for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28 + r(); centers.push([32 + Math.cos(a) * 14, 32 + Math.sin(a) * 14, 0.7]); }
-    for (const [cx, cy, sc] of centers) {
-      for (let n = 0; n < 60; n++) {
-        const a = r() * 6.283, len = (6 + r() * 12) * sc;
-        const l = 0.55 + r() * 0.6;
-        g.fillStyle = `rgb(${cl(70 * l)},${cl(110 * l)},${cl(78 * l)})`;
-        for (let s = 1; s < len; s++) g.fillRect(Math.round(cx + Math.cos(a) * s), Math.round(cy + Math.sin(a) * s), 1, 1);
+  const P = ['#16271f', '#1f382b', '#2a4a37', '#375e45', '#467453', '#5c8c62', '#7ca877'].map(hex);
+  const TW = hex('#7a4a2c');
+  const r = rng(141);
+  return pixelArt(128, 128, (put, line) => {
+    const shoots = [];
+    for (let k = 0; k < 9; k++) {
+      const a = k / 9 * Math.PI * 2 + r() * 0.4;
+      const len = 26 + r() * 22;
+      shoots.push([a, len]);
+    }
+    shoots.sort((p, q) => Math.sin(p[0]) - Math.sin(q[0])); // takimmaiset ensin
+    for (const [a, len] of shoots) {
+      const x0 = 64 + Math.cos(a) * 6, y0 = 66 + Math.sin(a) * 5;
+      const x1 = 64 + Math.cos(a) * len, y1 = 66 + Math.sin(a) * len * 0.8;
+      const back = Math.sin(a) < 0;            // kuvan yläosa = tupsun takaosa -> tummempi
+      for (let s = 0; s <= 1; s += 0.06) {
+        const x = x0 + (x1 - x0) * s, y = y0 + (y1 - y0) * s;
+        for (const sd of [-1, 1]) {
+          const na = a + sd * (0.7 - s * 0.35) + (r() - 0.5) * 0.2;
+          const nl = 9 + (1 - s) * 5 + r() * 3;
+          const ex = x + Math.cos(na) * nl, ey = y + Math.sin(na) * nl * 0.85 - 2;
+          const ci = Math.max(0, Math.min(6, (back ? 2 : 4) + Math.round(s * 2) + (r() < 0.2 ? 1 : 0) - (r() < 0.2 ? 1 : 0)));
+          line(x, y, ex, ey, P[ci]);
+        }
       }
-      g.fillStyle = 'rgb(110,72,44)';
-      g.fillRect(Math.round(cx) - 1, Math.round(cy), 3, 1);
+      line(x0, y0, x1, y1, TW);
+      for (let i = 0; i < 4; i++) put(x1 + Math.cos(a) * i, y1 + Math.sin(a) * i * 0.8, P[6]);
+    }
+  });
+}
+
+// Kuusen kaarna (64x128, toistuva): harmaanruskeita pyöreitä suomuja porrastetuissa riveissä
+export function spruceBarkTexture() {
+  const C = ['#2a211b', '#3d3128', '#4f4135', '#625244', '#786553'].map(hex);
+  const r = rng(151);
+  return pixelArt(64, 128, (put) => {
+    for (let y = 0; y < 128; y++) for (let x = 0; x < 64; x++) put(x, y, C[1]);
+    for (let row = 0; row < 128 / 6 + 1; row++) {
+      for (let col = 0; col < 64 / 8 + 1; col++) {
+        const cx = col * 8 + (row % 2) * 4 + Math.round(r() * 2), cy = row * 6 + Math.round(r() * 2);
+        const w = 6 + Math.round(r() * 2), hh = 4 + Math.round(r());
+        for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
+          const edge = y === 0 ? 4 : y === hh - 1 ? 0 : x === 0 ? 1 : 2 + (r() < 0.25 ? 1 : 0);
+          put((cx + x) % 64, (cy + y) % 128, C[edge]);
+        }
+      }
+    }
+  });
+}
+
+// Männyn kaarna (64x512, v = 0..1 koko rungon korkeudelta): tyvellä paksu harmaanruskea laattakaarna
+// syvine uurteineen, ylhäällä ohut oranssi hilseilevä peilikaarna.
+export function pineBarkTexture() {
+  const D = ['#1f1814', '#3a2e26', '#54463a', '#6b5a4a', '#857160'].map(hex);
+  const O = ['#7a3e1e', '#a2552a', '#c46e36', '#dd8a48', '#efa968'].map(hex);
+  const r = rng(161);
+  const cols = Array.from({ length: 10 }, (_, i) => i * 6.4 + r() * 3);
+  return pixelArt(64, 512, (put) => {
+    for (let y = 0; y < 512; y++) {
+      const v = 1 - y / 512;                                   // 0 = tyvi (kuvan alareuna)
+      const mix = Math.min(1, Math.max(0, (v - 0.3) / 0.25));  // 0 paksu kaarna -> 1 oranssi
+      for (let x = 0; x < 64; x++) {
+        if (r() > mix) {
+          // laattakaarna: pystysuorat laatat, uurteet välissä
+          let dmin = 99;
+          for (const c of cols) dmin = Math.min(dmin, Math.abs(((x - c + 32 + 64) % 64) - 32 + Math.sin(y * 0.09 + c) * 2));
+          const plateY = (y + Math.round(cols[(x / 6.4) | 0] * 7)) % 22;
+          let ci = dmin < 1.2 ? 0 : dmin < 2.2 ? 1 : 3;
+          if (plateY === 0) ci = 1; else if (plateY === 1 && ci > 1) ci = 4;
+          if (ci === 3 && r() < 0.2) ci = 2;
+          put(x, y, D[ci]);
+        } else {
+          // oranssi hilse: lyhyitä vaakasuuntaisia suomuja
+          const fy = (y + ((x * 7) % 5)) % 5;
+          let ci = fy === 0 ? 1 : fy === 1 ? 3 : 2;
+          if (r() < 0.08) ci = 4;
+          if (r() < 0.05) ci = 0;
+          put(x, y, O[ci]);
+        }
+      }
     }
   });
 }

@@ -147,3 +147,29 @@ Käyttäjän mukaan efektejä oli liikaa. Muutokset:
 - Volumetrisen valon tiheys noin puolet aiemmasta.
 - Sumu ja usva noin 30–50 % kevyempiä, myös metsässä. Aarnimetsän hämärtyminen 0,32 → 0,22.
 - Asetusten tallennusavain on nyt `saraja-gfx2`, jotta uudet oletukset tulevat voimaan myös vanhoille tallennuksille.
+
+## 2026-12-12 — Sessio 1, jatko: Blender-puut v2, pikselitekstuurit, väljempi metsä (v0.5.0)
+**Vanha versio näkyi käyttäjällä:** `raw.githack.com/.../main/...` tarjosi yhä v0.1:tä (välimuistin ikä noin 2 h).
+- README:n linkki on nyt commitiin sidottu `rawcdn.githack.com/<sha>/...`, ja sen päivittää `tools/update-play-link.mjs`.
+- Päävalikossa näkyy versionumero.
+
+**Puut Blenderissä v2** (`tools/blender/make_trees.py`):
+- Kuusi: oksat roikkuvat keskeltä ja kärki kääntyy ylös (kuusen tyypillinen muoto). Lisäksi alempi täydennyskortti antaa paksuutta,
+  oksarangat näkyvät alhaalta ja tyvi levenee.
+- Mänty ja honka: kultaisen kulman mukaan jakautuvat kiemurtelevat latvaoksat sivuhaaroineen, neulastupsuja oksia pitkin 0,75 m välein
+  (3 ristikkäistä korttia per tupsu) ja runko, jossa on kevyt mutka.
+- **LOD-mallit** (`*_lod.glb`, 4–6 kertaa kevyemmät): yli 1 lohkon päässä olevat puut vaihdetaan automaattisesti.
+- Kolmiot: kuusi 2422 / LOD 468, aarnikuusi 3778 / 660, mänty 1094 / 456, honka 1532 / 586.
+
+**Pikselitekstuurit** (rajattu paletti, piirretyt muodot eikä kohinaa, 128 px):
+- `spruceBranchTexture`: keskiranka, vuorottelevat sivuversot ja pikkuversot, neulaset vinoina vetoina, varjo- ja valopuoli,
+  vaalea uusi kasvu kärjissä.
+- `pineTuftTexture`: säteittäiset versot, pitkät sinivihreät neulasparit, takaosa tummempi.
+- `spruceBarkTexture`: harmaanruskeat suomut porrastetuissa riveissä.
+- `pineBarkTexture` (64x512, koko rungon korkeus): tyvellä paksu laattakaarna uurteineen, ylhäällä oranssi hilseilevä kaarna.
+
+**Väljempi metsä:**
+- Jättipuut (honka, aarnikuusi) ovat omassa 8 m ruudukossaan (jitter 20–80 %), joten rungot eivät mene päällekkäin.
+- Tavalliset puut kasvavat vain shakkilautaruutuihin eivätkä yli 4,5 m:n päähän jättipuusta.
+
+**Testattu:** headless Chromium: aarnimetsä, havumetsä ja lähikuva. Konsolissa ei virheitä.

@@ -9,10 +9,17 @@ import kuusiGlb from '../assets/models/kuusi.glb';
 import aarnikuusiGlb from '../assets/models/aarnikuusi.glb';
 import mantyGlb from '../assets/models/manty.glb';
 import hankaGlb from '../assets/models/honka.glb';
+import kuusiLod from '../assets/models/kuusi_lod.glb';
+import aarnikuusiLod from '../assets/models/aarnikuusi_lod.glb';
+import mantyLod from '../assets/models/manty_lod.glb';
+import honkaLod from '../assets/models/honka_lod.glb';
 
 // Blenderissä tehdyt puumallit (tools/blender/make_trees.py -> assets/models/*.glb), upotettu pakettiin
 export const treeModels = {};
-const GLBS = { kuusi: [kuusiGlb, 'spruce'], aarnikuusi: [aarnikuusiGlb, 'spruce'], manty: [mantyGlb, 'pine'], honka: [hankaGlb, 'pine'] };
+const GLBS = {
+  kuusi: [kuusiGlb, 'spruce'], aarnikuusi: [aarnikuusiGlb, 'spruce'], manty: [mantyGlb, 'pine'], honka: [hankaGlb, 'pine'],
+  kuusi_lod: [kuusiLod, 'spruce'], aarnikuusi_lod: [aarnikuusiLod, 'spruce'], manty_lod: [mantyLod, 'pine'], honka_lod: [honkaLod, 'pine'],
+};
 
 function prepGlbPart(mesh, kind, isFoliage, seed) {
   mesh.updateWorldMatrix(true, false);

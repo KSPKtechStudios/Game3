@@ -13,11 +13,11 @@ const CELL = 3;
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export const TYPES = {
-  kuusi: { geo: 'spruce', mats: ['bark', 'spruceCards'], r: 0.42, hp: 4, drop: ['puu', 3], tree: true, top: 12 },
+  kuusi: { geo: 'spruce', lod: 'spruceLod', mats: ['bark', 'spruceCards'], r: 0.42, hp: 4, drop: ['puu', 3], tree: true, top: 12 },
   koivu: { geo: 'birch', mats: ['birchBark', 'birchLeaves'], r: 0.28, hp: 3, drop: ['puu', 2], tree: true, top: 9 },
-  manty: { geo: 'pine', mats: ['pineBark', 'pineTufts'], r: 0.36, hp: 4, drop: ['puu', 3], tree: true, top: 11 },
-  honka: { geo: 'honka', mats: ['pineBark', 'pineTufts'], r: 0.55, hp: 6, drop: ['puu', 5], tree: true, top: 28 },
-  aarnikuusi: { geo: 'bigSpruce', mats: ['bark', 'spruceCards'], r: 0.6, hp: 6, drop: ['puu', 5], tree: true, top: 26 },
+  manty: { geo: 'pine', lod: 'pineLod', mats: ['pineBark', 'pineTufts'], r: 0.36, hp: 4, drop: ['puu', 3], tree: true, top: 11 },
+  honka: { geo: 'honka', lod: 'honkaLod', mats: ['pineBark', 'pineTufts'], r: 0.55, hp: 6, drop: ['puu', 5], tree: true, top: 28 },
+  aarnikuusi: { geo: 'bigSpruce', lod: 'bigSpruceLod', mats: ['bark', 'spruceCards'], r: 0.6, hp: 6, drop: ['puu', 5], tree: true, top: 26 },
   lahopuu: { geo: 'log', mats: ['mossBark'], r: 0, hp: 3, drop: ['puu', 2], log: true },
   kivi: { geo: 'rock', mats: ['rock'], r: 0.85, hp: 4, drop: ['kivi', 2], rock: true },
   mustikka: { geo: 'bush', mats: ['bushLeaves', 'solid'], r: 0, pick: ['mustikka', 3] },
@@ -25,11 +25,15 @@ export const TYPES = {
 };
 
 // Ruoho hoidetaan grass.js:ssä, joten taulukossa on vain esineet
+// Jättipuut (honka, aarnikuusi) omassa 8 m ruudukossaan: väljä metsä, rungot eivät kasva toistensa läpi
+const GIANT_CELL = 8;
+const GIANT_P = { [BIOME.AARNI]: 0.7, [BIOME.HAVU]: 0.09 };
+
 const TABLE = {
   [BIOME.NIITTY]: [['koivu', 0.035], ['kuusi', 0.012], ['kivi', 0.01], ['mustikka', 0.012]],
-  [BIOME.HAVU]: [['kuusi', 0.15], ['manty', 0.03], ['aarnikuusi', 0.012], ['honka', 0.01], ['koivu', 0.02], ['kivi', 0.018], ['mustikka', 0.045]],
+  [BIOME.HAVU]: [['kuusi', 0.15], ['manty', 0.03], ['koivu', 0.02], ['kivi', 0.018], ['mustikka', 0.045]],
   // Aarnimetsä: tiheä, korkea vanha metsä, kaatuneita lahopuita ja sammaleisia kiviä
-  [BIOME.AARNI]: [['aarnikuusi', 0.1], ['honka', 0.08], ['kuusi', 0.012], ['koivu', 0.01], ['kivi', 0.025], ['mustikka', 0.06], ['lahopuu', 0.028]],
+  [BIOME.AARNI]: [['kuusi', 0.012], ['koivu', 0.01], ['kivi', 0.025], ['mustikka', 0.06], ['lahopuu', 0.028]],
   [BIOME.SUO]: [['manty', 0.045], ['koivu', 0.03], ['lakka', 0.035]],
   [BIOME.RANTA]: [['manty', 0.02], ['kivi', 0.03]],
   [BIOME.TUNTURI]: [['kivi', 0.05], ['koivu', 0.015]],
@@ -88,7 +92,9 @@ export class World {
     this.geos = {
       spruce: M.treeModels.kuusi || M.makeSpruce(), birch: M.makeBirch(), pine: M.treeModels.manty || M.makePine(), rock: M.makeRock(),
       bush: M.makeBush(0x2a3a9a), lakka: M.makeBush(0xf09a2a),
-      honka: M.treeModels.honka || M.makeHonka(27), bigSpruce: M.treeModels.aarnikuusi || M.makeSpruce({ h: 26, w: 3.2, tiers: 22, bare: 7, dead: 10 }), log: M.makeLog(),
+      honka: M.treeModels.honka || M.makeHonka(27), honkaLod: M.treeModels.honka_lod || M.treeModels.honka || M.makeHonka(27),
+      spruceLod: M.treeModels.kuusi_lod || M.makeSpruce(), pineLod: M.treeModels.manty_lod || M.makePine(),
+      bigSpruceLod: M.treeModels.aarnikuusi_lod || M.treeModels.aarnikuusi || M.makeSpruce({ h: 26, w: 3.2, tiers: 22, bare: 7, dead: 10 }), bigSpruce: M.treeModels.aarnikuusi || M.makeSpruce({ h: 26, w: 3.2, tiers: 22, bare: 7, dead: 10 }), log: M.makeLog(),
     };
     this.makeWater();
     this.makeSeitas();
@@ -159,6 +165,28 @@ export class World {
     s.runeMat.color.set(0xffd27a).multiplyScalar(3);
   }
 
+  // Jättipuu 8 m ruudussa (deterministinen, laskettavissa mistä tahansa)
+  giantAt(ggx, ggz) {
+    const T = this.terrain, seed = this.seed + 777;
+    const x = (ggx + 0.2 + hash2(ggx, ggz, seed + 1) * 0.6) * GIANT_CELL;
+    const z = (ggz + 0.2 + hash2(ggx, ggz, seed + 2) * 0.6) * GIANT_CELL;
+    const h = T.height(x, z);
+    if (h < 0.5) return null;
+    const b = T.biome(x, z, h);
+    if (hash2(ggx, ggz, seed) > (GIANT_P[b] || 0)) return null;
+    if (T.normal(x, z).y < 0.82) return null;
+    return { x, z, h, b, type: hash2(ggx, ggz, seed + 3) < 0.45 ? 'honka' : 'aarnikuusi', id: 'G' + ggx + ':' + ggz, ggx, ggz };
+  }
+
+  nearGiant(x, z, d) {
+    const gx = Math.floor(x / GIANT_CELL), gz = Math.floor(z / GIANT_CELL);
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const g = this.giantAt(gx + i, gz + j);
+      if (g && Math.hypot(g.x - x, g.z - z) < d) return true;
+    }
+    return false;
+  }
+
   // ---------- Lohkot ----------
   key(cx, cz) { return cx + ',' + cz; }
 
@@ -175,6 +203,14 @@ export class World {
     const center = this.key(pcx, pcz);
     if (center !== this.lastCenter) {
       this.lastCenter = center;
+      this.centerC = [pcx, pcz];
+      for (const ch of this.chunks.values()) {
+        const lo = this.lodFor(ch.cx, ch.cz);
+        for (const im of ch.inst) if (im.userData.lo) {
+          const g = lo ? im.userData.lo : im.userData.hi;
+          if (im.geometry !== g) { im.geometry = g; im.computeBoundingSphere(); }
+        }
+      }
       const R = this.viewRadius;
       const need = [];
       for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
@@ -261,6 +297,8 @@ export class World {
       if (!type) continue;
       const def = TYPES[type];
       if (!def.rock && T.normal(x, z).y < 0.82) continue;
+      // Puut vain joka toiseen ruutuun (shakkilauta) ja irti jättipuista -> ei päällekkäisiä runkoja
+      if (def.tree && (((gx + gz) & 1) !== 0 || this.nearGiant(x, z, 4.5))) continue;
       const id = gx + ':' + gz;
       if (this.removed.has(id)) continue;
       let s = 0.8 + hash2(gx, gz, seed + 3) * 0.5;
@@ -280,11 +318,27 @@ export class World {
       (lists[type] ||= []).push({ m: m4.clone(), c: tint, item });
       if (item) items.push(item);
     }
+    // Jättipuut
+    const gn = CHUNK / GIANT_CELL;
+    for (let j = 0; j < gn; j++) for (let i = 0; i < gn; i++) {
+      const g = this.giantAt(cx * gn + i, cz * gn + j);
+      if (!g || this.removed.has(g.id)) continue;
+      const def = TYPES[g.type];
+      const s = 0.85 + hash2(g.ggx, g.ggz, seed + 13) * 0.3;
+      const t = 0.88 + hash2(g.ggx, g.ggz, seed + 14) * 0.24;
+      q.setFromAxisAngle(up, hash2(g.ggx, g.ggz, seed + 15) * Math.PI * 2);
+      m4.compose(p3.set(g.x, g.h - 0.3, g.z), q, s3.set(s, s, s));
+      const item = { type: g.type, x: g.x, y: g.h, z: g.z, r: def.r * s, hp: def.hp, id: g.id, alive: true };
+      (lists[g.type] ||= []).push({ m: m4.clone(), c: new THREE.Color(t, t, t), item });
+      items.push(item);
+    }
+    const lodNow = this.lodFor(cx, cz);
     const inst = [];
     for (const type in lists) {
       const arr = lists[type], def = TYPES[type];
       const mats = def.mats.map((m) => this.mats[m]);
       const im = new THREE.InstancedMesh(this.geos[def.geo], mats.length > 1 ? mats : mats[0], arr.length);
+      if (def.lod) { im.userData.hi = this.geos[def.geo]; im.userData.lo = this.geos[def.lod]; if (lodNow) im.geometry = im.userData.lo; }
       arr.forEach((e, k) => {
         im.setMatrixAt(k, e.m);
         im.setColorAt(k, e.c);
@@ -297,6 +351,12 @@ export class World {
       inst.push(im);
     }
     return { cx, cz, mesh, inst, items };
+  }
+
+  // Kaukaiset lohkot (> 1 lohko pelaajasta) käyttävät kevyitä LOD-puita
+  lodFor(cx, cz) {
+    if (!this.centerC) return false;
+    return Math.max(Math.abs(cx - this.centerC[0]), Math.abs(cz - this.centerC[1])) > 1;
   }
 
   disposeChunk(ch) {

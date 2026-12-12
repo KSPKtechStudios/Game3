@@ -12,7 +12,7 @@ tekstuurit. Tunnelman luovat valonsäteet, usva, pehmeät varjot, tiheä tuuless
 ## Pelaaminen
 
 **Pelaa heti:** https://raw.githack.com/KSPKtechStudios/game3/main/dist/saraja.html
-(linkki näyttää aina `main`-haaran uusimman version; jos muutos ei näy heti, githackin välimuisti päivittyy muutamassa minuutissa).
+(linkki osoittaa aina tiettyyn committiin, joten se ei jää välimuistiin vanhaksi; versionumero näkyy päävalikossa. Jos selain silti näyttää vanhaa, paina Ctrl+F5).
 
 Voit myös ladata tiedoston `dist/saraja.html` ja avata sen selaimessa. Tiedosto on täysin itsenäinen eikä tarvitse verkkoyhteyttä tai
 palvelinta. Peli tallentuu automaattisesti selaimen `localStorage`en.
@@ -54,6 +54,7 @@ Puumallit tehdään Blenderillä: `pip install bpy && python tools/blender/make_
 ```bash
 npm install
 npm run build      # -> dist/saraja.html
+node tools/update-play-link.mjs   # julkaisun jälkeen: README:n pelauslinkki uusimpaan committiin
 ```
 
 Lähdekoodi on kansiossa `src/`:
