@@ -88,6 +88,8 @@ for v in mesh.data.vertices:
             d.z -= 0.014 * wb * sm(1.64, 1.59, z) * sm(-0.03, -0.07, y) # parta roikkuu leuan alle
             wj = sm(1.565, 1.6, z) * (1 - sm(1.66, 1.7, z))
             d.x += x * 0.08 * wj                                       # leveämpi, kulmikkaampi leuka
+        if ax > 0.066 and 1.664 < z < 1.762 and -0.034 < y < 0.022:   # skannattu korva litteäksi pään pintaan
+            d.x += sg * (0.066 - ax) * sm(0.066, 0.072, ax)
         wbw = sm(-0.05, -0.075, y) * sm(1.718, 1.73, z) * (1 - sm(1.75, 1.765, z)) * (1 - sm(0.055, 0.07, ax))
         d.y -= 0.003 * wbw                                             # kulmakaari hieman esiin
         # Silmäkuopat täytetään loivaksi pinnaksi: valokuvamallin hymyilevät, siristävät silmät ja karsinta tekivät
@@ -269,6 +271,15 @@ def ear_report(tag):
     e = [p for p in pts if abs(p.x) > 0.06 and 1.655 < p.z < 1.775 and -0.04 < p.y < 0.05]
     print('KORVA', tag, len(e), 'max|x|', round(max((abs(p.x) for p in e), default=0), 3))
 ear_report('karsinnan jälkeen')
+def wrist_report(tag):
+    pts = [mw @ v.co for v in mesh.data.vertices]
+    for sg in (1, -1):
+        row = []
+        for k in range(72, 90):
+            b = [((p.y - AY) ** 2 + (p.z - AZ) ** 2) ** 0.5 for p in pts if k <= p.x * sg * 100 < k + 1 and 1.38 < p.z < 1.68]
+            if b: b.sort(); row.append(f'{k}:{b[len(b) // 2] * 100:.1f}/{b[-1] * 100:.1f}')
+        print('RANNE', tag, sg, ' '.join(row))
+wrist_report('valmis')
 for p_ in mesh.data.polygons: p_.use_smooth = True     # sileä varjostus (Valheimin tapaan), ei särmikkäitä fasetteja
 
 # ---------- Kolmiulotteinen parta ----------
@@ -334,29 +345,53 @@ for f in new_faces:
             lf_ = next((l2 for l2 in src_v.link_loops if l2.face in bset), None)
             if lf_: lp[uvl_].uv = lf_[uvl_].uv
 # ---------- Korvalehdet ----------
-# Skannatut korvat ovat litteinä pään myötäisesti. Korvan pinnat kopioidaan ja käännetään etureunan pystysaranasta
-# 26 astetta irti päästä; kopio on kaksipuolinen (ohut korvalehti). Pään muoto ei muutu.
-from math import sin as _sin, cos as _cos
-def in_ear(p):
-    return abs(p.x) > 0.06 and 1.664 < p.z < 1.762 and -0.034 < p.y < 0.022
-efaces = [f for f in bm.faces if f not in bset and all(in_ear(wpos(vv)) for vv in f.verts)]
-eret = bmesh.ops.duplicate(bm, geom=efaces)
-emap = {o_: n_ for o_, n_ in eret['vert_map'].items() if isinstance(o_, bmesh.types.BMVert)}
-efn = [g_ for g_ in eret['geom'] if isinstance(g_, bmesh.types.BMFace)]
-ANG = 0.32
-for ov, nv in emap.items():
-    p = wpos(ov)
-    sgx = 1 if p.x > 0 else -1
-    yb = p.y + 0.034                                   # etäisyys saranasta (korvan etureuna)
-    hz = sm(1.664, 1.68, p.z) * (1 - sm(1.748, 1.762, p.z))   # ylä- ja alareuna kiinni päässä pehmeästi
-    a_ = ANG * (0.55 + 0.45 * hz)
-    q = Vector((p.x + sgx * yb * _sin(a_) + sgx * 0.002, -0.034 + yb * _cos(a_), p.z))
-    nv.co = mwi @ q
-back = bmesh.ops.duplicate(bm, geom=efn)            # takapuoli: sama muoto, käännetyt normaalit
-bfn = [g_ for g_ in back['geom'] if isinstance(g_, bmesh.types.BMFace)]
-bmesh.ops.reverse_faces(bm, faces=bfn)
-for f in efn + bfn: f.smooth = True
-print('KORVALEHDET', len(efaces), 'pintaa')
+# Skannattu korva on litteä ja sen etu- ja takapinta ovat päällekkäin, joten kopiointi taittui ristiin. Korvalehti
+# rakennetaan siksi alusta: korvan muotoinen pinta (neliöruudukko kuvattuna ellipsiksi), joka kääntyy etureunan
+# pystysaranasta irti päästä, kevyt kuppi. Etupuolen UV:t osoittavat pikseliskinin piirrettyyn korvalohkoon,
+# takapuoli on tasaista ihoa. Luupaino: pää.
+from math import sin as _sin, cos as _cos, sqrt as _sqrt
+import json as _json
+ear_blk = _json.load(open(skin.rsplit('.', 1)[0] + '.ear.json'))
+S_, R0, C0, BW, BH = ear_blk['size'], ear_blk['row'], ear_blk['col'], ear_blk['w'], ear_blk['h']
+uvl_b = bm.loops.layers.uv.active
+dl = bm.verts.layers.deform.verify()
+head_vg = next(vg.index for vg in mesh.vertex_groups if vg.name.endswith('_head'))
+ANG = 0.42
+NU, NV = 5, 8
+nfaces = 0
+for sgx in (1, -1):
+    grid = {}
+    for i in range(NU + 1):
+        for j in range(NV + 1):
+            gx, gy = i / NU * 2 - 1, j / NV * 2 - 1
+            ex, ey = gx * _sqrt(1 - gy * gy / 2), gy * _sqrt(1 - gx * gx / 2)          # neliö -> ympyrä
+            u, v = 0.52 + 0.47 * ex, 0.54 + 0.47 * ey
+            if v < 0.4: u = 0.52 + (u - 0.52) * (1 - (0.4 - v) * 0.8)               # korvanlehti kapenee
+            yb = u * 0.046
+            z = 1.676 + v * 0.074                                                    # noin 7,4 x 4,6 cm
+            hz = sm(0.0, 0.2, v) * (1 - sm(0.85, 1.0, v))
+            a_ = ANG * (0.5 + 0.5 * hz)
+            cup = 0.004 * _sin(3.14159 * u) * _sin(3.14159 * v)
+            q = Vector((sgx * (0.069 + yb * _sin(a_) + cup), -0.03 + yb * _cos(a_), z))
+            vv = bm.verts.new(mwi @ q)
+            vb = bm.verts.new(mwi @ (q - Vector((sgx * 0.0015, 0, 0))))            # takapinta 1,5 mm sisempänä
+            vv[dl][head_vg] = 1.0; vb[dl][head_vg] = 1.0
+            grid[(i, j)] = (vv, u, v, vb)
+    for i in range(NU):
+        for j in range(NV):
+            ids = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            if sgx < 0: ids = ids[::-1]
+            vs = [grid[k][0] for k in ids]
+            f = bm.faces.new(vs); f.smooth = True
+            for l, k in zip(f.loops, ids):
+                _, u, v, _b = grid[k]
+                l[uvl_b].uv = ((C0 + 0.5 + u * (BW - 1)) / S_, 1 - (R0 + 0.5 + (1 - v) * (BH - 1)) / S_)
+            fb = bm.faces.new([grid[k][3] for k in ids][::-1]); fb.smooth = True
+            for l in fb.loops:
+                l[uvl_b].uv = ((C0 + BW - 1.5) / S_, 1 - (R0 + 1.5) / S_)
+            nfaces += 2
+bm.normal_update()
+print('KORVALEHDET', nfaces, 'pintaa')
 bm.to_mesh(mesh.data); bm.free()
 print('PARTA', len(bfaces), 'pintaa kopioitu')
 after = sum(len(p.vertices) - 2 for p in mesh.data.polygons)

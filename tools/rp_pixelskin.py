@@ -144,7 +144,7 @@ back_t = tor & (Y > 0.03)
 mus = np.zeros((SIZE, SIZE), np.float32)
 def gauss(d, w): return np.exp(-(d / w) ** 2)
 # Vain leveitä, matalakontrastisia muotoja (2-4 cm): ei kapeita uurteita, jotka näyttivät kynällä piirretyiltä
-pecl = 1.255 - 0.06 * (AX / 0.14) ** 2
+pecl = 1.285 - 0.05 * (AX / 0.14) ** 2
 mus += np.where(front_t & (AX < 0.16), -0.6 * gauss(Z - (pecl - 0.012), 0.022) + 0.45 * gauss(Z - (pecl + 0.04), 0.035), 0)
 mus += np.where(front_t, -0.35 * gauss(AX, 0.018) * ss(1.02, 1.08, Z) * ss(1.3, 1.24, Z), 0)       # keskilinjan hento painauma
 mus += np.where(front_t, 0.3 * gauss(AX - 0.032, 0.02) * gauss(Z - 1.14, 0.05), 0)                   # vatsalihasten kummut
@@ -160,8 +160,8 @@ o[tor] *= lvl[tor][:, None]
 
 # Rinta: nännipihat ja nännit, napa (paidan alueen 3D-paikka vastaa rintakehän pintaa)
 torso = SH & valid & (AX < 0.2) & (Z > 0.95) & (Z < 1.5)
-for nx_ in (0.094, -0.094):
-    rn = np.sqrt((X - nx_) ** 2 + (Z - 1.297) ** 2)
+for nx_ in (0.092, -0.092):
+    rn = np.sqrt((X - nx_) ** 2 + (Z - 1.33) ** 2)
     front = torso & (Y < -0.06)
     paint(front & (rn < 0.0125), (0.7, 0.48, 0.39), None, 0.02)
     paint(front & (rn < 0.0055), (0.6, 0.38, 0.31), None, 0.0)
@@ -169,7 +169,7 @@ paint(torso & (Y < -0.06) & (AX < 0.008) & (np.abs(Z - 1.075) < 0.007), (0.52, 0
 # Karvoitus: harvat tummat pikselit rintakehän keskellä, navan alla (vatsakarvat) ja kyynärvarsissa
 HAIRY = np.array((0.5, 0.34, 0.22), np.float32)
 dots = rng.random((SIZE, SIZE))
-chest_a = torso & (Y < -0.05) & (AX < 0.07) & (Z > 1.21) & (Z < 1.37)
+chest_a = torso & (Y < -0.05) & (AX < 0.07) & (Z > 1.25) & (Z < 1.41)
 o[chest_a & valid] *= (1 - 0.035 * (1 - ss(0.03, 0.07, AX[chest_a & valid])))[:, None]          # hento tummuus
 short = (np.roll(dots, 1, 0) < 0.04) | (dots < 0.04)                                                   # lyhyet 2 px karvat
 chest = chest_a & short & (AX < 0.055)
@@ -180,7 +180,9 @@ for mm in (chest, trail, fore):
 
 # Rannekellon kohta (vasen ranne |x| 0,70-0,78): tasainen iho ilman valokuvan tummaa hihnaa
 wrist = valid & ~JE & ~SO & (AX > 0.69) & (AX < 0.785) & (Z > 1.4) & (Z < 1.66)
-paint(wrist, SKIN, None, 0.015)
+nb_ = valid & ~JE & ~SO & (AX > 0.62) & (AX < 0.69) & (Z > 1.4) & (Z < 1.66)
+wf = float(np.median((o[nb_] / SKIN_ARR).mean(-1))) if nb_.any() else 0.97
+paint(wrist, SKIN_ARR * wf, None, 0.015)              # sama sävy kuin ympäröivä kyynärvarsi (ei erottuvaa rengasta)
 # ---------- 4. Kasvot, tukka ja parta ----------
 # Kasvojen iho: pehmeämpi varjostus ja tasaiset sävyportaat
 face_skin = head & ~SH
@@ -266,13 +268,7 @@ for ex in (0.031, -0.028):
     under = head & ~alm & (Y < -0.08) & (np.abs(dx) < 0.013) & (dz < -half) & (dz > -half - 0.0025)
     o[under & valid] *= 0.95
 # Korvat: iho, korvalehden sisäpuolella varjo
-paint(ear, SKIN, lambda m: shade(m, (0.78, 0.88, 0.96, 1.02), LF), 0.01)
-# korvalehden reuna (kauimpana päästä) vaalea, kuppi tumma, ääriviiva pään ja korvan välissä
-o[ear & valid & (AX > 0.084)] *= 1.06
-o[ear & valid & (AX < 0.08) & (AX > 0.07) & (Y > -0.025) & (Y < 0.012) & (Z > 1.68) & (Z < 1.745)] *= 0.72
-o[ear & valid & (AX <= 0.07)] *= 0.86
-ear_in = np.roll(ear, 1, 0) & np.roll(ear, -1, 0) & np.roll(ear, 1, 1) & np.roll(ear, -1, 1)
-o[ear & ~ear_in & valid] *= 0.78
+paint(ear, SKIN, lambda m: shade(m, (0.9, 0.95, 1.0), LF), 0.01)   # korvan kohta päässä: tasaista ihoa
 # Nenä: sieraimet ja nenänvarren varjo
 for nx_ in (0.0105, -0.0105):
     paint(head & (np.abs(X - nx_) < 0.004) & (np.abs(Z - 1.6655) < 0.0028) & (Y < -0.105), (0.42, 0.26, 0.2), None, 0.0)
@@ -366,6 +362,43 @@ for _ in range(24):
     o[fill] = acc[fill] / cnt[fill][:, None]
     kn = kn | fill
 o[~kn] = SKIN
+
+# ---------- 8. Korvalehti omaan lohkoonsa ----------
+# Mallin korvalehti (make_rp_player.py) saa UV:t tähän lohkoon: piirretty korva (reuna, sisäharjanne, kuppi,
+# korvakäytävä, tragus, korvanlehti). Lohko haetaan tekstuurin käyttämättömältä alueelta reilun marginaalin päästä.
+import json
+BW, BH = 24, 40
+used = grow(valid, 4)
+ii = np.cumsum(np.cumsum(used.astype(np.int32), 0), 1)
+def free(r, c):
+    a_ = ii[r + BH - 1, c + BW - 1] - (ii[r - 1, c + BW - 1] if r else 0) - (ii[r + BH - 1, c - 1] if c else 0) + (ii[r - 1, c - 1] if r and c else 0)
+    return a_ == 0
+spot = next(((r, c) for r in range(8, SIZE - BH - 8, 4) for c in range(8, SIZE - BW - 8, 4) if free(r, c)), None)
+assert spot, 'korvalle ei löytynyt vapaata lohkoa'
+R0, C0 = spot
+uu, vv = np.meshgrid((np.arange(BW) + 0.5) / BW, 1 - (np.arange(BH) + 0.5) / BH)   # u etu->taka, v ala->ylä
+EAR = np.array((0.87, 0.62, 0.48), np.float32)
+blk = np.tile(SKIN_ARR, (BH, BW, 1))
+eu, ev = (uu - 0.52) / 0.46, (vv - 0.54) / 0.47
+ev = np.where(vv < 0.4, ev * (1 + (0.4 - vv) * 0.8), ev)                     # korvanlehti kapenee
+dd = np.sqrt(eu ** 2 + ev ** 2)
+shape = dd < 1.0
+back = (uu > 0.3) | (vv > 0.62)
+blk[shape] = EAR
+blk[shape & (dd > 0.8) & back] = EAR * 1.06                                  # kierukan reuna (valo)
+blk[shape & (dd > 0.72) & (dd <= 0.8) & back] = EAR * 0.8                     # reunan sisäpuolen varjo
+blk[shape & (dd > 0.5) & (dd <= 0.62) & back & (vv > 0.35)] = EAR * 1.02      # sisäharjanne
+cu, cv = (uu - 0.42) / 0.26, (vv - 0.47) / 0.2
+cd = np.sqrt(cu ** 2 + cv ** 2)
+blk[shape & (cd < 1.0)] = EAR * 0.72                                          # kuppi
+blk[shape & (cd < 0.45) & (uu < 0.42)] = EAR * 0.5                            # korvakäytävä
+blk[shape & (np.abs(uu - 0.18) < 0.07) & (np.abs(vv - 0.47) < 0.07)] = EAR * 0.96   # tragus
+blk[shape & (vv < 0.24)] = np.array((0.88, 0.61, 0.48), np.float32)              # korvanlehti
+edge_e = shape & ~(np.roll(shape, 1, 0) & np.roll(shape, -1, 0) & np.roll(shape, 1, 1) & np.roll(shape, -1, 1))
+blk[edge_e] *= 0.85
+blk[~shape] = SKIN_ARR * 0.95
+o[R0:R0 + BH, C0:C0 + BW] = blk
+json.dump({'size': SIZE, 'row': int(R0), 'col': int(C0), 'w': BW, 'h': BH}, open(out.rsplit('.', 1)[0] + '.ear.json', 'w'))
 
 img = Image.fromarray((np.clip(o, 0, 1) * 255).astype(np.uint8))
 img.save(out)

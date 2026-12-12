@@ -94,3 +94,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     Käyttäjän havainnot: korvien kohdalta koko pää on koholla; kulmakarvat ovat erikoisen muotoiset; sixpack ja selkä
     näyttävät kynällä piirretyiltä; jalat ovat seistessä liian lähellä toisiaan. Työn aikana lisäksi: hypyssä jalat eivät
     ole tasan (toinen jalka nousee), ja kellon patti on kädessä edelleen.
+38. Kierros 2: kellon kohdalla on vielä pieni kohouma, korvien alueet ovat erikoiset, hypyssä toisen jalan pitäisi nousta
+    vähän enemmän, ja nännit ovat liian alhaalla. Lisäksi kävely on vieläkin hieman liian vikkelä.

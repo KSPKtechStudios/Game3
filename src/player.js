@@ -247,10 +247,10 @@ function mixPose(a, b, t) {
   const m = (x, y) => Array.isArray(x) ? x.map((v, i) => m(v, y[i])) : x + (y - x) * t;
   return { leg: m(a.leg, b.leg), arm: m(a.arm, b.arm), spine: m(a.spine, b.spine) };
 }
-// Hyppy: jalat yhdessä ja tasan (molemmat polvet koukistuvat yhtä paljon), kädet ylös eteen; laskeutuessa jalat
+// Hyppy: jalat yhdessä, toinen polvi nousee hieman enemmän (vuorotellen), kädet ylös eteen; laskeutuessa jalat
 // ojentuvat alas kohti maata ja kädet levenevät tasapainoksi; alastulossa polvet joustavat ja selkä taipuu eteen.
-const JUMP_RISE = { leg: [[-0.6, 1.2, 0.3], [-0.6, 1.2, 0.3]], arm: [[0.3, -0.8, -0.7], [0.3, -0.8, -0.7]], spine: 0.06 };
-const JUMP_FALL = { leg: [[-0.3, 0.5, -0.05], [-0.3, 0.5, -0.05]], arm: [[0.65, -0.35, -0.45], [0.65, -0.35, -0.45]], spine: 0.1 };
+const JUMP_RISE = { leg: [[-0.8, 1.5, 0.3], [-0.45, 1.0, 0.3]], arm: [[0.3, -0.8, -0.7], [0.3, -0.8, -0.7]], spine: 0.06 };
+const JUMP_FALL = { leg: [[-0.38, 0.6, -0.05], [-0.25, 0.42, -0.05]], arm: [[0.65, -0.35, -0.45], [0.65, -0.35, -0.45]], spine: 0.1 };
 const LAND = { leg: [[-0.75, 1.35, 0], [-0.75, 1.35, 0]], arm: [[0.3, -0.45, -0.6], [0.3, -0.45, -0.6]], spine: 0.32 };
 
 export class Player {
@@ -304,7 +304,7 @@ export class Player {
     this.swimming = depth > 1.3 && pos.y < WATER_LEVEL - 0.6;
     const ahti = game.blessed.has('ahti');
 
-    let speed = 3.6;
+    let speed = 3.2;
     const sprinting = input.down('ShiftLeft') && len > 0 && this.stamina > 0 && !this.swimming;
     if (sprinting) { speed = 6.2; this.stamina -= 18 * dt; this.stDelay = 1; }
     if (this.swimming) {
@@ -348,7 +348,7 @@ export class Player {
       if (input.consume('Space') && this.onGround && this.stamina > 8) {
         // Perushyppy: noin 0,8 m korkea, noin 0,5 s ilmassa (oli 1,45 m)
         vel.y = 6.4; this.stamina -= 8; this.stDelay = 0.8; this.onGround = false;
-        this.jumped = true; this.airT = 0;
+        this.jumped = true; this.airT = 0; this.jumpLead = !this.jumpLead;
       }
     }
 
@@ -466,9 +466,9 @@ export class Player {
     rp.runW += ((sprinting && moving && !this.swimming ? 1 : 0) - rp.runW) * Math.min(1, dt * 5);
     const run = rp.runW;
     m.inner.rotation.x += ((this.swimming ? 1.3 : 0.05 * run) - m.inner.rotation.x) * Math.min(1, dt * 8);
-    // Kävelyklipin tahti: kierros (neljä askelta) vastaa 5,0 m:ä. Pysähtyessä klippi hidastuu (ei kelausta taaksepäin),
+    // Kävelyklipin tahti: kierros (neljä askelta) vastaa 5,6 m:ä (3,2 m/s -> noin 2,3 askelta/s, rauhallinen ja raskas). Pysähtyessä klippi hidastuu (ei kelausta taaksepäin),
     // ja koko asento liukuu lepoasentoon.
-    if (moving) rp.walkRate = this.swimming ? 0.3 : Math.min(hs, 9) / 5.0;
+    if (moving) rp.walkRate = this.swimming ? 0.3 : Math.min(hs, 9) / 5.6;
     else rp.walkRate *= Math.max(0, 1 - dt * 5);
     this.rpTime = (this.rpTime + dt * rp.walkRate * rp.dur) % rp.dur;
     // Juoksusykli: kaksi askelta 3,8 m:llä (6,2 m/s -> noin 3,3 askelta/s)
@@ -492,7 +492,7 @@ export class Player {
       hp.lerp(hm, run);
     }
     // Kävely: pidempi askel ja laajempi käsien heilahdus (poikkeama syklin keskiasennosta x1,25-1,35)
-    const ex = { thigh: 1 + 0.35 * walkW, shin: 1 + 0.3 * walkW, foot: 1 + 0.15 * walkW, twist: 1 };
+    const ex = { thigh: 1 + 0.55 * walkW, shin: 1 + 0.45 * walkW, foot: 1 + 0.2 * walkW, twist: 1 };   // pitkä askel, ei liukumista
     rp.legs.forEach((b, i) => b.quaternion.copy(_q.copy(rp.legMean[i]).slerp(b.quaternion, ex[rp.legKind[i]])));
     const ea = [1 + 0.25 * walkW, 1 + 0.25 * walkW, 1 + 0.15 * walkW, 1 + 0.15 * walkW];
     rp.arms.forEach((b, i) => { if (b) b.quaternion.copy(_q.copy(rp.armMean[i]).slerp(b.quaternion, ea[i])); });
@@ -510,6 +510,7 @@ export class Player {
     if (rp.airW > 0.01) {
       const f = Math.max(-1, Math.min(1, this.vel.y / 6.4));
       const P = mixPose(JUMP_FALL, JUMP_RISE, (f + 1) / 2);
+      if (this.jumpLead) P.leg.reverse();
       applyPose(rp, m.root, rp.airW, P);
     }
     if (this.landT !== undefined && this.landT < 0.45 && this.onGround) {

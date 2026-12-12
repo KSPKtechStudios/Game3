@@ -2,6 +2,15 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.19.0] — 2026-12-12
+### Korjattu
+- Korvat: uudet korvalehdet omalla piirretyllä pikselitekstuurilla.
+- Ranteen erisävyinen rengas (kellon kohta).
+### Muutettu
+- Hypyssä toinen polvi nousee enemmän (vuorotellen).
+- Nännit ja rintalihasten raja ylemmäs.
+- Kävely rauhallisemmaksi: 3,2 m/s, noin 2,3 askelta/s, pidempi askel.
+
 ## [0.18.0] — 2026-12-12
 ### Korjattu
 - Korvat omina korvalehtinään (pää ei enää koholla), rannekellon patti ja tumma hihna pois.

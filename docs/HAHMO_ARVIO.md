@@ -22,3 +22,14 @@ K = käyttäjän havainto, C = Clauden oma havainto.
 | 12 | C | Pään takana niskan sivuilla on ohuita tummia viivoja | Parran reunanauhan pinnat | Tarkistetaan seuraavalla kierroksella | avoin |
 | 13 | K | Hypyssä jalat eivät ole tasan, vaan toinen jalka nousee | Hypyn asento oli juoksuhypyn tyylinen (johtava jalka) | Tasajalkahyppy: molemmat polvet koukistuvat yhtä paljon, ja alastulo on symmetrinen | ✔ |
 | 14 | K | Kellon patti on kädessä edelleen | v0.13:n korjaus osui väärään kohtaan (0,54–0,72). Kello on vasemmassa ranteessa 0,71–0,76, mikä selvisi tekstuurin ei-ihonvärisistä pikseleistä. Lisäksi tumma hihna oli tulkittu kengäksi ja maalattu nahan väriseksi, ja käsivarren muotokorjaus loppui juuri ennen kelloa | Säteen rajaus oikeaan kohtaan, kengät vain maan lähellä, ranne tasaisella ihonvärillä ja käsivarren muotokorjaus ranteen yli | ✔ |
+
+## Kierros 2 (v0.19.0)
+
+| # | Lähde | Havainto | Syy | Korjaus | Tila |
+|---|-------|----------|-----|---------|------|
+| 15 | K | Kellon kohdalla on vielä pieni kohouma | Mittauksen mukaan muoto oli jo sileä: säde 3,1–3,2 cm ranteen loppuun asti, sitten kämmen. Kohouma tuli tekstuurista: kellon kohta oli maalattu tasaisella ihonvärillä ilman ympäröivän ihon varjostusta, joten siihen jäi erisävyinen rengas | Ranne saa saman sävyn kuin ympäröivä kyynärvarsi | ✔ |
+| 16 | K | Korvien alueet ovat erikoiset | Kopioitu skannattu korva taittui ristiin, koska sen etu- ja takapinta ovat päällekkäin | Korvalehti rakennetaan alusta: korvan muotoinen sileä pinta (7,4 × 4,6 cm), joka kääntyy 24° irti päästä ja jossa on kevyt kuppi. Sille on oma piirretty pikselitaiteen korva tekstuurin vapaassa lohkossa (reuna, sisäharjanne, kuppi, korvakäytävä, tragus, korvanlehti). Skannattu korva litistetään pään pintaan ja maalataan tasaiseksi ihoksi | ✔ |
+| 17 | K | Hypyssä jalat nousevat täsmälleen yhtä aikaa; toinen saisi nousta vähän enemmän | Kierroksen 1 korjaus teki asennosta täysin symmetrisen | Toisen polvi nousee enemmän (reisi -0,8 / -0,45), johtava jalka vaihtuu joka hypyllä | ✔ |
+| 18 | K | Nännit ovat liian alhaalla | Paikka oli 1,297 m, noin 23 cm hartialinjan alapuolella | 1,33 m. Rintalihasten alareuna ja rintakarvat nostettu samassa suhteessa | ✔ |
+| 19 | K | Kävely on vieläkin hieman liian vikkelä | 3,6 m/s ja 2,9 askelta/s | 3,2 m/s ja 2,3 askelta/s. Askelta pidennetään liioittelemalla jalkojen liikettä enemmän (reisi ×1,55, sääri ×1,45), joten jalat eivät liu'u | ✔ |
+| 10–12 | C | Olkapään kohouma, parran kulmikas alaosa, niskan viivat; selän vyölinja (#6) | — | Seuraavalle kierrokselle | avoin |

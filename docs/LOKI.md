@@ -588,3 +588,12 @@ Keskeisimmät:
 - **Lihakset:** vain leveät, matalakontrastiset muodot, ei viivoja.
 - **Kulmakarvat:** piirretty muoto (kaari, suippeneva ulkopää). **Hiusraja** on luonnollinen.
 - **Asennot:** seisoma-asento on leveämpi, ja hyppy on tasajalkainen.
+
+## v0.19.0 — Arviokierros 2
+
+Kohdat 15–19 on kirjattu tiedostoon `docs/HAHMO_ARVIO.md`. Tekniset huomiot:
+- Korvalehti on oma ruudukkonsa (5 × 8, neliö kuvattuna ympyräksi), ja sillä on etu- ja takapinta. Luupaino on päässä.
+  UV:t osoittavat pikseliskinin vapaaseen 24 × 40 px:n lohkoon, jonka `rp_pixelskin.py` hakee käyttämättömältä
+  alueelta (4 px marginaali) ja jonka paikka välitetään tiedostolla `<skin>.ear.json`.
+- Ranteen sävy otetaan viereisen kyynärvarren mediaanista.
+- Kävely: 3,2 m/s, klipin kierros 5,6 m, reisi ×1,55, sääri ×1,45, jalkaterä ×1,2.
