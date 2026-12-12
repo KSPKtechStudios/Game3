@@ -2,6 +2,15 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.22.0] — 2026-12-12
+### Lisätty
+- Kataja ja lehtipensas metsien aluskasvillisuudeksi.
+### Muutettu
+- Naavaa vähemmän ja ohuina rihmanippuina (ei leveitä levyjä).
+- Metsän pohja: vähemmän ruohoa, enemmän mustikkaa, sammalmättäitä ja pensaita; kirkkaammat, isommat saniaiset.
+- Tarkempi kivitekstuuri (128 px).
+- Hartiat hieman kapeammat.
+
 ## [0.21.0] — 2026-12-12
 ### Korjattu
 - Kasvien ajoittainen vimmainen tärinä (heilunnan vaihe hyppäsi puuskissa).

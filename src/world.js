@@ -31,6 +31,9 @@ export const TYPES = {
   keko: { geo: 'anthill', mats: ['anthill'], r: 0.9 },
   sieni: { geo: 'mushrooms', mats: ['mushStem', 'mushCap'], r: 0 },
   matas: { geo: 'mound', mats: ['moss'], r: 0 },
+  // Metsän aluskasvillisuus: kataja ja lehtipensas (pihlajan/pajun vesoja)
+  kataja: { geo: 'kataja', mats: ['bark', 'needles'], r: 0.25, hp: 2, drop: ['puu', 1] },
+  pensas: { geo: 'pensas', mats: ['birchBark', 'bushLeaves'], r: 0 },
 };
 
 // Ruoho hoidetaan grass.js:ssä, joten taulukossa on vain esineet
@@ -40,10 +43,10 @@ const GIANT_P = { [BIOME.AARNI]: 0.82, [BIOME.HAVU]: 0.07 };
 
 const TABLE = {
   [BIOME.NIITTY]: [['koivu', 0.035], ['kuusi', 0.012], ['kivi', 0.01], ['mustikka', 0.012]],
-  [BIOME.HAVU]: [['kuusi', 0.15], ['manty', 0.03], ['kanto', 0.012], ['sieni', 0.012], ['matas', 0.012], ['keko', 0.002], ['kelo', 0.006], ['koivu', 0.02], ['kivi', 0.018], ['mustikka', 0.045]],
+  [BIOME.HAVU]: [['kuusi', 0.15], ['manty', 0.03], ['kanto', 0.012], ['sieni', 0.012], ['matas', 0.02], ['keko', 0.002], ['kelo', 0.006], ['koivu', 0.02], ['kivi', 0.018], ['mustikka', 0.06], ['kataja', 0.014], ['pensas', 0.016]],
   // Aarnimetsä: tiheä, korkea vanha metsä, kaatuneita lahopuita ja sammaleisia kiviä
   [BIOME.AARNI]: [['kuusi', 0.012], ['taimi', 0.01], ['kelo', 0.022], ['konkelo', 0.005], ['kanto', 0.02],
-    ['keko', 0.003], ['sieni', 0.03], ['matas', 0.045], ['koivu', 0.01], ['kivi', 0.025], ['mustikka', 0.06], ['lahopuu', 0.04]],
+    ['keko', 0.003], ['sieni', 0.03], ['matas', 0.05], ['koivu', 0.01], ['kivi', 0.025], ['mustikka', 0.08], ['lahopuu', 0.04], ['kataja', 0.01], ['pensas', 0.025]],
   [BIOME.SUO]: [['manty', 0.045], ['koivu', 0.03], ['lakka', 0.035]],
   [BIOME.RANTA]: [['manty', 0.02], ['kivi', 0.03]],
   [BIOME.TUNTURI]: [['kivi', 0.05], ['koivu', 0.015]],
@@ -104,6 +107,7 @@ export class World {
       bush: M.treeModels.mustikka || M.makeBush(0x2a3a9a), lakka: M.treeModels.lakka || M.makeBush(0xf09a2a),
       kelo: M.treeModels.kelo || M.makeLog(), stump: M.treeModels.kanto || M.makeLog(), rootplate: M.treeModels.juurakko || M.makeRock(),
       anthill: M.treeModels.keko || M.makeRock(), mushrooms: M.treeModels.sienet || M.makeRock(), mound: M.treeModels.matas || M.makeRock(),
+      kataja: M.treeModels.kataja || M.makeBush(0x2a3a2a), pensas: M.treeModels.pensas || M.makeBush(0x3a5a2a),
       honka: M.treeModels.honka || M.makeHonka(27), honkaLod: M.treeModels.honka_lod || M.treeModels.honka || M.makeHonka(27),
       spruceLod: M.treeModels.kuusi_lod || M.makeSpruce(), pineLod: M.treeModels.manty_lod || M.makePine(),
       bigSpruceLod: M.treeModels.aarnikuusi_lod || M.treeModels.aarnikuusi || M.makeSpruce({ h: 26, w: 3.2, tiers: 22, bare: 7, dead: 10 }), bigSpruce: M.treeModels.aarnikuusi || M.makeSpruce({ h: 26, w: 3.2, tiers: 22, bare: 7, dead: 10 }), log: M.makeLog(),
@@ -332,6 +336,7 @@ export class World {
       if (type === 'mustikka') { s = 1.3 + hash2(gx, gz, seed + 3) * 0.4; sy = s; }   // erottuu ruohosta
       if (type === 'lakka') { s = 1.9 + hash2(gx, gz, seed + 3) * 0.5; sy = s; }
       if (type === 'matas') { s = 0.8 + hash2(gx, gz, seed + 3) * 1.0; sy = s * 0.8; }
+      if (type === 'kataja' || type === 'pensas') { s = 0.7 + hash2(gx, gz, seed + 3) * 0.6; sy = s * (0.85 + hash2(gx, gz, seed + 5) * 0.35); }
       q.setFromAxisAngle(up, hash2(gx, gz, seed + 4) * Math.PI * 2);
       // Konkelo: kuollut puu nojaa vinossa (tuettuna naapuriin)
       if (def.lean) q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.55 + hash2(gx, gz, seed + 9) * 0.35));

@@ -70,20 +70,26 @@ export function terrainGrassTexture() {
 // Kivi (siirtolohkare): graniitin rakeisuus (vaaleat maasälpä- ja tummat kiillepilkut), halkeamat ja jäkäläläiskät.
 // Sammal tulee pinnan suunnan mukaan varjostimessa (mossify), joten tekstuuri on puhdasta kiveä.
 export function boulderTexture() {
-  const W = 64, H = 64;
-  const n1 = pnoise(W, H, 16, 81), n2 = pnoise(W, H, 8, 82), n3 = pnoise(W, H, 32, 83), r = rng(84);
-  const lich = pnoise(W, H, 8, 85);
+  const W = 128, H = 128;
+  const n1 = pnoise(W, H, 32, 81), n2 = pnoise(W, H, 16, 82), n3 = pnoise(W, H, 64, 83), n4 = pnoise(W, H, 7, 86), r = rng(84);
+  const lich = pnoise(W, H, 12, 85), grain = pnoise(W, H, 3, 87);
   return genTex(W, H, (x, y) => {
-    let l = 0.62 + n1(x, y) * 0.22 + n3(x, y) * 0.12;
-    const c = Math.abs(n2(x, y) - 0.5);
-    if (c < 0.025) l *= 0.6;                                                  // halkeama
-    else if (c < 0.045) l *= 1.1;                                              // halkeaman valoreuna
+    // perussävy: isot vaaleammat ja tummemmat pinnat (lohkeamapinnat) + hieno rakeisuus
+    let l = 0.6 + n1(x, y) * 0.2 + n3(x, y) * 0.14 + (grain(x, y) - 0.5) * 0.1;
+    const facet = Math.floor(n3(x, y) * 4) / 4;                                // porrastetut lohkeamapinnat
+    l += (facet - 0.5) * 0.08;
+    const c = Math.abs(n2(x, y) - 0.5), cf = Math.abs(n4(x, y) - 0.5);
+    if (c < 0.018) l *= 0.5;                                                    // isot halkeamat
+    else if (c < 0.032) l *= 1.12;                                              // halkeaman valoreuna
+    else if (cf < 0.012 && n1(x, y) > 0.45) l *= 0.75;                          // hiushalkeamat
     const q = r();
-    if (q < 0.06) return [cl(l * 270), cl(l * 245), cl(l * 230)];              // maasälpä
-    if (q < 0.1) return [cl(l * 120), cl(l * 118), cl(l * 116)];               // kiille
-    if (lich(x, y) > 0.74) {                                                    // jäkälä
-      const k = lich(x, y) > 0.78 ? 1.0 : 0.85;
-      return [cl(178 * k), cl(184 * k), cl(146 * k)];
+    if (q < 0.05) return [cl(l * 285), cl(l * 262), cl(l * 246)];               // maasälpä (punertava vaalea)
+    if (q < 0.09) return [cl(l * 110), cl(l * 108), cl(l * 108)];               // kiille (tumma)
+    if (q < 0.11) return [cl(l * 300), cl(l * 300), cl(l * 296)];               // kvartsi (kirkas)
+    const lv = lich(x, y);
+    if (lv > 0.73) {                                                             // jäkäläruusukkeet: vaalea reuna, tummempi keskus
+      const k = lv > 0.79 ? 0.86 : 1.0;
+      return [cl(182 * k), cl(188 * k), cl(150 * k)];
     }
     return [cl(l * 238), cl(l * 234), cl(l * 224)];
   });

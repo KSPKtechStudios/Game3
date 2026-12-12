@@ -143,12 +143,20 @@ def spruce_branch(b, base, d, L, droop, upturn, roll, rows):
 
 
 def naava_card(b, top, rng, ln):
-    """Naava (luppo): roikkuva jäkäläkortti, ristissä kaksi tasoa. v = 1 kiinnityskohta."""
-    for k in range(2):
-        a = rng.uniform(0, math.pi) + k * math.pi / 2
-        s = Vector((math.cos(a), math.sin(a), 0)) * (ln * 0.22)
-        bot = top - UP * ln
-        b.face([bot - s, bot + s, top + s, top - s], [(0, 0), (1, 0), (1, 1), (0, 1)])
+    """Naava (luppo): kolme kapeaa, roikkuvaa rihmanippua, jotka taittuvat kevyesti kolmessa osassa ja kapenevat
+    alaspäin (ei leveitä ristikkäisiä levyjä). v = 1 kiinnityskohta."""
+    for k in range(3):
+        a = rng.uniform(0, math.pi)
+        w = ln * rng.uniform(0.08, 0.12)
+        off = Vector((rng.uniform(-0.07, 0.07), rng.uniform(-0.07, 0.07), rng.uniform(-0.05, 0.0)))
+        L2 = ln * rng.uniform(0.55, 1.0)
+        drift = Vector((rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), 0))
+        pts = [top + off - UP * L2 * i / 3 + drift * i * i for i in range(4)]
+        sv = Vector((math.cos(a), math.sin(a), 0)) * (w / 2)
+        for i in range(3):
+            s0, s1 = sv * (1 - 0.3 * i / 3), sv * (1 - 0.3 * (i + 1) / 3)
+            v0, v1 = 1 - i / 3, 1 - (i + 1) / 3
+            b.face([pts[i + 1] - s1, pts[i + 1] + s1, pts[i] + s0, pts[i] - s0], [(0, v1), (1, v1), (1, v0), (0, v0)])
 
 
 def spruce(name, h, bare, max_len, spacing, per_whorl, seed, lod=False, naava=0):
@@ -195,7 +203,7 @@ def spruce(name, h, bare, max_len, spacing, per_whorl, seed, lod=False, naava=0)
             c = axis_at(path, zz)
             tip = c + d * rng.uniform(0.6, 1.7)
             tube(tb, [c, tip], [0.03, 0.008], 3, v_scale=0.5, u_repeat=0.5)
-            if naava and rng.random() < 0.6:
+            if naava and rng.random() < 0.2:
                 naava_card(nb, c.lerp(tip, 0.6), rng, rng.uniform(0.4, 0.9))
     tb.finish('trunk', 'bark')
     fb.finish('foliage', 'needles')
@@ -548,6 +556,47 @@ def matas(name, seed):
     export(name, b.tris, False)
 
 
+def kataja(name, seed):
+    """Kataja (~1,6 m): epäsäännöllinen pylväs, tiheät neulastupsut; lyhyt runko."""
+    rng = random.Random(seed)
+    reset()
+    tb, fb = Builder(), Builder()
+    tube(tb, [Vector((0, 0, 0)), Vector((0.03, 0.02, 0.5))], [0.06, 0.035], 5, v_scale=0.5, u_repeat=0.5)
+    H = 1.6
+    for k in range(34):
+        z = rng.uniform(0.25, H)
+        rad = 0.42 * (1 - (z / H) ** 1.6) + 0.06
+        a = rng.uniform(0, math.tau)
+        rr = rad * rng.uniform(0.3, 1.0)
+        c = Vector((math.cos(a) * rr + 0.04 * math.sin(z * 3), math.sin(a) * rr, z))
+        tuft(fb, c, rng.uniform(0.32, 0.5) * (1 - z / H * 0.4), rng, 3)
+    tb.finish('trunk', 'bark')
+    fb.finish('foliage', 'needles')
+    export(name, tb.tris + fb.tris, False)
+
+
+def pensas(name, seed):
+    """Lehtipensas (pihlajan/pajun vesoja, ~1,4 m): 6 kaartuvaa vesaa, lehtirypäät vesojen yläosassa."""
+    rng = random.Random(seed)
+    reset()
+    tb, fb = Builder(), Builder()
+    for k in range(6):
+        a = k / 6 * math.tau + rng.uniform(-0.4, 0.4)
+        L = rng.uniform(0.9, 1.5)
+        lean = rng.uniform(0.15, 0.45)
+        d = Vector((math.cos(a) * lean, math.sin(a) * lean, 1)).normalized()
+        base = Vector((math.cos(a) * 0.05, math.sin(a) * 0.05, 0))
+        mid = base + d * L * 0.5
+        tip = base + d * L + Vector((math.cos(a), math.sin(a), 0)) * L * 0.18 - UP * L * 0.08
+        tube(tb, [base, mid, tip], [0.025, 0.016, 0.006], 4, v_scale=0.5, u_repeat=0.5)
+        for f in (0.45, 0.62, 0.78, 0.92, 1.0):
+            p = base.lerp(mid, min(1, f * 2)) if f < 0.5 else mid.lerp(tip, (f - 0.5) * 2)
+            leaf_cluster(fb, p, d, rng.uniform(0.22, 0.32), rng, 3)
+    tb.finish('trunk', 'bark')
+    fb.finish('foliage', 'leaves')
+    export(name, tb.tris + fb.tris, False)
+
+
 def export(name, tris, lod):
     fname = name + ('_lod' if lod else '')
     if not lod:
@@ -560,7 +609,7 @@ def export(name, tris, lod):
 if __name__ == '__main__':
     for lod in (False, True):
         spruce('kuusi', h=12, bare=1.2, max_len=2.6, spacing=0.5, per_whorl=5, seed=11, lod=lod)
-        spruce('aarnikuusi', h=26, bare=7.0, max_len=3.4, spacing=0.58, per_whorl=5, seed=12, lod=lod, naava=0.35)
+        spruce('aarnikuusi', h=26, bare=7.0, max_len=3.4, spacing=0.58, per_whorl=5, seed=12, lod=lod, naava=0.12)
         pine('manty', h=11, crown_start=5.0, limbs=11, tuft_size=1.5, bend=0.35, seed=21, lod=lod)
         pine('honka', h=27, crown_start=17.5, limbs=15, tuft_size=1.9, bend=0.7, seed=22, lod=lod)
         birch('koivu', h=10, seed=31, lod=lod)
@@ -572,3 +621,5 @@ if __name__ == '__main__':
     keko('keko', 54)
     sienet('sienet', 55)
     matas('matas', 56)
+    kataja('kataja', 57)
+    pensas('pensas', 58)

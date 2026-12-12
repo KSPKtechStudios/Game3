@@ -25,7 +25,7 @@ from mathutils import Vector
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 def sm(a, b, x):
     t = min(1.0, max(0.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
-AZ, AY, DX = 1.523, 0.017, 0.05           # käsivarren akseli (maailma) ja hartioiden levennys per puoli
+AZ, AY, DX = 1.523, 0.017, 0.04           # käsivarren akseli (maailma) ja hartioiden levennys per puoli
 mw, mwi = mesh.matrix_world, mesh.matrix_world.inverted()
 # Kainalon painotus: kainalon alueen pisteet seurasivat käsivartta lähes kokonaan, joten kädet alas laskettuina kainalo
 # litistyi ohueksi. Osa käsivarren painosta siirretään ylimmälle selkänikamalle -> kainaloon jää täyteläinen poimu.
@@ -48,7 +48,7 @@ for v in mesh.data.vertices:
     ax, sg = abs(x), (1 if x > 0 else -1)
     ft = sm(0.98, 1.45, z) * (1 - sm(1.56, 1.64, z))          # rintakehä levenee kohti hartioita
     fn = sm(1.50, 1.55, z) * (1 - sm(1.60, 1.66, z))          # niska
-    nx = x * (1 + 0.22 * ft) * (1 + 0.18 * fn)
+    nx = x * (1 + 0.19 * ft) * (1 + 0.18 * fn)
     ny = y * (1 + 0.14 * ft) * (1 + 0.14 * fn)
     nz = z
     # Rintalihakset: eturintakehä pullistuu (keskellä painauma), hartioiden epäkäslihas nostaa niskan ja hartian välin

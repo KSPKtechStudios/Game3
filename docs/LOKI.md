@@ -646,3 +646,22 @@ käsivarsien siirtoa (`PX = DX - 0.065`), joten hartioiden leveyttä voi säät�
   - aarnimetsän maapuiden todennäköisyys nostettu 2,8 → 4 %, koska osa hylätään
 
 **Hartiat (kierros 5):** hartiat ovat kapeammat, ja kainalon luupainotus korjattu (`docs/HAHMO_ARVIO.md`).
+
+## v0.22.0 — Naava, metsän aluskasvillisuus, saniaiset, kivet, hartiat
+
+- **Naava** (`make_trees.py`):
+  - määrä aarnikuusen oksissa 35 → 12 % ja kuolleissa alaoksissa 60 → 20 %
+  - kortti on nyt kolme kapeaa rihmanippua (leveys 8–12 % pituudesta), jotka taittuvat kevyesti kolmessa osassa ja
+    kapenevat alaspäin; aiemmin kaksi leveää ristikkäistä levyä (44 % pituudesta)
+- **Uudet pensaat** (`make_trees.py` → `kataja.glb`, `pensas.glb`):
+  - kataja: epäsäännöllinen 1,6 m pylväs, 34 neulastupsua
+  - lehtipensas: 6 kaartuvaa vesaa, lehtirypäät yläosassa
+  - satunnainen koko; havumetsään ja aarnimetsään
+- **Metsän pohja:**
+  - ruohon tiheys havumetsässä 0,28 → 0,13 ja aarnimetsässä 0,85 → 0,3, joten maaperä näkyy
+  - mustikkaa ja sammalmättäitä lisää
+  - saniaiset arvotaan ruohosta riippumatta (ennen ruohon harvennus olisi harventanut myös saniaisia)
+- **Saniaiset:** kirkkaampi vihreä (0x96c452), koko 0,85–1,45, aarnimetsässä hieman tiheämmässä.
+- **Kivitekstuuri** 128 × 128: porrastetut lohkeamapinnat, isot halkeamat valoreunoineen, hiushalkeamat, maasälpä,
+  kiille ja kvartsi pikseleinä, jäkäläruusukkeet.
+- **Hartiat:** käsivarsien siirto 5,0 → 4,0 cm, rintakehän yläosan levennys 22 → 19 %.

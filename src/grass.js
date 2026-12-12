@@ -9,8 +9,8 @@ import { wind, windState, cameraFade, grassPhase } from './materials.js';
 import { surface } from './world.js';
 
 const PATCH = 16, CELL = 0.8;
-const DENSITY = { [BIOME.NIITTY]: 0.9, [BIOME.HAVU]: 0.28, [BIOME.SUO]: 0.7, [BIOME.RANTA]: 0.22, [BIOME.TUNTURI]: 0.25, [BIOME.MERI]: 0, [BIOME.AARNI]: 0.85 };
-const FERNS = { [BIOME.HAVU]: 0.05, [BIOME.AARNI]: 0.14 };
+const DENSITY = { [BIOME.NIITTY]: 0.9, [BIOME.HAVU]: 0.13, [BIOME.SUO]: 0.7, [BIOME.RANTA]: 0.22, [BIOME.TUNTURI]: 0.25, [BIOME.MERI]: 0, [BIOME.AARNI]: 0.3 };   // metsässä harvaa (ei nurmikkoa)
+const FERNS = { [BIOME.HAVU]: 0.06, [BIOME.AARNI]: 0.16 };
 
 // Saniainen: 9 eripituista lehteä säteittäin. Lehti nousee tyvestä kaarena, levittäytyy ulospäin ja taipuu kärjestä
 // alas; lehden pinta on vaakatasossa (lehdykät näkyvät sivuille, ei pystysuoria levyjä).
@@ -128,23 +128,24 @@ export class Grass {
       const h = T.height(x, z);
       if (h < 0.25) continue;
       const b = T.biome(x, z, h);
-      if (hash2(gx, gz, seed) > (DENSITY[b] || 0)) continue;
-      if (b === BIOME.TUNTURI && h > 42) continue;
       const nrm = T.normal(x, z);
       if (nrm.y < 0.78) continue;
+      // Saniaiset arvotaan ruohosta riippumatta (metsän harva ruoho ei harvenna saniaisia)
+      if (FERNS[b] && hash2(gx, gz, seed + 9) < FERNS[b]) {
+        const fs = 0.85 + hash2(gx, gz, seed + 10) * 0.6;
+        q.setFromAxisAngle(up, hash2(gx, gz, seed + 11) * 6.28);
+        m4.compose(pos.set(x, h - 0.05, z), q, scl.set(fs, fs, fs));
+        fmats.push(m4.clone());
+        fcols.push(new THREE.Color(0x96c452).multiplyScalar(0.85 + hash2(gx, gz, seed + 12) * 0.35));   // kirkas, erottuu pohjasta
+      }
+      if (hash2(gx, gz, seed) > (DENSITY[b] || 0)) continue;
+      if (b === BIOME.TUNTURI && h > 42) continue;
       surface(T, x, z, h, nrm.y, col);
       const v = 0.9 + hash2(gx, gz, seed + 3) * 0.3;
       let w = 0.9 + hash2(gx, gz, seed + 4) * 0.5, hh = 0.55 + hash2(gx, gz, seed + 5) * 0.45;
       if (b === BIOME.SUO) { hh *= 1.8; col.lerp(new THREE.Color(0xa09a50), 0.45); }
       if (b === BIOME.HAVU) { hh *= 0.8; col.lerp(new THREE.Color(0x5f8a34), 0.55); }
       if (b === BIOME.AARNI) { hh *= 0.42; w *= 0.85; col.lerp(new THREE.Color(0x33502a), 0.75); } // mustikkavarvikko
-      if (FERNS[b] && hash2(gx, gz, seed + 9) < FERNS[b]) {
-        const fs = 0.7 + hash2(gx, gz, seed + 10) * 0.6;
-        q.setFromAxisAngle(up, hash2(gx, gz, seed + 11) * 6.28);
-        m4.compose(pos.set(x, h - 0.05, z), q, scl.set(fs, fs, fs));
-        fmats.push(m4.clone());
-        fcols.push(new THREE.Color(0x6a9a40).multiplyScalar(0.8 + hash2(gx, gz, seed + 12) * 0.4));
-      }
       col.multiplyScalar(1.25 * v);
       q.setFromAxisAngle(up, hash2(gx, gz, seed + 6) * Math.PI);
       m4.compose(pos.set(x, h - 0.05, z), q, scl.set(w, hh, w));

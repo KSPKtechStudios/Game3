@@ -108,3 +108,6 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     - rungot eivät saa syntyä päällekkäin eivätkä valtaville jyrkänteille
     - kasvit saavat välillä "hepulin" ja tärisevät ja heiluvat vimmatusti; korjattava
     - saniaisille paremmat tekstuurit ja mallit, koska nykyinen suora on aika urpo
+43. **Naava** on puissa oudon näköistä: sitä on liikaa, ja se on rumaa kantikasta "levyä". **Saniaiset erottuvammiksi.**
+    Metsään satunnaisesti **enemmän puskia**, koska maaperä on liian "nurmikkomainen". **Hartioita vielä pikkuisen
+    kapeammiksi.** **Kiven tekstuurit tarkemmiksi.**
