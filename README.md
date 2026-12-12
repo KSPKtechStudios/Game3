@@ -30,6 +30,7 @@ palvelinta. Peli tallentuu automaattisesti selaimen `localStorage`en.
 | F | syö marja (lakka ensin) |
 | Q | Väinämöisen laulu (siunauksen jälkeen) |
 | G | grafiikka: korkea / kevyt (jos peli nykii) |
+| O | grafiikka-asetukset (volumetrinen valo, SSAO, SSR, DOF, bloom, SMAA, filmirae) |
 | P | koko näkymän pikselöinti (1–4) |
 | M | äänet päälle/pois |
 | Esc | tauko |
@@ -48,6 +49,8 @@ palvelinta. Peli tallentuu automaattisesti selaimen `localStorage`en.
 
 ## Kehitys
 
+Puumallit tehdään Blenderillä: `pip install bpy && python tools/blender/make_trees.py` (→ `assets/models/`).
+
 ```bash
 npm install
 npm run build      # -> dist/saraja.html
@@ -65,7 +68,7 @@ Lähdekoodi on kansiossa `src/`:
 | `sky.js` | taivas, aurinko, kuu, tähdet, revontulet |
 | `campfires.js`, `particles.js` | nuotiot ja hiukkaset |
 | `audio.js` | syntetisoidut äänitehosteet (Web Audio) |
-| `post.js` | jälkikäsittely: sumu, valonsäteet, bloom, värimäärittely |
+| `post.js` | renderöintiketju: SSAO, volumetrinen valo, vesi + SSR, sumu, DOF, bloom, värimäärittely, SMAA |
 | `grass.js`, `materials.js` | ruohikko, tuulimateriaalit, maaston tekstuurisekoitus |
 | `ui.js`, `index.html` | käyttöliittymä |
 | `lore.js` | jumalat, säkeet, tarinatekstit |

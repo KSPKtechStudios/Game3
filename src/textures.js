@@ -164,6 +164,56 @@ export function needleTexture() {
   });
 }
 
+// Kuusen oksakortti: keskiruoti tyvestä kärkeen, sivuversot vinosti eteenpäin, tiheät neulaset.
+// Kortin muoto kapenee kärkeä kohti (v = 0 tyvi = kuvan alareuna).
+export function spruceBranchTexture() {
+  const r = rng(111);
+  return canvasTex(64, 64, (g) => {
+    g.clearRect(0, 0, 64, 64);
+    const needle = (x, y, l) => {
+      g.fillStyle = `rgb(${cl(48 * l)},${cl(92 * l)},${cl(56 * l)})`;
+      g.fillRect(Math.round(x), Math.round(y), 1, 1);
+    };
+    for (let y = 62; y >= 3; y -= 2) {
+      const t = (63 - y) / 63;
+      const half = 29 * Math.sin(Math.min(1, t * 1.25 + 0.12) * Math.PI * 0.92);
+      for (const side of [-1, 1]) {
+        const len = half * (0.75 + r() * 0.3);
+        for (let s = 0; s < len; s += 0.7) {
+          const x = 32 + side * s, yy = y - s * 0.55;
+          const l = 0.6 + r() * 0.55 + (s / len) * 0.25;
+          needle(x, yy, l);
+          if (r() < 0.8) needle(x + side * 0.5, yy - 1, l * 0.9);
+          if (r() < 0.7) needle(x, yy + 1, l * 0.8);
+          if (r() < 0.35) needle(x - side, yy - 2, l * 1.1);
+        }
+      }
+    }
+    g.fillStyle = 'rgb(92,64,44)';
+    for (let y = 63; y > 4; y--) g.fillRect(32, y, 1, 1);
+  });
+}
+
+// Männyn neulastupsu: säteittäisiä neulasryppäitä, sinivihreä, epäsäännöllinen pyöreähkö siluetti
+export function pineTuftTexture() {
+  const r = rng(121);
+  return canvasTex(64, 64, (g) => {
+    g.clearRect(0, 0, 64, 64);
+    const centers = [[32, 32, 1]];
+    for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28 + r(); centers.push([32 + Math.cos(a) * 14, 32 + Math.sin(a) * 14, 0.7]); }
+    for (const [cx, cy, sc] of centers) {
+      for (let n = 0; n < 60; n++) {
+        const a = r() * 6.283, len = (6 + r() * 12) * sc;
+        const l = 0.55 + r() * 0.6;
+        g.fillStyle = `rgb(${cl(70 * l)},${cl(110 * l)},${cl(78 * l)})`;
+        for (let s = 1; s < len; s++) g.fillRect(Math.round(cx + Math.cos(a) * s), Math.round(cy + Math.sin(a) * s), 1, 1);
+      }
+      g.fillStyle = 'rgb(110,72,44)';
+      g.fillRect(Math.round(cx) - 1, Math.round(cy), 3, 1);
+    }
+  });
+}
+
 // Lehvästö: lehtiryppäitä, joiden välissä on reikiä
 export function leafTexture(base = [120, 170, 70], seed = 71) {
   const r = rng(seed);

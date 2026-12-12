@@ -33,6 +33,15 @@ export class UI {
     this.$('pause').onclick = () => game.resume();
     this.$('btn-win').onclick = () => { this.$('win').classList.add('hidden'); game.resume(); };
     this.runeTimer = null;
+    this.$('btn-settings').onclick = (e) => { e.stopPropagation(); this.toggleSettings(true); };
+    this.$('btn-settings-close').onclick = () => this.toggleSettings(false);
+    const names = { volumetric: 'Volumetrinen valo (god rays)', ssao: 'Ympäristön varjostus (SSAO)', ssr: 'Heijastukset vedessä (SSR)',
+      dof: 'Syväterävyys (DOF)', bloom: 'Hehku (bloom)', smaa: 'Reunanpehmennys (SMAA)', grain: 'Filmirae ja linssivirhe' };
+    this.$('gfx-list').innerHTML = Object.keys(names).map((k) => `<label>${names[k]}<input type="checkbox" data-k="${k}"></label>`).join('');
+    this.$('gfx-list').querySelectorAll('input').forEach((el) => {
+      el.checked = !!game.gfx[el.dataset.k];
+      el.onchange = () => game.setGfx(el.dataset.k, el.checked);
+    });
   }
 
   set(el, prop, val) {
@@ -86,6 +95,12 @@ export class UI {
   hideMenu() {
     this.$('menu').classList.add('hidden');
     this.$('hud').classList.remove('hidden');
+  }
+  toggleSettings(v) {
+    const el = this.$('settings');
+    const show = v ?? el.classList.contains('hidden');
+    el.classList.toggle('hidden', !show);
+    if (show && document.pointerLockElement) document.exitPointerLock();
   }
   showPause(v) { this.$('pause').classList.toggle('hidden', !v); }
   showDeath(v) { this.$('death').classList.toggle('hidden', !v); }

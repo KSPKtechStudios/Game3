@@ -79,9 +79,9 @@ export class Sky {
 
     this.sun = new THREE.DirectionalLight(0xffffff, 2);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.set(4096, 4096);
     const sc = this.sun.shadow.camera;
-    sc.left = sc.bottom = -70; sc.right = sc.top = 70; sc.near = 1; sc.far = 360;
+    sc.left = sc.bottom = -65; sc.right = sc.top = 65; sc.near = 1; sc.far = 360;
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.06;
     this.sun.shadow.radius = 3;
@@ -132,8 +132,8 @@ export class Sky {
     // Sumu: horisontin väri, sinertävä varjopuolella; auringon puolella lämmin hehku
     this.fogColor.copy(hor).lerp(new THREE.Color(0.32, 0.45, 0.55), 0.35 * (1 - night)).lerp(top, 0.1);
     this.fogSun.setRGB(1.0, 0.78 - dusk * 0.2, 0.5 - dusk * 0.25).multiplyScalar((1 - night) * 1.3).lerp(this.fogColor, night);
-    this.fogDensity = 0.0045 + night * 0.004 + dusk * 0.002;
-    this.mist = 0.1 + dusk * 0.45 + night * 0.25;
+    this.fogDensity = 0.0034 + night * 0.004 + dusk * 0.002;
+    this.mist = 0.07 + dusk * 0.4 + night * 0.25;
     if (sd.y > 0) this.rayColor.setRGB(1.0, 0.82 - dusk * 0.2, 0.55 - dusk * 0.25).multiplyScalar(2.6);
     else this.rayColor.setRGB(0.35, 0.45, 0.75).multiplyScalar(0.5 * night);
     // Metsän sisällä: sakeampi, viileämpi ja tummempi usva; voimakkaammat valonsäteet latvuston aukoista

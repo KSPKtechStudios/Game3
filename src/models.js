@@ -4,6 +4,53 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash2 } from './noise.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import kuusiGlb from '../assets/models/kuusi.glb';
+import aarnikuusiGlb from '../assets/models/aarnikuusi.glb';
+import mantyGlb from '../assets/models/manty.glb';
+import hankaGlb from '../assets/models/honka.glb';
+
+// Blenderissä tehdyt puumallit (tools/blender/make_trees.py -> assets/models/*.glb), upotettu pakettiin
+export const treeModels = {};
+const GLBS = { kuusi: [kuusiGlb, 'spruce'], aarnikuusi: [aarnikuusiGlb, 'spruce'], manty: [mantyGlb, 'pine'], honka: [hankaGlb, 'pine'] };
+
+function prepGlbPart(mesh, kind, isFoliage, seed) {
+  mesh.updateWorldMatrix(true, false);
+  const g = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); // glTF:n UV-origo ylhäällä, canvas-tekstuurit alhaalla
+  const p = g.attributes.position, n = g.attributes.normal;
+  const col = new Float32Array(p.count * 3);
+  g.computeBoundingBox();
+  const cy = (g.boundingBox.min.y + g.boundingBox.max.y) / 2;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    const c = 1 + (hash2(i >> 2, seed, 3) - 0.5) * 0.14;
+    col[i * 3] = c; col[i * 3 + 1] = c; col[i * 3 + 2] = c;
+    if (isFoliage) {
+      // Pehmeä valaistus korteille: normaali rungosta ulospäin (kuusi) tai latvuksen keskeltä (mänty) + ylöspäin
+      v.set(p.getX(i), kind === 'pine' ? (p.getY(i) - cy) * 0.8 : 0, p.getZ(i));
+      if (v.lengthSq() < 1e-4) v.set(0, 1, 0);
+      v.normalize(); v.y += 0.55; v.normalize();
+      n.setXYZ(i, v.x, v.y, v.z);
+    }
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g.index ? g.toNonIndexed() : g;
+}
+
+export async function loadTreeModels() {
+  const loader = new GLTFLoader();
+  for (const [name, [bytes, kind]] of Object.entries(GLBS)) {
+    const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    const gltf = await loader.parseAsync(buf, '');
+    let trunk = null, foliage = null;
+    gltf.scene.traverse((o) => { if (o.isMesh) { if (o.name.startsWith('trunk')) trunk = o; if (o.name.startsWith('foliage')) foliage = o; } });
+    treeModels[name] = mergeGeometries([prepGlbPart(trunk, kind, false, 1), prepGlbPart(foliage, kind, true, 2)], true);
+  }
+  return treeModels;
+}
 
 function prep(geo, color, o = {}) {
   const {

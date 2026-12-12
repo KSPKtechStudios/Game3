@@ -30,3 +30,10 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 8. **Aarnimetsän valo**: valoa vähemmän. Kun astuu aarnimetsään, näytön pitää hämärtyä ja ilman muuttua aivan kevyesti
    usvaiseksi. Auringonvalon pitää tulla kevyinä valonsäteinä (god rays) oksiston välistä maahan. Tämä on
    "viimeinen mukava tunnelmanluoja".
+9. **Nykyaikainen grafiikka**: geometriset valopylväät näyttivät liian pikselisiltä. Ideana on, että tekstuurit ja mallit
+   ovat vähän retroja, mutta grafiikan pitää olla aivan nykypäivää: heijastukset, varjot, god rays, bloom, SSAO, DOF ja niin edelleen.
+10. **Selkeämpi näkyvyys latvuston alla**: aarnimetsän matalia kuusia vähemmän.
+11. **Paremmat puumallit Blenderillä**: männyt ja osin kuusetkin olivat surkean näköisiä. Mallit tehdään Blenderillä:
+    ei 4K-malleja, vaan suhteellisen realistisia, joissa saa olla pientä kantikkuutta. Tekstuurit luovat lopullisen vaikutelman.
+    *Huom:* käyttäjän Blender MCP on auki käyttäjän omalla koneella, eikä pilvi-istunto tavoita sitä. Siksi Blender (5.3) asennettiin
+    Python-moduulina (`pip install bpy`) ja mallit tehtiin skriptillä `tools/blender/make_trees.py`.

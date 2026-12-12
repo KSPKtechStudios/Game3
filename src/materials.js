@@ -11,9 +11,8 @@ export function cameraFade(sh, near, far) {
     {
       float camD = length(vViewPosition);
       float fadeT = smoothstep(${near.toFixed(2)}, ${far.toFixed(2)}, camD);
-      vec2 q = mod(floor(gl_FragCoord.xy), 4.0);
-      float bayer = (mod(q.x + q.y * 2.0, 4.0) * 4.0 + mod(q.x * 2.0 + q.y, 4.0) + 0.5) / 16.0;
-      if (fadeT < 1.0 && bayer > fadeT) discard;
+      float nz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      if (fadeT < 1.0 && nz > fadeT) discard;
     }`);
 }
 
@@ -55,6 +54,8 @@ export function makeVegetationMaterials() {
     birchBark: windify(lam({ map: TX.birchBarkTexture() }), TREE_SWAY * 1.6, 0, 'bbark'),
     mossBark: lam({ map: TX.mossyBarkTexture() }),
     needles: windify(lam({ map: needleTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.025, 'needle'),
+    spruceCards: windify(lam({ map: TX.spruceBranchTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'sprcard'),
+    pineTufts: windify(lam({ map: TX.pineTuftTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'pinetuft'),
     birchLeaves: windify(lam({ map: birchLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY * 1.6, 0.05, 'birch'),
     bushLeaves: windify(lam({ map: bushLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), 0.08, 0.02, 'bush'),
     rock: lam({ map: rockTex }),

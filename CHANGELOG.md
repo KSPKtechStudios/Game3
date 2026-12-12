@@ -2,6 +2,17 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.4.0] — 2026-12-12
+### Lisätty
+- Nykyaikainen renderöinti: volumetrinen valo varjokartasta (aidot valonsäteet), SSAO, SSR-vesiheijastukset,
+  analyyttinen vesi (taittuminen, absorptio, Fresnel, kimallus, vaahto), DOF, SMAA, filmirae, 4096² varjokartta.
+- Grafiikka-asetukset (O): efektit voi kytkeä päälle ja pois.
+- Blenderillä tehdyt kuuset, aarnikuuset, männyt ja hongat (`tools/blender/make_trees.py`, `assets/models/`).
+### Muutettu
+- Aarnimetsässä vähemmän matalia kuusia; jättikuusten oksisto alkaa 7 m:stä.
+### Poistettu
+- Geometriset valopylväät (korvattu volumetrisellä valolla).
+
 ## [0.3.1] — 2026-12-12
 ### Lisätty
 - Valopylväät (god rays) latvuston läpi aarnimetsässä; seuraavat auringon suuntaa.

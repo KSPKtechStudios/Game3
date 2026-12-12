@@ -1,142 +1,374 @@
-// Jälkikäsittely, joka tuo "Valheim-tunnelman":
-//  1) Ilmakehä: etäisyyssumu korkeusvaimennuksella, maanpinnan usva ja auringon sironta sumussa
-//  2) Valonsäteet (god rays): säteittäinen sumennus taivaasta auringon suuntaan
-//  3) Bloom, värimäärittely (sinertävät varjot, lämpimät valot), vinjetti ja ACES-sävytys
+// Nykyaikainen renderöintiketju (retromallit + moderni valo):
+//  1. SSAO           – varjostus syvyyspuskurista (toimii myös alphatestatulle lehvästölle), puolikas resoluutio + sumennus
+//  2. Volumetrinen valo – säde kameralta jokaiseen pikseliin, näytteet auringon varjokartasta: oikeat valonsäteet
+//                      oksiston läpi kaikista kulmista (Henyey–Greenstein-sironta), puolikas resoluutio + sumennus
+//  3. Kokoaminen     – AO, ilmakehän sumu/usva, analyyttinen vesi: SSR-heijastukset, taittuminen, absorptio,
+//                      Fresnel, auringon kimallus ja rantavaahto
+//  4. DOF            – syväterävyys, tarkennus pelaajaan (golden angle -näytteet, CoC-painotus)
+//  5. Bloom, värimäärittely, kromaattinen aberraatio, filmirae, vinjetti, ACES ja SMAA
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
+import { WATER_LEVEL } from './terrain.js';
 
-const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
-const AtmoShader = {
-  uniforms: {
-    tScene: { value: null }, tDepth: { value: null },
-    projInv: { value: new THREE.Matrix4() }, camWorld: { value: new THREE.Matrix4() }, camPos: { value: new THREE.Vector3() },
-    sunDir: { value: new THREE.Vector3() }, sunScreen: { value: new THREE.Vector2() }, sunVis: { value: 0 },
-    rayColor: { value: new THREE.Color() }, fogColor: { value: new THREE.Color() }, fogSun: { value: new THREE.Color() },
-    fogDensity: { value: 0.006 }, mist: { value: 0.3 }, aspect: { value: 1 }, time: { value: 0 },
-  },
-  vertexShader: VS,
-  fragmentShader: `
-    uniform sampler2D tScene; uniform sampler2D tDepth;
-    uniform mat4 projInv; uniform mat4 camWorld; uniform vec3 camPos;
-    uniform vec3 sunDir; uniform vec2 sunScreen; uniform float sunVis;
-    uniform vec3 rayColor; uniform vec3 fogColor; uniform vec3 fogSun;
-    uniform float fogDensity; uniform float mist; uniform float aspect; uniform float time;
-    varying vec2 vUv;
-    #define SAMPLES 48
-    vec3 worldAt(vec2 uv, float z){
-      vec4 v = projInv * vec4(uv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0);
-      v /= v.w;
-      return (camWorld * v).xyz;
+const COMMON = `
+  uniform mat4 projInv; uniform mat4 camWorld; uniform vec3 camPos;
+  varying vec2 vUv;
+  vec3 viewAt(vec2 uv, float z){ vec4 v = projInv * vec4(uv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); return v.xyz / v.w; }
+  vec3 worldAt(vec2 uv, float z){ return (camWorld * vec4(viewAt(uv, z), 1.0)).xyz; }
+  float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+  // Vedenpinnan leikkaus kameran säteellä (vain kun kamera on pinnan yläpuolella)
+  float waterT(vec3 ro, vec3 rd){ if (rd.y >= -1e-4 || ro.y <= ${WATER_LEVEL.toFixed(1)}) return 1e9; return (${WATER_LEVEL.toFixed(1)} - ro.y) / rd.y; }
+`;
+
+// ---------- SSAO ----------
+const AO_FS = COMMON + `
+  uniform sampler2D tDepth; uniform mat4 proj; uniform vec2 res; uniform vec3 kernel[12]; uniform float radius;
+  vec3 vp(vec2 uv){ return viewAt(uv, texture2D(tDepth, uv).x); }
+  void main(){
+    float z = texture2D(tDepth, vUv).x;
+    if (z >= 0.99999) { gl_FragColor = vec4(1.0); return; }
+    vec3 p = vp(vUv);
+    vec2 px = 1.0 / res;
+    vec3 r = vp(vUv + vec2(px.x, 0.0)) - p, l = p - vp(vUv - vec2(px.x, 0.0));
+    vec3 u = vp(vUv + vec2(0.0, px.y)) - p, d = p - vp(vUv - vec2(0.0, px.y));
+    vec3 dx = abs(r.z) < abs(l.z) ? r : l, dy = abs(u.z) < abs(d.z) ? u : d;
+    vec3 n = normalize(cross(dx, dy));
+    float a = ign(gl_FragCoord.xy) * 6.2831;
+    vec3 rv = vec3(cos(a), sin(a), 0.0);
+    vec3 t = normalize(rv - n * dot(rv, n)); vec3 b = cross(n, t);
+    mat3 tbn = mat3(t, b, n);
+    float rad = radius * (1.0 + -p.z * 0.02);
+    float occ = 0.0;
+    for (int i = 0; i < 12; i++) {
+      vec3 s = p + tbn * kernel[i] * rad;
+      vec4 c = proj * vec4(s, 1.0);
+      vec2 suv = c.xy / c.w * 0.5 + 0.5;
+      float sz = vp(suv).z;
+      float range = smoothstep(0.0, 1.0, rad / abs(p.z - sz));
+      occ += (sz >= s.z + 0.03 * rad ? 1.0 : 0.0) * range;
     }
-    float h21(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-    void main(){
-      vec3 col = texture2D(tScene, vUv).rgb;
-      float z = texture2D(tDepth, vUv).x;
-      vec3 wp = worldAt(vUv, z);
-      vec3 rd = normalize(wp - camPos);
-      float sa = max(dot(rd, sunDir), 0.0);
-      vec3 fc = mix(fogColor, fogSun, pow(sa, 5.0));
-      if (z < 0.99999) {
-        float dist = length(wp - camPos);
-        float fog = 1.0 - exp(-dist * fogDensity);
-        fog *= mix(0.6, 1.0, exp(-max(wp.y, 0.0) * 0.015));
-        // Matala usva notkoissa ja veden yllä, hitaasti aaltoileva
-        float wave = 0.75 + 0.25 * sin(wp.x * 0.05 + time * 0.2) * sin(wp.z * 0.04 - time * 0.15);
-        float m = (1.0 - exp(-dist * 0.035)) * exp(-max(wp.y - 0.6, 0.0) * 0.38) * mist * wave;
-        fog = clamp(fog + m * (1.0 - fog), 0.0, 0.97);
-        col = mix(col, fc, fog);
-      }
-      if (sunVis > 0.0) {
-        vec2 delta = (vUv - sunScreen) / float(SAMPLES) * 0.92;
-        vec2 uv = vUv - delta * h21(vUv * 731.0 + time); // värinä estää raidoitusta
-        float decay = 1.0, acc = 0.0;
-        for (int i = 0; i < SAMPLES; i++) {
-          uv -= delta;
-          if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) break;
-          float sky = step(0.99999, texture2D(tDepth, uv).x);
-          vec2 dd = (uv - sunScreen) * vec2(aspect, 1.0);
-          acc += sky * exp(-dot(dd, dd) * 3.0) * decay;
-          decay *= 0.968;
-        }
-        col += rayColor * (acc / float(SAMPLES)) * sunVis;
-      }
-      gl_FragColor = vec4(col, 1.0);
-    }`,
-};
+    float ao = 1.0 - occ / 12.0;
+    ao = mix(ao, 1.0, smoothstep(50.0, 90.0, -p.z));
+    gl_FragColor = vec4(vec3(pow(ao, 1.6)), 1.0);
+  }`;
 
-const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, night: { value: 0 }, forest: { value: 0 } },
-  vertexShader: VS,
-  fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float night; uniform float forest; varying vec2 vUv;
-    void main(){
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
-      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c = mix(c, c * vec3(0.82, 0.98, 1.12), (1.0 - smoothstep(0.0, 0.35, l)) * 0.45);  // sinivihreät varjot
-      c = mix(c, c * vec3(1.12, 1.0, 0.84), smoothstep(0.35, 1.4, l) * 0.35 * (1.0 - night)); // lämpimät valot
-      c = mix(vec3(l), c, 1.18 - night * 0.25 - forest * 0.22);                              // kylläisyys (metsässä vaimeampi)
-      c = mix(c, c * vec3(0.9, 1.0, 0.97), forest * 0.5);                                    // metsän vihertävä hämärä
-      vec2 v = vUv - 0.5;
-      c *= 1.0 - 0.42 * pow(length(v * vec2(1.1, 1.3)), 2.2);
-      gl_FragColor = vec4(max(c, 0.0), 1.0);
-    }`,
-};
+// ---------- Volumetrinen valo ----------
+const VOL_FS = COMMON + `
+  #include <packing>
+  uniform sampler2D tDepth; uniform sampler2D tShadow; uniform mat4 shadowMatrix;
+  uniform vec3 lightDir; uniform vec3 lightColor; uniform float density; uniform float maxDist; uniform float gAniso;
+  #define STEPS 40
+  float hg(float c, float g){ float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }
+  void main(){
+    float z = texture2D(tDepth, vUv).x;
+    vec3 wp = worldAt(vUv, z);
+    vec3 rd = wp - camPos; float L = length(rd); rd /= L;
+    if (z >= 0.99999) L = maxDist;
+    L = min(min(L, maxDist), waterT(camPos, rd));
+    float stepL = L / float(STEPS);
+    vec3 pos = camPos + rd * stepL * ign(gl_FragCoord.xy);
+    float acc = 0.0;
+    for (int i = 0; i < STEPS; i++) {
+      vec4 sc = shadowMatrix * vec4(pos, 1.0);
+      vec3 s = sc.xyz / sc.w;
+      float lit = 1.0;
+      if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0 && s.z < 1.0)
+        lit = step(s.z - 0.0015, unpackRGBAToDepth(texture2D(tShadow, s.xy)));
+      float hfall = exp(-max(pos.y - camPos.y + 3.0, 0.0) * 0.035);   // tiheämpää maan lähellä
+      acc += lit * hfall;
+      pos += rd * stepL;
+    }
+    float c = dot(rd, lightDir);
+    float phase = mix(hg(c, gAniso), 0.0796, 0.35);
+    gl_FragColor = vec4(lightColor * acc * stepL * density * phase * 12.566, 1.0);
+  }`;
+
+// Erotettava 9-näytteen gaussinen sumennus (AO / volumetriikka)
+const BLUR_FS = `
+  uniform sampler2D tInput; uniform vec2 dir; varying vec2 vUv;
+  void main(){
+    vec4 s = texture2D(tInput, vUv) * 0.2270270270;
+    s += (texture2D(tInput, vUv + dir * 1.3846153846) + texture2D(tInput, vUv - dir * 1.3846153846)) * 0.3162162162;
+    s += (texture2D(tInput, vUv + dir * 3.2307692308) + texture2D(tInput, vUv - dir * 3.2307692308)) * 0.0702702703;
+    gl_FragColor = s;
+  }`;
+
+// ---------- Kokoaminen: AO + sumu + vesi + volumetriikka ----------
+const COMP_FS = COMMON + `
+  uniform sampler2D tScene; uniform sampler2D tDepth; uniform sampler2D tAO; uniform sampler2D tVol;
+  uniform mat4 viewProj; uniform float time; uniform float aoStrength; uniform float ssr;
+  uniform vec3 fogColor; uniform vec3 fogSun; uniform float fogDensity; uniform float mist;
+  uniform vec3 lightDir; uniform vec3 lightColor; uniform vec3 skyTop;
+  float distAt(vec2 uv){ float z = texture2D(tDepth, uv).x; return z >= 0.99999 ? 1e5 : length(worldAt(uv, z) - camPos); }
+  vec2 waveGrad(vec2 p){
+    vec2 g = vec2(0.0);
+    g += normalize(vec2(1.0, 0.3)) * cos(dot(normalize(vec2(1.0, 0.3)), p) * 0.35 + time * 0.9) * 0.35 * 0.06;
+    g += normalize(vec2(-0.4, 1.0)) * cos(dot(normalize(vec2(-0.4, 1.0)), p) * 0.55 + time * 1.1) * 0.55 * 0.045;
+    g += normalize(vec2(0.7, -0.7)) * cos(dot(normalize(vec2(0.7, -0.7)), p) * 1.3 + time * 1.7) * 1.3 * 0.016;
+    g += normalize(vec2(-1.0, -0.2)) * cos(dot(normalize(vec2(-1.0, -0.2)), p) * 2.3 + time * 2.3) * 2.3 * 0.008;
+    g += normalize(vec2(0.2, 0.9)) * cos(dot(normalize(vec2(0.2, 0.9)), p) * 4.1 + time * 3.1) * 4.1 * 0.004;
+    return g;
+  }
+  vec3 applyFog(vec3 col, vec3 wp, float dist, vec3 rd){
+    vec3 fc = mix(fogColor, fogSun, pow(max(dot(rd, lightDir), 0.0), 5.0));
+    float fog = (1.0 - exp(-dist * fogDensity)) * mix(0.6, 1.0, exp(-max(wp.y, 0.0) * 0.015));
+    float wave = 0.75 + 0.25 * sin(wp.x * 0.05 + time * 0.2) * sin(wp.z * 0.04 - time * 0.15);
+    float m = (1.0 - exp(-dist * 0.035)) * exp(-max(wp.y - 0.6, 0.0) * 0.38) * mist * wave;
+    fog = clamp(fog + m * (1.0 - fog), 0.0, 0.97);
+    return mix(col, fc, fog);
+  }
+  void main(){
+    vec3 col = texture2D(tScene, vUv).rgb;
+    float z = texture2D(tDepth, vUv).x;
+    bool sky = z >= 0.99999;
+    vec3 wp = worldAt(vUv, z);
+    vec3 rd = normalize(wp - camPos);
+    float dist = sky ? 1e5 : length(wp - camPos);
+    if (!sky) col *= mix(1.0, texture2D(tAO, vUv).r, aoStrength);
+
+    float tw = waterT(camPos, rd);
+    if (tw < dist) {
+      // ---- Vesi ----
+      vec3 P = camPos + rd * tw;
+      vec2 g = waveGrad(P.xz) * mix(1.0, 0.35, smoothstep(40.0, 200.0, tw));
+      vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
+      float under = dist - tw;
+      vec2 ruv = vUv + n.xz * 0.025 * min(under, 1.0);
+      vec3 refr = distAt(ruv) > tw ? texture2D(tScene, ruv).rgb : col;
+      if (sky) under = 60.0;
+      vec3 trans = exp(-under * vec3(0.55, 0.16, 0.12));
+      vec3 deep = fogColor * vec3(0.12, 0.3, 0.34);
+      vec3 waterCol = refr * trans + deep * (1.0 - trans);
+      // SSR: marssitaan heijastussädettä maailmassa ja verrataan syvyyspuskuriin
+      vec3 r = reflect(rd, n); r.y = abs(r.y);
+      vec3 refl = mix(fogColor, skyTop, clamp(r.y * 2.0, 0.0, 1.0));
+      if (ssr > 0.5) {
+        vec3 q = P; float stepL = 0.35; vec2 lastSky = vec2(-1.0);
+        for (int i = 0; i < 30; i++) {
+          q += r * stepL; stepL *= 1.2;
+          vec4 c = viewProj * vec4(q, 1.0);
+          if (c.w <= 0.0) break;
+          vec2 suv = c.xy / c.w * 0.5 + 0.5;
+          if (suv.x < 0.0 || suv.y < 0.0 || suv.x > 1.0 || suv.y > 1.0) break;
+          float sd = distAt(suv), qd = length(q - camPos);
+          if (sd > 9e4) { lastSky = suv; continue; }
+          if (qd > sd && qd - sd < stepL * 2.5 + 0.6) {
+            vec2 e = abs(suv * 2.0 - 1.0);
+            float fade = 1.0 - smoothstep(0.8, 1.0, max(e.x, e.y));
+            refl = mix(refl, texture2D(tScene, suv).rgb, fade);
+            lastSky = vec2(-1.0);
+            break;
+          }
+        }
+        if (lastSky.x >= 0.0) refl = texture2D(tScene, lastSky).rgb;
+      }
+      float F = 0.02 + 0.98 * pow(1.0 - max(dot(n, -rd), 0.0), 5.0);
+      col = mix(waterCol, refl, F);
+      col += lightColor * pow(max(dot(r, lightDir), 0.0), 350.0) * 2.5;              // auringon kimallus
+      float foam = (1.0 - smoothstep(0.0, 0.35, under)) * (0.6 + 0.4 * sin(P.x * 3.0 + time * 1.5) * sin(P.z * 2.7 - time));
+      col += foam * 0.35 * (fogColor + lightColor * 0.15);
+      wp = P; dist = tw; sky = false;
+    }
+    if (!sky) col = applyFog(col, wp, dist, rd);
+    vec3 vol = texture2D(tVol, vUv).rgb;
+    col += vol / (1.0 + 0.6 * vol);   // pehmeä kompressio: sironta ei koskaan puhkaise kuvaa valkoiseksi
+    gl_FragColor = vec4(col, min(dist, 6e4));
+  }`;
+
+// ---------- Syväterävyys ----------
+const DOF_FS = `
+  uniform sampler2D tInput; uniform vec2 res; uniform float focus; uniform float maxR; uniform float enabled; varying vec2 vUv;
+  float coc(float d){
+    float far = smoothstep(focus + 14.0, focus + 130.0, d);
+    float near = smoothstep(focus * 0.45, 0.4, d);
+    return max(far, near) * maxR;
+  }
+  void main(){
+    vec4 c = texture2D(tInput, vUv);
+    if (enabled < 0.5) { gl_FragColor = vec4(c.rgb, 1.0); return; }
+    float r0 = coc(c.a);
+    if (r0 < 0.5) { gl_FragColor = vec4(c.rgb, 1.0); return; }
+    vec3 acc = c.rgb; float w = 1.0;
+    for (int i = 1; i < 24; i++) {
+      float fi = float(i);
+      float rr = sqrt(fi / 24.0) * r0;
+      float a = fi * 2.39996;
+      vec2 o = vec2(cos(a), sin(a)) * rr / res;
+      vec4 s = texture2D(tInput, vUv + o);
+      float sw = smoothstep(rr - 1.0, rr + 1.0, coc(s.a) + 0.5 * step(s.a, c.a + 0.5) * r0);
+      acc += s.rgb * sw; w += sw;
+    }
+    gl_FragColor = vec4(acc / w, 1.0);
+  }`;
+
+const GRADE_FS = `
+  uniform sampler2D tDiffuse; uniform float night; uniform float forest; uniform float time; uniform float grain; uniform float ca;
+  varying vec2 vUv;
+  void main(){
+    vec2 dc = vUv - 0.5;
+    vec2 off = dc * ca * 0.0022;
+    vec3 c = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c = mix(c, c * vec3(0.84, 0.98, 1.1), (1.0 - smoothstep(0.0, 0.35, l)) * 0.4);
+    c = mix(c, c * vec3(1.1, 1.0, 0.86), smoothstep(0.35, 1.4, l) * 0.3 * (1.0 - night));
+    c = mix(vec3(l), c, 1.15 - night * 0.25 - forest * 0.18);
+    c = mix(c, c * vec3(0.92, 1.0, 0.97), forest * 0.4);
+    c *= 1.0 - 0.4 * pow(length(dc * vec2(1.1, 1.3)), 2.2);
+    float n = fract(sin(dot(vUv * 1000.0 + time, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+    c += n * grain * 0.035 * (0.4 + l);
+    gl_FragColor = vec4(max(c, 0.0), 1.0);
+  }`;
+
+function kernel() {
+  const k = [];
+  for (let i = 0; i < 12; i++) {
+    const v = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 0.85 + 0.15).normalize();
+    const s = i / 12;
+    v.multiplyScalar(Math.random() * (0.1 + 0.9 * s * s));
+    k.push(v);
+  }
+  return k;
+}
+
+const mk = (fs, uniforms) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false });
+const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, ...o });
+
+// Kaikki omat vaiheet yhtenä composer-passina
+class FramePass extends Pass {
+  constructor(post) { super(); this.post = post; this.needsSwap = true; }
+  render(renderer, writeBuffer) { this.post.buildFrame(renderer, writeBuffer); }
+}
+
+export const DEFAULT_GFX = { volumetric: true, ssao: true, ssr: true, dof: true, bloom: true, smaa: true, grain: true };
 
 export class Post {
   constructor(renderer) {
     this.renderer = renderer;
+    this.gfx = { ...DEFAULT_GFX };
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    this.rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(size.x, size.y) });
+    const W = size.x, H = size.y, hw = Math.max(1, W >> 1), hh = Math.max(1, H >> 1);
+    this.rtScene = rt(W, H, { depthTexture: new THREE.DepthTexture(W, H) });
+    this.rtAO = rt(hw, hh); this.rtAO2 = rt(hw, hh);
+    this.rtVol = rt(hw, hh); this.rtVol2 = rt(hw, hh);
+    this.rtComp = rt(W, H);
+    this.white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); this.white.needsUpdate = true;
+    this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true;
+    const cu = () => ({ projInv: { value: new THREE.Matrix4() }, camWorld: { value: new THREE.Matrix4() }, camPos: { value: new THREE.Vector3() } });
+    const depth = this.rtScene.depthTexture;
+    this.aoMat = mk(AO_FS, { ...cu(), tDepth: { value: depth }, proj: { value: new THREE.Matrix4() }, res: { value: new THREE.Vector2(hw, hh) }, kernel: { value: kernel() }, radius: { value: 0.7 } });
+    this.volMat = mk(VOL_FS, { ...cu(), tDepth: { value: depth }, tShadow: { value: null }, shadowMatrix: { value: new THREE.Matrix4() }, lightDir: { value: new THREE.Vector3() }, lightColor: { value: new THREE.Color() }, density: { value: 0.02 }, maxDist: { value: 90 }, gAniso: { value: 0.55 } });
+    this.blurMat = mk(BLUR_FS, { tInput: { value: null }, dir: { value: new THREE.Vector2() } });
+    this.compMat = mk(COMP_FS, {
+      ...cu(), tScene: { value: this.rtScene.texture }, tDepth: { value: depth }, tAO: { value: this.white }, tVol: { value: this.black },
+      viewProj: { value: new THREE.Matrix4() }, time: { value: 0 }, aoStrength: { value: 0.9 }, ssr: { value: 1 },
+      fogColor: { value: new THREE.Color() }, fogSun: { value: new THREE.Color() }, fogDensity: { value: 0.005 }, mist: { value: 0.2 },
+      lightDir: { value: new THREE.Vector3() }, lightColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() },
+    });
+    this.dofMat = mk(DOF_FS, { tInput: { value: this.rtComp.texture }, res: { value: new THREE.Vector2(W, H) }, focus: { value: 7 }, maxR: { value: 5 }, enabled: { value: 1 } });
+    this.quad = new FullScreenQuad(null);
+
     this.composer = new EffectComposer(renderer);
-    this.atmo = new ShaderPass(AtmoShader, 'tNone');
-    this.atmo.uniforms.tScene.value = this.rt.texture;
-    this.atmo.uniforms.tDepth.value = this.rt.depthTexture;
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.65, 0.88);
-    this.grade = new ShaderPass(GradeShader);
-    this.composer.addPass(this.atmo);
+    this.composer.addPass(new FramePass(this));
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.3, 0.6, 0.9);
+    this.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, night: { value: 0 }, forest: { value: 0 }, time: { value: 0 }, grain: { value: 1 }, ca: { value: 1 } }, vertexShader: VS, fragmentShader: GRADE_FS });
+    this.smaa = new SMAAPass(W, H);
     this.composer.addPass(this.bloom);
     this.composer.addPass(this.grade);
     this.composer.addPass(new OutputPass());
+    this.composer.addPass(this.smaa);
     this.v = new THREE.Vector3();
+    this.focus = 7;
+  }
+
+  setGfx(g) {
+    Object.assign(this.gfx, g);
+    this.bloom.enabled = this.gfx.bloom;
+    this.smaa.enabled = this.gfx.smaa;
   }
 
   setSize(w, h) {
     const pr = this.renderer.getPixelRatio();
-    this.rt.setSize(Math.floor(w * pr), Math.floor(h * pr));
+    const W = Math.floor(w * pr), H = Math.floor(h * pr), hw = Math.max(1, W >> 1), hh = Math.max(1, H >> 1);
+    this.rtScene.setSize(W, H); this.rtComp.setSize(W, H);
+    for (const t of [this.rtAO, this.rtAO2, this.rtVol, this.rtVol2]) t.setSize(hw, hh);
+    this.aoMat.uniforms.res.value.set(hw, hh);
+    this.dofMat.uniforms.res.value.set(W, H);
     this.composer.setPixelRatio(pr);
     this.composer.setSize(w, h);
   }
 
-  render(scene, camera, sky) {
-    const u = this.atmo.uniforms;
-    u.projInv.value.copy(camera.projectionMatrixInverse);
-    u.camWorld.value.copy(camera.matrixWorld);
-    u.camPos.value.copy(camera.position);
-    u.aspect.value = camera.aspect;
-    u.time.value = sky.elapsed;
-    // Valonlähde säteille: aurinko päivällä, kuu yöllä
-    const light = sky.sunDir.y > -0.02 ? sky.sunDir : this.v.copy(sky.sunDir).negate();
-    u.sunDir.value.copy(light);
-    const p = this.v.copy(light).multiplyScalar(1000).add(camera.position).project(camera);
-    u.sunScreen.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5);
-    const fwd = camera.getWorldDirection(new THREE.Vector3());
-    const facing = THREE.MathUtils.smoothstep(fwd.dot(light), 0.0, 0.45);
-    const onScreen = p.z < 1 ? 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(p.x), Math.abs(p.y)), 1.1, 1.9) : 0;
-    u.sunVis.value = facing * onScreen * THREE.MathUtils.smoothstep(Math.abs(light.y), 0.0, 0.08);
-    u.rayColor.value.copy(sky.rayColor);
-    u.fogColor.value.copy(sky.fogColor);
-    u.fogSun.value.copy(sky.fogSun);
-    u.fogDensity.value = sky.fogDensity;
-    u.mist.value = sky.mist;
-    this.grade.uniforms.night.value = sky.night;
-    this.grade.uniforms.forest.value = sky.forest;
+  pass(mat, target) {
+    this.quad.material = mat;
+    this.renderer.setRenderTarget(target);
+    this.quad.render(this.renderer);
+  }
 
-    this.renderer.setRenderTarget(this.rt);
+  blur(src, tmp, w, h) {
+    this.blurMat.uniforms.tInput.value = src.texture; this.blurMat.uniforms.dir.value.set(1.5 / w, 0);
+    this.pass(this.blurMat, tmp);
+    this.blurMat.uniforms.tInput.value = tmp.texture; this.blurMat.uniforms.dir.value.set(0, 1.5 / h);
+    this.pass(this.blurMat, src);
+  }
+
+  buildFrame(renderer, writeBuffer) {
+    const g = this.gfx, hw = this.rtAO.width, hh = this.rtAO.height;
+    if (g.ssao) { this.pass(this.aoMat, this.rtAO); this.blur(this.rtAO, this.rtAO2, hw, hh); this.compMat.uniforms.tAO.value = this.rtAO.texture; }
+    else this.compMat.uniforms.tAO.value = this.white;
+    if (g.volumetric && this.volMat.uniforms.tShadow.value) {
+      this.pass(this.volMat, this.rtVol); this.blur(this.rtVol, this.rtVol2, hw, hh); this.compMat.uniforms.tVol.value = this.rtVol.texture;
+    } else this.compMat.uniforms.tVol.value = this.black;
+    this.compMat.uniforms.ssr.value = g.ssr ? 1 : 0;
+    this.pass(this.compMat, this.rtComp);
+    this.dofMat.uniforms.enabled.value = g.dof ? 1 : 0;
+    this.pass(this.dofMat, writeBuffer);
+  }
+
+  render(scene, camera, sky) {
+    const cam = (u) => { u.projInv.value.copy(camera.projectionMatrixInverse); u.camWorld.value.copy(camera.matrixWorld); u.camPos.value.copy(camera.position); };
+    camera.updateMatrixWorld();
+    // Valonlähde: aurinko tai kuu (sama varjoa luova DirectionalLight)
+    const L = sky.sun;
+    const lightDir = this.v.copy(L.position).sub(L.target.position).normalize();
+    const lightCol = new THREE.Color().copy(L.color).multiplyScalar(L.intensity);
+
+    cam(this.aoMat.uniforms);
+    this.aoMat.uniforms.proj.value.copy(camera.projectionMatrix);
+
+    const vu = this.volMat.uniforms;
+    cam(vu);
+    vu.lightDir.value.copy(lightDir);
+    vu.lightColor.value.copy(lightCol);
+    // Avoimessa maastossa vain häivähdys sirontaa; metsässä latvuston varjot piirtävät säteet näkyviin
+    vu.density.value = (0.0006 + sky.forest * 0.003 + sky.deep * 0.026) * (1 + sky.mist * 0.5);
+    vu.gAniso.value = 0.5 + sky.deep * 0.2;
+
+    const cu = this.compMat.uniforms;
+    cam(cu);
+    cu.viewProj.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    cu.time.value = sky.elapsed;
+    cu.fogColor.value.copy(sky.fogColor); cu.fogSun.value.copy(sky.fogSun);
+    cu.fogDensity.value = sky.fogDensity; cu.mist.value = sky.mist;
+    cu.lightDir.value.copy(lightDir); cu.lightColor.value.copy(lightCol);
+    cu.skyTop.value.copy(sky.uniforms.top.value);
+
+    this.dofMat.uniforms.focus.value = this.focus;
+    this.dofMat.uniforms.maxR.value = 4 * this.renderer.getPixelRatio();
+    const gr = this.grade.uniforms;
+    gr.night.value = sky.night; gr.forest.value = sky.forest; gr.time.value = sky.elapsed % 100;
+    gr.grain.value = this.gfx.grain ? 1 : 0; gr.ca.value = this.gfx.grain ? 1 : 0;
+
+    this.renderer.setRenderTarget(this.rtScene);
     this.renderer.render(scene, camera);
+    // Varjokartta on päivitetty nyt; volumetriikka lukee sen
+    vu.tShadow.value = L.shadow.map ? L.shadow.map.texture : null;
+    vu.shadowMatrix.value.copy(L.shadow.matrix);
     this.renderer.setRenderTarget(null);
     this.composer.render();
   }

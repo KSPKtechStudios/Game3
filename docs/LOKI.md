@@ -107,3 +107,34 @@ pikselimäisillä tekstuureilla (Valheim-referenssi).
   - Niissä on pehmeät reunat, hidas hehkunvaihtelu (oksat ja pilvet auringon edessä) ja pölyn välke.
   - Ne häivytetään kameran lähellä, ja ne näkyvät vain päivällä, kun aurinko on riittävän korkealla.
 - Testattu headless Chromiumilla aamulla ja aamupäivällä. Konsolissa ei virheitä.
+
+## 2026-12-12 — Sessio 1, jatko: moderni renderöinti ja Blender-puut (v0.4.0)
+**Renderöintiketju uusittiin** (`src/post.js`). Kaikki vaiheet on kirjoitettu omina shadereina, koska valmiit SSAO/GTAO-passit
+piirtävät normaalit uudelleen ilman alphatestiä, jolloin lehvästökortit näkyisivät umpinaisina laattoina.
+1. **SSAO** syvyyspuskurista: normaalit rekonstruoidaan syvyyseroista, 12 näytettä pallonpuoliskossa, puolikas resoluutio ja gaussinen sumennus.
+2. **Volumetrinen valo**: säde kameralta pikseliin, 40 askelta, jokaisessa vertailu auringon varjokarttaan (RGBA-pakattu syvyys)
+   ja Henyey–Greenstein-sironta. Valonsäteet syntyvät nyt aidosti oksiston varjoista. Tiheys riippuu metsästä
+   (avoimessa maastossa vain häivähdys). Tulos kompressoidaan pehmeästi, jotta kuva ei puhkea valkoiseksi.
+3. **Vesi** piirretään analyyttisesti jälkikäsittelyssä:
+   - säteen ja vedenpinnan leikkaus sekä aaltojen normaalit (5 siniaaltoa)
+   - **SSR-heijastukset** maailmaavaruuden marssilla ja taivaan heijastus
+   - taittuminen, syvyyden mukainen absorptio, Fresnel, auringon kimallus ja rantavaahto
+   - vanha Phong-vesitaso on käytössä vain kevyessä tilassa
+4. **DOF**: tarkennus pelaajaan, golden angle -näytteet ja CoC-painotus.
+5. Bloom, värimäärittely, hienovarainen kromaattinen aberraatio ja filmirae, vinjetti, ACES ja **SMAA**.
+6. Varjokartta on nyt 4096². Ditheröinti käyttää IGN-kohinaa Bayer-kuvion sijaan, joten se näkyy vähemmän kuviona.
+7. **Grafiikka-asetukset** (O tai taukovalikko): jokaisen efektin voi kytkeä pois, ja valinnat tallentuvat (`saraja-gfx`).
+- Vanhat geometriset valopylväät (`lightshafts.js`) poistettiin.
+
+**Aarnimetsä:** nuoria matalia kuusia on noin neljännes aiemmasta (0,05 → 0,012), ja jättikuusten alin oksakerros on 7 m:ssä.
+
+**Blender-puut** (`tools/blender/make_trees.py`, Blender 5.3 bpy):
+- **kuusi** (12 m) ja **aarnikuusi** (26 m): kiemurtava kartioituva runko ja oksakiehkurat, joissa on taitetut ja riippuvat
+  oksakortit (uusi pikselitekstuuri `spruceBranchTexture`). Vanhoissa kuusissa on kuolleita alaoksia.
+- **mänty** (11 m) ja **honka** (27 m): kiemurteleva runko, kultainen kulma -jakoiset latvaoksat sivuhaaroineen ja
+  neulastupsut (`pineTuftTexture`) oksien päissä. Paljaassa rungossa on kuivia tynkiä.
+- Lähteet `assets/models/*.blend`, pelissä `*.glb` (30–90 kt), jotka upotetaan esbuildilla pakettiin (offline säilyy).
+  Lataus tapahtuu GLTFLoaderilla ennen maailman luontia, ja jos lataus epäonnistuu, käytetään vanhoja proseduraalisia malleja.
+
+**Testattu:** headless Chromium: aarnimetsä, havumetsä, ranta ja vesi sekä asetusvalikon kaikki valinnat pois ja takaisin päälle.
+Konsolissa ei virheitä. **FPS:ää ei ole vielä mitattu oikealla koneella**, ja ketju on raskas. Raskaimmat ovat volumetriikka ja SSAO.

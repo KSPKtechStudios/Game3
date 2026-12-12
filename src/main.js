@@ -11,10 +11,10 @@ import { Sfx } from './audio.js';
 import { UI } from './ui.js';
 import { Input } from './input.js';
 import { GODS, INTRO, ITEM_NAMES } from './lore.js';
-import { Post } from './post.js';
+import { Post, DEFAULT_GFX } from './post.js';
 import { Grass } from './grass.js';
-import { LightShafts } from './lightshafts.js';
 import { wind } from './materials.js';
+import { loadTreeModels } from './models.js';
 
 const SAVE_KEY = 'saraja-save-v1';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -31,6 +31,9 @@ class Game {
     this.pixelScale = 1;
     this.quality = true;
     this.post = new Post(this.renderer);
+    this.gfx = { ...DEFAULT_GFX };
+    try { Object.assign(this.gfx, JSON.parse(localStorage.getItem('saraja-gfx') || '{}')); } catch { /* oletukset */ }
+    this.post.setGfx(this.gfx);
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 800);
     this.sfx = new Sfx();
     this.ui = new UI(this);
@@ -99,7 +102,7 @@ class Game {
     this.world = new World(this.scene, seed, new Set(save?.removed || []));
     this.player = new Player(this.scene, this.world);
     this.grass = new Grass(this.scene, this.world);
-    this.shafts = new LightShafts(this.scene, this.world);
+    this.world.water.visible = !this.quality; // korkealla laadulla vesi piirretään jälkikäsittelyssä (SSR)
     this.hiisi = new HiisiManager(this.scene, this.world, this.particles, this.sfx);
     this.campfires = new Campfires(this.scene, this.world, this.particles);
     this.inv = { puu: 0, kivi: 0, mustikka: 0, lakka: 0 };
@@ -155,6 +158,12 @@ class Game {
   onLockChange(locked) {
     if (!locked && this.state === 'play' && !this.input.noLock) { this.paused = true; this.ui.showPause(true); this.save(); }
     if (locked) { this.paused = false; this.ui.showPause(false); }
+  }
+
+  setGfx(key, val) {
+    this.gfx[key] = val;
+    this.post.setGfx(this.gfx);
+    try { localStorage.setItem('saraja-gfx', JSON.stringify(this.gfx)); } catch { /* ei tallennustilaa */ }
   }
 
   applyBlessings() {
@@ -496,10 +505,12 @@ class Game {
     const inp = this.input;
     if (inp.consume('KeyP')) { this.pixelScale = this.pixelScale >= 4 ? 1 : this.pixelScale + 1; this.resize(); this.ui.toast(`Pikselikoko: ${this.pixelScale}`); }
     if (inp.consume('KeyM')) this.ui.toast(this.sfx.toggleMute() ? 'Äänet pois' : 'Äänet päällä');
+    if (inp.consume('KeyO')) this.ui.toggleSettings();
     if (inp.consume('KeyG')) {
       this.quality = !this.quality;
       this.scene.fog = this.quality ? null : new THREE.Fog(this.sky.fogColor.getHex(), 60, 225);
       this.grass.radius = this.quality ? 46 : 26;
+      this.world.water.visible = !this.quality;
       this.grass.last = null;
       this.ui.toast(this.quality ? 'Grafiikka: korkea (sumu, valonsäteet, bloom)' : 'Grafiikka: kevyt');
     }
@@ -510,7 +521,6 @@ class Game {
     this.sky.update(this.paused ? 0 : dt, this.player.pos, this.camera);
     this.world.update(this.player.pos.x, this.player.pos.z, this.paused ? 0 : dt);
     this.grass.update(this.player.pos.x, this.player.pos.z);
-    this.shafts.update(dt, this.player.pos.x, this.player.pos.z, this.sky);
     this.updateCamera(dt);
     this.particles.update(dt);
     this.campfires.update(dt, this.player.pos.x, this.player.pos.z, this.sky.night);
@@ -519,10 +529,13 @@ class Game {
       e.t -= dt;
       if (e.t <= 0) { this.scene.remove(e.obj); e.obj.geometry.dispose(); this.effects.splice(i, 1); }
     }
+    this.post.focus = this.curDist;
     if (this.quality) this.post.render(this.scene, this.camera, this.sky);
     else this.renderer.render(this.scene, this.camera);
     inp.endFrame();
   }
 }
 
-window.__saraja = new Game();
+// Puumallit (Blender -> GLB) puretaan ennen maailman luontia
+loadTreeModels().catch((e) => console.error('Puumallien lataus epäonnistui, käytetään varamalleja', e))
+  .finally(() => { window.__saraja = new Game(); });

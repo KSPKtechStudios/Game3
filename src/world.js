@@ -13,11 +13,11 @@ const CELL = 3;
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export const TYPES = {
-  kuusi: { geo: 'spruce', mats: ['bark', 'needles'], r: 0.42, hp: 4, drop: ['puu', 3], tree: true, top: 12 },
+  kuusi: { geo: 'spruce', mats: ['bark', 'spruceCards'], r: 0.42, hp: 4, drop: ['puu', 3], tree: true, top: 12 },
   koivu: { geo: 'birch', mats: ['birchBark', 'birchLeaves'], r: 0.28, hp: 3, drop: ['puu', 2], tree: true, top: 9 },
-  manty: { geo: 'pine', mats: ['pineBark', 'needles'], r: 0.36, hp: 4, drop: ['puu', 3], tree: true, top: 11 },
-  honka: { geo: 'honka', mats: ['pineBark', 'needles'], r: 0.55, hp: 6, drop: ['puu', 5], tree: true, top: 28 },
-  aarnikuusi: { geo: 'bigSpruce', mats: ['bark', 'needles'], r: 0.6, hp: 6, drop: ['puu', 5], tree: true, top: 26 },
+  manty: { geo: 'pine', mats: ['pineBark', 'pineTufts'], r: 0.36, hp: 4, drop: ['puu', 3], tree: true, top: 11 },
+  honka: { geo: 'honka', mats: ['pineBark', 'pineTufts'], r: 0.55, hp: 6, drop: ['puu', 5], tree: true, top: 28 },
+  aarnikuusi: { geo: 'bigSpruce', mats: ['bark', 'spruceCards'], r: 0.6, hp: 6, drop: ['puu', 5], tree: true, top: 26 },
   lahopuu: { geo: 'log', mats: ['mossBark'], r: 0, hp: 3, drop: ['puu', 2], log: true },
   kivi: { geo: 'rock', mats: ['rock'], r: 0.85, hp: 4, drop: ['kivi', 2], rock: true },
   mustikka: { geo: 'bush', mats: ['bushLeaves', 'solid'], r: 0, pick: ['mustikka', 3] },
@@ -29,7 +29,7 @@ const TABLE = {
   [BIOME.NIITTY]: [['koivu', 0.035], ['kuusi', 0.012], ['kivi', 0.01], ['mustikka', 0.012]],
   [BIOME.HAVU]: [['kuusi', 0.15], ['manty', 0.03], ['aarnikuusi', 0.012], ['honka', 0.01], ['koivu', 0.02], ['kivi', 0.018], ['mustikka', 0.045]],
   // Aarnimetsä: tiheä, korkea vanha metsä, kaatuneita lahopuita ja sammaleisia kiviä
-  [BIOME.AARNI]: [['aarnikuusi', 0.1], ['honka', 0.075], ['kuusi', 0.05], ['koivu', 0.01], ['kivi', 0.025], ['mustikka', 0.06], ['lahopuu', 0.028]],
+  [BIOME.AARNI]: [['aarnikuusi', 0.1], ['honka', 0.08], ['kuusi', 0.012], ['koivu', 0.01], ['kivi', 0.025], ['mustikka', 0.06], ['lahopuu', 0.028]],
   [BIOME.SUO]: [['manty', 0.045], ['koivu', 0.03], ['lakka', 0.035]],
   [BIOME.RANTA]: [['manty', 0.02], ['kivi', 0.03]],
   [BIOME.TUNTURI]: [['kivi', 0.05], ['koivu', 0.015]],
@@ -86,9 +86,9 @@ export class World {
     this.terrainMat = makeTerrainMaterial();
     this.mats = makeVegetationMaterials();
     this.geos = {
-      spruce: M.makeSpruce(), birch: M.makeBirch(), pine: M.makePine(), rock: M.makeRock(),
+      spruce: M.treeModels.kuusi || M.makeSpruce(), birch: M.makeBirch(), pine: M.treeModels.manty || M.makePine(), rock: M.makeRock(),
       bush: M.makeBush(0x2a3a9a), lakka: M.makeBush(0xf09a2a),
-      honka: M.makeHonka(27), bigSpruce: M.makeSpruce({ h: 26, w: 3.4, tiers: 24, bare: 4.5, dead: 12 }), log: M.makeLog(),
+      honka: M.treeModels.honka || M.makeHonka(27), bigSpruce: M.treeModels.aarnikuusi || M.makeSpruce({ h: 26, w: 3.2, tiers: 22, bare: 7, dead: 10 }), log: M.makeLog(),
     };
     this.makeWater();
     this.makeSeitas();
