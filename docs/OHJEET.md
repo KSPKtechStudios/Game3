@@ -193,3 +193,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 82. Tuo usvaefekti ei ole hieno.
 83. (Liitteenä naps1.mp3 ja selaa.mp3.) Kun menussa painaa nappulaa, kuuluu naps1, ja kun hiirellä hoveraa jonkun
     nappulan yli, kuuluu aina selaa. Niissä on pientä kohinaa taustalla, mutta ei kovaa; sen voi yrittää leikata.
+84. Eiku se napsahdus on se selaus.

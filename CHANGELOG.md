@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.13] — 2026-12-13
+### Muutettu
+- Valikon äänet toisin päin: napsahdus kuuluu selatessa (hiiri painikkeen päälle, nuolet), toinen ääni painettaessa.
+
 ## [0.30.12] — 2026-12-13
 ### Lisätty
 - Valikon äänet: painallus napsahtaa, hiiren vienti painikkeen päälle (ja nuolinäppäin) soittaa selausäänen. Äänet leikattu kohinasta.

@@ -1207,3 +1207,11 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Hover ennen elettä: ei ääntä.
   - Nuoli: selaa. Hover: selaa jokaisella ylitetyllä painikkeella. Klikkaus: naps.
   - Maailman äänet vasta Uusi pelin jälkeen.
+
+## v0.30.13 — Valikon äänet toisin päin
+
+- Käyttäjän tarkennus (ohje 84): napsahdus on selausääni.
+  - Hiiren vienti painikkeen päälle ja nuolinäppäimet soittavat nyt `valikko_naps.wav`-tiedoston (voimakkuus 0,5,
+    koska ääni toistuu usein).
+  - Painallus soittaa `valikko_selaa.wav`-tiedoston (0,9).
+- Testattu Playwrightissa: hover ja nuolet 87 ms (naps), klikkaus 53 ms (selaa).

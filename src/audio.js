@@ -25,7 +25,7 @@ export class Sfx {
     if (world && !this.worldOn) { this.worldOn = true; this.startWorld(); }
   }
 
-  // Valikon ääni: naps (painallus) tai selaa (hiiri painikkeen päälle)
+  // Valikon ääni: naps (hiiri painikkeen päälle, selaus) tai selaa (painallus)
   uiSound(name, vol) {
     if (!this.ctx || !this.ui[name]) return;
     if (this.ctx.state === 'suspended') this.ctx.resume();
