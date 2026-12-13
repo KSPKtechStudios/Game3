@@ -1520,3 +1520,76 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Testattu: 32 m pudotuksesta huitominen, ragdoll ilmassa, makaaminen, ylösnousu ja seisominen. Kuolemassa
     nukke lyyhistyy, ja herätyksessä luut palautuvat normaaliksi. Virheitä ei tullut.
 
+## v0.30.26 — Juoksuhypyn nykäisyt pois, vaaniva hiiviskely, vakaa ragdoll, tappavan pudotuksen sotku, uudet valikkokuvat
+- **Juoksuhyppy (ohje 107):** mitattiin pelin omalla päivityksellä (Shift+W, välilyönti kahdeksassa eri askelvaiheessa)
+  jokaisen luun kääntymä ruutua kohden. Löytyi kolme hyppäystä:
+  - Alastulon hetkellä ilma-asennon häivytys vaihtoi loikan asennosta paikaltaan hypyn asentoon. Olkavarsi kääntyi
+    yhdessä ruudussa 1,5 rad. Nyt viimeinen ilma-asento jäädytetään ja häivytetään.
+  - Juoksusyklin vaihe hypättiin alastulokohtaan vasta maahan osuessa, jolloin hyppäys näkyi häivytyksen alta.
+    Nyt vaihe vaihdetaan ponnistuksessa, kun loikan asento peittää sen kokonaan.
+  - Loikan alastuloasennon kädet olivat väärin päin juoksusykliin nähden, joten kädet vaihtoivat puolta lennon
+    lopussa ja heilahtivat takaisin maassa. Kädet asetettiin juoksusyklin vaiheen 0 asentoon.
+  - Lisäksi juoksun kyynärpään lisäkoukistus laskettiin terävöitetystä heilahduksesta, mikä nytkähti
+    nollakohdassa. Nyt se lasketaan pehmeästi.
+  - Tulos: suurin luun kääntymä alastulossa on 0,35 rad/ruutu, mikä on samaa luokkaa kuin tavallisessa
+    juoksuaskeleessa (ennen 1,5).
+- **Hiiviskely (ohje 107), uusi toteutus.** Lähteinä hiiviskelyn ja jäljityksen oppaat ("fox walk", polvet
+  syvästi koukussa ja paino niiden varassa, vartalo taittuu vyötäröltä) sekä animaatio-ohjeet (polvet eivät
+  koskaan suoristu, jalka nousee nopeasti ja laskeutuu hitaasti, päkiä koskettaa ensin).
+  - Koko vartalo kallistuu lantiosta 0,42 rad eteen, ja selkä taittuu vielä vähän. Pää on pystyssä ja katse
+    eteenpäin.
+  - Jalat lasketaan käänteiskinematiikalla jalkaterän paikasta, joten tukijalka pysyy paikallaan maassa eikä
+    liu'u. Jalan mitat otetaan mallista.
+  - Tukivaihe kestää 64 % syklistä. Jalka laskeutuu päkiältä kantapäälle, ja lopussa kanta nousee.
+  - Heilahdusvaiheessa jalka nousee nopeasti 20 cm ja polvi korkealle, sitten se laskeutuu hitaasti varpaat
+    alaspäin.
+  - Askel on 0,62 m, ja lantio on 27 cm alempana kuin seistessä. Nopeus on 1,2 m/s.
+  - Kädet ovat koukussa vyötärön korkeudella edessä ja vähän sivuilla, ja ne liikkuvat vain vähän.
+  - Edellisen version kumara asento ei kallistanut lantiota, joten vartalo jäi lähes pystyyn ja pää kenosi
+    taaksepäin. Se näkyi filminauhalla, ja sen perusteella asento tehtiin uudelleen.
+- **Ragdoll (ohje 107).**
+  - **Läpimeno:** lisättiin kapselitörmäykset. Vartalossa on kaksi kapselia, päässä yksi ja kussakin raajan
+    osassa omansa. Jokaista paria vastaan, jolla ei ole yhteistä niveltä, haetaan janojen lähimmät pisteet, ja
+    korjaus jaetaan päätepisteille.
+  - **Oudot suunnat:** lisättiin oikeat nivelrajat.
+    - Polvi on sarana, joka taipuu tasossaan 0–2,45 rad.
+    - Kyynärpää taipuu 0–2,55 rad vain oikeaan suuntaan.
+    - Lonkalla on kartioraja: taakse enintään noin 25°, sivulle noin 46°, sisään 16°.
+    - Olkapäällä on raja taakse ja ristiin rinnan yli.
+    - Selällä ja kaulalla on kierto- ja taivutusraja: rintakehän ja pään pisteet pysyvät lantion tai rinnan
+      kannassa toleranssin sisällä.
+  - Uudet rajoitteet aluksi syöttivät nukkeen energiaa: kuolemassa nopeudet olivat sekunteja 20–30 m/s, ja
+    nukke riehui. Rajoitteita kokeiltiin yksi kerrallaan pois päältä, ja korjauksiksi tuli:
+    - kulmakorjaukset jaetaan nivelen molemmille puolille ja pehmennetään
+    - luiden pituudet ratkaistaan viimeisenä
+    - kitka lasketaan kerran askelta kohden eikä joka kierroksella
+    - nivelkitka: raajojen nopeus koko kehon nopeuteen nähden vaimenee 10 % ruudussa
+    - raajojen suhteellinen nopeus rajataan 20 m/s:iin
+    - pysähtynyt nukke jäädytetään, jottei pieni tärinä jatku.
+  - Nyt kuollut nukke asettuu noin 0,5 s:ssa. Pudotuksessa se kierähtää ja jää makaamaan.
+  - Nuken painovoima on 25, sama kuin pelaajalla. Huitomisaika ennen ragdollia lyheni 0,7 s:iin, joten noin 20 m
+    pudotus riittää.
+- **Tappava pudotus (ohjeet 110–112).** Nuken iskun vahinko on (nopeus − 17) × 5, joten tappava korkeus on
+  noin 27 m. Uusi moduuli `src/gore.js`.
+  - Nivelrajat pettävät, ja liikealueiden alarajat löystyvät, joten raajat taittuvat myttyyn. Raajat saavat
+    sätkäyksen.
+  - Veriräjähdys: 340 hiukkasta ja 70 lentävää pisaraa, jotka venyvät lentosuuntaan ja roiskuvat maahan
+    läiskiksi.
+  - Ruumiin alle leviää 2,5 s:ssa lammikko, jonka ympärillä on roiskeita. Läiskät taipuvat maaston muotoon, ja
+    niiden tekstuuri piirretään canvasille (sormimaiset roiskeet, irtopisarat).
+  - Seitsemän suolenpätkää (mutkittelevia putkia) ja kuusi lihanpalaa sinkoutuu ympäriinsä. Ne pyörivät,
+    pisaroivat lentäessään, läsähtävät, pomppaavat vähän ja jäävät maahan omaan läiskäänsä.
+  - Ukon iho ja vaatteet punertuvat. Pudotukselle on oma "läts"-ääni.
+  - **Pää irtoaa noin joka kolmannella kerralla.** Pää on kopio hahmosta, josta näkyy vain pää: muut luut on
+    kutistettu pisteeksi pään sisään, ja pään luu on liitetty suoraan kopion juureen. Pää lentää omana
+    kappaleenaan ja mätkähtää läiskään. Ruumiista jää kaulan tynkä, josta suihkuaa verta 3,5 s.
+  - Kuolinruutu tulee 1,6 s viiveellä ja herätys 5,2 s:ssa, jotta sotkun ehtii nähdä. Sotku häipyy minuutissa.
+    Herätyksessä luut, pää ja värit palautuvat.
+  - Testattu: 45 m pudotus sekä tavallisena että pään irrotessa (filminauhat ja lähikuva irtopäästä).
+    Herätyksen jälkeen tila on normaali, eikä virheitä tullut.
+- **Valikkokuvat (ohjeet 108–109).**
+  - Metsänhaltijan (maahisen) dia korvattiin "Kanteleen soitto" -kuvalla. Nippelitieto: Väinämöisen
+    ensimmäinen kantele hauen leukaluusta.
+  - Uusi neljäs dia on "Ukko ylijumala". Nippelitieto: ukkosen ja sateen haltija; ukonvaajat ovat maasta
+    löytyneitä kivikirveitä.
+

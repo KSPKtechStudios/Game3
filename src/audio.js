@@ -168,6 +168,7 @@ export class Sfx {
   stone() { this.noise(0.09, 2600, 2, 0.6); this.tone(900, 0.05, 'square', 0.06); }
   fell() { this.noise(0.9, 300, 0.7, 0.6, 'lowpass'); this.tone(90, 0.6, 'triangle', 0.25, 40); }
   hit() { this.tone(220, 0.15, 'sawtooth', 0.22, 70); this.noise(0.1, 700, 1, 0.4); }
+  splat() { this.noise(0.5, 320, 0.6, 1.1, 'lowpass'); this.noise(0.28, 1400, 1.2, 0.6, 'bandpass', 0.03); this.tone(62, 0.35, 'sine', 0.5, 28); this.noise(0.35, 700, 2.5, 0.35, 'bandpass', 0.12); }   // läts
   hurt() { this.tone(320, 0.22, 'square', 0.18, 110); }
   growl() { this.tone(75, 0.8, 'sawtooth', 0.14, 48); this.tone(110, 0.6, 'sawtooth', 0.06, 60, 0.1); }
   pick() { this.tone(660, 0.08, 'triangle', 0.25); this.tone(990, 0.1, 'triangle', 0.2, null, 0.07); }

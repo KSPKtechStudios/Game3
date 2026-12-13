@@ -4,7 +4,8 @@
 // (riimut, viivat) ovat vektoreita.
 import korvenNuotio from '../assets/menu/korven_nuotio.webp';
 import sammonRyosto from '../assets/menu/sammon_ryosto.webp';
-import metsanhaltija from '../assets/menu/metsanhaltija.webp';
+import kanteleenSoitto from '../assets/menu/kanteleen_soitto.webp';
+import ukkoYlijumala from '../assets/menu/ukko_ylijumala.webp';
 import { MENU_VOL } from './audio.js';
 import { ACHIEVEMENTS } from './achievements.js';
 import cinzel600 from '../assets/fonts/cinzel-latin-600-normal.woff2';
@@ -152,8 +153,10 @@ const SLIDES = [
     fact: 'Korpinen leiripaikka, jossa tietäjä lämmittelee ja haukka vahtii eväitä. ”Tuli on hyvä renki, mutta huono isäntä.”' },
   { src: sammonRyosto, pos: '50% 40%', name: 'Sammon ryöstö',
     fact: 'Mukailee Akseli Gallen-Kallelan maalausta Sammon puolustus (1896): Louhi lentää kotkana veneen perään, ja kamppailussa Sampo särkyy mereen.' },
-  { src: metsanhaltija, pos: '42% 60%', name: 'Metsänhaltijan kuusikko',
-    fact: 'Kansanuskon mukaan metsänväki saattoi viedä kulkijan metsänpeittoon: oma koti ei näkynyt, vaikka sen vieressä seisoi. Apu löytyi, kun käänsi vaatteensa nurin.' },
+  { src: kanteleenSoitto, pos: '60% 50%', name: 'Kanteleen soitto',   // soittaja oikealla, järvi valikon takana
+    fact: 'Kalevalan mukaan Väinämöinen teki ensimmäisen kanteleen suuren hauen leukaluusta. Kun hän soitti, kaikki metsän ja veden eläimet tulivat kuuntelemaan.' },
+  { src: ukkoYlijumala, pos: '68% 40%', name: 'Ukko ylijumala',   // kasvot oikealla, salamat valikon takana
+    fact: 'Ukko oli muinaisten suomalaisten ylijumala, ukkosen ja sateen haltija. Salaman uskottiin syntyvän, kun hän iski tulta kirveellään tai vasarallaan; ukonvaajoiksi kutsuttiin maasta löytyneitä kivikirveitä.' },
 ];
 
 const SHOW = 11;   // s / kuva

@@ -2,6 +2,18 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.26] — 2026-12-13
+### Lisätty
+- Tappava pudotus (noin 27 m): raajat vääntyvät myttyyn, veri räjähtää ja roiskuu maahan, ruumiin alle leviää lammikko, suolenpätkiä ja lihanpaloja lentää ympäriinsä, ja ukko punertuu. Noin joka kolmannella kerralla pää irtoaa ja lentää omille teilleen, ja kaulasta suihkuaa verta.
+- Valikkoon neljäs kuva: Ukko ylijumala.
+### Muutettu
+- Hiiviskely tehtiin uudelleen vaanivaksi kyykkykävelyksi. Vartalo kallistuu lantiosta eteen ja pää on pystyssä. Tukijalka pysyy maassa käänteiskinematiikalla. Jalka nousee nopeasti ja laskeutuu hitaasti päkiä edellä, ja kädet ovat koukussa vyötärön edessä.
+- Ragdollilla on kapselitörmäykset (raajat eivät mene toistensa läpi) ja oikeat nivelrajat: polvi- ja kyynärpääsaranat, lonkan ja olkapään kartiot sekä selän ja kaulan kierto. Nivelkitka pitää nuken rauhallisena.
+- Ragdoll alkaa jo noin 20 m pudotuksesta.
+- Valikon metsänhaltijakuva vaihdettu kanteleensoittajaan.
+### Korjattu
+- Juoksuhypyn alastulossa jalat ja kädet nykäisivät: asento vaihtui kesken häivytyksen, juoksun vaihe hyppäsi, ja loikan lopussa kädet olivat väärin päin.
+
 ## [0.30.25] — 2026-12-13
 ### Lisätty
 - Ragdoll-fysiikka: kuollessa hahmo lyyhistyy veltoksi nukeksi. Todella pitkässä pudotuksessa hahmo huitoo ensin hetken, muuttuu sitten nukeksi, tömähtää maahan ja nousee nuken asennosta kyykyn kautta ylös.

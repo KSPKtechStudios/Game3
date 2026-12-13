@@ -249,3 +249,15 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      on huono, sen pitäisi olla tällaista. Kun pelaaja kuolee tai esimerkiksi putoaa, voisiko siihen tulla
      ragdoll-fysiikat? Se olisi putoamiseenkin aika loistava: kun ukko on aikansa heilutellut käsiään ja
      jalkojaan, se muuttuisi ragdolliksi.
+107. Juostessa ja pomppiessa ukon jalat vääntyvät aivan miten sattuu, ja kyykyssä hiipiminen ei ole kyllä
+     vakuuttava. Mieti nyt itse taas ja hae vaikka netistä tietoa, jos et tiedä, kuinka ihminen hiippailee tai
+     vaanii. Ragdoll ei oikein toimi, koska se menee aivan erikoisiin suuntiin ja kaikki raajat menevät vain
+     toistensa läpi.
+108. (Liitteenä kuva: harmaahiuksinen kanteleensoittaja järven rannalla auringonlaskussa.) Korvaa se menun
+     maahiskuva tällä.
+109. (Liitteenä kuva: Ukko ylijumala salamoiden keskellä.) Siinä on sitten menuun Ukko ylijumalastakin.
+110. Pitäisikö tehdä vielä oikein sellainen graafinen, että kun pelaaja tippuu, ukolta voi vääntyä raajat aivan
+     myttyyn, ja kauhea veriläiskä.
+111. Ja jotain suolia lentäisi siihen maahan, ja se veri räjähtäisi. Tee niin graafinen kuin pystyt, tämä on ihan
+     vain huumoria, aka läppäjuttu.
+112. Pääkin voi silloin tällöin irrota.

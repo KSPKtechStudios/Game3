@@ -6,6 +6,7 @@ import { Player } from './player.js';
 import { HiisiManager } from './hiisi.js';
 import { Sky } from './sky.js';
 import { Particles } from './particles.js';
+import { Gore } from './gore.js';
 import { WaterFX, BogMap } from './waterfx.js';
 import { Campfires } from './campfires.js';
 import { Sfx } from './audio.js';
@@ -121,11 +122,13 @@ class Game {
     this.scene.fog = this.quality ? null : new THREE.Fog(0x9fb4c4, 60, 225);
     this.sky = new Sky(this.scene);
     this.particles = new Particles(this.scene);
+    this.gore = null;
     this.waterfx = new WaterFX(this.scene, this.particles, null);
     this.weather = new Weather(this.scene);
     this.sky.weather = this.weather.cur;
     this.debris = new Particles(this.scene, 500, 0.17); // tuulessa lentävät lehdet ja roskat
     this.world = new World(this.scene, seed, new Set(save?.removed || []));
+    this.gore?.clear(); this.gore = new Gore(this.scene, this.world.terrain);
     if (this.waterfx) this.waterfx.T = this.world.terrain;
     this.player = new Player(this.scene, this.world);
     this.grass = new Grass(this.scene, this.world);
@@ -442,7 +445,9 @@ class Game {
     this.state = 'dead';
     this.player.alive = false;
     this.player.startRagdoll(null);   // kuollessa hahmo lyyhistyy veltoksi nukeksi
-    this.ui.showDeath(true);
+    // tappavan pudotuksen sotku ehditään nähdä ennen kuolinruutua
+    const splat = this.player.splatted;
+    if (splat) setTimeout(() => { if (this.state === 'dead') this.ui.showDeath(true); }, 1600); else this.ui.showDeath(true);
     setTimeout(() => {
       const p = this.player, T = this.world.terrain;
       p.endRagdoll(false);
@@ -456,7 +461,7 @@ class Game {
       this.state = 'play';
       this.ui.toast('Palasit Tuonelan rannalta. Puolet marjoistasi jäi virtaan.', 'bad');
       this.save();
-    }, 3500);
+    }, splat ? 5200 : 3500);
   }
 
   // ---------- Silmukka ----------
@@ -633,6 +638,7 @@ class Game {
     this.grass.update(this.player.pos.x, this.player.pos.z);
     this.updateCamera(dt);
     this.particles.update(dt);
+    this.gore?.update(this.paused && this.state !== 'dead' ? 0 : dt);
     if (this.state === 'play' && !this.paused) this.waterfx.update(dt, this.player, this.sky);
     this.post.waves = this.waterfx.uniforms;
     this.bogMap ||= new BogMap();

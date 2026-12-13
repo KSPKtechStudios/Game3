@@ -34,7 +34,10 @@ const DRIVE = [
   ['upperleg_l', 'upperleg_l', 'lowerleg_l', 'hip'], ['lowerleg_l', 'lowerleg_l', 'foot_l', 'upperleg_l'], ['foot_l', 'foot_l', 'ball_l', 'lowerleg_l'],
   ['upperleg_r', 'upperleg_r', 'lowerleg_r', 'hip'], ['lowerleg_r', 'lowerleg_r', 'foot_r', 'upperleg_r'], ['foot_r', 'foot_r', 'ball_r', 'lowerleg_r'],
 ];
-const GRAV = 20, H = 1 / 60, ITER = 10;
+const GRAV = 25, H = 1 / 60, ITER = 10, JOINT_DAMP = 0.9;
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
+const _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3(), _e3 = new THREE.Vector3(), _e4 = new THREE.Vector3(), _e5 = new THREE.Vector3();
+const _h1 = new THREE.Vector3(), _h2 = new THREE.Vector3(), _h3 = new THREE.Vector3(), _h4 = new THREE.Vector3(), _h5 = new THREE.Vector3();
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 
 // ryhmän (vähintään 3 pistettä) asentokanta: x = 1.->2., y = 0.->3. kohtisuoraksi, z = x × y
@@ -50,7 +53,7 @@ function frameQ(P, g, out) {
 export class Ragdoll {
   // model = hahmon luurankomalli (rp.model), forward = hahmon eteenpäin-suunta maailmassa
   constructor(model, opts) {
-    this.T = opts.terrain; this.water = opts.waterLevel ?? -Infinity;
+    this.T = opts.terrain; this.off = opts.off || {}; this.water = opts.waterLevel ?? -Infinity;
     const bones = {};
     model.traverse((o) => { if (o.isBone) { const k = o.name.replace(/^.*_walking_/, ''); bones[k] = o; } });
     this.bones = bones;
@@ -91,11 +94,54 @@ export class Ragdoll {
     });
     this.byName = {}; this.drive.forEach((e) => { this.byName[e.name] = e; });
     // muiden luiden paikalliset asennot talteen (palautetaan lopuksi)
-    this.saved = []; model.traverse((o) => { if (o.isBone) this.saved.push([o, o.quaternion.clone(), o.position.clone()]); });
+    this.saved = []; model.traverse((o) => { if (o.isBone) this.saved.push([o, o.quaternion.clone(), o.position.clone(), o.scale.clone()]); });
+    // törmäyskapselit (raajat eivät mene toistensa eivätkä vartalon läpi): [a, b, säde]
+    const cap = (a, b, r) => [I(a), I(b), r];
+    const C2 = this.caps = [cap('hip', 'spine_03', 0.13), cap('spine_03', 'neck', 0.12), cap('head', 'head_end', 0.1),
+      cap('upperarm_l', 'lowerarm_l', 0.05), cap('lowerarm_l', 'hand_l', 0.042), cap('upperarm_r', 'lowerarm_r', 0.05), cap('lowerarm_r', 'hand_r', 0.042),
+      cap('upperleg_l', 'lowerleg_l', 0.065), cap('lowerleg_l', 'foot_l', 0.05), cap('upperleg_r', 'lowerleg_r', 0.065), cap('lowerleg_r', 'foot_r', 0.05)];
+    const TORSO = [0, 1], attached = { 3: [1], 5: [1], 7: [0], 9: [0], 2: [1] };   // olkavarsi kiinni rinnassa, reisi lantiossa, pää kaulassa
+    this.capPairs = [];
+    for (let i = 0; i < C2.length; i++) for (let j = i + 1; j < C2.length; j++) {
+      const A = C2[i], B = C2[j];
+      if (A[0] === B[0] || A[0] === B[1] || A[1] === B[0] || A[1] === B[1]) continue;   // yhteinen nivel
+      if (TORSO.includes(i) && TORSO.includes(j)) continue;
+      if ((attached[j] || []).includes(i) || (attached[i] || []).includes(j)) continue;
+      this.capPairs.push([i, j]);
+    }
+    // kiertorajat: rintakehän pisteet lantion kannassa, pään pisteet rinnan kannassa (selkä ja kaula eivät kierry mihin sattuu)
+    const F0i = this.F0.map((F) => F.clone().invert());
+    const rel = (k, base, g) => [I(k), I(base), g, this.x[I(k)].clone().sub(this.x[I(base)]).applyQuaternion(F0i[g])];
+    this.angLim = [[...rel('neck', 'hip', 0), 0.2], [...rel('upperarm_l', 'hip', 0), 0.2], [...rel('upperarm_r', 'hip', 0), 0.2],
+      [...rel('head_end', 'neck', 1), 0.12], [...rel('head', 'neck', 1), 0.07]];
     this.acc = 0; this.t = 0; this.groundT = 0; this.restT = 0; this.impact = 0; this.hitV = 0;
     this.lift();
   }
-  restore() { for (const [o, q, p] of this.saved) { o.quaternion.copy(q); o.position.copy(p); } }
+  restore() { for (const [o, q, p, sc] of this.saved) { o.quaternion.copy(q); o.position.copy(p); o.scale.copy(sc); } }
+  // tappava isku: nivelrajat pettävät (raajat vääntyvät mihin sattuu), raajat saavat sätkäyksen
+  break() {
+    this.off = { hinge: 1, cone: 1, ang: 1 };
+    for (const c of this.cons) if (c[2] < c[3]) c[2] *= 0.35;   // liikealueiden alarajat löystyvät: raajat taittuvat myttyyn
+    const I = this.idx;
+    for (const n of ['lowerarm_l', 'hand_l', 'lowerarm_r', 'hand_r', 'lowerleg_l', 'foot_l', 'lowerleg_r', 'foot_r']) {
+      _v.set(Math.random() - 0.5, Math.random() * 0.6, Math.random() - 0.5).multiplyScalar(9 * H);
+      this.p[I[n]].sub(_v);
+    }
+    this.restT = 0;
+  }
+  // pää irtoaa: kaulan rajoitteet pois, pää saa vauhtia ylös ja sivulle
+  detachHead() {
+    const I = this.idx, H2 = [I.head, I.head_end];
+    const inHead = (i) => H2.includes(i);
+    this.cons = this.cons.filter(([a, b]) => inHead(a) === inHead(b));
+    this.angLim = this.angLim.filter(([k]) => !inHead(k));
+    this.capPairs.push([0, 2], [1, 2]);
+    const a = Math.random() * Math.PI * 2;
+    _v.set(Math.cos(a) * 4.5, 7 + Math.random() * 3, Math.sin(a) * 4.5).multiplyScalar(H);
+    for (const i of H2) this.p[i].copy(this.x[i]).sub(_v);
+    this.p[I.head_end].x += (Math.random() - 0.5) * 0.04;   // pyörimään
+    this.headOff = true; this.restT = 0;
+  }
   lift() {   // ei aloiteta maan sisältä
     let d = 0;
     this.x.forEach((x, i) => { d = Math.max(d, this.T.height(x.x, x.z) + this.r[i] - x.y); });
@@ -105,12 +151,17 @@ export class Ragdoll {
   velOf(i) { return _v.subVectors(this.x[i], this.p[i]).multiplyScalar(1 / H); }
   step(dt) {
     this.acc = Math.min(this.acc + dt, H * 4);
-    while (this.acc >= H) { this.acc -= H; this.sub(); }
+    while (this.acc >= H) {
+      this.acc -= H;
+      if (this.restT > 0.5) { this.groundT += H; continue; }   // levossa: nukke jää paikalleen (ei pientä tärinää)
+      this.sub();
+    }
     this.t += dt;
   }
   sub() {
     const X = this.x, P = this.p, n = X.length;
     let contact = false, maxV = 0, hitV = 0;
+    const touch = this.touch || (this.touch = new Uint8Array(n)); touch.fill(0);
     for (let i = 0; i < n; i++) {
       const x = X[i], p = P[i];
       let vx = x.x - p.x, vy = x.y - p.y, vz = x.z - p.z;
@@ -119,45 +170,122 @@ export class Ragdoll {
       p.copy(x);
       x.x += vx * damp; x.y += vy * damp + ay * H * H; x.z += vz * damp;
     }
-    // vartalon etusuunnat saranarajoitteita varten
     const I = this.idx;
-    const fP = this.fwLocal[0].clone().applyQuaternion(frameQ(X, this.groups[0], new THREE.Quaternion()));
-    const fC = this.fwLocal[1].clone().applyQuaternion(frameQ(X, this.groups[1], new THREE.Quaternion()));
     for (let it = 0; it < ITER; it++) {
-      for (const [a, b, mn, mx] of this.cons) {
-        const A = X[a], B = X[b];
-        _v.subVectors(B, A); const L = _v.length() || 1e-6;
-        const tgt = L < mn ? mn : L > mx ? mx : L;
-        if (tgt === L) continue;
-        _v.multiplyScalar((L - tgt) / L * 0.5);
-        A.add(_v); B.sub(_v);
+      this.lengths();
+      // vartalon kannat tämän kierroksen asennosta
+      const Fp = frameQ(X, this.groups[0], _qa), Fc = frameQ(X, this.groups[1], _qb);
+      const upP = _e1.subVectors(X[I.spine_03], X[I.hip]).normalize(), fP = _e2.copy(this.fwLocal[0]).applyQuaternion(Fp);
+      fP.addScaledVector(upP, -fP.dot(upP)).normalize();
+      const upC = _e3.subVectors(X[I.neck], X[I.spine_03]).normalize(), fC = _e4.copy(this.fwLocal[1]).applyQuaternion(Fc);
+      fC.addScaledVector(upC, -fC.dot(upC)).normalize();
+      // selän ja kaulan kierto- ja taivutusraja
+      if (!this.off.ang) for (const [k, base, g, r0, tol] of this.angLim) {
+        const tgt = _v.copy(r0).applyQuaternion(g ? Fc : Fp).add(X[base]);
+        _w.subVectors(tgt, X[k]); const d = _w.length();
+        if (d > tol) { _w.multiplyScalar((d - tol) / d * 0.25); X[k].add(_w); X[base].sub(_w); }
       }
-      // polvi taipuu vain eteen, kyynärpää vain taakse (ei yliojennusta väärään suuntaan)
-      this.hinge(I.upperleg_l, I.lowerleg_l, I.foot_l, fP, 1); this.hinge(I.upperleg_r, I.lowerleg_r, I.foot_r, fP, 1);
-      this.hinge(I.upperarm_l, I.lowerarm_l, I.hand_l, fC, -1); this.hinge(I.upperarm_r, I.lowerarm_r, I.hand_r, fC, -1);
+      // lonkka ja olkapää: liikealue kartiona; polvi ja kyynärpää saranoina
+      if (!this.off.cone) this.cone(I.hip, I.upperleg_l, I.lowerleg_l, upP, fP, { back: -0.42, up: 0.55, out: 0.72, inn: -0.28 });
+      if (!this.off.cone) this.cone(I.hip, I.upperleg_r, I.lowerleg_r, upP, fP, { back: -0.42, up: 0.55, out: 0.72, inn: -0.28 });
+      if (!this.off.cone) this.cone(I.spine_03, I.upperarm_l, I.lowerarm_l, upC, fC, { back: -0.7, up: 2, out: 2, inn: -0.5 });
+      if (!this.off.cone) this.cone(I.spine_03, I.upperarm_r, I.lowerarm_r, upC, fC, { back: -0.7, up: 2, out: 2, inn: -0.5 });
+      _e5.crossVectors(upP, fP);
+      if (!this.off.hinge) this.hinge(I.upperleg_l, I.lowerleg_l, I.foot_l, _e5, 2.45, true); if (!this.off.hinge) this.hinge(I.upperleg_r, I.lowerleg_r, I.foot_r, _e5, 2.45, true);
+      _e5.crossVectors(fC, upC);
+      if (!this.off.hinge) this.hinge(I.upperarm_l, I.lowerarm_l, I.hand_l, _e5, 2.55, false); if (!this.off.hinge) this.hinge(I.upperarm_r, I.lowerarm_r, I.hand_r, _e5, 2.55, false);
+      // raajat eivät mene toistensa läpi
+      if (!this.off.caps) for (const [i, j] of this.capPairs) this.capsule(this.caps[i], this.caps[j]);
+      // luiden pituudet viimeisenä, jotta kulmakorjaukset eivät venytä luita
+      this.lengths();
       // maa
       for (let i = 0; i < n; i++) {
         const x = X[i], g = this.T.height(x.x, x.z) + this.r[i];
         if (x.y < g) {
           if (it === 0) { const vy = (x.y - P[i].y) / H; hitV = Math.min(hitV, vy); }
-          x.y = g; contact = true;
-          // kitka: vaakanopeus hiipuu maata vasten
-          P[i].x = x.x - (x.x - P[i].x) * 0.55; P[i].z = x.z - (x.z - P[i].z) * 0.55;
+          x.y = g; contact = true; touch[i] = 1;
           if (P[i].y > x.y) P[i].y = x.y;   // ei pomppua
         }
       }
+    }
+    // kitka kerran askeleessa: maata koskettavien pisteiden vaakanopeus hiipuu
+    for (let i = 0; i < n; i++) if (touch[i]) { P[i].x = X[i].x - (X[i].x - P[i].x) * 0.7; P[i].z = X[i].z - (X[i].z - P[i].z) * 0.7; }
+    // nivelkitka: raajojen liike koko kehon liikkeeseen nähden vaimenee (lihakset ja nivelet eivät ole kitkattomia);
+    // lisäksi suurin nopeus rajataan, jotteivät ristiriitaiset rajoitteet pääse syöttämään liikettä
+    const vc = _v.set(0, 0, 0), free = this.headOff ? [this.idx.head, this.idx.head_end] : [];
+    for (let i = 0; i < n; i++) if (!free.includes(i)) vc.add(_w.subVectors(X[i], P[i]));
+    vc.multiplyScalar(1 / (n - free.length));
+    const vmax = 20 * H;
+    for (let i = 0; i < n; i++) {
+      if (free.includes(i)) continue;   // irronnut pää lentää vapaasti
+      const d = _w.subVectors(X[i], P[i]).sub(vc).multiplyScalar(JOINT_DAMP);
+      const l = d.length(); if (l > vmax) d.multiplyScalar(vmax / l);   // vain raajojen liike kehoon nähden rajataan (putoamisnopeus ei)
+      P[i].subVectors(X[i], d.add(vc));
     }
     for (let i = 0; i < n; i++) maxV = Math.max(maxV, X[i].distanceTo(P[i]) / H);
     if (contact) { if (!this.groundT) this.hitV = Math.min(this.hitV, hitV); this.groundT += H; }
     this.restT = maxV < 0.35 && contact ? this.restT + H : 0;
     this.maxV = maxV;
   }
-  hinge(a, b, c, fw, sg) {
+  lengths() {
+    const X = this.x;
+    for (const [a, b, mn, mx] of this.cons) {
+      const A = X[a], B = X[b];
+      _v.subVectors(B, A); const L = _v.length() || 1e-6;
+      const tgt = L < mn ? mn : L > mx ? mx : L;
+      if (tgt === L) continue;
+      _v.multiplyScalar((L - tgt) / L * 0.5);
+      A.add(_v); B.sub(_v);
+    }
+  }
+  // sarana: distaalisegmentti (b->c) proksimaalisen (a->b) suhteen kulmaan [0, max] taivutusakselin ax ympäri.
+  // Polvessa myös taso pakotetaan (ei sivuttaista taipumista), kyynärpäässä vain väärään suuntaan taipuminen estetään.
+  hinge(a, b, c, ax, max, planar) {
     const A = this.x[a], B = this.x[b], Cc = this.x[c];
-    _w.addVectors(A, Cc).multiplyScalar(0.5);
-    _v.subVectors(B, _w);
-    const d = _v.dot(fw) * sg;
-    if (d < 0.02) B.addScaledVector(fw, (0.02 - d) * sg * 0.5);
+    const t = _h1.subVectors(B, A).normalize(), s = _h2.subVectors(Cc, B); const L = s.length() || 1e-6; s.multiplyScalar(1 / L);
+    const h = _h3.copy(ax).addScaledVector(t, -ax.dot(t)); const hl = h.length();
+    if (hl < 0.3) return;   // akseli kulkee lähes luun suuntaan: ei määritelty
+    h.multiplyScalar(1 / hl);
+    const side = s.dot(h);
+    const sp = _h4.copy(s).addScaledVector(h, -side);
+    const bt = _h5.crossVectors(h, t);   // taivutuksen suunta
+    let th = Math.atan2(sp.dot(bt), sp.dot(t));
+    const ok = th >= 0 && th <= max;
+    if (ok && !planar) return;
+    th = Math.max(0, Math.min(max, th));
+    const k = planar && ok ? 0.3 : 0.5;
+    const nd = _h4.copy(t).multiplyScalar(Math.cos(th)).addScaledVector(bt, Math.sin(th));
+    if (!planar) nd.addScaledVector(h, side).normalize();
+    _v.copy(B).addScaledVector(nd, L).sub(Cc).multiplyScalar(k);
+    Cc.addScaledVector(_v, 0.6); B.addScaledVector(_v, -0.4);   // korjaus jaetaan nivelen molemmille puolille
+  }
+  // kartio: luun suunta (j->k) nivelen kannassa (ylös, eteen, ulos) rajattu: taakse >= back, ylös <= up, ulos <= out, sisään >= inn
+  cone(base, j, k, up, fw, L) {
+    const J = this.x[j], K = this.x[k];
+    const out = _h1.subVectors(J, this.x[base]); out.addScaledVector(up, -out.dot(up)).addScaledVector(fw, -out.dot(fw)).normalize();
+    const d = _h2.subVectors(K, J); const len = d.length() || 1e-6; d.multiplyScalar(1 / len);
+    let f = d.dot(fw), u = d.dot(up), o = d.dot(out);
+    if (f >= L.back && u <= L.up && o <= L.out && o >= L.inn) return;
+    f = Math.max(L.back, f); u = Math.min(L.up, u); o = Math.max(L.inn, Math.min(L.out, o));
+    const nd = _h3.copy(fw).multiplyScalar(f).addScaledVector(up, u).addScaledVector(out, o).normalize();
+    _v.copy(J).addScaledVector(nd, len).sub(K).multiplyScalar(0.5);
+    K.addScaledVector(_v, 0.6); J.addScaledVector(_v, -0.4);
+  }
+  // kapselien välinen törmäys: lähimmät pisteet janoilla erilleen, korjaus jaetaan päätepisteille
+  capsule(ca, cb) {
+    const X = this.x, A = X[ca[0]], B = X[ca[1]], Cp = X[cb[0]], D = X[cb[1]], R = ca[2] + cb[2];
+    const d1 = _h1.subVectors(B, A), d2 = _h2.subVectors(D, Cp), r = _h3.subVectors(A, Cp);
+    const a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r), c = d1.dot(r), b = d1.dot(d2), den = a * e - b * b;
+    let s = den > 1e-8 ? Math.max(0, Math.min(1, (b * f - c * e) / den)) : 0;
+    let t = (b * s + f) / e;
+    if (t < 0) { t = 0; s = Math.max(0, Math.min(1, -c / a)); } else if (t > 1) { t = 1; s = Math.max(0, Math.min(1, (b - c) / a)); }
+    const p1 = _h4.copy(A).addScaledVector(d1, s), p2 = _h5.copy(Cp).addScaledVector(d2, t);
+    const n = p1.sub(p2); const dist = n.length();
+    if (dist >= R || dist < 1e-6) return;
+    n.multiplyScalar((R - dist) / dist);
+    const w = 1 / ((1 - s) ** 2 + s * s + (1 - t) ** 2 + t * t);
+    A.addScaledVector(n, (1 - s) * w); B.addScaledVector(n, s * w);
+    Cp.addScaledVector(n, -(1 - t) * w); D.addScaledVector(n, -t * w);
   }
   // luut pisteiden mukaan
   apply() {

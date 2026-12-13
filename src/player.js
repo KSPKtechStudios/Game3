@@ -133,6 +133,7 @@ function buildRPModel() {
   mixer.setTime(idleT); model.updateMatrixWorld(true);
   // Lepoasento kaikille luille (kävelyn lepokohta, jalat suorina): pysähtyessä koko asento liukuu tähän pehmeästi
   const all = [];
+  let legDims = { L1: 0.47, L2: 0.47, H0: 1.0, ank: 0.08 };
   model.traverse((o) => { if (o.isBone) all.push(o); });
   const idleQ = all.map((bb) => bb.quaternion.clone());
   legs.forEach((bb, k) => { idleQ[all.indexOf(bb)] = legBind[k].clone(); });
@@ -141,6 +142,14 @@ function buildRPModel() {
     const save = all.map((bb) => bb.quaternion.clone());
     all.forEach((bb, i) => bb.quaternion.copy(idleQ[i]));
     model.updateMatrixWorld(true);
+    // jalan mitat käänteiskinematiikkaa varten (seisoma-asennossa jalat suorina, malli maan tasolla)
+    {
+      const ul = bone('_upperleg_l'), ll = bone('_lowerleg_l'), ft = bone('_foot_l');
+      if (ul && ll && ft) {
+        const pu = ul.getWorldPosition(new THREE.Vector3()), pl = ll.getWorldPosition(new THREE.Vector3()), pf = ft.getWorldPosition(new THREE.Vector3());
+        legDims = { L1: pu.distanceTo(pl), L2: pl.distanceTo(pf), H0: pu.y, ank: pf.y };
+      }
+    }
     for (const [th, ft, sg] of [['_upperleg_l', '_foot_l', 1], ['_upperleg_r', '_foot_r', -1]]) {
       const t = bone(th), f = bone(ft);
       if (t) rotateBoneAboutSide(t, model, 0.075 * sg, 0, 0, 1);
@@ -172,10 +181,11 @@ function buildRPModel() {
   return { root, inner, rp: { model, mixer, action, dur, idleT, upR: bone('_upperarm_r'), loR: bone('_lowerarm_r'), head: bone('_head'),
     upL: bone('_upperarm_l'), sp2: bone('_spine_02'), sp3: bone('_spine_03'), neck: bone('_neck'),
     shL: bone('_shoulder_l'), shR: bone('_shoulder_r'), loL: bone('_lowerarm_l'), legs, legBind, legMean, legKind, arms, armMean,
-    hip, hipMean, idleW: 1, runW: 0, all, idleQ, idleHip, runBones, runBase, runPhase: 0, walkRate: 0, bounce: 0, look: { yaw: 0, pitch: 0, ty: 0, tp: 0, next: 0 } } };
+    hip, hipMean, leg: legDims, idleW: 1, runW: 0, all, idleQ, idleHip, runBones, runBase, runPhase: 0, walkRate: 0, bounce: 0, look: { yaw: 0, pitch: 0, ty: 0, tp: 0, next: 0 } } };
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3(), _v3 = new THREE.Vector3();
+const _m4 = new THREE.Matrix4(), _m4b = new THREE.Matrix4(), _red = new THREE.Color(0x8a0a10);
 // Kierretään luuta hahmon omaan sivuttaisakseliin nähden (riippumatta riggauksen luukohtaisista akseleista)
 function rotateBoneAboutSide(boneObj, rootObj, angle, ax = 1, ay = 0, az = 0) {
   rootObj.getWorldQuaternion(_q);
@@ -217,7 +227,7 @@ function applyRun(rp, root, w, ph) {
     const sg = side === 0 ? 1 : -1, o = 6 + side * 2;
     const c = Math.cos(2 * Math.PI * (ph + side * 0.5 - 0.85));
     const arm = 0.85 * Math.sign(c) * Math.pow(Math.abs(c), 0.6);         // + = taakse; terävä, nopea heilahdus ääripäiden välillä
-    const fwd = Math.max(0, -arm) / 0.85;
+    const fwd = Math.pow(Math.max(0, -c), 1.3);   // kyynärpään lisäkoukistus pehmeästi (terävöitetystä heilahduksesta se nytkähti)
     reset(o); rot(o, (0.1 - 0.12 * fwd) * sg, 0, 0, 1); rot(o, arm - 0.1);   // lähellä kylkiä, eteen tullessa kohti keskilinjaa
     reset(o + 1); rot(o + 1, -1.35 - 0.4 * fwd);
   }
@@ -271,18 +281,48 @@ const LEAP_SPLIT = { leg: [[-1.2, 0.55, 0.25], [0.6, 1.55, -0.45]], arm: [[0.45,
 // 3. kurotus: etujalka ojentuu kohti maata, takapolvi heilahtaa koukussa eteen alle, kädet kääntyvät
 const LEAP_REACH = { leg: [[-0.8, 0.22, 0.1], [-0.1, 1.95, -0.15]], arm: [[0.4, 0.2, -0.8], [0.4, -0.7, -0.9]], spine: 0.12 };
 // 4. alastulo = juoksusyklin vaihe 0 (etujalka maahan, takajalka koukussa tulossa eteen), josta juoksu jatkuu suoraan
-const LEAP_LAND = { leg: [[-0.55, 0.25, -0.2], [0.15, 1.45, 0.3]], arm: [[0.2, -0.55, -1.25], [0.2, 0.6, -1.1]], spine: 0.1 };
-// Hiipiminen (kumarainen hiiviskely): koko vartalo kallistuu lantiosta eteen ja yläselkä köyristyy, pää painuu,
-// olkavarret eteen ja kyynärpäät tiukasti koukkuun niin että kädet ovat rinnan edessä. Polvet syvällä koukussa,
-// pitkä matala askel (1,5 m / kierros): nouseva jalka koukistuu lisää, kädet liikkuvat vain vähän.
-const SNEAK_LEAN = 0.32;   // koko vartalon (inner) kallistus eteen; reisiin sama kompensaatio, jotta jalat pysyvät alla
-function sneakPose(ph, amp) {
+// (kädet täsmälleen juoksusyklin vaiheen 0 asennossa: etujalan puoleinen käsi takana, toinen edessä)
+const LEAP_LAND = { leg: [[-0.55, 0.25, -0.2], [0.15, 1.45, 0.3]], arm: [[0.1, 0.52, -1.35], [0.04, -0.72, -1.55]], spine: 0.1 };
+// Hiipiminen (vaaniva kyykkykävely, vrt. "fox walk" ja animaatioiden hiiviskelysykli): lantio matalalla ja polvet
+// syvästi koukussa koko ajan (eivät koskaan suoristu), vartalo taittuu vyötäröltä eteen mutta pää on pystyssä ja
+// katse eteenpäin. Tukijalka pysyy paikallaan maassa (jalkaterän paikka lasketaan, kulmat käänteiskinematiikalla).
+// Askeleessa jalka nousee nopeasti ja polvi korkealle, mutta laskeutuu hitaasti ja varovasti päkiä edellä.
+// Kädet koukussa vyötärön korkeudella hieman edessä ja sivuilla (tasapaino), liikkuvat vain vähän.
+const SNEAK_DIP = 0.27, SNEAK_STRIDE = 0.62, SNEAK_DUTY = 0.64, SNEAK_LIFT = 0.2;   // m, m, tukivaiheen osuus, m
+const SNEAK_LEAN = 0.42;   // rad: koko vartalo kallistuu lantiosta eteen (jalkojen kulmat lasketaan maailmassa ja kompensoidaan)
+const SNEAK_CYCLE = SNEAK_STRIDE / SNEAK_DUTY;                                       // m kuljettu / kierros
+// jalkaterän paikka lantion suhteen -> [reisi, polvi] (sagittaalitasossa)
+function legIK(L, z, y, hipH) {
+  const dz = z, dy = hipH - (L.ank + y), D = Math.min(L.L1 + L.L2 - 1e-3, Math.hypot(dz, dy));
+  const a = Math.atan2(dz, dy);
+  const b = Math.acos(Math.max(-1, Math.min(1, (L.L1 * L.L1 + D * D - L.L2 * L.L2) / (2 * L.L1 * D))));
+  const k = Math.acos(Math.max(-1, Math.min(1, (L.L1 * L.L1 + L.L2 * L.L2 - D * D) / (2 * L.L1 * L.L2))));
+  return [-(a + b), Math.PI - k];
+}
+function sneakPose(ph, amp, L, dip) {
+  const hipH = L.H0 - dip;
   const leg = [0, 1].map((sd) => {
-    const a = 2 * Math.PI * (ph + sd * 0.5);
-    return [-0.62 - SNEAK_LEAN + 0.48 * Math.sin(a) * amp, 1.35 + 0.5 * Math.max(0, Math.cos(a)) * amp, 0.05 - SNEAK_LEAN];
+    const p = (ph + sd * 0.5) % 1, S = SNEAK_STRIDE * amp;
+    let z, y, fa;
+    if (p < SNEAK_DUTY) {                                 // tukivaihe: jalka paikallaan maassa, lantio kulkee yli
+      const u = p / SNEAK_DUTY;
+      z = S * (0.5 - u); y = 0;
+      fa = u < 0.12 ? 0.3 * (1 - u / 0.12) : u > 0.8 ? 0.45 * (u - 0.8) / 0.2 : 0;   // päkiältä kantapäälle, lopussa kanta nousee
+    } else {                                              // heilahdus: nopea nosto, hidas varovainen lasku
+      const u = (p - SNEAK_DUTY) / (1 - SNEAK_DUTY);
+      const e = 1 - Math.pow(1 - u, 2.2);
+      z = S * (e - 0.5);
+      y = SNEAK_LIFT * amp * (u < 0.3 ? Math.sin(Math.PI / 2 * u / 0.3) : Math.pow(Math.cos(Math.PI / 2 * (u - 0.3) / 0.7), 1.6));
+      fa = 0.45 - 0.15 * u;                               // varpaat alaspäin, päkiä koskettaa ensin
+    }
+    const [th, kn] = legIK(L, z + 0.04, y, hipH);
+    return [th - SNEAK_LEAN, kn, fa - SNEAK_LEAN];   // kallistettu vartalo: kulmat lantion kannassa
   });
-  const arm = [0, 1].map((sd) => [0.24, -0.62 - 0.12 * Math.sin(2 * Math.PI * (ph + sd * 0.5) + Math.PI) * amp, -1.95]);
-  return { leg, arm, spine: 0.5 };
+  const arm = [0, 1].map((sd) => {
+    const c = Math.sin(2 * Math.PI * (ph + sd * 0.5));
+    return [0.32, -0.42 + 0.1 * c * amp, -1.2];
+  });
+  return { leg, arm, spine: 0.14 };
 }
 // Kroolaus (vartalo vaakatasossa): käsi kiertää täyden kierroksen. Veto veden alla pään yli -> reiteen
 // (koukistuva kyynärpää), palautus ilmassa sivun kautta korkealla kyynärpäällä. Jalat potkivat nopeaa
@@ -318,7 +358,8 @@ function fallPose(t, chaos) {
 const LIE = { leg: [[-0.25, 0.35, 0.3], [-0.08, 0.15, 0.3]], arm: [[1.2, -0.25, -0.35], [0.95, -0.45, -0.5]], spine: 0 };
 const FALL_FLAIL = 2.8, FALL_TUMBLE = 13;   // m: tästä korkeudesta huitominen, tästä sekoilu ja pyöriminen + maahan tömähdys
 const KNOCK_LIE = 1.3, KNOCK_UP = 0.75;     // s maassa makaamista ja ylösnousua
-const RAG_AFTER = 1.1;                       // s huitomista ennen kuin pitkä pudotus muuttuu ragdolliksi
+const HEAD_OFF = 0.35;                       // tappavassa pudotuksessa pää irtoaa joka ~kolmannella kerralla
+const RAG_AFTER = 0.7;                       // s huitomista ennen kuin pitkä pudotus muuttuu ragdolliksi
 const LEAP_KEYS = [[0, LEAP], [0.3, LEAP_SPLIT], [0.72, LEAP_REACH], [1, LEAP_LAND]];
 const LEAP_FLIGHT = 0.66;   // s, loikan lentoaika (4,6 m/s ylös, painovoima 12/20)
 const ROCK_STEP = { up: 0.35, slope: 1.0, small: 0.5 };   // askel kiven loivalle osalle (m), suurin kävelykaltevuus, matala kivi   // s kyykyssä ennen irtoamista
@@ -368,13 +409,69 @@ export class Player {
     if (!R) return;
     R.step(dt);
     // isku maahan: sama pudotusvahinko kuin jaloilleen tullessa
-    if (R.groundT > 0 && !R.hitDone) { R.hitDone = true; if (R.hitV < -17) this.damage((-R.hitV - 17) * 4, game); }
+    if (R.groundT > 0 && !R.hitDone) {
+      R.hitDone = true;
+      if (R.hitV < -17) {
+        const was = this.hp;
+        this.damage((-R.hitV - 17) * 5, game);   // nuken isku on kovempi kuin jaloilleen tullessa (tappava noin 27 m:stä)
+        if (was > 0 && this.hp <= 0) this.splat(game);
+      }
+    }
+    // irronneen pään paikka ja kaulasta suihkuava veri
+    if (this.headObj && R.headOff) {
+      const hb = this.headObj.bone, I = R.idx;
+      this.headObj.root.updateMatrixWorld(true);
+      _m4.compose(R.x[I.head], R.byName.head.T, _v3.setScalar(this.headObj.s));
+      _m4.premultiply(_m4b.copy(this.headObj.root.matrixWorld).invert());
+      _m4.decompose(hb.position, hb.quaternion, hb.scale);
+      // muun vartalon kutistuspiste pään sisään (muuten kaulan sekapainotetut verteksit venyivät kauas)
+      this.headObj.top.position.copy(this.headObj.root.worldToLocal(_v3.copy(R.x[I.head])));
+      const hx = R.x[I.head];
+      if (!this.headObj.landed && hx.y < this.world.terrain.height(hx.x, hx.z) + 0.16) { this.headObj.landed = true; game.gore?.decal(hx.x, hx.z, 0.4); }   // pää mätkähtää maahan
+      if (R.t - this.headObj.t0 < 3.5 && game.particles) {
+        const nk = R.x[I.neck], dir = _v3.subVectors(nk, R.x[I.spine_03]).normalize().multiplyScalar(4.5);
+        game.particles.emit(nk.x, nk.y, nk.z, 5, 0x9a0812, { speed: 0.8, up: 1, grav: -14, life: 0.7, spread: 0.05, glow: 0.85, vel: [dir.x, dir.y, dir.z] });
+      }
+    }
     const pv = R.pelvis, g = this.world.terrain.height(pv.x, pv.z);
     this.pos.set(pv.x, Math.max(g, pv.y - 0.95), pv.z); this.vel.set(0, 0, 0); this.visY = this.pos.y;
     m.root.position.copy(this.pos); m.root.updateMatrixWorld(true);
     R.apply();
+    if (R.headOff && R.byName.head) { R.byName.head.bone.scale.setScalar(1e-3); }   // pää on irti: ruumiista jää vain kaulan tynkä
     // elossa: maassa makaamisen jälkeen ylös
     if (this.alive && R.groundT > 1.3 && (R.restT > 0.3 || R.groundT > 3.5)) this.endRagdoll(true);
+  }
+
+  // Tappava pudotus: raajat vääntyvät myttyyn, veri räjähtää, sisälmyksiä lentää ja välillä pää irtoaa
+  splat(game) {
+    const R = this.rag, m = this.model;
+    this.splatted = true;
+    R.break();
+    game.gore?.splat(R.pelvis, game);
+    game.sfx?.splat?.();
+    // verinen ukko
+    this.tinted = [];
+    m.rp.model.traverse((o) => { if (o.isMesh && o.material) for (const mt of [].concat(o.material)) if (mt.color && !this.tinted.some((t) => t[0] === mt)) { this.tinted.push([mt, mt.color.clone()]); mt.color.lerp(_red, 0.5); } });
+    if (Math.random() < HEAD_OFF) this.cutHead(game);
+  }
+
+  cutHead(game) {
+    const R = this.rag, m = this.model;
+    R.detachHead();
+    // irtopää: kopio hahmosta, josta näkyy vain pää (muut luut kutistettu pisteeksi), pään luu suoraan kopion juureen
+    const c = SkeletonUtils.clone(m.rp.model);
+    let head = null, top = null;
+    c.traverse((o) => { if (o.isBone && /_head$/.test(o.name)) head = o; if (o.isBone && !top) top = o; });
+    if (!head || !top) return;
+    const root = new THREE.Group(); root.add(c); game.scene.add(root);
+    c.position.set(0, 0, 0); c.updateMatrixWorld(true);
+    c.add(head);   // irti kaulasta
+    top.scale.setScalar(1e-4);
+    c.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; } });
+    // luun todellinen maailmamittakaava (riggauksen armatuurilla on oma mittakaavansa)
+    const ws = R.byName.head.bone.getWorldScale(new THREE.Vector3()).x;
+    this.headObj = { root: c, bone: head, top, s: ws, t0: R.t };
+    game.gore?.items.push({ obj: root, t: -20, kind: 'head', bone: head, s0: head.scale.x });
   }
 
   endRagdoll(getUp) {
@@ -383,6 +480,8 @@ export class Player {
     this.rag = null; rp.spin = null; rp.lie0 = null; rp.fallW = 0; rp.airW = 0; rp.fallT = 0;
     this.fallMode = 0; this.jumped = false; this.vel.set(0, 0, 0);
     m.inner.rotation.set(0, 0, 0); m.inner.position.y = 0.9;
+    if (this.tinted) { for (const [mt, col] of this.tinted) mt.color.copy(col); this.tinted = null; }
+    this.headObj = null; this.splatted = false;
     if (!getUp) { R.restore(); this.getup = null; return; }
     // Ylösnousu: hahmo kääntyy niin, että nousu on lyhin kierto makuuasennosta pystyyn (selältä noustaan jalkojen
     // suuntaan, mahalta pään suuntaan); asento liukuu ragdollin asennosta kyykyn kautta seisomaan.
@@ -440,7 +539,7 @@ export class Player {
     const sprinting = input.down('ShiftLeft') && len > 0 && this.stamina > 0 && !this.swimming;
     if (sprinting) { speed = 6.2; this.stamina -= 18 * dt; this.stDelay = 1; if (this.sneak) this.setSneak(false); }
     if (this.swimming && this.sneak) this.setSneak(false);
-    if (this.sneak) speed = 1.45;                 // hiipiessä hiljaa ja hitaasti
+    if (this.sneak) speed = 1.2;                  // hiipiessä hiljaa ja hitaasti
     if (this.swimming) {
       speed = ahti ? 6 : 2.8;
       if (!ahti && len > 0) { this.stamina -= 6 * dt; this.stDelay = 1; }
@@ -504,7 +603,12 @@ export class Player {
         else if ((this.jumpPrep += dt) >= tot) {
           vel.y = this.runJump ? 4.6 : 4.9; this.onGround = false; this.jumpPrep = -1;
           this.jumped = true; this.airT = 0; if (!this.runJump) this.jumpLead = !this.jumpLead;
-          if (this.runJump) { vel.x *= 1.12; vel.z *= 1.12; }   // harppaus kantaa juoksua pidemmälle
+          if (this.runJump) {
+            vel.x *= 1.12; vel.z *= 1.12;   // harppaus kantaa juoksua pidemmälle
+            // juoksusykli odottaa lennon ajan alastulon vaiheessa (etujalka maahan): vaihe vaihdetaan nyt, kun loikan asento
+            // peittää sen kokonaan, eikä vasta maahan osuessa (silloin hyppäys näkyi häivytyksen alta nykäisynä)
+            if (this.model.rp) this.model.rp.runPhase = this.jumpLead ? 0.5 : 0;
+          }
         }
       }
     }
@@ -557,7 +661,7 @@ export class Player {
       if (!wasGround && (this.jumped || this.airT > 0.25)) {   // laskeutuminen: polvet joustavat iskun mukaan
         this.landT = 0; this.landAmt = Math.min(1, Math.max(this.landBig ? 0.9 : 0.35, -vel.y / 9)); this.landBig = false;
         // harppauksen jälkeen juoksu jatkuu siitä vaiheesta, johon lento päättyi (etujalka maahan), ilman kyykkyä
-        if (this.jumped && this.runJump && this.model.rp) { this.model.rp.runPhase = this.jumpLead ? 0.5 : 0; this.landAmt *= 0.25; }
+        if (this.jumped && this.runJump && this.model.rp) this.landAmt *= 0.25;
       }
       this.jumped = false;
       pos.y = g2; vel.y = 0; this.onGround = true;
@@ -694,7 +798,7 @@ export class Player {
     if (grounded) this.rpTime = (this.rpTime + dt * rp.walkRate * rp.dur) % rp.dur;
     // Juoksusykli: kaksi askelta 3,8 m:llä (6,2 m/s -> noin 3,3 askelta/s)
     if (moving && grounded) rp.runPhase = (rp.runPhase + dt * hs / 3.8) % 1;
-    if (grounded && hs > 0.1) rp.sneakPh = ((rp.sneakPh || 0) + dt * hs / 1.5) % 1;
+    if (grounded && hs > 0.1) rp.sneakPh = ((rp.sneakPh || 0) + dt * hs / SNEAK_CYCLE) % 1;
     rp.swimPh = ((rp.swimPh || 0) + dt * (this.swimming ? 0.32 + hs * 0.28 : 0)) % 1;
     rp.idleW += ((moving ? 0 : 1) - rp.idleW) * Math.min(1, dt * 3.5);
     const iw = rp.idleW * rp.idleW * (3 - 2 * rp.idleW);
@@ -730,7 +834,7 @@ export class Player {
     const inAir = !this.onGround && !this.swimming && (this.jumped || this.airT > 0.15);
     rp.airW = this.jumped && inAir ? 1 : (rp.airW || 0) + ((inAir ? 1 : 0) - (rp.airW || 0)) * Math.min(1, dt * (inAir ? 28 : 18));   // hypyssä asento jatkuu ponnistuksesta suoraan
     let dip = 0;
-    if (rp.sneakW > 0.01) { applyPose(rp, m.root, rp.sneakW, sneakPose(rp.sneakPh || 0, Math.min(1, hs / 1.2))); dip = 0.3 * rp.sneakW; }
+    if (rp.sneakW > 0.01) { applyPose(rp, m.root, rp.sneakW, sneakPose(rp.sneakPh || 0, Math.min(1, hs / 0.9), rp.leg, SNEAK_DIP)); dip = SNEAK_DIP * rp.sneakW; }
     if (rp.swimW > 0.01) applyPose(rp, m.root, rp.swimW, swimPose(rp.swimPh || 0, m.inner.rotation.x));
     // Putoaminen korkealta: huitominen tai sekoilu
     const falling = !this.onGround && !this.swimming && this.fallMode > 0;
@@ -760,7 +864,8 @@ export class Player {
     } else rp.prepW = 0;
     if (rp.airW > 0.01) {
       let P;
-      if (this.runJump && this.jumped) {
+      if (!this.jumped && !inAir && rp.airP) P = rp.airP;   // alastulon jälkeen viimeinen ilma-asento häivytetään (ei vaihtoa toiseen asentoon = ei nykäisyä)
+      else if (this.runJump && this.jumped) {
         // loikka: lennon aikana jalat ja kädet liikkuvat läpi koko liikkeen (ponnistus -> saksaus -> alastulo)
         const p = Math.min(1, this.airT / LEAP_FLIGHT), sm = (x) => x * x * (3 - 2 * x);
         let ki = 0; while (ki < LEAP_KEYS.length - 2 && p > LEAP_KEYS[ki + 1][0]) ki++;
@@ -774,8 +879,9 @@ export class Player {
         if (this.jumped) { const k = Math.min(1, this.airT / 0.4); P = mixPose(JUMP_TAKEOFF, P, k * k * (3 - 2 * k)); }
         if (this.jumpLead) P.leg.reverse();
       }
+      if (this.jumped) rp.airP = P; else if (inAir) rp.airP = null;
       applyPose(rp, m.root, rp.airW, P);
-    }
+    } else rp.airP = null;
     if (rp.fallW > 0.01) applyPose(rp, m.root, rp.fallW, fallPose(rp.fallT || 0, this.fallMode === 2));
     // Maassa makaaminen pitkän pudotuksen jälkeen ja ylösnousu kyykyn kautta
     let lieW = 0, upU = 0;
@@ -818,7 +924,7 @@ export class Player {
     // Raatajan asento: selkä kumarassa eteenpäin, kaula ja pää kompensoivat (katse eteen)
     m.root.updateMatrixWorld(true);
     if (rp.sp2) {
-      rotateBoneAboutSide(rp.sp2, m.root, 0.09 + 0.24 * rw);
+      rotateBoneAboutSide(rp.sp2, m.root, 0.09 + 0.24 * rw + 0.14 * (rp.sneakW || 0));   // hiipiessä vyötäröltä eteen
       rotateBoneAboutSide(rp.sp2, m.root, 0.045 * sway * walkW * (1 - 0.6 * run), 0, 0, 1); rp.sp2.updateMatrixWorld(true);
     }
     if (rp.sp3) { rotateBoneAboutSide(rp.sp3, m.root, 0.07 + 0.1 * rw - 0.022 * breath * idle); rp.sp3.updateMatrixWorld(true); }
@@ -842,7 +948,7 @@ export class Player {
       rotateBoneAboutSide(rp.neck, m.root, L.yaw * 0.4, 0, 1, 0); rp.neck.updateMatrixWorld(true);
     }
     if (rp.head) {
-      rotateBoneAboutSide(rp.head, m.root, -0.06 - 0.14 * rw + L.pitch * 0.6 + 0.012 * breath * idle);
+      rotateBoneAboutSide(rp.head, m.root, -0.06 - 0.14 * rw + L.pitch * 0.6 + 0.012 * breath * idle - 0.12 * (rp.sneakW || 0));
       rotateBoneAboutSide(rp.head, m.root, L.yaw * 0.6, 0, 1, 0);
     }
     // Kädet roikkuvat luonnollisesti; kävellessä hieman irti kyljistä. Paikallaan pieni hengityksen tahtinen liike.
