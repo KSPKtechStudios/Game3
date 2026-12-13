@@ -119,8 +119,9 @@ const SLIDES = [
   { src: korvenNuotio, pos: '75% 50%' },   // nuotio ja tietäjä oikealla, valikon alla polku
   { src: sammonRyosto, pos: '50% 40%' },
 ];
-const SHOW = 80;   // s / kuva
-const FADE = 3.2;  // ristihäivytys
+// GTA V:n latausruutujen tahti: kuva näkyy noin 10-12 s ja liukuu koko ajan hitaasti, vaihto pehmeällä häivytyksellä
+const SHOW = 11;   // s / kuva
+const FADE = 1.8;  // ristihäivytys
 
 export class Menu {
   constructor(game) {
@@ -210,13 +211,13 @@ export class Menu {
     el.style.backgroundPosition = s.pos;
     el.style.zIndex = 2; prev.style.zIndex = 1;
     const zin = this.n % 2 === 0;
-    const a = Math.random() * Math.PI * 2, d = 1.6;
-    const z0 = zin ? 1.02 : 1.1, z1 = zin ? 1.1 : 1.02;
+    const a = Math.random() * Math.PI * 2, d = 1.2;
+    const z0 = zin ? 1.02 : 1.08, z1 = zin ? 1.08 : 1.02;
     const p0 = `translate(${(Math.cos(a) * d).toFixed(2)}%, ${(Math.sin(a) * d * 0.6).toFixed(2)}%)`;
     const p1 = `translate(${(-Math.cos(a) * d).toFixed(2)}%, ${(-Math.sin(a) * d * 0.6).toFixed(2)}%)`;
     const T = (SHOW + FADE * 2) * 1000, fl = s.flip ? ' scaleX(-1)' : '';
     el.getAnimations().forEach((x) => x.cancel());
-    el.animate([{ transform: `scale(${z0}) ${p0}${fl}` }, { transform: `scale(${z1}) ${p1}${fl}` }], { duration: T, easing: 'cubic-bezier(.37,0,.63,1)', fill: 'forwards' });
+    el.animate([{ transform: `scale(${z0}) ${p0}${fl}` }, { transform: `scale(${z1}) ${p1}${fl}` }], { duration: T, easing: 'linear', fill: 'forwards' });
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: (first ? 2.2 : FADE) * 1000, easing: 'ease-in-out', fill: 'forwards' });
     if (!first) prev.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE * 1000, delay: FADE * 600, easing: 'ease-in', fill: 'forwards' });
     this.top = 1 - this.top; this.idx = (this.idx + 1) % SLIDES.length; this.n++;

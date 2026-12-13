@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.7] — 2026-12-13
+### Korjattu
+- Valikon taustakuvat sumeita: pikseliruudukko palautettu ja kuvat terävöity, joten selain vain pienentää niitä.
+### Muutettu
+- Kuvat vaihtuvat GTA:n tapaan noin 11 sekunnin välein, ja zoomi on tasainen ja kevyt.
+
 ## [0.30.6] — 2026-12-13
 ### Lisätty
 - Uusi päävalikko: elävät taustakuvat (hidas zoomi, häivytys), Valheim-henkinen tarkka pikselitaide vasemmassa reunassa (Pelaa, Asetukset, Lopeta).

@@ -1079,3 +1079,24 @@ Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
     - Skaalaus on kokonaisluku laitepikseleitä (1–2,2 CSS-pikseliä näytön korkeuden mukaan).
     - Valintanuoli ja koristeviiva on tehty samalla sävytyksellä.
   - 3D-maailma piirretään valikon aikana vain joka 30. ruutu (se on kuvien alla), mikä säästää akkua.
+
+## v0.30.7 — Terävämmät valikkokuvat, GTA-tahti
+
+- **Miksi kuvat olivat sumeita:** taajuusanalyysi (gradientin FFT) paljasti, että lähdekuvat ovat jo valmiiksi
+  suurennettua pikselitaidetta:
+  - korven nuotio on aidosti 746 × 320 px 2× suurennettuna
+  - Sammon ryöstössä on epäsäännöllinen ruudukko ja pehmeät reunat
+  - lisäksi chatin webp-pakkaus pehmentää molempia
+
+  Selain venytti kuvat vielä 2–3-kertaisiksi bilineaarisesti, joten tulos oli suttuinen.
+- **`tools/menu_art.py`** (lähteet `assets/menu/lahde/`):
+  - Nuotiokuva palautetaan alkuperäiseen 2 px ruudukkoon:
+    - ruudukon vaihe haetaan gradienttienergiasta
+    - lohkon mediaani poistaa pakkauskohinan
+    - kuva suurennetaan lähimmän naapurin menetelmällä 2984 × 1280 px:iin
+  - Sammon ryöstöstä 4 px ruudukko söi yksityiskohtia (kasvot), joten se pidetään täydellä resoluutiolla:
+    kevyt UnsharpMask ja 2× lähin naapuri (3344 × 1882 px).
+  - Selain nyt vain pienentää kuvaa, joten pikselit pysyvät terävinä myös zoomissa.
+- **Tahti:** GTA V:n latausruutujen tarkkaa ajoitusta ei löytynyt lähteistä. Nyt kuva näkyy 11 s ja vaihtuu
+  1,8 s ristihäivytyksellä.
+  - Zoomi 1,02 ↔ 1,08 ja panorointi ±1,2 %, tasaisella nopeudella koko näyttöajan, myös häivytyksen läpi.
