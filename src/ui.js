@@ -1,4 +1,5 @@
 // HUD ja valikot (DOM-pohjainen käyttöliittymä).
+import { setPixelLabel } from './menu.js';
 const PI2 = Math.PI * 2;
 const wrap = (a) => { while (a > Math.PI) a -= PI2; while (a < -Math.PI) a += PI2; return a; };
 
@@ -24,8 +25,8 @@ export class UI {
       // Kaksivaiheinen vahvistus (confirm() ei toimi kaikissa upotuksissa)
       if (game.hasSave() && !btnNew.dataset.armed) {
         btnNew.dataset.armed = '1';
-        btnNew.textContent = 'Korvaa tallennus?';
-        setTimeout(() => { delete btnNew.dataset.armed; btnNew.textContent = 'Uusi peli'; }, 4000);
+        setPixelLabel(btnNew, 'Korvaa tallennus?');
+        setTimeout(() => { delete btnNew.dataset.armed; setPixelLabel(btnNew, 'Uusi peli'); }, 4000);
         return;
       }
       game.start(false);
@@ -93,10 +94,12 @@ export class UI {
     this.$('menu').classList.remove('hidden');
     this.$('hud').classList.add('hidden');
     this.$('btn-continue').style.display = hasSave ? '' : 'none';
+    this.g.menu?.setActive(true);
   }
   hideMenu() {
     this.$('menu').classList.add('hidden');
     this.$('hud').classList.remove('hidden');
+    this.g.menu?.setActive(false);
   }
   qualityLabel(q) {
     const b = this.$('btn-quality');

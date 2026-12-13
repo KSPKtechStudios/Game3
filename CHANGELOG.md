@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.6] — 2026-12-13
+### Lisätty
+- Uusi päävalikko: elävät taustakuvat (hidas zoomi, häivytys), Valheim-henkinen tarkka pikselitaide vasemmassa reunassa (Pelaa, Asetukset, Lopeta).
+### Korjattu
+- Veden välke (v0.30.5:ssä paheni): heijastukset pehmeämpiä ja vakaampia, lyhyet aallot hillitympiä.
+
 ## [0.30.5] — 2026-12-13
 ### Korjattu
 - Veden tärinä: liian lyhyet aallot suodatetaan pikselikoon mukaan, ja heijastuksen osumakohta tarkennetaan.

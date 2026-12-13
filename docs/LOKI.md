@@ -1038,3 +1038,44 @@ Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
   - Aaltokomponentit suodatetaan nyt pikselin todellisen jalanjäljen mukaan (`dFdx`/`dFdy` pinnan
     xz-paikasta): alle noin 3 pikselin aallot häivytetään.
   - SSR-osuma tarkennetaan puolitushaulla (5 askelta), joten heijastus ei hypi askelvälin sisällä.
+
+## v0.30.6 — Uusi päävalikko, välkkyvä vesi korjattu
+
+- **Vesi välkkyi enemmän (ohje 72):** v0.30.5 oli virhe. Mittasin ruutujen välisen eron täsmälleen 1/60 s
+  askelin (`clock.getDelta` korvattu testissä).
+  - Tulokset järvellä:
+
+    | Versio | Keskiero | Isot muutokset |
+    |---|---|---|
+    | v0.30.4 | 2,75 | 0,96 % |
+    | v0.30.5 | 5,1 | 2,1 % |
+    | v0.30.6 | 2,15 | 0,64 % |
+
+  - v0.30.5:n syy: pikselijalanjälkeen perustuva suodatus jätti lyhyitä aaltoja enemmän näkyviin kuin vanha
+    etäisyyshäivytys.
+  - Erotuskuvasta näkyi, että välke tulee puiden heijastuksista: ohuet rungot hyppivät pikselistä toiseen.
+  - Korjaukset:
+    - etäisyyshäivytys ja jalanjälkisuodatus yhdessä
+    - lyhyillä aalloilla luonnollisesti pienempi jyrkkyys (√(1,2/k))
+    - heijastussäde puolet loivemmalla normaalilla
+    - heijastusnäyte 5 näytteen ristisumennuksella (`reflTap`)
+- **Päävalikko (ohjeet 73–76):** uusi `src/menu.js`.
+  - Taustakuvat:
+    - `assets/menu/korven_nuotio.webp` ja `sammon_ryosto.webp` (käyttäjän kuvat), upotettu dataurl-muodossa.
+    - Kuva vaihtuu 80 s välein 3,2 s ristihäivytyksellä.
+    - Koko näyttöajan hyvin hidas Ken Burns -zoomi (1,02 ↔ 1,10, vuorotellen sisään ja ulos) ja pieni
+      satunnainen panorointi.
+  - Valikko on vasemmassa reunassa: SARAJA, alaotsikko, koristeviiva sekä Pelaa, Asetukset ja Lopeta.
+    - Pelaa avaa: Jatka (jos tallennus), Uusi peli, siemenkenttä, Takaisin.
+    - Asetukset avaa grafiikka-asetukset. Laatupainike on siirretty sinne.
+    - Lopeta yrittää sulkea ikkunan. Selain sallii sen vain skriptin avaamalle ikkunalle, joten muuten näytetään
+      hyvästelyruutu.
+    - Näppäimistöohjaus: nuolet / W S, Enter, Esc.
+  - Pikselitaide:
+    - Ensimmäinen 5 × 7 -bittikarttafontti oli käyttäjän mielestä liian karkea, joten se korvattiin.
+    - Teksti piirretään serif-kirjaimistolla pienellä resoluutiolla ja kynnystetään koviksi pikseleiksi.
+    - Teksti sävytetään käsin: metallinen paletti heijastusraidalla, viisteet, taottu tekstuuri, ääriviiva ja
+      pudotusvarjo.
+    - Skaalaus on kokonaisluku laitepikseleitä (1–2,2 CSS-pikseliä näytön korkeuden mukaan).
+    - Valintanuoli ja koristeviiva on tehty samalla sävytyksellä.
+  - 3D-maailma piirretään valikon aikana vain joka 30. ruutu (se on kuvien alla), mikä säästää akkua.

@@ -150,7 +150,7 @@ const COMP_FS = COMMON + `
   float distAt(vec2 uv){ float z = textureLod(tDepth, uv, 0.0).x; return z >= 0.99999 ? 1e5 : length(worldAt(uv, z) - camPos); }
   // Tuulen nostamat aallot: komponentit tuulen suunnan ympärillä, syvän veden dispersio w = sqrt(g k)
   // (pitkät aallot kulkevat nopeammin). Voimakkuus tuulen mukaan; lyhyet väreet häivytetään kaukana.
-  vec2 waveGrad(vec2 p, float foot){
+  vec2 waveGrad(vec2 p, float foot, float dist){
     vec2 wd = normalize(windDir + vec2(1e-4, 0.0));
     float amp = 0.45 + windAmt * 2.4;                                     // tyynellä väreitä, myrskyllä kunnon aallokko
     vec2 g = vec2(0.0);
@@ -162,11 +162,19 @@ const COMP_FS = COMMON + `
       vec2 d = vec2(wd.x * cos(a) - wd.y * sin(a), wd.x * sin(a) + wd.y * cos(a));
       // suodatus pikselin jalanjäljen mukaan: aalto, jonka pituus on alle ~3 pikseliä, häivytetään (muuten se
       // laskostuu pikselöityyn kuvaan ja heijastukset/kiilto välkkyvät ruudusta toiseen = "tärinä")
-      float s = 0.034 * amp * (1.0 - smoothstep(0.6, 1.8, k * foot));
+      // lyhyillä aalloilla pienempi jyrkkyys (luonnollinen spektri), ja ne häivytetään jo lähellä
+      float s = 0.034 * amp * sqrt(1.2 / k) * 1.35 * (1.0 - smoothstep(0.3, 1.2, k * foot)) * (1.0 - smoothstep(6.0 / k, 30.0 / k, dist));
       g += d * cos(dot(d, p) * k - time * sqrt(9.81 * k) * 0.55 + fi * 1.7) * s;   // hidastettu: rauhallisempi liike
       k *= 1.45;
     }
     return g;
+  }
+  // Heijastuksen näyte: pieni ristisumennus (5 näytettä), jotta ohuet rungot eivät välky pikselistä toiseen
+  vec3 reflTap(vec2 uv){
+    vec2 px = 1.5 / vec2(textureSize(tScene, 0));
+    return textureLod(tScene, uv, 0.0).rgb * 0.36
+      + (textureLod(tScene, uv + vec2(px.x, 0.0), 0.0).rgb + textureLod(tScene, uv - vec2(px.x, 0.0), 0.0).rgb
+       + textureLod(tScene, uv + vec2(0.0, px.y), 0.0).rgb + textureLod(tScene, uv - vec2(0.0, px.y), 0.0).rgb) * 0.16;
   }
   vec3 applyFog(vec3 col, vec3 wp, float dist, vec3 rd){
     vec3 fc = mix(fogColor, fogSun, pow(max(dot(rd, lightDir), 0.0), sunSpread)) * mix(vec3(1.0), vec3(1.07, 1.0, 0.84), heat);   // helteessä lämmin auer
@@ -203,7 +211,7 @@ const COMP_FS = COMMON + `
       vec3 P = camPos + rd * tw;
       // Valheimin tapaan pinta on sileä ja realistinen; pikseligrafiikkaa on vain vaahdossa ja levässä
       vec2 Pq = P.xz;
-      vec2 g = waveGrad(Pq, clamp(foot, 0.002, 5.0)) * mix(1.0, 0.45, smoothstep(40.0, 200.0, tw));
+      vec2 g = waveGrad(Pq, clamp(foot, 0.002, 5.0), tw) * mix(1.0, 0.45, smoothstep(40.0, 200.0, tw));
       // Pelaajan ympärillä simuloitu aaltokenttä (waterfx.js): kallistus korkeuskentän keskeiserotuksista
       vec2 wuv = (Pq - waveOrigin) / waveSize; vec2 gw = vec2(0.0); float fm = 0.0;
       if (waveActive > 0.0 && wuv.x > 0.0 && wuv.y > 0.0 && wuv.x < 1.0 && wuv.y < 1.0) {
@@ -231,7 +239,8 @@ const COMP_FS = COMMON + `
       vec3 deep = mix(fogColor * vec3(0.05, 0.1, 0.07) + skyTop * vec3(0.01, 0.025, 0.04), (fogColor * 0.5 + lightColor * 0.2) * vec3(0.08, 0.105, 0.04), bw);
       vec3 waterCol = refr * trans + deep * (1.0 - trans);
       // SSR: marssitaan heijastussädettä maailmassa ja verrataan syvyyspuskuriin
-      vec3 r = reflect(rd, n); r.y = abs(r.y);
+      // heijastussäde loivemmalla normaalilla: heijastus väreilee pehmeästi eikä hypi (välkyntä)
+      vec3 r = reflect(rd, normalize(vec3(-g.x * 0.5, 1.0, -g.y * 0.5))); r.y = abs(r.y);
       vec3 refl = mix(fogColor, skyTop, clamp(r.y * 2.0, 0.0, 1.0));
       if (ssr > 0.5) {
         vec3 q = P; float stepL = 0.35; vec2 lastSky = vec2(-1.0);
@@ -255,12 +264,12 @@ const COMP_FS = COMMON + `
             c = viewProj * vec4(qb, 1.0); suv = clamp(c.xy / c.w * 0.5 + 0.5, 0.0, 1.0);
             vec2 e = abs(suv * 2.0 - 1.0);
             float fade = 1.0 - smoothstep(0.8, 1.0, max(e.x, e.y));
-            refl = mix(refl, textureLod(tScene, suv, 0.0).rgb, fade);
+            refl = mix(refl, reflTap(suv), fade);
             lastSky = vec2(-1.0);
             break;
           }
         }
-        if (lastSky.x >= 0.0) refl = textureLod(tScene, lastSky, 0.0).rgb;
+        if (lastSky.x >= 0.0) refl = reflTap(lastSky);
       }
       float F = 0.02 + 0.98 * pow(1.0 - max(dot(n, -rd), 0.0), 5.0);
       // pehmeä rantaviiva: heijastus ja kiilto häivytetään ensimmäisten senttien matkalla, jottei maastoverkon

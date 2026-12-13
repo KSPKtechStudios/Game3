@@ -19,6 +19,7 @@ import { wind, windState, grassPhase, updateTrail, trail } from './materials.js'
 import { loadTreeModels } from './models.js';
 import { Weather } from './weather.js';
 import { DevTools } from './devtools.js';
+import { Menu } from './menu.js';
 
 const SAVE_KEY = 'saraja-save-v1';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -49,6 +50,7 @@ class Game {
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 800);
     this.sfx = new Sfx();
     this.ui = new UI(this);
+    this.menu = new Menu(this);
     this.dev = new DevTools(this);
     this.input = new Input(this.canvas, this);
     this.touch = this.input.touch ? new TouchControls(this) : null;
@@ -645,6 +647,8 @@ class Game {
       if (e.t <= 0) { this.scene.remove(e.obj); e.obj.geometry.dispose(); this.effects.splice(i, 1); }
     }
     this.post.focus = this.curDist;
+    // päävalikon kuvat peittävät 3D-näkymän: piirretään vain harvoin (maailma latautuu taustalla, säästää akkua)
+    if (this.state === 'menu' && (this.menuFrame = (this.menuFrame || 0) + 1) % 30) { inp.endFrame(); return; }
     if (this.quality) {
       try { this.post.render(this.scene, this.camera, this.sky); this.renderStats = this.post.sceneTris; }
       catch (e) {

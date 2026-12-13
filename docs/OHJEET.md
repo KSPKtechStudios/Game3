@@ -171,3 +171,10 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 70. (Kaksi videota) Kasvin taittuminen on vieläkin ihan outoa, eikä ihan kaiken (esim. saniaisten) tarvitse edes
     taittua jalkojen alla. Lisäksi vesi tärisee oudosti.
 71. (Kuva, kesken työn) Taas puuttuu runko pikkuisesta kuusityypistä.
+72. Vesi välkkyy nyt vain kaksi kertaa kauheammin.
+73. Tee nopeasti hieno, retrotyylinen mutta tarkka pixel art -päävalikko: Pelaa, Asetukset ja Lopeta. Alkuun kaksi
+    kuvaa (korven nuotio, Sammon ryöstö), jotka vaihtuvat minuutin parin välein häivytyksellä. GTA:n
+    latausruutujen tapaan kuvat "elävät": aivan hidas ja kevyt zoomi.
+74. Painikkeet oikealle puolelle. (Tarkennus ohjeella 75.)
+75. Menu nimenomaan vasempaan reunaan.
+76. Ei noin low quality 90-luvun pixel artia, vaan Valheim-tyylistä laadukasta ja hieman tarkempaa pixel artia.
