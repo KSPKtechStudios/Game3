@@ -1489,3 +1489,34 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Tasoa nostettiin +16,6 dB, jotta voimakkain 30 ms RMS on sama kuin edellisellä painallusäänellä (−15,6 dBFS,
     mitoitettu musiikkiin nähden). Huippu on −2,7 dBFS.
 
+## v0.30.25 — Loikan heiluntabugi korjattu, kumarainen hiiviskely, ragdoll
+- **Juoksuloikan heilunta (ohje 105):** v0.30.24:n askelajoitus ei ollut oikea syy. Juoksuloikan ponnistuksessa
+  asento otettiin suoraan jaetusta `LEAP`-vakiosta, ja kun etujalka oli vasen (`jumpLead`), sen jalka- ja
+  käsitaulukot käännettiin `reverse()`-kutsulla *paikallaan*. Vakio kääntyi siis joka ruudulla edestakaisin, ja
+  raajat vaihtoivat puolta 60 kertaa sekunnissa koko ponnistuksen ajan (vika tuli v0.30.23:ssa).
+  - Korjaus: asennosta tehdään kopio ennen kääntämistä. Muut `reverse()`-kutsut kohdistuvat jo `mixPose`-kopioihin.
+  - Testattu: neljä peräkkäistä ruutua samassa ponnistusvaiheessa antavat saman reisiluun asennon.
+- **Hiiviskely (ohje 106):** kuvan mukainen kumarainen hiipiminen.
+  - Koko vartalo kallistuu lantiosta 0,32 rad eteen, yläselkä köyristyy lisää ja pää painuu. Reisiin on lisätty
+    sama kompensaatio, jotta jalat pysyvät alla ja jalkaterät maan suuntaisina.
+  - Olkavarret ovat eteen ja kyynärpäät tiukasti koukussa (1,95 rad), joten kädet ovat rinnan edessä. Ne heiluvat
+    vain vähän askeleen tahdissa.
+  - Polvet ovat syvemmällä koukussa ja askel on pidempi ja matalampi.
+- **Ragdoll (ohje 106):** uusi moduuli `src/ragdoll.js`.
+  - Nivelet (21 pistettä: lantio, rinta, kaula, pää, olka-, kyynär- ja rannenivelet, sormien tyvi, lonkat,
+    polvet, nilkat ja päkiät) simuloidaan Verlet-integroinnilla 60 Hz:n askelin, ja rajoitteita ratkaistaan
+    10 kierrosta.
+  - Lantio ja rintakehä ovat jäykkiä kappaleita. Selkä taipuu ja kiertyy rajatusti etäisyysvälien avulla,
+    samoin kaula, kyynärpäät, polvet, ranteet ja nilkat. Polvi taipuu vain eteen ja kyynärpää vain taakse.
+  - Maaston kanssa on törmäys ja kitka (ei pomppua). Vedessä nukke kelluu ja hidastuu.
+  - Luut käännetään pisteiden mukaan: luun suunta on nivelestä seuraavaan, kierto periytyy vanhemmalta, ja
+    lantio ja rinta saavat koko asentonsa jäykän kappaleen kannasta.
+  - **Kuolema:** hahmo lyyhistyy nukeksi omalla nopeudellaan ja jää maahan herätykseen asti.
+  - **Pitkä pudotus:** kun yli 13 m:n pudotuksessa on huidottu 1,1 s, hahmo muuttuu nukeksi, ja pyörimisliike
+    jatkuu kulmanopeutena. Iskun vahinko lasketaan nuken lantion nopeudesta samalla kaavalla kuin ennen.
+    Nukke makaa vähintään 1,3 s, kunnes se on pysähtynyt (tai enintään 3,5 s). Sen jälkeen hahmo nousee
+    1,15 s:ssa: suunta valitaan niin, että nousu on lyhin kierto (selältä jalkojen suuntaan, mahalta pään
+    suuntaan), ja asento liukuu nuken asennosta kyykyn kautta seisomaan.
+  - Testattu: 32 m pudotuksesta huitominen, ragdoll ilmassa, makaaminen, ylösnousu ja seisominen. Kuolemassa
+    nukke lyyhistyy, ja herätyksessä luut palautuvat normaaliksi. Virheitä ei tullut.
+

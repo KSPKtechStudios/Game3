@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { WATER_LEVEL, WORLD_RADIUS, smooth } from './terrain.js';
 import { PLAYER_TEX } from './textures.js';
 import { playerModel, playerRP } from './models.js';
+import { Ragdoll } from './ragdoll.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { tunicTexture, pantsTexture, furTexture, leatherTexture, skinTexture, hairTexture, barkTexture } from './textures.js';
 
@@ -174,7 +175,7 @@ function buildRPModel() {
     hip, hipMean, idleW: 1, runW: 0, all, idleQ, idleHip, runBones, runBase, runPhase: 0, walkRate: 0, bounce: 0, look: { yaw: 0, pitch: 0, ty: 0, tp: 0, next: 0 } } };
 }
 
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3(), _v3 = new THREE.Vector3();
 // Kierretään luuta hahmon omaan sivuttaisakseliin nähden (riippumatta riggauksen luukohtaisista akseleista)
 function rotateBoneAboutSide(boneObj, rootObj, angle, ax = 1, ay = 0, az = 0) {
   rootObj.getWorldQuaternion(_q);
@@ -271,15 +272,17 @@ const LEAP_SPLIT = { leg: [[-1.2, 0.55, 0.25], [0.6, 1.55, -0.45]], arm: [[0.45,
 const LEAP_REACH = { leg: [[-0.8, 0.22, 0.1], [-0.1, 1.95, -0.15]], arm: [[0.4, 0.2, -0.8], [0.4, -0.7, -0.9]], spine: 0.12 };
 // 4. alastulo = juoksusyklin vaihe 0 (etujalka maahan, takajalka koukussa tulossa eteen), josta juoksu jatkuu suoraan
 const LEAP_LAND = { leg: [[-0.55, 0.25, -0.2], [0.15, 1.45, 0.3]], arm: [[0.2, -0.55, -1.25], [0.2, 0.6, -1.1]], spine: 0.1 };
-// Hiipiminen: polvet koukussa, lantio alhaalla, selkä eteen, kädet hieman edessä. Askelsykli (1,5 m / kierros):
-// reidet heilahtavat koukussa, nouseva jalka koukistuu lisää.
+// Hiipiminen (kumarainen hiiviskely): koko vartalo kallistuu lantiosta eteen ja yläselkä köyristyy, pää painuu,
+// olkavarret eteen ja kyynärpäät tiukasti koukkuun niin että kädet ovat rinnan edessä. Polvet syvällä koukussa,
+// pitkä matala askel (1,5 m / kierros): nouseva jalka koukistuu lisää, kädet liikkuvat vain vähän.
+const SNEAK_LEAN = 0.32;   // koko vartalon (inner) kallistus eteen; reisiin sama kompensaatio, jotta jalat pysyvät alla
 function sneakPose(ph, amp) {
   const leg = [0, 1].map((sd) => {
     const a = 2 * Math.PI * (ph + sd * 0.5);
-    return [-0.62 + 0.42 * Math.sin(a) * amp, 1.25 + 0.45 * Math.max(0, Math.cos(a)) * amp, 0];
+    return [-0.62 - SNEAK_LEAN + 0.48 * Math.sin(a) * amp, 1.35 + 0.5 * Math.max(0, Math.cos(a)) * amp, 0.05 - SNEAK_LEAN];
   });
-  const arm = [0, 1].map((sd) => [0.16, -0.35 - 0.22 * Math.sin(2 * Math.PI * (ph + sd * 0.5) + Math.PI) * amp, -0.75]);
-  return { leg, arm, spine: 0.36 };
+  const arm = [0, 1].map((sd) => [0.24, -0.62 - 0.12 * Math.sin(2 * Math.PI * (ph + sd * 0.5) + Math.PI) * amp, -1.95]);
+  return { leg, arm, spine: 0.5 };
 }
 // Kroolaus (vartalo vaakatasossa): käsi kiertää täyden kierroksen. Veto veden alla pään yli -> reiteen
 // (koukistuva kyynärpää), palautus ilmassa sivun kautta korkealla kyynärpäällä. Jalat potkivat nopeaa
@@ -315,6 +318,7 @@ function fallPose(t, chaos) {
 const LIE = { leg: [[-0.25, 0.35, 0.3], [-0.08, 0.15, 0.3]], arm: [[1.2, -0.25, -0.35], [0.95, -0.45, -0.5]], spine: 0 };
 const FALL_FLAIL = 2.8, FALL_TUMBLE = 13;   // m: tästä korkeudesta huitominen, tästä sekoilu ja pyöriminen + maahan tömähdys
 const KNOCK_LIE = 1.3, KNOCK_UP = 0.75;     // s maassa makaamista ja ylösnousua
+const RAG_AFTER = 1.1;                       // s huitomista ennen kuin pitkä pudotus muuttuu ragdolliksi
 const LEAP_KEYS = [[0, LEAP], [0.3, LEAP_SPLIT], [0.72, LEAP_REACH], [1, LEAP_LAND]];
 const LEAP_FLIGHT = 0.66;   // s, loikan lentoaika (4,6 m/s ylös, painovoima 12/20)
 const ROCK_STEP = { up: 0.35, slope: 1.0, small: 0.5 };   // askel kiven loivalle osalle (m), suurin kävelykaltevuus, matala kivi   // s kyykyssä ennen irtoamista
@@ -348,6 +352,54 @@ export class Player {
     document.body.classList.toggle('sneaking', v);
   }
 
+  // Ragdoll: kuollessa ja todella korkealta pudotessa (huitomisen jälkeen) hahmo muuttuu veltoksi nukeksi
+  startRagdoll(omega) {
+    const m = this.model;
+    if (!m.rp || this.rag) return;
+    m.root.updateMatrixWorld(true);
+    const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(m.inner.getWorldQuaternion(new THREE.Quaternion()));
+    this.rag = new Ragdoll(m.rp.model, { terrain: this.world.terrain, waterLevel: WATER_LEVEL, vel: this.vel.clone(), omega, forward: fw });
+    if (this.sneak) this.setSneak(false);
+    this.jumpPrep = -1; this.knockT = 0; this.getup = null;
+  }
+
+  ragdollTick(dt, game) {
+    const R = this.rag, m = this.model;
+    if (!R) return;
+    R.step(dt);
+    // isku maahan: sama pudotusvahinko kuin jaloilleen tullessa
+    if (R.groundT > 0 && !R.hitDone) { R.hitDone = true; if (R.hitV < -17) this.damage((-R.hitV - 17) * 4, game); }
+    const pv = R.pelvis, g = this.world.terrain.height(pv.x, pv.z);
+    this.pos.set(pv.x, Math.max(g, pv.y - 0.95), pv.z); this.vel.set(0, 0, 0); this.visY = this.pos.y;
+    m.root.position.copy(this.pos); m.root.updateMatrixWorld(true);
+    R.apply();
+    // elossa: maassa makaamisen jälkeen ylös
+    if (this.alive && R.groundT > 1.3 && (R.restT > 0.3 || R.groundT > 3.5)) this.endRagdoll(true);
+  }
+
+  endRagdoll(getUp) {
+    const R = this.rag, m = this.model, rp = m.rp;
+    if (!R) return;
+    this.rag = null; rp.spin = null; rp.lie0 = null; rp.fallW = 0; rp.airW = 0; rp.fallT = 0;
+    this.fallMode = 0; this.jumped = false; this.vel.set(0, 0, 0);
+    m.inner.rotation.set(0, 0, 0); m.inner.position.y = 0.9;
+    if (!getUp) { R.restore(); this.getup = null; return; }
+    // Ylösnousu: hahmo kääntyy niin, että nousu on lyhin kierto makuuasennosta pystyyn (selältä noustaan jalkojen
+    // suuntaan, mahalta pään suuntaan); asento liukuu ragdollin asennosta kyykyn kautta seisomaan.
+    const hipE = R.byName.hip, hipW = hipE.T.clone(), hipP = R.pelvis.clone();
+    const I = R.idx, up = new THREE.Vector3().subVectors(R.x[I.neck], R.x[I.hip]).normalize();
+    const fw = R.fwLocal[0].clone().applyQuaternion(hipE.D.clone().multiply(R.F0[0]));
+    fw.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(0, 1, 0)));
+    this.facing = Math.atan2(fw.x, fw.z);
+    m.root.rotation.y = this.facing; m.root.position.copy(this.pos); m.root.updateMatrixWorld(true);
+    const hip = hipE.bone;
+    hip.parent.updateWorldMatrix(true, false);
+    hip.quaternion.copy(hip.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(hipW));
+    hip.position.copy(hip.parent.worldToLocal(hipP));
+    this.getup = { t: 0, dur: 1.15, q: R.drive.map((e) => [e.bone, e.bone.quaternion.clone()]), hp: hip.position.clone(), hip };
+    this.knockT = this.knockDur = this.getup.dur; this.onGround = true;
+  }
+
   damage(amount, game) {
     if (!this.alive || game.dev?.god) return;
     this.hp -= amount;
@@ -361,6 +413,7 @@ export class Player {
     const pos = this.pos, vel = this.vel;
     this.time += dt;
     this.lastHurt += dt;
+    if (this.rag) { this.ragdollTick(dt, game); return; }
 
     let ix = (input.down('KeyD') ? 1 : 0) - (input.down('KeyA') ? 1 : 0);
     let iz = (input.down('KeyW') ? 1 : 0) - (input.down('KeyS') ? 1 : 0);
@@ -521,6 +574,16 @@ export class Player {
       const fd = this.fallTop - pos.y;
       if (vel.y < -6 && fd > FALL_TUMBLE) this.fallMode = 2;
       else if (vel.y < -6 && fd > FALL_FLAIL && !this.fallMode) this.fallMode = 1;
+      // todella pitkä pudotus: hetken huitomisen jälkeen hahmo menee veltoksi (pyörimisliike jatkuu nukessa)
+      const rp = this.model.rp;
+      if (rp && this.fallMode === 2 && (rp.fallT || 0) > RAG_AFTER) {
+        let om = null;
+        if (rp.spin) {
+          const k = Math.min(1, rp.fallT / 0.7), q = this.model.root.quaternion;
+          om = new THREE.Vector3(1, 0, 0).applyQuaternion(q).multiplyScalar(rp.spin.x * k).addScaledVector(new THREE.Vector3(0, 0, 1).applyQuaternion(q), rp.spin.z * k);
+        }
+        this.startRagdoll(om);
+      }
     }
     // Suo: rimmessä ja matalassa vedessä pinta upottaa (kahlaus hidastaa); harvinaisissa suonsilmissä upottaa syvälle
     // ja rimpuilu kuluttaa kestävyyttä. Kuivalla jänteellä ja mättäällä kulku on normaalia.
@@ -619,7 +682,7 @@ export class Player {
     const moving = hs > 0.3 || this.swimming;
     rp.runW += ((sprinting && moving && !this.swimming ? 1 : 0) - rp.runW) * Math.min(1, dt * 5);
     const run = rp.runW;
-    m.inner.rotation.x += ((this.swimming ? 1.3 : 0.05 * run) - m.inner.rotation.x) * Math.min(1, dt * 8);
+    m.inner.rotation.x += ((this.swimming ? 1.3 : 0.05 * run + SNEAK_LEAN * (rp.sneakW || 0)) - m.inner.rotation.x) * Math.min(1, dt * 8);
     rp.sneakW = (rp.sneakW || 0) + ((this.sneak && !this.swimming ? 1 : 0) - (rp.sneakW || 0)) * Math.min(1, dt * 7);
     rp.swimW = (rp.swimW || 0) + ((this.swimming ? 1 : 0) - (rp.swimW || 0)) * Math.min(1, dt * 5);
     // Kävelyklipin tahti: kierros (neljä askelta) vastaa 5,6 m:ä (3,2 m/s -> noin 2,3 askelta/s, rauhallinen ja raskas). Pysähtyessä klippi hidastuu (ei kelausta taaksepäin),
@@ -680,7 +743,8 @@ export class Player {
       let P, w, dp;
       if (this.runJump) {
         const u = Math.min(1, jp / RUN_JUMP_T);
-        P = LEAP; w = u * u * (3 - 2 * u); dp = RUN_JUMP_DIP * Math.sin(Math.PI * u);
+        // kopio: alla oleva reverse() ei saa kääntää jaettua vakiota (käänsi asennon joka ruudulla = raajat heiluivat)
+        P = mixPose(LEAP, LEAP, 0); w = u * u * (3 - 2 * u); dp = RUN_JUMP_DIP * Math.sin(Math.PI * u);
         if (this.jumpLead) { P.leg.reverse(); P.arm.reverse(); }
       } else if (jp < JUMP_PREP_T) {
         const u = jp / JUMP_PREP_T, e = u * u * (3 - 2 * u);
@@ -715,7 +779,10 @@ export class Player {
     if (rp.fallW > 0.01) applyPose(rp, m.root, rp.fallW, fallPose(rp.fallT || 0, this.fallMode === 2));
     // Maassa makaaminen pitkän pudotuksen jälkeen ja ylösnousu kyykyn kautta
     let lieW = 0, upU = 0;
-    if (this.knockT > 0) {
+    if (this.getup) {
+      const u = Math.min(1, this.getup.t / this.getup.dur);
+      applyPose(rp, m.root, Math.sin(Math.PI * Math.min(1, u * 1.3)) * 0.95, JUMP_PREP);   // nousu kyykyn kautta
+    } else if (this.knockT > 0) {
       const el = this.knockDur - this.knockT;
       if (el < KNOCK_LIE) lieW = 1; else { upU = Math.min(1, (el - KNOCK_LIE) / KNOCK_UP); lieW = 1 - upU * upU * (3 - 2 * upU); }
       applyPose(rp, m.root, lieW, LIE);
@@ -737,7 +804,7 @@ export class Player {
       const k = Math.min(1, (rp.fallT || 0) / 0.7);
       rp.spin.ax += rp.spin.x * k * dt; rp.spin.az += rp.spin.z * k * dt;
       m.inner.rotation.x = rp.spin.ax; m.inner.rotation.z = rp.spin.az;
-    } else if (this.knockT > 0) {
+    } else if (this.knockT > 0 && !this.getup) {
       // tömähdys selälleen: pyörimiskulmasta lähin vastaava asento, sitten makuulle ja ylös
       const el = this.knockDur - this.knockT, wrap = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
       if (rp.spin) { rp.lie0 = [-1.45 + wrap(rp.spin.ax + 1.45), wrap(rp.spin.az)]; rp.spin = null; }
@@ -771,7 +838,7 @@ export class Player {
     const le = Math.min(1, dt * 1.8);
     L.yaw += (L.ty - L.yaw) * le; L.pitch += (L.tp - L.pitch) * le;
     if (rp.neck) {
-      rotateBoneAboutSide(rp.neck, m.root, -0.1 - 0.17 * rw + L.pitch * 0.4 - 0.75 * (rp.swimW || 0) - 0.2 * (rp.sneakW || 0));   // uidessa pää nousee, katse eteen
+      rotateBoneAboutSide(rp.neck, m.root, -0.1 - 0.17 * rw + L.pitch * 0.4 - 0.75 * (rp.swimW || 0) - 0.3 * (rp.sneakW || 0));   // uidessa pää nousee, katse eteen
       rotateBoneAboutSide(rp.neck, m.root, L.yaw * 0.4, 0, 1, 0); rp.neck.updateMatrixWorld(true);
     }
     if (rp.head) {
@@ -801,6 +868,15 @@ export class Player {
       rotateBoneAboutSide(rp.upR, m.root, up);
       rp.upR.updateMatrixWorld(true);
       if (rp.loR) rotateBoneAboutSide(rp.loR, m.root, elbow);
+    }
+    // ragdollista ylösnousu: animaation asento sekoittuu nuken viimeisestä asennosta
+    if (this.getup) {
+      const G = this.getup;
+      G.t += dt;
+      const u = Math.min(1, G.t / G.dur), e = u * u * (3 - 2 * u);
+      for (const [b, q] of G.q) { _q.copy(b.quaternion); b.quaternion.copy(q).slerp(_q, e); }
+      G.hip.position.lerpVectors(G.hp, _v3.copy(G.hip.position), e);
+      if (u >= 1) this.getup = null;
     }
   }
 }

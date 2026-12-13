@@ -243,3 +243,9 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      laskeutumaan suoraan. Todella korkeista pudotuksista (esim. vuorelta) se sekoilee jaloillaan ja huitoo
      käsillään, alkaa lopulta pudota eri asennoissa (kyljellään, pää alaspäin yms.) ja tömähtää maahan.
 104. (Liitteenä Soft_plastic_click_4.mp3.) Taas uusi klikkausääni menuun. Tämä on nyt se oikea, tämä sopii.
+105. Ainakin heti huomaan, että se bugi on edelleen läsnä: juostessa ja pomppiessa ukko heiluttaa käsiä ja
+     jalkoja julmetusti, jos juoksuaskel ei sovi kohdalleen.
+106. (Liitteenä kuva kumaraisesta hiiviskelystä: vartalo eteen, kädet koukussa rinnan edessä.) Kyykyssä hiipiminen
+     on huono, sen pitäisi olla tällaista. Kun pelaaja kuolee tai esimerkiksi putoaa, voisiko siihen tulla
+     ragdoll-fysiikat? Se olisi putoamiseenkin aika loistava: kun ukko on aikansa heilutellut käsiään ja
+     jalkojaan, se muuttuisi ragdolliksi.

@@ -441,9 +441,11 @@ class Game {
   die() {
     this.state = 'dead';
     this.player.alive = false;
+    this.player.startRagdoll(null);   // kuollessa hahmo lyyhistyy veltoksi nukeksi
     this.ui.showDeath(true);
     setTimeout(() => {
       const p = this.player, T = this.world.terrain;
+      p.endRagdoll(false);
       p.pos.set(this.respawn.x, T.height(this.respawn.x, this.respawn.z) + 0.5, this.respawn.z);
       p.vel.set(0, 0, 0);
       p.hp = p.maxHp * 0.6; p.stamina = p.maxSt; p.alive = true;
@@ -621,7 +623,7 @@ class Game {
     if (this.player) updateTrample(this.player.pos.x, this.player.pos.z, this.paused ? 0 : dt, this.player.onGround || this.player.swimming);
     const playing = this.state === 'play' && !this.paused;
     if (playing) this.updateGame(dt);
-    else if (this.state === 'dead') this.hiisi.update(dt, this.player, this.sky.isNight, this.campfires.list, this);
+    else if (this.state === 'dead') { this.player.ragdollTick(dt, this); this.hiisi.update(dt, this.player, this.sky.isNight, this.campfires.list, this); }
     this.sky.fogMul = this.dev.fogMul;
     this.sky.update(this.paused ? 0 : dt * this.dev.timeScale, this.player.pos, this.camera);
     this.weather.update(this.paused ? 0 : dt, this.sky, this.camera.position, windState.value);

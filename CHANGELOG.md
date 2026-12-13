@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.25] — 2026-12-13
+### Lisätty
+- Ragdoll-fysiikka: kuollessa hahmo lyyhistyy veltoksi nukeksi. Todella pitkässä pudotuksessa hahmo huitoo ensin hetken, muuttuu sitten nukeksi, tömähtää maahan ja nousee nuken asennosta kyykyn kautta ylös.
+### Muutettu
+- Hiipiminen on kumarainen: vartalo on eteen kallistuneena, kädet koukussa rinnan edessä, polvet syvällä koukussa ja askel matala.
+### Korjattu
+- Juoksuloikan ponnistuksessa raajat heiluivat rajusti, kun askel ei osunut kohdalleen. Syy oli, että jaettu asentovakio käännettiin joka ruudulla edestakaisin.
+
 ## [0.30.24] — 2026-12-13
 ### Lisätty
 - Hiipiminen: Ctrl (tai C) kytkee kyykkykävelyn päälle ja pois; mobiilissa HIIVI-painike.
