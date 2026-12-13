@@ -628,23 +628,46 @@ def varpu(name, seed):
 
 
 def osmankaami(name, seed):
-    """Osmankäämi (~1,8 m): kimppu pitkiä, kapeita lehtiä ja varsia, joiden päässä ruskea makkaramainen tähkä."""
+    """Leveäosmankäämi (Typha, ~1,8 m): tiheä tuppo pitkiä, nauhamaisia sinivihreitä lehtiä, jotka nousevat
+    suoraan ylös ja kaartuvat latvasta ulospäin; niiden seassa pyöreät varret, joissa tummanruskea, kapea
+    makkaratähkä ja sen yläpuolella ohut kuivunut hedepiikki. Lehdet ovat yhtä korkeita tai korkeampia kuin tähkät."""
     rng = random.Random(seed)
     reset()
     heads, fol, stalks = Builder(), Builder(), Builder()
-    for k in range(5):
-        a = rng.uniform(0, math.tau); r = rng.uniform(0.0, 0.22)
-        base = Vector((math.cos(a) * r, math.sin(a) * r, -0.1))
-        hgt = rng.uniform(1.4, 2.0)
-        lean = Vector((rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08), 0))
+    for k in range(7):
+        a = rng.uniform(0, math.tau); r = math.sqrt(rng.uniform(0, 1)) * 0.28
+        base = Vector((math.cos(a) * r, math.sin(a) * r, -0.12))
+        hgt = rng.uniform(1.45, 1.95)
+        lean = Vector((math.cos(a), math.sin(a), 0)) * rng.uniform(0.02, 0.12)
         top = base + UP * hgt + lean
-        tube(stalks, [base, base + UP * hgt * 0.5 + lean * 0.3, top], [0.012, 0.01, 0.008], 4, v_scale=0.5, u_repeat=0.5)
-        h0 = top - UP * 0.32
-        tube(heads, [h0, h0 + UP * 0.08, h0 + UP * 0.24, top - UP * 0.06], [0.03, 0.038, 0.036, 0.026], 6, v_scale=1.0)
-    for k in range(16):
-        a = rng.uniform(0, math.tau); r = rng.uniform(0.0, 0.25)
-        c = Vector((math.cos(a) * r, math.sin(a) * r, -0.1))
-        cross_card(fol, c, rng.uniform(0.12, 0.2), rng.uniform(1.1, 1.7), a, rng.uniform(0.05, 0.3))
+        tube(stalks, [base, base + UP * hgt * 0.5 + lean * 0.25, top], [0.009, 0.007, 0.005], 4, v_scale=0.5, u_repeat=0.5)
+        hl = rng.uniform(0.17, 0.24)                                  # emitähkä
+        d = (top - base).normalized()
+        h0 = top - d * (hl + 0.14)
+        h1 = h0 + d * hl
+        tube(heads, [h0 - d * 0.01, h0 + d * 0.02, h1 - d * 0.02, h1 + d * 0.005], [0.012, 0.03, 0.03, 0.012], 6, v_scale=1.0)
+        tube(stalks, [h1, top + d * 0.02], [0.004, 0.002], 3, v_scale=0.5, u_repeat=0.5)   # hedepiikki
+    for k in range(26):
+        a = rng.uniform(0, math.tau); r = math.sqrt(rng.uniform(0, 1)) * 0.3
+        base = Vector((math.cos(a) * r, math.sin(a) * r, -0.12))
+        out = Vector((math.cos(a + rng.uniform(-0.5, 0.5)), math.sin(a + rng.uniform(-0.5, 0.5)), 0)).normalized()
+        L = rng.uniform(1.1, 2.0); w = rng.uniform(0.05, 0.075)
+        bend = rng.uniform(0.15, 0.55)                                 # kuinka paljon latva kaartuu
+        tw = rng.uniform(-0.6, 0.6)                                    # nauhan kiertyminen
+        n = 6
+        pts = []
+        for i in range(n + 1):
+            t = i / n
+            pts.append(base + UP * (L * (t - bend * 0.35 * t ** 3)) + out * (L * bend * 0.45 * t ** 2.2))
+        ang0 = math.atan2(out.y, out.x) + math.pi / 2
+        for i in range(n):
+            t0, t1 = i / n, (i + 1) / n
+            def side(t):
+                ang = ang0 + tw * t
+                taper = 1.0 if t < 0.75 else max(0.08, 1 - (t - 0.75) / 0.25)
+                return Vector((math.cos(ang), math.sin(ang), 0)) * (w * 0.5 * taper)
+            s0, s1 = side(t0), side(t1)
+            fol.face([pts[i] - s0, pts[i] + s0, pts[i + 1] + s1, pts[i + 1] - s1], [(0, t0), (1, t0), (1, t1), (0, t1)])
     heads.finish('trunk', 'head')
     fol.finish('foliage', 'leaves')
     stalks.finish('extra', 'stalk')

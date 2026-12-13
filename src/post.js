@@ -118,7 +118,10 @@ const COMP_FS = COMMON + `
   uniform mat4 viewProj; uniform float time; uniform float aoStrength; uniform float ssr;
   uniform vec3 fogColor; uniform vec3 fogSun; uniform float fogDensity; uniform float mist; uniform float bog;
   uniform sampler2D waveTex; uniform vec2 waveOrigin; uniform float waveSize; uniform float waveActive; uniform float windAmt; uniform vec2 windDir;
+  uniform sampler2D bogTex; uniform vec2 bogOrigin; uniform float bogSize;
   float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+  float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + 1.0), f.x), f.y); }
   // Pikselitaidevaahto: maailmaan kiinnitetty 6,25 cm pikseliruudukko, kuplat ja läikät kynnystetään vaahdon määrällä
   float pixFoam(vec2 p, float amt){
     vec2 c = floor(p * 16.0);
@@ -182,9 +185,14 @@ const COMP_FS = COMMON + `
     if (tw < dist) {
       // ---- Vesi ----
       vec3 P = camPos + rd * tw;
-      vec2 g = waveGrad(P.xz, tw) * mix(1.0, 0.45, smoothstep(40.0, 200.0, tw));
+      // Pikselitaidepinta (Valheimin tapaan): lähellä aaltojen kallistus lasketaan maailmaan kiinnitetyn 10 cm
+      // ruudukon keskeltä, jolloin heijastus, kimallus ja aallot piirtyvät pikseleinä. Kaukana ruutu on alle
+      // näyttöpikselin, joten siellä käytetään jatkuvaa pintaa (ei välkettä).
+      bool pix = tw < 45.0;
+      vec2 Pq = pix ? (floor(P.xz * 10.0) + 0.5) / 10.0 : P.xz;
+      vec2 g = waveGrad(Pq, tw) * mix(1.0, 0.45, smoothstep(40.0, 200.0, tw));
       // Pelaajan ympärillä simuloitu aaltokenttä (waterfx.js): kallistus korkeuskentän keskeiserotuksista
-      vec2 wuv = (P.xz - waveOrigin) / waveSize; vec2 gw = vec2(0.0); float fm = 0.0;
+      vec2 wuv = (Pq - waveOrigin) / waveSize; vec2 gw = vec2(0.0); float fm = 0.0;
       if (waveActive > 0.0 && wuv.x > 0.0 && wuv.y > 0.0 && wuv.x < 1.0 && wuv.y < 1.0) {
         float e = 1.0 / 128.0;
         float hl = textureLod(waveTex, wuv - vec2(e, 0.0), 0.0).r, hr = textureLod(waveTex, wuv + vec2(e, 0.0), 0.0).r;
@@ -194,13 +202,29 @@ const COMP_FS = COMMON + `
         fm = textureLod(waveTex, wuv, 0.0).g * edge * waveActive;
         g += gw;
       }
+      // hienoa pikselikohinaa pintaan (tuulen mukana hitaasti liukuva), vain lähellä
+      float spark = 1.0;
+      if (pix) {
+        vec2 c = floor((P.xz + windDir * time * 0.25) * 10.0);
+        float pf = 1.0 - smoothstep(15.0, 45.0, tw);
+        g += (vec2(hash12(c), hash12(c + 31.0)) - 0.5) * (0.06 + windAmt * 0.05) * pf;
+        // kimallus hajoaa yksittäisiksi välkkyviksi pikseleiksi (ei yhtenäistä valkoista läikkää)
+        spark = mix(1.0, step(0.8, hash12(c + 77.0 + floor(time * 6.0))) * 2.0, pf);
+      }
       vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
       float under = dist - tw;
       vec2 ruv = vUv + n.xz * 0.025 * min(under, 1.0);
       vec3 refr = distAt(ruv) > tw ? textureLod(tScene, ruv, 0.0).rgb : col;
       if (sky) under = 60.0;
-      vec3 trans = exp(-under * mix(vec3(0.55, 0.16, 0.12), vec3(1.6, 2.3, 3.2), bog * 0.75));   // suolla humusvesi: ruskea, nopeasti läpinäkymätön
-      vec3 deep = mix(fogColor * vec3(0.12, 0.3, 0.34), vec3(0.05, 0.034, 0.02), bog * 0.75);
+      // Suomalainen järvivesi: humus ja levä vaimentavat punaista ja sinistä -> matalassa vihertävä, näkyvyys
+      // pari metriä. Syvä vesi on tummaa, ja sen värin antaa taivaan heijastus (kirkkaalla säällä syvän sininen).
+      // Suolla humusvesi: ruskea, nopeasti läpinäkymätön.
+      // suon vesi ruuduittain suokartasta (järvi suon laidalla pysyy järvivetenä); kartan ulkopuolella vanha arvio
+      vec2 buv = (P.xz - bogOrigin) / bogSize;
+      float bw = (buv.x > 0.0 && buv.y > 0.0 && buv.x < 1.0 && buv.y < 1.0) ? smoothstep(0.35, 0.8, textureLod(bogTex, buv, 0.0).r) : bog;
+      // suolla humusvesi: ruskeanvihreä, samea, nopeasti läpinäkymätön (sininen vaimenee eniten)
+      vec3 trans = exp(-under * mix(vec3(1.25, 0.55, 1.05), vec3(3.2, 2.9, 4.6), bw));
+      vec3 deep = mix(fogColor * vec3(0.05, 0.1, 0.07) + skyTop * vec3(0.01, 0.025, 0.04), (fogColor * 0.5 + lightColor * 0.2) * vec3(0.08, 0.105, 0.04), bw);
       vec3 waterCol = refr * trans + deep * (1.0 - trans);
       // SSR: marssitaan heijastussädettä maailmassa ja verrataan syvyyspuskuriin
       vec3 r = reflect(rd, n); r.y = abs(r.y);
@@ -229,8 +253,9 @@ const COMP_FS = COMMON + `
       // pehmeä rantaviiva: heijastus ja kiilto häivytetään ensimmäisten senttien matkalla, jottei maastoverkon
       // kolmioiden ja vesitason leikkaus piirry teräväksi viivaksi
       float edgeW = smoothstep(0.0, 0.07, under);
-      col = mix(waterCol, refl, F * edgeW);
-      col += lightColor * pow(max(dot(r, lightDir), 0.0), 350.0) * 2.5 * edgeW;      // auringon kimallus
+      refl *= mix(vec3(1.0), vec3(0.62, 0.66, 0.5), bw);            // suolla tumma, sameapintainen vesi heijastaa himmeämmin
+      col = mix(waterCol, refl, F * edgeW * mix(1.0, 0.6, bw));
+      col += lightColor * min(pow(max(dot(r, lightDir), 0.0), 350.0) * 2.5, 1.6) * spark * edgeW;      // auringon kimallus
       // aaltojen rinteet: valoa kohti kallistuva puoli heijastaa kirkkaamman taivaan, poispäin tumman -> renkaat erottuvat
       float wl = dot(gw, normalize(lightDir.xz + vec2(1e-4)));
       col *= 1.0 + clamp(wl * 0.45, -0.2, 0.25);
@@ -241,10 +266,19 @@ const COMP_FS = COMMON + `
       float shore = (1.0 - smoothstep(0.0, 0.16, under)) * (0.45 + 0.35 * sin(P.x * 0.9 + time * 0.7) * sin(P.z * 0.8 - time * 0.5));
       float crestW = sin(dot(P.xz, vec2(0.38, 0.12)) + time * 0.9) + 0.6 * sin(dot(P.xz, vec2(-0.15, 0.45)) + time * 1.15);
       float crest = smoothstep(1.35, 1.6, crestW) * smoothstep(0.3, 0.9, windAmt) * smoothstep(0.6, 3.0, under) * 0.35;
-      float famt = clamp(max(fm, max(shore * windAmt * 0.8 * (1.0 - bog), crest)), 0.0, 0.8);   // tyynellä eikä suolla rantavaahtoa
+      float famt = clamp(max(fm, max(shore * windAmt * 0.8 * (1.0 - bw), crest)), 0.0, 0.8);   // tyynellä eikä suolla rantavaahtoa
       float px = pixFoam(drift, famt) * step(crest, max(fm, shore) + 0.001) + step(max(fm, shore) + 0.001, crest) * step(1.0 - crest * 0.6, hash12(floor(drift * 16.0) + 9.0));   // harjavaahto vain hienona pilkkuna
-      vec3 foamCol = (fogColor * 0.55 + lightColor * 0.32 + skyTop * 0.25) * mix(1.0, 0.82, bog);
+      vec3 foamCol = (fogColor * 0.55 + lightColor * 0.32 + skyTop * 0.25) * mix(1.0, 0.82, bw);
       col = mix(col, foamCol, px * mix(0.35, 0.7, famt));
+      // suoveden pinnalla levää ja limaskaa pikselilauttoina (ajelehtii hitaasti tuulen mukana)
+      if (bw > 0.01) {
+        vec2 ap = P.xz + windDir * time * 0.02;
+        float scumN = vnoise(ap * 0.3) * 0.6 + vnoise(ap * 1.1 + 7.0) * 0.4;
+        float scum = smoothstep(0.55, 0.8, scumN) * bw;
+        float apx = step(1.0 - scum * 0.8, hash12(floor(ap * 10.0) + 5.0));
+        vec3 algae = (fogColor * 0.22 + lightColor * 0.08) * mix(vec3(0.3, 0.42, 0.1), vec3(0.42, 0.46, 0.14), hash12(floor(ap * 10.0) + 41.0));
+        col = mix(col, algae, apx * 0.85 * edgeW);
+      }
       wp = P; dist = tw; sky = false;
     }
     if (!sky) col = applyFog(col, wp, dist, rd);
@@ -340,7 +374,7 @@ export class Post {
     this.compMat = mk(COMP_FS, {
       ...cu(), tScene: { value: this.rtScene.texture }, tDepth: { value: depth }, tAO: { value: this.white }, tVol: { value: this.black },
       viewProj: { value: new THREE.Matrix4() }, time: { value: 0 }, aoStrength: { value: 0.35 }, ssr: { value: 1 },
-      fogColor: { value: new THREE.Color() }, fogSun: { value: new THREE.Color() }, fogDensity: { value: 0.005 }, mist: { value: 0.2 }, bog: { value: 0 },
+      fogColor: { value: new THREE.Color() }, fogSun: { value: new THREE.Color() }, fogDensity: { value: 0.005 }, mist: { value: 0.2 }, bog: { value: 0 }, bogTex: { value: null }, bogOrigin: { value: new THREE.Vector2(1e9, 1e9) }, bogSize: { value: 384 },
       windAmt: { value: 0 }, windDir: { value: new THREE.Vector2(1, 0) }, waveTex: { value: null }, waveOrigin: { value: new THREE.Vector2(1e9, 1e9) }, waveSize: { value: 25.6 }, waveActive: { value: 0 },
       lightDir: { value: new THREE.Vector3() }, lightColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() }, sunSpread: { value: 5 },
       halfRes: { value: new THREE.Vector2(hw, hh) }, near: { value: 0.1 }, far: { value: 800 },
@@ -433,6 +467,7 @@ export class Post {
     cu.fogDensity.value = sky.fogDensity; cu.mist.value = sky.mist; cu.bog.value = sky.bog || 0;
     const wv = this.waves;
     cu.windAmt.value = windState.value.z; cu.windDir.value.set(windState.value.x, windState.value.y);
+    if (this.bogMap) { cu.bogTex.value = this.bogMap.tex; cu.bogOrigin.value.copy(this.bogMap.origin); cu.bogSize.value = this.bogMap.size; }
     if (wv) { cu.waveTex.value = wv.tex; cu.waveOrigin.value.copy(wv.origin); cu.waveSize.value = wv.size; cu.waveActive.value = wv.active; }
     cu.lightDir.value.copy(lightDir); cu.lightColor.value.copy(lightCol);
     cu.skyTop.value.copy(sky.uniforms.top.value);

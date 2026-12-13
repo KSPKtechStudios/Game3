@@ -15,6 +15,54 @@ const WIND_LOCAL = `
       #else
         vec3 wLocal = vec3(uWind.x, 0.0, uWind.y);
       #endif`;
+// Kasvien tallaus: pelaajan jalkojen jälki. trail[0] = pelaajan nykyinen paikka (pensaat väistävät vain sitä),
+// loput ovat kuljetun reitin pisteitä (0,35 m välein), joiden voimakkuus (w) hiipuu -> ruoho nousee ~7 s kuluessa.
+export const TRAIL_N = 16;
+export const trail = { value: Array.from({ length: TRAIL_N }, () => new THREE.Vector4(0, -1e4, 0, 0)) };
+export function updateTrail(x, y, z, dt, onGround) {
+  const T = trail.value;
+  for (let i = 1; i < TRAIL_N; i++) T[i].w = Math.max(0, T[i].w - dt / 7);
+  T[0].set(x, y, z, 1);
+  if (!onGround) return;
+  const last = T[1];
+  if ((x - last.x) ** 2 + (z - last.z) ** 2 > 0.35 * 0.35 || last.w < 0.9) {
+    if (last.w > 0.95 && (x - last.x) ** 2 + (z - last.z) ** 2 < 0.35 * 0.35) return;
+    for (let i = TRAIL_N - 1; i > 1; i--) T[i].copy(T[i - 1]);
+    T[1].set(x, y, z, 1);
+  }
+}
+// Tallausmuunnos verteksivarjostimeen: kärjen paikka maailmassa, taivutus poispäin jalasta ja painuminen alas
+// korkeuden mukaan. count = montako jälkipistettä (pensaat 1, ruoho kaikki), radius metreinä.
+export function trampleGLSL(count, radius, push, flat, shake) {
+  return `
+      {
+        #ifdef USE_INSTANCING
+          mat4 tm = modelMatrix * instanceMatrix;
+        #else
+          mat4 tm = modelMatrix;
+        #endif
+        vec3 bw = tm[3].xyz;
+        vec2 dp0 = bw.xz - uTrail[0].xz;
+        if (dot(dp0, dp0) < 64.0) {
+          vec4 wv = tm * vec4(transformed, 1.0);
+          float hh = max(wv.y - bw.y, 0.0);
+          float pr = 0.0; vec2 dir = vec2(0.0);
+          for (int i = 0; i < ${count}; i++) {
+            vec4 t = uTrail[i];
+            vec2 d = wv.xz - t.xz; float l = length(d);
+            float f = (1.0 - smoothstep(${(radius * 0.35).toFixed(3)}, ${radius.toFixed(3)}, l)) * t.w * (1.0 - smoothstep(0.6, 1.4, abs(bw.y - t.y)));
+            if (f > pr) { pr = f; dir = d / max(l, 0.05); }
+          }
+          if (pr > 0.0) {
+            wv.xz += dir * pr * hh * ${push.toFixed(3)};
+            wv.y -= pr * hh * ${flat.toFixed(3)};
+            ${shake ? `wv.xz += vec2(sin(uTime * 13.0 + bw.x * 3.0), cos(uTime * 11.0 + bw.z * 3.0)) * pr * hh * ${shake.toFixed(3)};` : ''}
+            transformed = (inverse(tm) * wv).xyz;
+          }
+        }
+      }`;
+}
+
 const TREE_SWAY = 0.0009; // 27 m hongan latva huojuu noin 0,7 m
 
 // Lähellä kameraa oleva kasvillisuus häivytetään ditheröimällä, jottei se peitä näkymää
@@ -30,11 +78,13 @@ export function cameraFade(sh, near, far) {
 
 // Tuuli: puu taipuu korkeuden neliön mukaan (latva liikkuu eniten), puuskat vaihtelevat ajassa ja paikassa,
 // lehdet värisevät. Rungot ja latvukset käyttävät samaa kaavaa, joten ne liikkuvat yhdessä.
-function windify(mat, sway, flutter, key) {
+// bush = pensaan tapainen kasvi, joka väistää pelaajaa (taipuu poispäin ja hytkähtää kun läpi kävellään)
+function windify(mat, sway, flutter, key, bush = 0) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind;
     sh.uniforms.uWind = windState;
-    sh.vertexShader = 'uniform float uTime;\nuniform vec4 uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>${WIND_LOCAL}
+    sh.uniforms.uTrail = trail;
+    sh.vertexShader = 'uniform float uTime;\nuniform vec4 uWind;\nuniform vec4 uTrail[' + TRAIL_N + '];\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>${WIND_LOCAL}
       #ifdef USE_INSTANCING
         vec3 ip = instanceMatrix[3].xyz;
       #else
@@ -51,7 +101,8 @@ function windify(mat, sway, flutter, key) {
       float lean = ${sway.toFixed(5)} * hgt * hgt * uWind.z * 4.5 * (0.85 + 0.15 * sin(uTime * 1.7 + ip.x * 0.2));
       transformed += wLocal * lean;
       transformed.y -= lean * lean / max(hgt, 1.0) * 0.5;
-      transformed += normal * sin(uTime * 5.0 + position.x * 3.0 + position.z * 3.0 + ip.x) * ${flutter.toFixed(4)} * (0.45 + uWind.z);`);
+      transformed += normal * sin(uTime * 5.0 + position.x * 3.0 + position.z * 3.0 + ip.x) * ${flutter.toFixed(4)} * (0.45 + uWind.z);
+      ${bush ? trampleGLSL(1, bush, 0.45, 0.2, 0.04) : ''}`);
     // Kaksipuolinen kortti: ei käännetä normaalia takapuolella, muuten takaa katsottu kasvi jää mustaksi
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
   };
@@ -94,22 +145,23 @@ export function makeVegetationMaterials() {
     pineBark: windify(lam({ map: TX.pineBarkTexture() }), TREE_SWAY, 0, 'pbark'),
     birchBark: windify(lam({ map: TX.birchBarkTexture() }), TREE_SWAY * 1.6, 0, 'bbark'),
     mossBark: mossify(lam({ map: TX.mossyBarkTexture() }), 1.0, 'bark'),
-    needles: windify(lam({ map: needleTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.025, 'needle'),
+    needles: windify(lam({ map: needleTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.025, 'needle', 0.9),
     spruceCards: windify(lam({ map: TX.spruceBranchTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'sprcard'),
     pineTufts: windify(lam({ map: TX.pineTuftTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'pinetuft'),
     birchLeaves: windify(lam({ map: TX.birchLeafCardTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY * 1.6, 0.05, 'birch'),
-    bushLeaves: windify(lam({ map: bushLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), 0.08, 0.02, 'bush'),
+    bushLeaves: windify(lam({ map: bushLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), 0.08, 0.02, 'bush', 1.1),
     rock: mossify(lam({ map: TX.boulderTexture() }), 0.75, 'rock'),
-    blueberryLeaves: windify(lam({ map: TX.blueberryTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.12, 0.01, 'blueb'),
-    cloudberryLeaves: windify(lam({ map: TX.cloudberryLeafTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.05, 0.01, 'cloudb'),
-    sedge: windify(lam({ map: TX.sedgeTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.16, 0.015, 'sedge'),
-    bogShrub: windify(lam({ map: TX.bogShrubTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.06, 0.008, 'bogshrub'),
-    cattailHead: windify(lam({ color: 0x5c3a1e }), 0.12, 0, 'cattailh'),   // sama huojunta kuin varrella
-    reedStalk: windify(lam({ color: 0x9c9a5a }), 0.1, 0, 'reedstalk'),
-    reedLeaf: windify(lam({ color: 0x86964e, side: THREE.DoubleSide }), 0.1, 0.012, 'reedleaf'),
-    reedHead: windify(lam({ color: 0x8a6a62 }), 0.1, 0, 'reedhead'),
+    blueberryLeaves: windify(lam({ map: TX.blueberryTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.12, 0.01, 'blueb', 0.6),
+    cloudberryLeaves: windify(lam({ map: TX.cloudberryLeafTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.05, 0.01, 'cloudb', 0.5),
+    sedge: windify(lam({ map: TX.sedgeTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.16, 0.015, 'sedge', 0.8),
+    bogShrub: windify(lam({ map: TX.bogShrubTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.06, 0.008, 'bogshrub', 0.7),
+    cattailHead: windify(lam({ color: 0x5c3a1e }), 0.12, 0, 'cattailh', 1.0),   // sama huojunta kuin varrella
+    reedStalk: windify(lam({ color: 0x9c9a5a }), 0.1, 0, 'reedstalk', 1.2),
+    reedLeaf: windify(lam({ color: 0x86964e, side: THREE.DoubleSide }), 0.1, 0.012, 'reedleaf', 1.2),
+    reedHead: windify(lam({ color: 0x8a6a62 }), 0.1, 0, 'reedhead', 1.2),
     lily: lam({ side: THREE.DoubleSide }),
-    cattailStalk: windify(lam({ color: 0x6e7c3a }), 0.12, 0, 'cattail'),
+    cattailStalk: windify(lam({ color: 0x6e7c3a }), 0.12, 0, 'cattail', 1.0),
+    cattailLeaf: windify(lam({ map: TX.cattailLeafTexture(), side: THREE.DoubleSide }), 0.12, 0.012, 'cattaill', 1.0),
     berryBlue: lam({ color: 0x2c3c9a }),
     berryOrange: lam({ color: 0xf0962a }),
     keloBark: lam({ map: TX.keloBarkTexture() }),

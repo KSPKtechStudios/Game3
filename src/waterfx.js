@@ -279,3 +279,43 @@ export class WaterFX {
     }
   }
 }
+
+// Suokartta vedelle: suon peittävyys (bogMask) 4 m ruuduin 384 m alueelta pelaajan ympäriltä. Jälkikäsittely
+// värjää vain suon vedet humusvedeksi (ruskeanvihreä, sameaa, levää ja limaskaa pinnalla); järvet pysyvät
+// järvivetenä, vaikka pelaaja seisoisi suon laidalla. Kartta lasketaan uudelleen taustalla muutama rivi kerrallaan,
+// kun pelaaja on siirtynyt 64 m, ettei peli nyki.
+const BN = 96, BCELL = 4;
+export class BogMap {
+  constructor() {
+    this.data = new Uint8Array(BN * BN);
+    this.back = new Uint8Array(BN * BN);
+    this.tex = new THREE.DataTexture(this.data, BN, BN, THREE.RedFormat, THREE.UnsignedByteType);
+    this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter;
+    this.tex.wrapS = this.tex.wrapT = THREE.ClampToEdgeWrapping;
+    this.tex.needsUpdate = true;
+    this.origin = new THREE.Vector2(1e9, 1e9);
+    this.size = BN * BCELL;
+    this.row = -1; this.next = null;
+  }
+  update(T, px, pz, all = false) {
+    if (!T) return;
+    if (T !== this.T) { this.T = T; this.origin.set(1e9, 1e9); this.row = -1; }   // uusi maailma
+    if (this.row < 0) {
+      const cx = this.origin.x + this.size / 2, cz = this.origin.y + this.size / 2;
+      if (Math.abs(px - cx) < 64 && Math.abs(pz - cz) < 64) return;
+      this.next = [Math.round((px - this.size / 2) / BCELL) * BCELL, Math.round((pz - this.size / 2) / BCELL) * BCELL];
+      this.row = 0;
+      all = all || this.origin.x > 1e8;                           // ensimmäinen kerta kerralla valmiiksi
+    }
+    const [ox, oz] = this.next;
+    const end = all ? BN : Math.min(BN, this.row + 6);
+    for (; this.row < end; this.row++) for (let i = 0; i < BN; i++) {
+      this.back[this.row * BN + i] = Math.round(Math.min(1, T.bogMask(ox + (i + 0.5) * BCELL, oz + (this.row + 0.5) * BCELL)) * 255);
+    }
+    if (this.row >= BN) {
+      [this.data, this.back] = [this.back, this.data];
+      this.tex.image.data = this.data; this.tex.needsUpdate = true;
+      this.origin.set(ox, oz); this.row = -1;
+    }
+  }
+}

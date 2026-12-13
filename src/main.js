@@ -6,7 +6,7 @@ import { Player } from './player.js';
 import { HiisiManager } from './hiisi.js';
 import { Sky } from './sky.js';
 import { Particles } from './particles.js';
-import { WaterFX } from './waterfx.js';
+import { WaterFX, BogMap } from './waterfx.js';
 import { Campfires } from './campfires.js';
 import { Sfx } from './audio.js';
 import { UI } from './ui.js';
@@ -15,7 +15,7 @@ import { TouchControls, isTouchDevice } from './touch.js';
 import { GODS, INTRO, ITEM_NAMES } from './lore.js';
 import { Post, DEFAULT_GFX } from './post.js';
 import { Grass } from './grass.js';
-import { wind, windState, grassPhase } from './materials.js';
+import { wind, windState, grassPhase, updateTrail, trail } from './materials.js';
 import { loadTreeModels } from './models.js';
 import { Weather } from './weather.js';
 import { DevTools } from './devtools.js';
@@ -611,6 +611,8 @@ class Game {
     wind.value += dt;
     grassPhase.value = (grassPhase.value + dt * (1.9 + windState.value.z * 2.5)) % 6283.1853;   // 1000 x 2pi
     if (this.sky) this.updateWind(dt);
+    this.trail = trail;   // kehitystyökaluille
+    if (this.player) updateTrail(this.player.pos.x, this.player.pos.y, this.player.pos.z, this.paused ? 0 : dt, this.player.onGround || this.player.swimming);
     const playing = this.state === 'play' && !this.paused;
     if (playing) this.updateGame(dt);
     else if (this.state === 'dead') this.hiisi.update(dt, this.player, this.sky.isNight, this.campfires.list, this);
@@ -625,6 +627,9 @@ class Game {
     this.particles.update(dt);
     if (this.state === 'play' && !this.paused) this.waterfx.update(dt, this.player, this.sky);
     this.post.waves = this.waterfx.uniforms;
+    this.bogMap ||= new BogMap();
+    this.bogMap.update(this.world?.terrain, this.player.pos.x, this.player.pos.z);
+    this.post.bogMap = this.bogMap;
     this.debris.update(dt);
     this.campfires.update(dt, this.player.pos.x, this.player.pos.z, this.sky.night);
     for (let i = this.effects.length - 1; i >= 0; i--) {

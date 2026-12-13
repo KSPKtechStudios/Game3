@@ -149,3 +149,9 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     olla realistinen ja looginen kuten oikeassa elämässä (ei kahta lampea vierekkäin eri korkeudella). Yksittäinen
     osmankäämi keskellä rantaa näyttää oudolta: vesikasvit ryppäinä/vyöhykkeinä rantavedessä, enemmän matalissa kohdissa.
 61. (Mobiilikuva suolta) Onko tämä vain suon tyyppi vai virhe, kun vettä on aika vähän? Maasto on edelleen "terävää".
+62. Suolla ei ole paljon vettä: onko tarkoitus vai vain tyyppi? Suolla kasvavat männyt ovat usein jättikokoisia; niiden
+    pitää olla pieniä ja kitukasvuisia. Osmankäämit näyttävät erikoisilta "tolpilta": paremmat mallit. Vesi on liian
+    sinistä ja puhdasta: Valheim-tyylinen vesi, joka heijastaa ja on realistinen mutta jossa on pikselitekstuureja;
+    järvessä väri taivaan mukaan (kirkkaana päivänä syvän sininen, rannalla kahlatessa vihreään taittuva).
+    Kasvit lyttääntyvät, kun niiden päältä kävelee, ja pusikot reagoivat vähän, kun niiden läpi menee.
+63. Miksi suon vesi on kirkkaan sinistä, eikö sen pitänyt olla vihertävää "sontaa"?

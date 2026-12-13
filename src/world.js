@@ -40,7 +40,7 @@ export const TYPES = {
   tupas: { geo: 'tupas', mats: ['moss', 'sedge'], r: 0, wet: true, sink: 0.05 },   // saratuppaat myös matalassa vedessä
   varpu: { geo: 'varpu', mats: ['bogShrub'], r: 0, sink: 0.04 },
   lumme: { geo: 'lilypads', mats: ['lily'], r: 0, float: true },
-  osmankaami: { geo: 'osmankaami', mats: ['cattailHead', 'sedge', 'cattailStalk'], r: 0, wet: true, sink: 0 },
+  osmankaami: { geo: 'osmankaami', mats: ['cattailHead', 'cattailLeaf', 'cattailStalk'], r: 0, wet: true, sink: 0 },
   ruoko: { geo: 'ruoko', mats: ['reedStalk', 'reedLeaf', 'reedHead'], r: 0, wet: true, deep: true, sink: 0 },   // järviruoko: rantavesi 0,8 m asti
   pokkelo: { geo: 'kelo', mats: ['keloBark'], r: 0.12, hp: 2, drop: ['puu', 1] },
 };
@@ -146,7 +146,7 @@ export class World {
     const geo = new THREE.PlaneGeometry(1400, 1400);
     geo.rotateX(-Math.PI / 2);
     this.water = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({
-      color: 0x1f4a58, transparent: true, opacity: 0.86, shininess: 140, specular: 0xd8e8f0,
+      color: 0x234640, transparent: true, opacity: 0.88, shininess: 140, specular: 0xd8e8f0,
       normalMap: tex, normalScale: new THREE.Vector2(0.5, 0.5),
     }));
     this.water.position.y = WATER_LEVEL;
@@ -212,7 +212,7 @@ export class World {
     const x = (ggx + 0.25 + hash2(ggx, ggz, seed + 1) * 0.5) * GIANT_CELL;
     const z = (ggz + 0.25 + hash2(ggx, ggz, seed + 2) * 0.5) * GIANT_CELL;
     const h = T.height(x, z);
-    if (h < 0.5) return null;
+    if (h < 0.5 || T.bogMask(x, z) > 0.3) return null;   // ei jättipuita soilla
     const b = T.biome(x, z, h);
     if (hash2(ggx, ggz, seed) > (GIANT_P[b] || 0)) return null;
     if (T.normal(x, z).y < 0.82) return null;
@@ -397,11 +397,13 @@ export class World {
         for (const [t, p] of TABLE[b]) { acc += p; if (r < acc) { type = t; break; } }
       }
       if (!type) continue;
-      const def = TYPES[type];
+      let def = TYPES[type];
       if (h < 0.3 && !def.wet && !def.float) continue;       // vedessä vain vesikasvit
       if (def.wet && h < (def.deep ? -0.85 : -0.45)) continue;   // tupaat ja käämit matalassa vedessä, ruoko syvemmälläkin
       if (def.float && (h > -0.35 || h < -1.32)) continue;    // lumpeet suolammissa ja lampareissa
       if (b === BIOME.SUO) {
+        // Avosuolla ei kasva täysikokoisia mäntyjä: tavalliset männyt vaihtuvat kitumänniksi, täyskokoiset vain reunoilla
+        if (type === 'manty' && T.bogMask(x, z) > 0.6 && T.bogIsland(x, z) < 0.5) type = 'suomanty';
         // Puusto suon reunoilla ja saarekkeilla; avosuolla vain harvoja kitumäntyjä
         // Avosuolla puita vain satunnaisissa kitumäntyryhmissä (oma kohina) ja harvakseltaan; reunoilla ja saarekkeilla enemmän
         const grove = T.nBog(x * 0.03 - 150, z * 0.03 + 80) > 0.45;
@@ -414,8 +416,9 @@ export class World {
           for (const [ox, oz] of [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) if (T.height(x + ox, z + oz) < 0.02) { wetNear = true; break; }
           if (wetNear && type !== 'varpu') continue;
         }
-        if (type === 'osmankaami' && (h > 0.14 || h < -0.28)) continue;   // osmankäämit vedenrajassa ja matalassa vedessä
+        if (type === 'osmankaami' && (h > 0.14 || h < -0.28 || T.nBog(x * 0.035 + 33, z * 0.035 - 71) < 0.15)) continue;   // osmankäämit kasvustoina vedenrajassa
       }
+      def = TYPES[type];
       if (!def.rock && T.normal(x, z).y < 0.82) continue;
       // Maapuu: 7 m pitkä runko -> sijoitetaan myöhemmin, kun puut ja kivet tiedetään (ei päällekkäin eikä jyrkänteille)
       if (def.log) { if (!this.removed.has(gx + ':' + gz)) pendingLogs.push({ gx, gz, x, z, h }); continue; }
@@ -439,7 +442,12 @@ export class World {
       if (type === 'mustikka') { s = 1.3 + hash2(gx, gz, seed + 3) * 0.4; sy = s; }   // erottuu ruohosta
       if (type === 'lakka') { s = 1.9 + hash2(gx, gz, seed + 3) * 0.5; sy = s; }
       if (type === 'matas') { s = 0.8 + hash2(gx, gz, seed + 3) * 1.0; sy = s * 0.8; }
-      if (type === 'suomanty') { s = 0.6 + hash2(gx, gz, seed + 3) * 0.7; sy = s * (0.8 + hash2(gx, gz, seed + 5) * 0.5); }
+      // Kitumänty: 1,5-5 m, avosuon keskellä pienimmät; saarekkeilla ja reunoilla vähän isompia
+      if (type === 'suomanty') {
+        const open = b === BIOME.SUO ? T.bogMask(x, z) * (1 - T.bogIsland(x, z)) : 0;
+        s = (0.35 + hash2(gx, gz, seed + 3) * 0.4) * (1.25 - open * 0.4); sy = s * (0.75 + hash2(gx, gz, seed + 5) * 0.45);
+      }
+      if (type === 'koivu' && b === BIOME.SUO && T.bogMask(x, z) > 0.6 && T.bogIsland(x, z) < 0.5) { s *= 0.5; sy = s * 0.9; }   // vaivaiskoivumaiset
       if (type === 'pokkelo') { s = 0.18 + hash2(gx, gz, seed + 3) * 0.14; sy = s; }   // kuollut pystypuu (pökkelö)
       if (type === 'ruoko' || type === 'osmankaami') { s = 0.8 + hash2(gx, gz, seed + 3) * 0.45; sy = s * (0.85 + hash2(gx, gz, seed + 5) * 0.3); }
       if (type === 'tupas' || type === 'varpu') { s = 0.75 + hash2(gx, gz, seed + 3) * 0.6; sy = s * (0.8 + hash2(gx, gz, seed + 5) * 0.4); }

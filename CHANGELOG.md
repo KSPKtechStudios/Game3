@@ -2,6 +2,19 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.0] — 2026-12-13
+### Lisätty
+- Kasvit lyttääntyvät pelaajan jaloissa ja nousevat hiljalleen; pensaat, varvut, ruovikot ja käämit väistävät ja hytkähtävät läpi kävellessä.
+- Uusi osmankäämimalli: nauhamaiset kaartuvat lehdet, kapeat tähkät ja hedepiikit.
+- Suoveden pinnalle pikselilevää ja limaskaa.
+### Muutettu
+- Vesi Valheimin tapaan pikselöidyllä pinnalla (aallot, heijastus ja kimallus 10 cm pikseleinä lähellä).
+- Järvivesi: matalassa vihertävä ja samea (näkyvyys pari metriä), syvällä tumma ja taivaan värinen.
+- Suon vesi on ruskeanvihreää humusvettä pikseli kerrallaan (suokartta), ei enää kirkkaan sinistä.
+- Suolla enemmän vettä (44 % pinta-alasta, ennen 26 %): leveämmät rimmet märällä suolla, pienemmät puusaarekkeet.
+- Suon männyt ovat pieniä kitumäntyjä (1,5–5 m); täysikokoiset männyt ja jättipuut vain suon reunoilla.
+- Suon osmankäämit kasvustoina.
+
 ## [0.29.0] — 2026-12-13
 ### Muutettu
 - Järvet ja lammet syntyvät luonnostaan alaville paikoille (alangot ja jäätikön painanteet): ei pudotuksia eikä eri korkeuksilla olevia vierekkäisiä vesiä; vettä enemmän.

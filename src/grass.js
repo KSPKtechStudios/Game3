@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { BIOME } from './terrain.js';
 import { hash2 } from './noise.js';
 import { grassBladeTexture, fernTexture, cottonGrassTexture } from './textures.js';
-import { wind, windState, cameraFade, grassPhase } from './materials.js';
+import { wind, windState, cameraFade, grassPhase, trail, TRAIL_N, trampleGLSL } from './materials.js';
 import { surface } from './world.js';
 
 const PATCH = 16, CELL = 0.8;
@@ -38,13 +38,15 @@ function makeFern() {
   return g;
 }
 
-function cardMaterial(tex, key, sway) {
+// flat = kuinka paljon kasvi lyttääntyy, kun sen päältä kävellään (ruoho paljon, saniainen ja tupasvilla vähemmän)
+function cardMaterial(tex, key, sway, flat = 0.92) {
   const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind;
     sh.uniforms.uWind = windState;
     sh.uniforms.uPhase = grassPhase;
-    sh.vertexShader = 'uniform float uTime;\nuniform vec4 uWind;\nuniform float uPhase;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.uniforms.uTrail = trail;
+    sh.vertexShader = 'uniform float uTime;\nuniform vec4 uWind;\nuniform float uPhase;\nuniform vec4 uTrail[' + TRAIL_N + '];\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 ip = instanceMatrix[3].xyz;
       vec3 wLocal = normalize(transpose(mat3(instanceMatrix)) * vec3(uWind.x, 0.0, uWind.y));
       float k = uv.y * uv.y * ${sway.toFixed(3)};
@@ -54,7 +56,8 @@ function cardMaterial(tex, key, sway) {
       // puuskassa ruoho kaatuu tuulen suuntaan, aaltoillen
       float wave = 0.7 + 0.3 * sin(uTime * 3.0 - dot(ip.xz, vec2(uWind.x, uWind.y)) * 0.25);
       transformed += wLocal * uWind.z * 0.5 * k * wave;
-      transformed.y -= uWind.z * 0.15 * k * wave;`);
+      transformed.y -= uWind.z * 0.15 * k * wave;
+      ${trampleGLSL(TRAIL_N, 0.8, 1.1 * flat, flat, 0)}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
   };
   mat.customProgramCacheKey = () => key;
@@ -85,8 +88,8 @@ export class Grass {
     this.geo = makeCard();
     const mat = cardMaterial(grassBladeTexture(), 'grass', 1);
     this.fernGeo = makeFern();
-    this.fernMat = cardMaterial(fernTexture(), 'fern2', 0.35);
-    this.cottonMat = cardMaterial(cottonGrassTexture(), 'cotton', 0.8);
+    this.fernMat = cardMaterial(fernTexture(), 'fern2', 0.35, 0.45);
+    this.cottonMat = cardMaterial(cottonGrassTexture(), 'cotton', 0.8, 0.6);
     this.mat = mat;
   }
 

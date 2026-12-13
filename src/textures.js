@@ -438,6 +438,23 @@ export function sedgeTexture() {
   });
 }
 
+// Osmankäämin lehti (8x64): nauhamainen sinivihreä lehti, vaalea keskiraita ja tummemmat reunat, kärki
+// kellastuu ja ruskettuu. Mallissa lehti on yksi nauha, jonka v kulkee tyvestä (alhaalla) kärkeen (ylhäällä).
+export function cattailLeafTexture() {
+  const G = ['#3e5a2a', '#4c6a30', '#5a7a38', '#6a8a42'].map(hex), Y = ['#a09a52', '#b4a45e'].map(hex), D = ['#7a5e36', '#8e6e40'].map(hex);
+  const r = rng(331);
+  return pixelArt(8, 64, (put) => {
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 8; x++) {
+      const t = 1 - y / 63;                                        // 0 tyvi, 1 kärki
+      const edge = x === 0 || x === 7, mid = x === 3 || x === 4;
+      let c = G[Math.min(3, (edge ? 0 : mid ? 3 : 1 + (r() < 0.35 ? 1 : 0)))];
+      if (t > 0.86 + r() * 0.06) c = t > 0.95 ? D[x & 1] : Y[(x + y) & 1];
+      else if (t < 0.08) c = G[0];
+      put(x, y, c);
+    }
+  });
+}
+
 // Suovarvikko (64x64): vaivaiskoivun pyöreät punaruskeat lehdet, suopursun tummat neulasmaiset lehdet ja
 // kanervan pienet purppuraiset latvat oksien päällä. Läpinäkyvä tausta.
 // Tupasvilla (32x64): ohuet korret, joiden päässä valkoinen, pörröinen villatupsu

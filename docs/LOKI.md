@@ -892,3 +892,50 @@ Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
 - **Suon vesimäärä:** kuvan suo on märkää rimpinevaa. Vesi on tarkoituksella matalaa (10–30 cm), jotta sitä voi
   kahlata. Jänteet ja mättäät nousevat siitä. Suolla vettä on noin 28 % pinta-alasta, ja syvempiä suolampia on
   erikseen.
+
+## v0.30.0 — Suon vesi, kitumännyt, uudet osmankäämit, pikselivesi ja tallautuvat kasvit
+
+- **Suon vesimäärä:** mittasin suon ytimestä (bogMask > 0,8): vettä oli 26 % pinta-alasta. Märkyyskohina painottui
+  keskiarvoihin, ja kuivan mätäsnevan rimmet olivat 14 cm vedenpinnan yläpuolella. Muutokset:
+  - Märkyys painottuu märkään päähän, ja kuivemmankin suon rimpien alimmat kohdat ovat vedessä.
+  - Märällä suolla jänteet ovat kapeampia ja rimmet leveämpiä (jänteen leveys riippuu märkyydestä).
+  - Avolampareita on enemmän, ja puusaarekkeita on vähemmän (24 % → 19 %).
+  - Tulos: vettä 44 % (yli 25 cm syvää 23 %). Märimmillä suon osilla vettä on yli puolet, kuivilla noin viidennes.
+- **Suon vesi oli kirkkaan sinistä:** humusveden väri oli koko näkymän yhteinen säätö, joka seurasi pelaajan
+  ympäristöä hitaasti, ja matalassa rimpivedessä taivaan sininen heijastus hallitsi. Nyt suokartta (bogMask
+  4 m ruuduin 384 m alueelta, lasketaan taustalla muutama rivi kerrallaan) kertoo jälkikäsittelylle pikseli
+  kerrallaan, onko vesi suovettä:
+  - ruskeanvihreä ja samea (sininen vaimenee eniten)
+  - heijastus himmeämpi ja vihertävä
+  - pinnalla pikselilevää ja limaskaa lauttoina, jotka ajelehtivat tuulen mukana
+  - suon laidalla oleva järvi pysyy järvivetenä.
+- **Kitumännyt:** suolle kasvoi myös tavallisia mäntyjä (16 m), ja kitumännyn mittakaava oli 0,6–1,7.
+  - Nyt avosuolla tavallinen mänty vaihtuu kitumänniksi, kitumännyt ovat 1,5–5 m (pienimmät avosuon keskellä)
+    ja koivut vaivaiskoivumaisia.
+  - Jättipuita ei kasva soille.
+- **Osmankäämi uusiksi (Blender):** vanha malli oli viisi paksua tähkää ja ristikortteja, jotka näyttivät tolpilta.
+  - Uudessa mallissa on 26 nauhamaista lehteä, jotka nousevat suoraan ja kaartuvat latvasta ulos kiertyen.
+  - Lehdellä on oma pikselitekstuuri: sinivihreä, vaalea keskiraita ja kellastuva kärki.
+  - Seitsemän vartta: kapea tummanruskea tähkä ja ohut hedepiikki.
+  - Suolla osmankäämit kasvavat kasvustoina.
+- **Vesi (Valheimin tapaan):**
+  - Lähellä (alle 45 m) aaltojen kallistus lasketaan maailmaan kiinnitetyn 10 cm ruudukon keskeltä. Heijastus,
+    kimallus ja aallot piirtyvät pikseleinä, ja pintaan lisätään hienoa, tuulen mukana liukuvaa pikselikohinaa.
+  - Kaukana pinta on jatkuva, jottei synny välkettä.
+  - Järvivesi on suomalaista: punainen ja sininen vaimenevat (humus, levä), joten matala vesi on vihertävää ja
+    näkyvyys on pari metriä. Syvä vesi on tummaa, ja sen värin antaa taivaan heijastus (kirkkaalla säällä syvän
+    sininen, pilvisellä harmaa).
+  - Auringon kimallus hajoaa yksittäisiksi välkkyviksi pikseleiksi, ja sen kirkkaus on rajattu. Ensimmäinen
+    versio piirsi lähelle yhtenäisen valkoisen pikselimöykyn.
+- **Tallautuvat kasvit:** pelaajan jäljessä kulkee 16 pisteen polku (0,35 m välein), jonka voimakkuus hiipuu
+  7 sekunnissa. Ruohon, saniaisten ja tupasvillan verteksivarjostin taivuttaa kasvia poispäin jalasta ja painaa sen
+  alas korkeuden mukaan, joten jälkeen jää lyttääntynyt polku, joka nousee hiljalleen.
+  - Pensaat, varvut, mustikka, lakka, kataja, ruovikot ja käämit väistävät pelaajaa ja hytkähtävät, kun niiden
+    läpi kävelee, mutta eivät jää lyttyyn.
+  - Puut eivät reagoi.
+- **Testattu** (swiftshader, tietokone ja Pixel 7 -emulointi):
+  - järvi lähellä, kaukana ja kahlatessa
+  - märkä ja kuivempi suo
+  - osmankäämin ja ruovikon lähikuvat
+  - tallausjälki ylhäältä ennen ja jälkeen.
+  - Virheitä ei tullut. Matkan varrella löytyi `patch`-sanan käyttö GLSL:ssä (varattu sana) ja korjattiin.
