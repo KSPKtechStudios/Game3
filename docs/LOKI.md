@@ -939,3 +939,18 @@ Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
   - osmankäämin ja ruovikon lähikuvat
   - tallausjälki ylhäältä ennen ja jälkeen.
   - Virheitä ei tullut. Matkan varrella löytyi `patch`-sanan käyttö GLSL:ssä (varattu sana) ja korjattiin.
+
+## v0.30.1 — Valheimin tapainen vesi: sileä pinta, hienot pikselit vaahdossa
+
+- **Pinnan pikselöinti poistettu:** 10 cm ruudukkoon lukitut aaltonormaalit ja pintakohina tekivät vedestä
+  raskaan näköisen. Pinta on taas sileä ja realistinen kuten Valheimissa: heijastus, Fresnel ja aallot ilman
+  pikseliportaita.
+- **Hienompi pikselitaide:** vaahdon ja levän pikseli on nyt 3,6 cm (ennen vaahto 6,25 cm ja levä 10 cm).
+  Kaukana, missä pikseli on näyttöpikseliä pienempi, käytetään pehmeää keskiarvoa, jottei pinta välky.
+- **Vaahtopäät:** tuulella aallokon mukana kulkevia, laikukkaita vaahtolauttoja (kolmen mittakaavan kohina),
+  joiden reunat on piirretty hienoina pikseleinä. Myrskyllä niitä on paljon, tyynellä ei lainkaan, eikä suolla.
+- **Aallokko tuulen mukaan:** tyynellä vain väreitä, myrskyllä kunnon aallokko (amplitudikerroin 0,45 +
+  2,4 × tuuli, ennen 0,55 + 1,4 × tuuli).
+- **Sironta aaltojen läpi:** auringon puolelta katsottaessa aallonrinteet hehkuvat veden omalla värillä
+  (järvellä vihertävä, suolla ruskea), Valheimin turkoosin hehkun tapaan.
+- **Auringon kimallus:** terävä, pieni kiekko eikä iso valkoinen läikkä.

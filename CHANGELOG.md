@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.1] — 2026-12-13
+### Muutettu
+- Veden pinta taas sileä ja realistinen (Valheimin tapaan); pikselöidyt aallot poistettu.
+- Vaahdon ja levän pikselit hienommiksi (3,6 cm), kaukana pehmeä keskiarvo.
+- Tuulella ja myrskyllä vaahtopäät pikselilauttoina, aallokko voimistuu tuulen mukana, valo siroaa aaltojen läpi.
+- Auringon kimallus terävä ja pieni.
+
 ## [0.30.0] — 2026-12-13
 ### Lisätty
 - Kasvit lyttääntyvät pelaajan jaloissa ja nousevat hiljalleen; pensaat, varvut, ruovikot ja käämit väistävät ja hytkähtävät läpi kävellessä.

@@ -155,3 +155,6 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     järvessä väri taivaan mukaan (kirkkaana päivänä syvän sininen, rannalla kahlatessa vihreään taittuva).
     Kasvit lyttääntyvät, kun niiden päältä kävelee, ja pusikot reagoivat vähän, kun niiden läpi menee.
 63. Miksi suon vesi on kirkkaan sinistä, eikö sen pitänyt olla vihertävää "sontaa"?
+64. (Valheimin vesikuvat) Levä ja vaahto ovat liian isopikselisiä: tarkempaa pixel artia. Vesi on mahdottoman
+    raskasta, kun se on niin pienipikselistä. Mallia Valheimin vedestä: hyvä blendi realistista vettä, mutta
+    esim. myrskyllä ja aalloissa sopivasti pikseligrafiikkaa.
