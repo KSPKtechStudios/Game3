@@ -4,7 +4,7 @@ import fs from 'fs';
 
 const r = await build({
   entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife',
-  write: false, target: 'es2020', legalComments: 'none', loader: { '.glb': 'binary', '.mp3': 'binary', '.webp': 'dataurl' },
+  write: false, target: 'es2020', legalComments: 'none', loader: { '.glb': 'binary', '.mp3': 'binary', '.webp': 'dataurl', '.woff2': 'dataurl' },
 });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const html = fs.readFileSync('src/index.html', 'utf8').replace('<!--BUNDLE-->', () => `<script>${js}</script>`);

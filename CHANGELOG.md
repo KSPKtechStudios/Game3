@@ -2,6 +2,11 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.10] — 2026-12-13
+### Muutettu
+- Valikon tekstit upotetulla fontilla (Cinzel, vinkit EB Garamond), logo ainoana pikselitaiteena ja isompana.
+- Riimut ja koristeviiva vektoreina, pikselisumun tilalla pehmeä usva.
+
 ## [0.30.9] — 2026-12-13
 ### Lisätty
 - Valikkoon Kuvastudio ja Tekijät (toiminto tulossa).

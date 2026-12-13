@@ -1,5 +1,5 @@
 // HUD ja valikot (DOM-pohjainen käyttöliittymä).
-import { setPixelLabel } from './menu.js';
+import { setLabel } from './menu.js';
 const PI2 = Math.PI * 2;
 const wrap = (a) => { while (a > Math.PI) a -= PI2; while (a < -Math.PI) a += PI2; return a; };
 
@@ -25,8 +25,8 @@ export class UI {
       // Kaksivaiheinen vahvistus (confirm() ei toimi kaikissa upotuksissa)
       if (game.hasSave() && !btnNew.dataset.armed) {
         btnNew.dataset.armed = '1';
-        setPixelLabel(btnNew, 'Korvaa tallennus?');
-        setTimeout(() => { delete btnNew.dataset.armed; setPixelLabel(btnNew, 'Uusi peli'); }, 4000);
+        setLabel(btnNew, 'Korvaa tallennus?');
+        setTimeout(() => { delete btnNew.dataset.armed; setLabel(btnNew, 'Uusi peli'); }, 4000);
         return;
       }
       game.start(false);

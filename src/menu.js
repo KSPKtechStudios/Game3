@@ -1,27 +1,30 @@
 // Päävalikko: GTA:n latausruutujen tapaan elävät taustakuvat (hidas työntözoomi ja liuku, ristihäivytys ~11 s
-// välein), kuvan nimi ja mytologiavinkki alareunassa, matala pikselisumu ja vasemmassa reunassa Valheim-henkinen
-// tarkka pikselitaidevalikko: kiveen hakattu logo, riimukoristeet, valinnassa soihtuhehku ja riimut sivuilla.
+// välein), kuvan nimi ja mytologiavinkki alareunassa, matala usva ja vasemmassa reunassa valikko. Logo on
+// kiveen hakattua pikselitaidetta; muu teksti on upotettua Cinzel-fonttia (vinkit EB Garamond), ja koristeet
+// (riimut, viivat) ovat vektoreita.
 import korvenNuotio from '../assets/menu/korven_nuotio.webp';
 import sammonRyosto from '../assets/menu/sammon_ryosto.webp';
+import cinzel600 from '../assets/fonts/cinzel-latin-600-normal.woff2';
+import cinzel700 from '../assets/fonts/cinzel-latin-700-normal.woff2';
+import garamondIt from '../assets/fonts/eb-garamond-latin-400-italic.woff2';
 
-// ---------- Tarkka pikseliteksti ----------
-// Teksti piirretään pienellä resoluutiolla serif-kirjaimistolla, kynnystetään koviksi pikseleiksi ja sävytetään
-// käsin kuin pikselitaide: metallinen väriliuku heijastusraidalla, viisteet (yläreuna valossa, alareuna varjossa),
-// hienovarainen taottu tekstuuri, 1 px ääriviiva ja pudotusvarjo. Lopuksi kokonaislukuskaalaus laitepikseleihin
-// (~2 CSS-pikseliä / pikseli), joten tulos on terävää ja yksityiskohtaista, ei karkeaa 90-luvun fonttia.
-const FONT = '"Cinzel", "Trajan Pro", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "DejaVu Serif", serif';
+// Fontit (SIL OFL 1.1, lisenssit assets/fonts/) upotetaan peliin, joten ne toimivat myös offline.
+const FONTS = [['Cinzel', cinzel600, { weight: '600' }], ['Cinzel', cinzel700, { weight: '700' }], ['EB Garamond', garamondIt, { style: 'italic' }]];
+const fontsReady = Promise.all(FONTS.map(([n, u, d]) => {
+  const f = new FontFace(n, `url(${u}) format("woff2")`, d); document.fonts.add(f); return f.load();
+})).catch(() => {});
+
+const FONT = '"Cinzel", "Trajan Pro", "Palatino Linotype", Palatino, Georgia, serif';
 const PAL = {
-  gold: ['#fff7da', '#ffeaaa', '#fbd884', '#f2c262', '#dea24a', '#b8772e', '#c88c3c', '#dcaa58', '#c88d3e', '#a06630', '#7a4724'],
-  bone: ['#fbf4e2', '#f1e6cc', '#e6d7b6', '#dac8a2', '#c8b28a', '#a48c68', '#b49c76', '#c6ae86', '#b09872', '#8e7656', '#6c5840'],
   stone: ['#e2dfd4', '#cfccc0', '#bbb8ab', '#a8a597', '#959284', '#838071', '#706d60', '#5e5b50', '#4c4a41', '#3c3a33'],
   moss: ['#9fb45a', '#7f9a3e', '#62802e', '#4a6524'],
-  silver: ['#eef3f6', '#dfe7ee', '#ccd8e2', '#b8c8d6', '#a2b4c4', '#7e90a2', '#8ea2b4', '#a2b4c4', '#8a9cae', '#6e8092', '#56687a'],
 };
 const hashp = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
 
+// Logon kirjainmuoto: teksti piirretään pienellä resoluutiolla ja kynnystetään koviksi pikseleiksi
 function textMask(text, size, spacing) {
   const cv = document.createElement('canvas'), c = cv.getContext('2d');
-  const font = `bold ${size}px ${FONT}`;
+  const font = `700 ${size}px ${FONT}`;
   c.font = font;
   const chars = [...text], ws = chars.map((ch) => c.measureText(ch).width), sp = size * spacing;
   const W = Math.ceil(ws.reduce((a, b) => a + b, 0) + sp * (chars.length - 1)) + 4, H = Math.ceil(size * 1.3) + 4;
@@ -34,46 +37,6 @@ function textMask(text, size, spacing) {
   return { m, W, H };
 }
 
-// Sävytetään maski pikselitaiteeksi. pal = paletti ylhäältä alas; grain = tekstuurin määrä.
-function shade({ m, W, H }, { pal, outline = '#0d0704', shadow = 'rgba(0,0,0,.72)', shadowLen = 2, grain = 0.12, bevel = true }) {
-  let top = H, bot = 0, left = W, right = 0;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y * W + x]) { top = Math.min(top, y); bot = Math.max(bot, y); left = Math.min(left, x); right = Math.max(right, x); }
-  if (bot < top) { top = 0; bot = H - 1; left = 0; right = W - 1; }
-  const pad = 1 + shadowLen;
-  const cw = right - left + 1 + 2 + pad, ch = bot - top + 1 + 2 + pad;
-  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-  const c = cv.getContext('2d');
-  const at = (x, y) => { const sx = x - 1 + left, sy = y - 1 + top; return sx >= 0 && sy >= 0 && sx < W && sy < H && m[sy * W + sx]; };
-  const px = (x, y, col) => { c.fillStyle = col; c.fillRect(x, y, 1, 1); };
-  if (shadow) for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
-    if (at(x, y)) continue;
-    for (let s = 1; s <= shadowLen; s++) if (at(x - (s > 1 ? 1 : 0), y - s) || at(x - s, y - s)) { px(x, y, shadow); break; }
-  }
-  if (outline) for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
-    if (at(x, y)) continue;
-    if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) px(x, y, outline);
-  }
-  const N = pal.length, span = Math.max(1, bot - top);
-  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
-    if (!at(x, y)) continue;
-    let i = Math.min(N - 1, Math.floor((y - 1) / (span + 1) * N));
-    if (bevel) {
-      if (!at(x, y - 1)) i = Math.max(0, i - 3);                 // yläreuna valossa
-      else if (!at(x, y - 2)) i = Math.max(0, i - 1);
-      if (!at(x, y + 1)) i = Math.min(N - 1, i + 2);             // alareuna varjossa
-      if (!at(x - 1, y)) i = Math.max(0, i - 1);                 // vasen reuna kevyesti valossa
-      if (!at(x + 1, y)) i = Math.min(N - 1, i + 1);
-    }
-    if (grain && hashp(x, y) < grain) i = Math.min(N - 1, i + 1);   // taottu pinta
-    px(x, y, pal[i]);
-  }
-  return cv;
-}
-
-export function artText(text, size, style) {
-  return shade(textMask(text.toUpperCase(), size, style.spacing ?? 0.1), style);
-}
-
 // Pikselikoko: kokonaisluku laitepikseleitä, 1-2,2 CSS-pikseliä näytön korkeuden mukaan (puhelimella tarkempi)
 function pxDev() { const dpr = window.devicePixelRatio || 1; return Math.max(1, Math.round(dpr * Math.min(2.2, Math.max(1, innerHeight / 360)))); }
 function place(cv) {
@@ -83,18 +46,10 @@ function place(cv) {
   return cv;
 }
 
-const STYLE = {
-  title: { pal: PAL.gold, spacing: 0.08, grain: 0.14, shadowLen: 3 },
-  sub: { pal: PAL.silver, spacing: 0.16, grain: 0, shadowLen: 1, bevel: false },
-  btn: { pal: PAL.bone, spacing: 0.14, grain: 0.06, shadowLen: 2 },
-  hot: { pal: PAL.gold, spacing: 0.14, grain: 0.06, shadowLen: 2 },
-};
-let btnSize = 15;
-
 // Kiveen hakattu logo: harmaa kivi, lohkeilleet reunat, halkeamat, pilkullinen hakkuujälki, syvä viiste ja
 // sammalta kirjainten yläreunoilla. Kaikki satunnaisuus on hajautusfunktiosta, joten logo on aina sama.
 function stoneText(text, size) {
-  const src = textMask(text.toUpperCase(), size, 0.1);
+  const src = textMask(text.toUpperCase(), size, 0.04);
   const { W, H } = src, m = src.m.slice();
   const at0 = (x, y) => x >= 0 && y >= 0 && x < W && y < H && src.m[y * W + x];
   // lohkeamat: reunapikseleitä irti pieninä ryhminä
@@ -154,46 +109,66 @@ function stoneText(text, size) {
   return cv;
 }
 
-// Odal-riimu (vanhempi futhark) 7 x 9 -bittikarttana koristeviivan päihin
-const RUNES = {
-  othala: ['...#...', '..#.#..', '.#...#.', '#.....#', '.#...#.', '..#.#..', '.#.#.#.', '#.....#', '#.....#'],
+// Riimut ja koristeviiva vektoreina (kultaliuku), jotta ne sopivat fonttitekstin rinnalle
+const SVGNS = 'http://www.w3.org/2000/svg';
+const GOLD = '<linearGradient id="#ID" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#e0a74e"/><stop offset="1" stop-color="#9a6228"/></linearGradient>';
+let gid = 0;
+const RUNE = {
+  algiz: 'M5 1V17M5 7.2L1 1M5 7.2L9 1',
+  othala: 'M5 1L1.4 6.4L8 17M5 1L8.6 6.4L2 17',
 };
-// Painikkeiden riimut piirretään viivoina tekstin versaalien korkuisiksi ja kynnystetään pikseleiksi
-const RUNE_PATHS = {
-  algiz: [[0.5, 0, 0.5, 1], [0.5, 0.42, 0.06, 0], [0.5, 0.42, 0.94, 0]],
-  othala: [[0.5, 0, 0.1, 0.36], [0.5, 0, 0.9, 0.36], [0.1, 0.36, 0.78, 1], [0.9, 0.36, 0.22, 1]],
-};
-function runeCanvas(name, H, pal = PAL.gold) {
-  const W = Math.round(H * 0.62), lw = Math.max(2, Math.round(H / 7.5)), pad = lw;
-  const cv = document.createElement('canvas'); cv.width = W + pad * 2; cv.height = H + pad * 2;
-  const c = cv.getContext('2d'); c.strokeStyle = '#fff'; c.lineWidth = lw; c.lineCap = 'square';
-  for (const [x0, y0, x1, y1] of RUNE_PATHS[name]) { c.beginPath(); c.moveTo(pad + x0 * W, pad + y0 * H); c.lineTo(pad + x1 * W, pad + y1 * H); c.stroke(); }
-  const d = c.getImageData(0, 0, cv.width, cv.height).data, m = new Uint8Array(cv.width * cv.height);
-  for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] >= 120 ? 1 : 0;
-  return shade({ m, W: cv.width, H: cv.height }, { pal, shadowLen: 1, grain: 0, bevel: true });
+function svg(w, h, inner) {
+  const id = 'g' + (++gid);
+  return `<svg xmlns="${SVGNS}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs>${GOLD.replace('#ID', id)}</defs>${inner.replaceAll('URL', `url(#${id})`)}</svg>`;
 }
-// Koristeviiva: riimu - ohut kaksoislinja - vinoneliö - kaksoislinja - riimu
-function ruleCanvas(W) {
-  const H = 9, m = new Uint8Array(W * H), c = Math.floor(W / 2);
-  const rl = RUNES.othala, rr = RUNES.othala;
-  rl.forEach((r, y) => { for (let x = 0; x < 7; x++) if (r[x] === '#') m[y * W + x] = 1; });
-  rr.forEach((r, y) => { for (let x = 0; x < 7; x++) if (r[x] === '#') m[y * W + W - 7 + x] = 1; });
-  for (let x = 10; x < W - 10; x++) { m[4 * W + x] = 1; if (Math.abs(x - c) > 6 && (x % 3)) m[6 * W + x] = 1; }
-  for (let y = 0; y < H; y++) { const r = 4 - Math.abs(y - 4); for (let x = c - r; x <= c + r; x++) m[y * W + x] = 1; }
-  return shade({ m, W, H }, { pal: PAL.gold, shadowLen: 1, grain: 0, bevel: false });
+const runeSvg = (name) => svg(10, 18, `<path d="${RUNE[name]}" fill="none" stroke="URL" stroke-width="1.7" stroke-linecap="square"/>`);
+// koristeviiva: odal-riimu - kaksoislinja - vinoneliö - kaksoislinja - odal-riimu (leveys venyy CSS:llä)
+function ruleSvg() {
+  return `<span class="rn">${runeSvg('othala')}</span><span class="ln"></span><span class="dm"></span><span class="ln"></span><span class="rn">${runeSvg('othala')}</span>`;
 }
 
-// Painikkeen teksti: tavallinen ja korostettu versio (hover / näppäimistövalinta)
-export function setPixelLabel(el, text) {
+// Painikkeen teksti: riimu - teksti - riimu (riimut näkyvät vain valitussa)
+export function setLabel(el, text) {
   el.dataset.label = text;
   el.setAttribute('aria-label', text);
-  el.innerHTML = '';
-  const cap = Math.round(btnSize * 0.74);
-  const rl = place(runeCanvas('algiz', cap)); rl.className = 'arr';
-  const n = place(artText(text, btnSize, STYLE.btn)); n.className = 'n';
-  const h = place(artText(text, btnSize, STYLE.hot)); h.className = 'h';
-  const rr = place(runeCanvas('algiz', cap)); rr.className = 'arr r';
-  el.append(rl, n, h, rr);
+  el.innerHTML = `<span class="arr">${runeSvg('algiz')}</span><span class="t"></span><span class="arr r">${runeSvg('algiz')}</span>`;
+  el.querySelector('.t').textContent = text;
+}
+
+// Matala usva: pieni kangas ruudun alaosassa, jonka selain venyttää pehmeästi. Kaksi eri tahtiin ajelehtivaa
+// arvokohinakerrosta, tiheintä alhaalla. Piirretään 15 kertaa sekunnissa ja vain valikon ollessa auki.
+class Fog {
+  constructor(cv) { this.cv = cv; this.c = cv.getContext('2d'); this.t = Math.random() * 100; }
+  resize() {
+    this.w = 96; this.h = 28;
+    this.cv.width = this.w; this.cv.height = this.h;
+    this.img = this.c.createImageData(this.w, this.h);
+    if (!this.timer) this.draw();
+  }
+  run(v) {
+    clearInterval(this.timer); this.timer = 0;
+    if (v) this.timer = setInterval(() => { this.t += 1 / 15; this.draw(); }, 1000 / 15);
+  }
+  noise(x, y) {
+    const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    const a = hashp(xi, yi), b = hashp(xi + 1, yi), c = hashp(xi, yi + 1), d = hashp(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  draw() {
+    if (!this.img) return;
+    const { w, h, t } = this, D = this.img.data, sc = 1 / 9;
+    for (let y = 0; y < h; y++) {
+      const fall = Math.pow(y / (h - 1), 1.8);                 // tiheintä alhaalla, haihtuu ylös
+      for (let x = 0; x < w; x++) {
+        const n = this.noise(x * sc + t * 0.09, y * sc * 2 + 3) * 0.6 + this.noise(x * sc * 2.1 - t * 0.05 + 40, y * sc * 3.5 + t * 0.012) * 0.4;
+        const a = Math.max(0, Math.min(1, (n * 1.3 - 0.25) * fall * 0.55 + fall * 0.06));
+        const i = (y * w + x) * 4;
+        D[i] = 190; D[i + 1] = 198; D[i + 2] = 206; D[i + 3] = a * 255;
+      }
+    }
+    this.c.putImageData(this.img, 0, 0);
+  }
 }
 
 const SLIDES = [
@@ -211,50 +186,6 @@ const TIPS = [
   'Tuonen virta erottaa elävien maan Manalasta. Tuonen tytti saattaa sinut takaisin rannalle.',
   'Mustikat ja lakat palauttavat voimia (F). Suolla lakka kypsyy mättäillä.',
 ];
-// GTA V:n latausruutujen tahti: kuva näkyy noin 10-12 s ja liukuu koko ajan hitaasti, vaihto pehmeällä häivytyksellä
-// Matala pikselisumu: pieniresoluutioinen kangas ruudun alaosassa, arvokohinaa kahdessa eri tahtiin
-// ajelehtivassa kerroksessa, porrastettu neljään peittävyyteen Bayer-rasteroinnilla. Piirretään 15 kertaa
-// sekunnissa ja vain valikon ollessa auki, joten kuorma on mitätön.
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
-class PixelFog {
-  constructor(cv) { this.cv = cv; this.c = cv.getContext('2d'); this.t = Math.random() * 100; }
-  resize() {
-    const px = pxDev() * 2;                         // sumupikseli = kaksi tekstipikseliä
-    const dpr = window.devicePixelRatio || 1;
-    this.w = Math.ceil(innerWidth * dpr / px); this.h = Math.ceil(innerHeight * 0.42 * dpr / px);
-    this.cv.width = this.w; this.cv.height = this.h;
-    this.cv.style.width = this.w * px / dpr + 'px'; this.cv.style.height = this.h * px / dpr + 'px';
-    this.img = this.c.createImageData(this.w, this.h);
-    if (!this.timer) this.draw();
-  }
-  run(v) {
-    clearInterval(this.timer); this.timer = 0;
-    if (v) { this.timer = setInterval(() => { this.t += 1 / 15; this.draw(); }, 1000 / 15); }
-  }
-  noise(x, y) {
-    const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
-    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-    const a = hashp(xi, yi), b = hashp(xi + 1, yi), c = hashp(xi, yi + 1), d = hashp(xi + 1, yi + 1);
-    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-  }
-  draw() {
-    if (!this.img) return;
-    const { w, h, t } = this, D = this.img.data, sc = 1 / 22;
-    for (let y = 0; y < h; y++) {
-      const fall = Math.pow(y / h, 1.6);                // tiheämpää alhaalla, haihtuu ylös
-      for (let x = 0; x < w; x++) {
-        const n = this.noise(x * sc + t * 0.22, y * sc * 2.2 + 3) * 0.6 + this.noise(x * sc * 2.3 - t * 0.12 + 40, y * sc * 4 + t * 0.03) * 0.4;
-        let a = (n * 1.25 - 0.35) * fall * 0.62 + fall * 0.08;
-        a = Math.max(0, Math.min(0.62, a));
-        // neljä porrasta + rasterointi
-        const q = a / 0.155, lo = Math.floor(q), lvl = (q - lo) > BAYER[(y & 3) * 4 + (x & 3)] ? lo + 1 : lo;
-        const i = (y * w + x) * 4;
-        D[i] = 172 + lvl * 8; D[i + 1] = 182 + lvl * 7; D[i + 2] = 192 + lvl * 6; D[i + 3] = lvl * 0.155 * 255;
-      }
-    }
-    this.c.putImageData(this.img, 0, 0);
-  }
-}
 
 const SHOW = 11;   // s / kuva
 const FADE = 1.8;  // ristihäivytys
@@ -265,7 +196,7 @@ export class Menu {
     this.$ = (id) => document.getElementById(id);
     this.root = this.$('menu');
     this.layers = [...this.root.querySelectorAll('#mbg .slide')];
-    this.fog = new PixelFog(this.$('mfog'));
+    this.fog = new Fog(this.$('mfog'));
     this.idx = Math.random() < 0.5 ? 0 : 1;
     this.top = 0; this.n = 0; this.timer = null; this.active = false;
     for (const s of SLIDES) { const im = new Image(); im.src = s.src; }   // esilataus
@@ -286,52 +217,52 @@ export class Menu {
       el.addEventListener('focus', () => this.select(id));
     }
     addEventListener('keydown', (e) => this.key(e));
+    for (const id in this.labels) setLabel(this.$(id), this.labels[id]);
+    this.$('msub').textContent = 'Muinaisten jumalten saari';
+    this.$('mrule').innerHTML = ruleSvg();
+    this.$('byetitle').textContent = 'Kiitos pelaamisesta';
     addEventListener('resize', () => this.layout());
     this.layout();
+    fontsReady.then(() => this.layout());      // logo Cinzelillä heti, kun fontti on ladattu
   }
 
   layout() {
-    const px = pxDev() / (window.devicePixelRatio || 1);     // yhden pikselin koko CSS-pikseleinä
-    // otsikko noin 32 % leveydestä, painikkeiden versaalit noin 3,4 % korkeudesta
-    const probe = textMask('SARAJA', 40, STYLE.title.spacing);
-    const tSize = Math.max(22, Math.min(72, Math.round(40 * (Math.min(innerWidth, innerHeight * 1.8) * 0.32 / px) / probe.W)));
-    btnSize = Math.max(10, Math.min(26, Math.round(innerHeight * 0.034 / px / 0.72)));
+    const px = pxDev() / (window.devicePixelRatio || 1);     // yhden logopikselin koko CSS-pikseleinä
+    // logo noin 44 % leveydestä (vaakapuhelimella korkeus rajoittaa)
+    const probe = textMask('SARAJA', 40, 0.04);
+    const tSize = Math.max(22, Math.min(110, Math.round(40 * (Math.min(innerWidth, innerHeight * 1.8) * 0.44 / px) / probe.W)));
     const tcv = place(stoneText('Saraja', tSize));
     const t = this.$('mtitle'); t.innerHTML = ''; t.append(tcv);
-    const s = this.$('msub'); s.innerHTML = ''; s.append(place(artText('Muinaisten jumalten saari', Math.max(12, Math.round(tSize * 0.3)), STYLE.sub)));
-    const r = this.$('mrule'); r.innerHTML = ''; r.append(place(ruleCanvas(tcv.width - 4)));
-    const b = this.$('byetitle'); b.innerHTML = ''; b.append(place(artText('Kiitos pelaamisesta', Math.round(tSize * 0.45), STYLE.hot)));
-    for (const id in this.labels) { const el = this.$(id); if (el) setPixelLabel(el, el.dataset.label || this.labels[id]); }
-    this.drawCap();
+    // alaotsikko ja koristeviiva yhtä leveiksi kuin logo
+    const lw = parseFloat(tcv.style.width);
+    const c = document.createElement('canvas').getContext('2d'); c.font = `600 100px ${FONT}`;
+    const sub = 'MUINAISTEN JUMALTEN SAARI', ls = 0.2;
+    const w100 = c.measureText(sub).width + ls * 100 * (sub.length - 1);
+    this.root.style.setProperty('--subfs', (lw * 0.96 / w100 * 100).toFixed(2) + 'px');
+    this.root.style.setProperty('--lw', lw + 'px');
     this.root.style.setProperty('--px', px + 'px');
     this.fog?.resize();
   }
 
-  // Kuvan nimi (pikselikirjaimin) ja vinkki: häivytetään pois, vaihdetaan ja häivytetään esiin
+  // Kuvan nimi ja vinkki: häivytetään pois, vaihdetaan ja häivytetään esiin
   caption(name, tip) {
     const box = this.$('mcap');
     box.classList.remove('on');
     clearTimeout(this.capT);
     this.capT = setTimeout(() => {
-      this.capName = name; this.drawCap();
+      this.$('mcap-name').textContent = name;
       this.$('mcap-tip').textContent = tip;
       box.classList.add('on');
     }, 900);
-  }
-
-  drawCap() {
-    const cn = this.$('mcap-name'); cn.innerHTML = '';
-    if (this.capName) cn.append(place(artText(this.capName, Math.max(11, Math.round(btnSize * 0.62)), STYLE.sub)));
   }
 
   // Painike, jolla ei vielä ole toimintoa: teksti vaihtuu hetkeksi
   soon(id) {
     const el = this.$(id);
     if (el.dataset.label !== this.labels[id]) return;
-    setPixelLabel(el, 'Tulossa pian');
-    setTimeout(() => setPixelLabel(el, this.labels[id]), 1600);
+    setLabel(el, 'Tulossa pian');
+    setTimeout(() => setLabel(el, this.labels[id]), 1600);
   }
-
 
   show(list) {
     this.list = list;

@@ -188,3 +188,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 80. Vastaukset valikon ilmeestä: pohjana vapaa teksti ja riimukoristeet (ei paneelia), logo kiveen hakattu, valinnan
     korostuksena hehku ja riimut sivuilla, tunnelmaan matala sumu sekä kuvan nimi ja vinkki. Tavoitteena rauhallinen,
     mutta mytologialle tyypillinen "eeppinen" tunnelma.
+81. Mielipiteet v0.30.9:stä: pikselisumu ei ehkä ole hyvä; logo isommaksi; kaikki tekstit paitsi logo eivät olekaan
+    itse tehtyä pixel artia, vaan jollain sopivalla fontilla. Valikkoon seuraavaksi Tekijät-sivu ja Kuvastudio.

@@ -1139,3 +1139,30 @@ Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
     - vinkkejä 9 (seidat, nuotio, Väinämöisen laulu, Louhi, Ukko, Tapio, Sampo, Tuonela, marjat)
 - **Uudet kohdat:** Kuvastudio ja Tekijät päävalikossa. Toimintoa ei vielä ole: painettaessa teksti vaihtuu
   1,6 s ajaksi muotoon "Tulossa pian".
+
+## v0.30.10 — Valikon tekstit fontilla, isompi logo, pehmeä usva
+
+Käyttäjän palaute v0.30.9:stä (ohje 81):
+
+- **Fontit:** kaikki tekstit paitsi logo ovat nyt oikeaa fonttia, eivät pikselitaidetta.
+  - Cinzel 600/700 (latin): painikkeet, alaotsikko, kuvan nimi, hyvästelyruutu, versio.
+  - EB Garamond kursiivi: vinkit, hyvästelyteksti ja siemenkenttä.
+  - Molemmat ovat SIL OFL 1.1 -lisenssillä (`@fontsource`-paketeista; lisenssit `assets/fonts/`).
+  - Upotetaan `dataurl`-loaderilla ja ladataan FontFace-rajapinnalla, joten ne toimivat offline.
+  - Fontit ovat yhteensä 55 kt.
+  - Aiemmin logo piirtyi laitteen omalla serif-fontilla (eri näköinen eri laitteilla). Nyt sekin piirretään
+    Cinzelillä, ja valikko asetellaan uudelleen fonttien latauduttua.
+- **Riimut ja koristeviiva** ovat vektoreita (SVG, kultaliuku), jotta ne sopivat fonttitekstin rinnalle.
+  - Algiz valitun kohdan sivuilla.
+  - Odal-riimut koristeviivan päissä.
+  - Kaksoislinja ja vinoneliö keskellä.
+- **Logo:**
+  - noin 44 % ruudun leveydestä (ennen 32 %)
+  - kirjainväli 0,04 (ennen 0,1)
+  - vasemman reunan tummennus ulottuu pidemmälle, jotta logo erottuu kuvan päältä
+- **Usva:** rasteroitu pikselisumu korvattu pehmeällä usvalla.
+  - 96 × 28 kangas venytetään pehmeästi ja sumennetaan.
+  - Alimmat 36 % ruudusta, hitaampi ajelehtiminen.
+- **Alaotsikko ja koristeviiva** mitoitetaan logon levyisiksi.
+- **Korjattu kesken työn:** koodia siirrettäessä taustakuvien ja vinkkien listat putosivat pois, ja peli kaatui
+  käynnistyksessä. Havaittiin testissä ennen julkaisua.
