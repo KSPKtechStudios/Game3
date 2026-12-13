@@ -3,12 +3,12 @@
 import huminaMp3 from '../assets/audio/humina.mp3';
 import napsWav from '../assets/audio/valikko_naps.wav';
 import klikkausWav from '../assets/audio/valikko_klikkaus.wav';   // Freesound community / Pixabay, "UI Click" (43196)
+import asetusWav from '../assets/audio/asetus.wav';   // lesiakower / Pixabay, "Minimalist Button Hover" (399749)
 import musiikkiMp3 from '../assets/audio/valikko_musiikki.mp3';
 
-// Valikon äänitasot (master 0.5 päälle). Musiikki noin -35 dBFS RMS (huiput -25), klikkausten huiput noin -16 dBFS,
-// joten ne erottuvat musiikista mutta eivät ole lujia (v0.30.14:n tasot olivat käyttäjän mukaan liian kovat).
-// Ks. LOKI v0.30.15.
-export const MENU_VOL = { music: 0.35, hover: 0.35, press: 0.42 };
+// Valikon äänitasot (master 0.5 päälle). Musiikki noin -35 dBFS RMS (huiput -25), painalluksen huippu noin -16 dBFS.
+// Hover on vieno (huippu noin -25 dBFS), koska se toistuu hiirtä liikutellessa. Ks. LOKI v0.30.15-16.
+export const MENU_VOL = { music: 0.35, hover: 0.13, press: 0.42, setting: 0.45 };
 export class Sfx {
   constructor() { this.ctx = null; this.muted = false; }
 
@@ -23,7 +23,7 @@ export class Sfx {
       this.master.gain.value = this.muted ? 0 : 0.5;
       this.master.connect(this.ctx.destination);
       this.ui = {};
-      for (const [k, bin] of [['naps', napsWav], ['klikkaus', klikkausWav]]) {
+      for (const [k, bin] of [['naps', napsWav], ['klikkaus', klikkausWav], ['asetus', asetusWav]]) {
         this.ui[k] = this.ctx.decodeAudioData(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)).catch(() => null);
       }
     }
@@ -31,7 +31,7 @@ export class Sfx {
     if (world && !this.worldOn) { this.worldOn = true; this.startWorld(); }
   }
 
-  // Valikon ääni: naps (hiiri painikkeen päälle, selaus) tai klikkaus (painallus)
+  // Valikon ääni: naps (hiiri painikkeen päälle, selaus), klikkaus (painallus) tai asetus (asetuksen muutos)
   uiSound(name, vol) {
     if (!this.ctx || !this.ui[name]) return;
     if (this.ctx.state === 'suspended') this.ctx.resume();

@@ -1273,3 +1273,22 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
     | Musiikki | −25…−27 dBFS | noin −35 dBFS |
 
   - Klikkaukset ovat yhä noin 10 dB musiikin huippujen yläpuolella.
+
+## v0.30.16 — Maailmanluojalintu riimujen tilalle, vieno hover, asetusääni
+
+- **Lintu (ohje 87):** riimut (algiz valinnan sivuilla, odal koristeviivan päissä) korvattu vesilinnulla.
+  - Tyyli on muinaisen suomalaisen kalliomaalauksen: pitkä kaula, koukkunokka, kaareva kolmiraitainen selkä,
+    jalat ja muna alla. Kalevalassa sotka munii maailmanmunan.
+  - Piirretty omana vektorina (`birdSvg()`, 4 viivapolkua ja muna) käyttäjän esimerkkikuvan mukaan; ennen
+    käyttöönottoa verrattu kuvaan rinnakkain.
+  - Kultaliuku käyttäjäkoordinaateissa, jotta sävy on yhtenäinen koko linnussa.
+  - Peilattu niin, että päät osoittavat ulospäin.
+  - Koko: valinnassa 1,4 em, koristeviivassa 24–42 px.
+- **Hover (ohje 88):** voimakkuus 0,35 → 0,13 (−8,6 dB), huippu noin −24 dBFS.
+  - Hiirtä nopeasti liikuteltaessa soi enintään yksi selausääni 90 ms välein (`Menu.hoverSound()`).
+- **Asetusääni (ohje 89):** "Minimalist Button Hover" (lesiakower, Pixabayn lisenssi).
+  - Lähde puhdas, 0,74 s, josta varsinainen ääni noin 100 ms.
+  - Leikattu 12–150 ms, häivytykset, 30 ms RMS −16 dBFS (+12,1 dB, huippu −7,8).
+  - `assets/audio/asetus.wav`, voimakkuus 0,45.
+  - Soi, kun grafiikka-asetuksen ruksi muuttuu tai laatupainiketta painetaan, valikossa ja pelin aikana.
+  - Testattu Playwrightissa: ruksi ja laatupainike soittavat 138 ms äänen.

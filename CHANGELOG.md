@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.16] — 2026-12-13
+### Muutettu
+- Valikon riimut korvattu muinaisen kalliomaalauksen tyylisellä maailmanluojalinnulla.
+- Hover-ääni vienommaksi, eikä se toistu liian tiheään hiirtä heilutellessa.
+### Lisätty
+- Ääni asetusten muuttamiseen.
+
 ## [0.30.15] — 2026-12-13
 ### Muutettu
 - Valikon painallusääni vaihdettu käyttäjän valitsemaan UI-klikkaukseen; klikkausäänet noin puolta hiljaisempia.

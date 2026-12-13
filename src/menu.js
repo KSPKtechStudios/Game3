@@ -110,29 +110,34 @@ function stoneText(text, size) {
   return cv;
 }
 
-// Riimut ja koristeviiva vektoreina (kultaliuku), jotta ne sopivat fonttitekstin rinnalle
-const SVGNS = 'http://www.w3.org/2000/svg';
-const GOLD = '<linearGradient id="#ID" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#e0a74e"/><stop offset="1" stop-color="#9a6228"/></linearGradient>';
+// Koristeena maailmanluojalintu: muinaisen suomalaisen kalliomaalauksen tyylinen vesilintu (pitkä kaula, kaareva
+// selkä, jalat ja muna alla; Kalevalassa sotka munii maailmanmunan). Oma vektoripiirros käyttäjän esimerkkikuvan
+// mukaan, kullattuna. mirror = peilikuva (pää ulospäin oikealla puolella).
 let gid = 0;
-const RUNE = {
-  algiz: 'M5 1V17M5 7.2L1 1M5 7.2L9 1',
-  othala: 'M5 1L1.4 6.4L8 17M5 1L8.6 6.4L2 17',
-};
-function svg(w, h, inner) {
-  const id = 'g' + (++gid);
-  return `<svg xmlns="${SVGNS}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs>${GOLD.replace('#ID', id)}</defs>${inner.replaceAll('URL', `url(#${id})`)}</svg>`;
+const BIRD = [
+  'M36 82C38 64 56 58 67 68C77 80 79 112 79 150C79 186 81 214 94 225C101 231 110 232 120 232L206 232C214 232 218 229 215 225',
+  'M99 222C104 198 124 181 156 181C186 181 206 199 213 224',
+  'M110 226C114 207 130 196 152 196C172 196 187 207 190 226L189 262C189 267 186 269 182 269',
+  'M122 228C126 218 136 211 150 211C163 211 173 218 177 230L176 266C176 271 172 273 167 273',
+];
+function birdSvg(mirror = false) {
+  const id = 'lg' + (++gid);
+  const flip = mirror ? ' transform="translate(250 0) scale(-1 1)"' : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="24 50 202 230"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="55" x2="0" y2="275">`
+    + '<stop offset="0" stop-color="#ffe9a8"/><stop offset=".55" stop-color="#e0a74e"/><stop offset="1" stop-color="#9a6228"/></linearGradient></defs>'
+    + `<g${flip}><g fill="none" stroke="url(#${id})" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">${BIRD.map((d) => `<path d="${d}"/>`).join('')}</g>`
+    + `<ellipse cx="150" cy="246" rx="10" ry="6.5" fill="url(#${id})"/></g></svg>`;
 }
-const runeSvg = (name) => svg(10, 18, `<path d="${RUNE[name]}" fill="none" stroke="URL" stroke-width="1.7" stroke-linecap="square"/>`);
-// koristeviiva: odal-riimu - kaksoislinja - vinoneliö - kaksoislinja - odal-riimu (leveys venyy CSS:llä)
+// koristeviiva: lintu - kaksoislinja - vinoneliö - kaksoislinja - lintu (päät ulospäin; leveys venyy CSS:llä)
 function ruleSvg() {
-  return `<span class="rn">${runeSvg('othala')}</span><span class="ln"></span><span class="dm"></span><span class="ln"></span><span class="rn">${runeSvg('othala')}</span>`;
+  return `<span class="rn">${birdSvg()}</span><span class="ln"></span><span class="dm"></span><span class="ln"></span><span class="rn">${birdSvg(true)}</span>`;
 }
 
-// Painikkeen teksti: riimu - teksti - riimu (riimut näkyvät vain valitussa)
+// Painikkeen teksti: lintu - teksti - lintu (linnut näkyvät vain valitussa, päät ulospäin)
 export function setLabel(el, text) {
   el.dataset.label = text;
   el.setAttribute('aria-label', text);
-  el.innerHTML = `<span class="arr">${runeSvg('algiz')}</span><span class="t"></span><span class="arr r">${runeSvg('algiz')}</span>`;
+  el.innerHTML = `<span class="arr">${birdSvg()}</span><span class="t"></span><span class="arr r">${birdSvg(true)}</span>`;
   el.querySelector('.t').textContent = text;
 }
 
@@ -184,7 +189,7 @@ export class Menu {
     addEventListener('keydown', wake, true);
     for (const list of Object.values(this.buttons)) for (const id of list) {
       const el = this.$(id);
-      el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sfx.uiSound('naps', MENU_VOL.hover); });
+      el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.hoverSound(); });
       el.addEventListener('mouseenter', () => this.select(id));
       el.addEventListener('focus', () => this.select(id));
       el.addEventListener('click', () => sfx.uiSound('klikkaus', MENU_VOL.press));
@@ -215,6 +220,14 @@ export class Menu {
     this.root.style.setProperty('--subfs', (lw * 0.96 / w100 * 100).toFixed(2) + 'px');
     this.root.style.setProperty('--lw', lw + 'px');
     this.root.style.setProperty('--px', px + 'px');
+  }
+
+  // Selausääni: vieno, ja nopeasti peräkkäin ylitetyistä painikkeista soi enintään yksi 90 ms välein
+  hoverSound() {
+    const t = performance.now();
+    if (t - (this.lastHover || 0) < 90) return;
+    this.lastHover = t;
+    this.g.sfx.uiSound('naps', MENU_VOL.hover);
   }
 
   // Kuvan nimi ja vinkki: häivytetään pois, vaihdetaan ja häivytetään esiin
@@ -252,8 +265,8 @@ export class Menu {
     if (!this.active || !this.$('settings').classList.contains('hidden') || document.activeElement?.id === 'seed-input') return;
     const ids = this.buttons[this.list].filter((id) => this.$(id).style.display !== 'none');
     let i = ids.indexOf(this.sel);
-    if (e.code === 'ArrowDown' || e.code === 'KeyS') { this.select(ids[(i + 1) % ids.length]); this.g.sfx.uiSound('naps', MENU_VOL.hover); e.preventDefault(); }
-    else if (e.code === 'ArrowUp' || e.code === 'KeyW') { this.select(ids[(i - 1 + ids.length) % ids.length]); this.g.sfx.uiSound('naps', MENU_VOL.hover); e.preventDefault(); }
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') { this.select(ids[(i + 1) % ids.length]); this.hoverSound(); e.preventDefault(); }
+    else if (e.code === 'ArrowUp' || e.code === 'KeyW') { this.select(ids[(i - 1 + ids.length) % ids.length]); this.hoverSound(); e.preventDefault(); }
     else if ((e.code === 'Enter' || e.code === 'Space') && this.sel) { this.$(this.sel).click(); e.preventDefault(); }
     else if (e.code === 'Escape' && this.list !== 'mmain') this.show('mmain');
   }

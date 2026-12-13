@@ -200,3 +200,9 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     joukosta ja ettei mikään (musiikki tai napsahdukset) tule liian lujaa.
 86. (Liitteenä freesound_community-ui-click-43196.mp3.) Voisiko tuo olla se klikkausääni ennemmin? Ja klikkausäänet
     tulevat minusta aika lujaa, vähän pienemmälle.
+87. (Kuva: muinainen suomalainen piirros maailmanluojalinnusta.) Menussa noiden ihme riimujen tilalle voisi laittaa
+    vaikka tällaisen kuvan.
+88. Hover-ääni on vielä vähän liian lujalla. Se saa olla aika vieno, koska se kuuluu paljon, jos hiirtä liikuttelee
+    voimakkaasti.
+89. (Liitteenä lesiakower-minimalist-button-hover-sound-effect-399749.mp3.) Tossa myös ääni, joka voisi kuulua
+    vaikka kun asetuksista muuttaa asetuksia.

@@ -1,5 +1,6 @@
 // HUD ja valikot (DOM-pohjainen käyttöliittymä).
 import { setLabel } from './menu.js';
+import { MENU_VOL } from './audio.js';
 const PI2 = Math.PI * 2;
 const wrap = (a) => { while (a > Math.PI) a -= PI2; while (a < -Math.PI) a += PI2; return a; };
 
@@ -45,6 +46,10 @@ export class UI {
       el.checked = !!game.gfx[el.dataset.k];
       el.onchange = () => game.setGfx(el.dataset.k, el.checked);
     });
+    // asetuksen muutoksesta oma ääni (valikossa ja pelin aikana)
+    const setSnd = () => game.sfx.uiSound('asetus', MENU_VOL.setting);
+    this.$('gfx-list').addEventListener('change', setSnd);
+    this.$('btn-quality').addEventListener('click', setSnd);
   }
 
   set(el, prop, val) {
