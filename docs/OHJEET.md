@@ -137,3 +137,7 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 55. Suobiomeissa silloin tällöin keskellä suhteellisen puhdasvetisiä suolampia (referenssikuvat: vihreä sararanta ja
     lumpeet), vaihtelua suohon.
 56. Vesiaallot tällä hetkellä vähän turhankin voimakkaat.
+57. Paranna ja lisää roiskepartikkeleita. Kartta tuntuu liian suurelta: biomin päästä päähän kävely kestää liian kauan.
+    Biomien on hyvä olla suuria (ja niiden koko vaihtelee), mutta nyt hieman liikaa. Claude punnitsee pelaajan
+    kävely- ja juoksunopeuden perusteella, minkä kokoiset biomit sopivat open world -seikkailuun: ei kymmenen
+    minuutin kävelyä seuraavaan biomiin, mutta ei niin pieniä, että suuren ja loputtoman maailman tunnelma katoaa.

@@ -7,7 +7,7 @@ export const BIOME = { RANTA: 0, NIITTY: 1, HAVU: 2, SUO: 3, TUNTURI: 4, MERI: 5
 export const BIOME_NAMES = ['Ranta', 'Niitty', 'Havumetsä', 'Suo', 'Tunturi', 'Meri', 'Aarnimetsä', 'Järvi'];
 
 // Biomialueet: keskimäärin noin 850 m kokoisia (vaihtelevat), rajat mutkittelevat
-const REGION = 850;
+const REGION = 460;   // biomisolujen väli: tyypillinen biomi ~300-500 m (kävellen ~2 min), painojen ansiosta 150 m ... 1 km
 
 export const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -49,7 +49,7 @@ export class Terrain {
     const key = i * 100003 + j;
     let c = this.cells.get(key);
     if (c) return c;
-    const x = (i + 0.15 + 0.7 * this.hash(i, j, 1)) * REGION, z = (j + 0.15 + 0.7 * this.hash(i, j, 2)) * REGION;
+    const x = (i + 0.05 + 0.9 * this.hash(i, j, 1)) * REGION, z = (j + 0.05 + 0.9 * this.hash(i, j, 2)) * REGION;
     const d = Math.hypot(x, z) / WORLD_RADIUS;
     let biome;
     if (Math.hypot(x, z) < REGION * 0.75) biome = BIOME.NIITTY;                       // aloitusalue
@@ -62,29 +62,34 @@ export class Terrain {
       biome = W[W.length - 1][0];
       for (const [b, w] of W) { if (r < w) { biome = b; break; } r -= w; }
     }
-    c = { x, z, biome, i, j };
+    // Solun paino (painotettu Voronoi): iso paino -> laaja biomi, pieni -> pieni. Vino jakauma: enimmäkseen
+    // keskikokoisia, harvoin jättialueita. Aloitusalueen ympärillä ei jättinaapureita.
+    let wgt = (Math.pow(this.hash(i, j, 4), 2) * 0.6 - 0.15) * REGION;
+    if (Math.hypot(x, z) < REGION * 0.75) wgt = REGION * 0.3;
+    else if (Math.hypot(x, z) < REGION * 1.8) wgt = Math.min(wgt, 0);
+    c = { x, z, biome, i, j, wgt };
     this.cells.set(key, c);
     return c;
   }
   regions(x, z) {
     const m = this.memo;
     if (m.x === x && m.z === z) return m.r;
-    const wx = x + this.nWarp(x * 0.0011, z * 0.0011) * 280 + this.nWarp(x * 0.0045 + 50, z * 0.0045) * 70;
-    const wz = z + this.nWarp(x * 0.0011 + 91, z * 0.0011 - 37) * 280 + this.nWarp(x * 0.0045 - 20, z * 0.0045 + 60) * 70;
+    const wx = x + this.nWarp(x * 0.002, z * 0.002) * 115 + this.nWarp(x * 0.007 + 50, z * 0.007) * 22;
+    const wz = z + this.nWarp(x * 0.002 + 91, z * 0.002 - 37) * 115 + this.nWarp(x * 0.007 - 20, z * 0.007 + 60) * 22;
     const ci = Math.floor(wx / REGION), cj = Math.floor(wz / REGION);
-    // Kaikki lähisolut painotetaan jatkuvasti (lähin = 1, muut putoavat nollaan 170 m matkalla): kahden lähimmän
+    // Kaikki lähisolut painotetaan jatkuvasti (lähin = 1, muut putoavat nollaan 110 m matkalla): kahden lähimmän
     // sekoitus hyppäisi kolmen solun risteyksissä ja tekisi maastoon portaita.
     const near = [];
     let a = null, da = 1e9;
     for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
       const c = this.cell(ci + di, cj + dj);
-      const dd = Math.hypot(wx - c.x, wz - c.z);
+      const dd = Math.hypot(wx - c.x, wz - c.z) - c.wgt;
       near.push(c, dd);
       if (dd < da) { a = c; da = dd; }
     }
     const list = []; let tot = 0;
     for (let k = 0; k < near.length; k += 2) {
-      const w = 1 - smooth(0, 170, near[k + 1] - da);
+      const w = 1 - smooth(0, 110, near[k + 1] - da);
       if (w > 0) { list.push({ c: near[k], w }); tot += w; }
     }
     for (const e of list) e.w /= tot;
@@ -109,9 +114,9 @@ export class Terrain {
     for (const { c, w } of r.list) {
       if (c.biome !== BIOME.JARVI) continue;
       const f = 0.75 + 0.45 * (this.nLake(x * 0.004 + 7, z * 0.004 - 3) * 0.5 + 0.5);
-      big = Math.max(big, smooth(REGION * 0.46 * f, REGION * 0.3 * f, Math.hypot(r.wx - c.x, r.wz - c.z)) * Math.min(1, w * 1.6));
+      big = Math.max(big, smooth(REGION * 0.5 * f, REGION * 0.24 * f, Math.hypot(r.wx - c.x, r.wz - c.z) - c.wgt * 0.7) * Math.min(1, w * 1.6));
     }
-    let pocket = smooth(0.5, 0.8, this.nLake(x * 0.0045 + 30, z * 0.0045 - 11)) * (1 - smooth(0, 0.2, this.mountainMask(x, z)));
+    let pocket = smooth(0.48, 0.82, this.nLake(x * 0.0052 + 30, z * 0.0052 - 11)) * (1 - smooth(0, 0.2, this.mountainMask(x, z)));
     if (pocket > 0) pocket *= smooth(10, 3.5, base ?? this.baseHeight(x, z));     // lammet vain luontaisiin notkoihin -> loivat rannat
     return Math.max(big, pocket) * (1 - this.startArea(x, z));
   }
@@ -148,7 +153,7 @@ export class Terrain {
   // Suonsilmät: harvinaiset upottavat kohdat rimpien keskellä
   bogEye(x, z) { return smooth(0.62, 0.75, this.nBog(x * 0.12 + 300, z * 0.12 - 120)); }
   bogMask(x, z, base) {
-    let pocket = smooth(0.5, 0.76, this.nPocket(x * 0.0035, z * 0.0035)) * (1 - smooth(0, 0.2, this.mountainMask(x, z)));   // suolaikut metsien keskellä
+    let pocket = smooth(0.48, 0.78, this.nPocket(x * 0.0042, z * 0.0042)) * (1 - smooth(0, 0.2, this.mountainMask(x, z)));   // suolaikut metsien keskellä
     if (pocket > 0) pocket *= smooth(10, 4, base ?? this.baseHeight(x, z));      // vain notkoihin: ei jyrkkiä reunamuureja
     return Math.max(this.weight(x, z, BIOME.SUO) * 1.15, pocket) * (1 - this.startArea(x, z));
   }
@@ -161,10 +166,12 @@ export class Terrain {
     const mnt = this.mountainMask(x, z);
     if (mnt > 0) {
       const r = 1 - Math.abs(this.fbm(this.nRidge, x, z, 4, 0.0026));
-      h += mnt * (r * r * 85 + 10);
+      h += mnt * mnt * (r * r * 85 + 10);                                                 // neliö: loiva juuri, jyrkkä ydin
     }
     const nit = this.weight(x, z, BIOME.NIITTY);
     if (nit > 0) h = lerp(h, 3.5 + (h - 3.5) * 0.45, nit);                                // niityt loivia
+    const jw = this.weight(x, z, BIOME.JARVI);
+    if (jw > 0) h = lerp(h, 2.5 + (h - 2.5) * 0.35, jw);                                  // järviseudulla loivat rannat
     return h;
   }
 

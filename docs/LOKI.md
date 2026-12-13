@@ -779,3 +779,39 @@ Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
 - Aaltojen sysäykset noin 40 % pienemmiksi (vanava, askeleet, hyppy, alastulo).
 - Aaltojen vaikutus valoon (rinteiden kirkastus ja tummennus) noin puoleen, kallistuksen yläraja 1,5 → 0,8 ja
   aaltojen kimallus puoleen.
+
+## v0.27.0 — Vesipisarat ja sopivan kokoiset biomit
+
+- **Biomien koko, punninta:**
+  - Pelaaja kävelee 3,2 m/s ja juoksee 6,2 m/s, mutta kestävyys riittää vain noin 5,5 s juoksuun, joten
+    käytännön vauhti on lähellä kävelyä.
+  - Vanhoilla 850 m soluilla (vierekkäiset saman biomin solut yhdistyivät 1–2 km alueiksi) biomin halki meni
+    5–10 min.
+  - Tavoite: tyypillinen biomi noin 300–500 m eli kävellen 1,5–3 min. Pienimmät 150–200 m, harvinaiset
+    jättialueet noin 1 km. Seuraava biomi on siis aina näköpiirissä tai parin minuutin päässä, mutta isot
+    metsät ja suot tuntuvat yhä laajoilta.
+  - Toteutus: solut 460 m välein, ja jokaisella solulla on paino (painotettu Voronoi). Painon jakauma on vino:
+    enimmäkseen keskikokoisia, joskus jättialue. Lisäksi sijoittelu on vaihtelevampaa, rajojen mutkittelua on
+    hillitty ja pehmeä raja on noin 110 m.
+  - Mitattu (satunnaiset suorat biomin läpi): mediaani 350 → 290 m, pisimmät 10 % 1050 → 710 m.
+  - Maailma on yhä 12 km leveä, joten biomeja on nyt noin kolminkertaisesti.
+- **Maaston jyrkkyys pienemmillä biomeilla:**
+  - Ongelmat: järvien rannat kapenivat, ja liian voimakas rajojen mutkittelu teki tuntureiden juurelle
+    pystyseinämiä.
+  - Korjaukset: järviseudun perusmaasto loivennetaan, järven ranta on leveämpi, rajojen mutkittelu on
+    hillitympää ja tunturi nousee loivasti (paino toiseen potenssiin).
+  - Tulos: suo- ja järvireunojen jyrkät kohdat 1,07 % (ennen 1,4 %). Koko maaston kaltevuusjakauma on ennallaan.
+- **Vesipisarat** (`waterfx.js`, oma pistejärjestelmä):
+  - Pisarat ovat pyöreitä ja erikokoisia, ja isoissa on kiilto. Väri seuraa taivaan ja auringon valoa, joten
+    yöllä pisarat ovat tummat.
+  - Ilmanvastus hidastaa pieniä pisaroita enemmän kuin isoja.
+  - Veteen osuva pisara tekee pintaan oman pikku sysäyksen, josta lähtee väreitä.
+  - Kävely: kumpikin jalka vuorollaan potkaisee pisaraviuhkan eteen ja sivulle.
+  - Juoksu ja eteneminen: säärien edestä jatkuvaa roisketta, joka kasvaa nopeuden ja syvyyden mukaan.
+  - Alastulo: kruunu, matala sivuroiske ja hetken päästä keskeltä nouseva pisarasuihku.
+  - Ponnistus vedestä: pisararengas.
+  - Kun nousee syvästä vedestä, vartalosta valuu vettä noin kahden sekunnin ajan.
+  - Uidessa käsivedoista pieniä renkaita.
+- **Aallot säilyttävät veden määrän:** jokainen sysäys tekee keskelle kuopan ja ympärille yhtä suuren kohouman.
+  Liikkuessa keulan edessä vesi nousee ja takana laskee. Ennen pelkkä painaminen kerrytti pelaajan ympärille
+  pysyvän kuopan.

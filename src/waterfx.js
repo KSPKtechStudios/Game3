@@ -10,6 +10,69 @@ const N = 128, CELL = 0.2, SIZE = N * CELL;
 const DT = 1 / 60;
 const DAMP = 0.994;       // vaimennus per askel (~0,7 / s)
 
+// Vesipisarat: oma pistejärjestelmä (pyöreät, erikokoiset, valaistus taivaan mukaan). Veteen putoava pisara kuolee
+// ja tekee pintaan pienen sysäyksen aaltokenttään, joten roiskeista syntyy omia pikku väreitä.
+const SPRAY_N = 1600;
+class Spray {
+  constructor(scene) {
+    this.pos = new Float32Array(SPRAY_N * 3); this.vel = new Float32Array(SPRAY_N * 3);
+    this.size = new Float32Array(SPRAY_N); this.life = new Float32Array(SPRAY_N); this.life0 = new Float32Array(SPRAY_N);
+    for (let i = 0; i < SPRAY_N; i++) this.pos[i * 3 + 1] = -9999;
+    const geo = new THREE.BufferGeometry();
+    this.posAttr = new THREE.BufferAttribute(this.pos, 3); this.sizeAttr = new THREE.BufferAttribute(new Float32Array(SPRAY_N), 1);
+    geo.setAttribute('position', this.posAttr); geo.setAttribute('psize', this.sizeAttr);
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: { uScale: { value: 300 }, uColor: { value: new THREE.Color(0.8, 0.85, 0.9) } },
+      vertexShader: `attribute float psize; uniform float uScale; varying float vS;
+        void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+          gl_PointSize = max(psize * uScale / -mv.z, 1.0); vS = gl_PointSize; }`,
+      fragmentShader: `uniform vec3 uColor; varying float vS;
+        void main(){ vec2 d = gl_PointCoord - 0.5; float r = dot(d, d); if (r > 0.25) discard;
+          float hl = vS > 3.0 ? smoothstep(0.06, 0.0, dot(d + vec2(0.15, 0.15), d + vec2(0.15, 0.15))) : 0.0;   // pieni kiilto isoissa pisaroissa
+          gl_FragColor = vec4(uColor * (0.7 + hl * 0.9), 1.0); }`,
+    });
+    this.points = new THREE.Points(geo, this.mat);
+    this.points.frustumCulled = false;
+    this.points.onBeforeRender = (renderer, scene, camera) => {
+      const rt = renderer.getRenderTarget();
+      const h = rt ? rt.height : renderer.domElement.height;
+      this.mat.uniforms.uScale.value = h * 0.5 * camera.projectionMatrix.elements[5];
+    };
+    scene.add(this.points);
+    this.i = 0; this.alive = 0;
+  }
+  // x,y,z lähtöpiste; vx,vy,vz perusnopeus; jitter satunnaisvaihtelu; size pisaran halkaisija (m)
+  drop(x, y, z, vx, vy, vz, jitter, size, life = 1.2) {
+    const i = this.i++ % SPRAY_N, j = i * 3;
+    this.pos[j] = x; this.pos[j + 1] = y; this.pos[j + 2] = z;
+    this.vel[j] = vx + (Math.random() - 0.5) * jitter; this.vel[j + 1] = vy * (0.7 + Math.random() * 0.5); this.vel[j + 2] = vz + (Math.random() - 0.5) * jitter;
+    this.size[i] = size * (0.5 + Math.random()); this.life[i] = this.life0[i] = life * (0.7 + Math.random() * 0.5);
+  }
+  update(dt, fx) {
+    const S = this.sizeAttr.array;
+    let alive = 0;
+    for (let i = 0; i < SPRAY_N; i++) {
+      if (this.life[i] <= 0) continue;
+      const j = i * 3;
+      this.life[i] -= dt;
+      // ilmanvastus: pienet pisarat hidastuvat enemmän
+      const drag = Math.exp(-dt * (0.4 + 0.012 / this.size[i]));
+      this.vel[j] *= drag; this.vel[j + 2] *= drag; this.vel[j + 1] = this.vel[j + 1] * drag - 9.81 * dt;
+      this.pos[j] += this.vel[j] * dt; this.pos[j + 1] += this.vel[j + 1] * dt; this.pos[j + 2] += this.vel[j + 2] * dt;
+      const x = this.pos[j], y = this.pos[j + 1], z = this.pos[j + 2];
+      if (this.vel[j + 1] < 0 && y < WATER_LEVEL) {
+        if (fx.isWet(x, z)) { fx.push(x, z, Math.min(0.012, this.size[i] * 0.25), 0.2); this.life[i] = 0; }      // pisara osuu pintaan
+        else if (y < fx.T.height(x, z) + 0.02) this.life[i] = 0;
+      } else if (this.vel[j + 1] < 0 && y < WATER_LEVEL + 3 && y < fx.T.height(x, z) + 0.02) this.life[i] = 0;   // maahan
+      if (this.life[i] <= 0) { this.pos[j + 1] = -9999; S[i] = 0; continue; }
+      S[i] = this.size[i] * Math.min(1, this.life[i] / (this.life0[i] * 0.25));   // kutistuu lopussa
+      alive++;
+    }
+    this.alive = alive;
+    this.posAttr.needsUpdate = true; this.sizeAttr.needsUpdate = true;
+  }
+}
+
 export class WaterFX {
   constructor(scene, particles, terrain) {
     this.particles = particles;
@@ -26,6 +89,7 @@ export class WaterFX {
     this.origin = new THREE.Vector2(1e9, 1e9);   // alueen kulma maailmassa (x, z)
     this.uniforms = { tex: this.tex, origin: this.origin, size: SIZE, active: 0 };
     this.acc = 0; this.step = 0; this.wasAir = false; this.wasWet = false; this.energy = 0;
+    this.spray = new Spray(scene); this.drip = 0; this.jet = -1; this.jetPos = [0, 0]; this.foot = 1; this.maxDepth = 0;
   }
 
   recenter(px, pz) {
@@ -51,17 +115,26 @@ export class WaterFX {
     }
   }
 
+  // Sysäys säilyttää veden määrän: keskelle kuoppa, ympärille yhtä suuri tilavuus leveämpänä kohoumana
+  // (pelkkä painaminen kerryttäisi pelaajan ympärille pysyvän kuopan).
   push(x, z, amount, radius) {
     const ci = (x - this.origin.x) / CELL, cj = (z - this.origin.y) / CELL, r = Math.max(1, radius / CELL);
-    const i0 = Math.max(1, Math.floor(ci - r * 2)), i1 = Math.min(N - 2, Math.ceil(ci + r * 2));
-    const j0 = Math.max(1, Math.floor(cj - r * 2)), j1 = Math.min(N - 2, Math.ceil(cj + r * 2));
+    const R = r * 2.2, i0 = Math.max(1, Math.floor(ci - R * 2)), i1 = Math.min(N - 2, Math.ceil(ci + R * 2));
+    const j0 = Math.max(1, Math.floor(cj - R * 2)), j1 = Math.min(N - 2, Math.ceil(cj + R * 2));
+    const k2 = amount * (r * r) / (R * R);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const d2 = ((i - ci) ** 2 + (j - cj) ** 2) / (r * r);
-      if (d2 > 4) continue;
+      const d2 = (i - ci) ** 2 + (j - cj) ** 2;
+      if (d2 > 4 * R * R) continue;
       const k = j * N + i;
-      if (this.wet[k]) this.h1[k] -= amount * Math.exp(-d2 * 1.5);
+      if (this.wet[k]) this.h1[k] += -amount * Math.exp(-d2 / (r * r) * 1.5) + k2 * Math.exp(-d2 / (R * R) * 1.5);
     }
     this.energy = 1;
+  }
+
+  isWet(x, z) {
+    const i = Math.round((x - this.origin.x) / CELL), j = Math.round((z - this.origin.y) / CELL);
+    if (i < 1 || j < 1 || i > N - 2 || j > N - 2) return this.T.height(x, z) < WATER_LEVEL;
+    return this.wet[j * N + i] === 1;
   }
 
   simulate() {
@@ -77,32 +150,85 @@ export class WaterFX {
     this.h0 = b; this.h1 = a;
   }
 
-  splash(x, z, n, up, spread) {
-    this.particles.emit(x, WATER_LEVEL + 0.05, z, n, 0xc8d8e0, { speed: spread, up, grav: -9.8, life: 0.6, spread: 0.2 });
+  // Rengasmainen roiske (alastulo): kruunu ulospäin ja ylös
+  crown(x, z, n, r, out, up, size) {
+    const S = this.spray;
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), o = out * (0.6 + Math.random() * 0.6);
+      S.drop(x + c * r, WATER_LEVEL + 0.03, z + s * r, c * o, up, s * o, 0.5, size);
+    }
   }
+  splash(x, z, n, up, spread) { this.crown(x, z, n, 0.15, spread, up, 0.022); }
 
   update(dt, player, sky) {
+    const S = this.spray;
+    // pisaroiden väri valaistuksen mukaan (yöllä tummat)
+    if (sky && sky.hemi) {
+      const c = S.mat.uniforms.uColor.value;
+      const sk = sky.sun.intensity * 0.12, hk = sky.hemi.intensity * 0.55, hc = sky.hemi.color, sc = sky.sun.color;
+      c.setRGB(hc.r * hk + sc.r * sk, hc.g * hk + sc.g * sk, hc.b * hk + sc.b * sk);
+      c.multiply(this.tint || (this.tint = new THREE.Color(0.86, 0.92, 0.95)));
+    }
+    S.update(dt, this);
     const p = player.pos;
     const depth = WATER_LEVEL - p.y;
     const wet = depth > 0.03 || player.swimming;
     const air = !player.onGround && !player.swimming;
+    // vartalosta valuu vettä, kun noustaan syvästä vedestä
+    if (wet) this.maxDepth = Math.max(this.maxDepth * 0.98, depth); 
+    if (this.wasWet && !wet && this.maxDepth > 0.35) { this.drip = Math.min(2.2, this.maxDepth * 2.5); this.maxDepth = 0; }
+    if (this.drip > 0) {
+      this.drip -= dt;
+      const n = Math.random() < this.drip * 20 * dt ? 1 : 0;
+      for (let k = 0; k < n; k++) {
+        const a = Math.random() * Math.PI * 2, r = 0.24 + Math.random() * 0.06;
+        S.drop(p.x + Math.cos(a) * r, p.y + 0.15 + Math.random() * 1.1, p.z + Math.sin(a) * r, player.vel.x * 0.8, -0.2, player.vel.z * 0.8, 0.1, 0.011, 1);
+      }
+    }
+    // keskisuihku (Worthingtonin suihku) hetki alastulon jälkeen
+    if (this.jet >= 0) { this.jet -= dt; if (this.jet < 0) for (let k = 0; k < 18; k++) S.drop(this.jetPos[0], WATER_LEVEL + 0.05, this.jetPos[1], 0, 3.2 + Math.random() * 1.6, 0, 0.7, 0.03); }
     const near = wet || this.T.height(p.x, p.z) < 0.6;
-    if (!near && this.energy < 0.01) { this.uniforms.active = Math.max(0, this.uniforms.active - dt); return; }
+    if (!near && this.energy < 0.01) { this.uniforms.active = Math.max(0, this.uniforms.active - dt); this.wasAir = air; this.wasWet = wet; return; }
     this.uniforms.active = Math.min(1, this.uniforms.active + dt * 2);
     if (Math.hypot(p.x - (this.origin.x + SIZE / 2), p.z - (this.origin.y + SIZE / 2)) > 3) this.recenter(p.x, p.z);
     const hs = Math.hypot(player.vel.x, player.vel.z);
     if (wet && !air) {
+      const dx = hs > 0.01 ? player.vel.x / hs : 0, dz = hs > 0.01 ? player.vel.z / hs : 0;
+      const dsh = Math.min(depth, 0.6);   // vesi säärien korkeudella
       // jalat/vartalo työntävät vettä koko ajan liikkuessa (keulaaalto), askeleista lisäsysäys
-      if (hs > 0.3) this.push(p.x + player.vel.x * 0.05, p.z + player.vel.z * 0.05, 0.0026 * hs * Math.min(1, depth * 3 + 0.3), 0.26);
+      if (hs > 0.3) { const a = 0.0026 * hs * Math.min(1, depth * 3 + 0.3); this.push(p.x + dx * 0.3, p.z + dz * 0.3, -a, 0.24); this.push(p.x - dx * 0.25, p.z - dz * 0.25, a, 0.24); }   // keulaaalto edessä, vana takana
+      // jatkuva roiske säärien edestä (enemmän juostessa ja syvemmällä, ei uidessa)
+      if (hs > 0.8 && !player.swimming) {
+        const rate = hs * hs * (0.5 + dsh * 6) * 1.6;
+        let n = Math.floor(rate * dt + Math.random());
+        while (n-- > 0) {
+          const sd = (Math.random() - 0.5) * 0.4;
+          S.drop(p.x + dx * 0.25 - dz * sd, WATER_LEVEL + 0.03, p.z + dz * 0.25 + dx * sd, dx * hs * 0.55 - dz * sd * 2, 0.8 + hs * 0.3, dz * hs * 0.55 + dx * sd * 2, 0.6, 0.013, 0.9);
+        }
+      }
       this.step += dt * (1.6 + hs * 0.35);
       if (hs > 0.5 && this.step >= 1) {
-        this.step = 0;
+        this.step = 0; this.foot = -this.foot;
         this.push(p.x, p.z, 0.03 * Math.min(1.5, 0.4 + depth * 2), 0.22);
-        if (Math.random() < 0.7) this.splash(p.x + player.vel.x * 0.1, p.z + player.vel.z * 0.1, 3 + Math.min(5, depth * 8), 1.0 + Math.min(1.2, depth * 2), 0.7);
+        if (!player.swimming) {
+          // jalka potkaisee vettä eteen ja sivulle: pisaraviuhka
+          const fx = p.x - dz * 0.14 * this.foot, fz = p.z + dx * 0.14 * this.foot;
+          const n = Math.round((6 + hs * 4) * (0.6 + dsh * 2.5));
+          for (let k = 0; k < n; k++) {
+            const sp = hs * (0.45 + Math.random() * 0.6), side = (Math.random() - 0.5) * 1.4 + this.foot * 0.3;
+            S.drop(fx + dx * 0.15, WATER_LEVEL + 0.04, fz + dz * 0.15, dx * sp - dz * side, 1.2 + dsh * 2.2 + hs * 0.2, dz * sp + dx * side, 0.5, 0.019);
+          }
+        } else this.crown(p.x + dx * 0.4, p.z + dz * 0.4, 8, 0.2, 0.8, 1.0, 0.03);   // uintivedot
       }
     }
-    if (this.wasAir && !air && wet) { this.push(p.x, p.z, 0.18, 0.38); this.splash(p.x, p.z, 20, 3.0, 2.0); }   // alastulo veteen
-    if (!this.wasAir && air && this.wasWet) { this.push(p.x, p.z, 0.08, 0.3); this.splash(p.x, p.z, 10, 2.2, 1.3); }   // hyppy vedestä
+    if (this.wasAir && !air && wet) {   // alastulo veteen: kruunu, sivuroiske ja keskisuihku
+      const vy = Math.abs(player.vel.y || 5);
+      this.push(p.x, p.z, 0.18, 0.38);
+      this.crown(p.x, p.z, 80, 0.3, 1.6 + vy * 0.25, 2.2 + vy * 0.3, 0.026);
+      this.crown(p.x, p.z, 40, 0.2, 3.0, 1.0, 0.016);
+      this.jet = 0.14; this.jetPos[0] = p.x; this.jetPos[1] = p.z;
+    }
+    if (!this.wasAir && air && this.wasWet) { this.push(p.x, p.z, 0.08, 0.3); this.crown(p.x, p.z, 34, 0.2, 1.2, 2.4, 0.022); }   // ponnistus vedestä
     this.wasAir = air; this.wasWet = wet;
     // simulaatio kiinteällä askeleella (60 Hz)
     this.acc += Math.min(dt, 0.1);
