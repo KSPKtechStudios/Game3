@@ -1436,3 +1436,18 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Kädet heilahtavat vastakkain koko ajan.
   - Lähtönopeus on 4,6 m/s, ja loikka on noin 0,9 m korkea.
 
+## v0.30.23 — Juoksuloikka oikeaksi harppaukseksi
+
+- **Ohje 102:** juoksuloikan liike oli liian pieni ja kankea. Uusi malli seuraa oikeaa harppausta kovasta
+  juoksusta. Lento kulkee neljän avainasennon läpi lentoajan (0,66 s) mukaan:
+  1. **Ponnistus:** tukijalka (se, joka on painalluksen hetkellä juoksusyklin tukivaiheessa) ojentuu suoraksi
+     taakse, ja varpaat ojentuvat (reisi +0,8, polvi 0,05). Etupolvi nousee korkealle (reisi −1,45, polvi 1,75).
+     Vastakkainen käsi lyö eteen-ylös (−1,95), toinen käsi heilahtaa taakse (+1,05), ja vartalo nojaa eteen.
+  2. **Haara-asento (30 %):** etujalka avautuu eteen, ja takajalan kantapää nousee kohti pakaraa.
+  3. **Kurotus (72 %):** etujalka ojentuu kohti maata, ja takapolvi heilahtaa koukussa eteen alle. Kädet kääntyvät.
+  4. **Alastulo:** asento vastaa juoksusyklin vaihetta 0. Laskeutuessa juoksun vaihe asetetaan siihen, joten
+     juoksu jatkuu suoraan oikeasta askeleesta. Alastulon kyykky on vain neljännes.
+- Ponnistusjalan valinta oli väärin päin, ja se korjattiin.
+- Ponnistus kestää 0,1 s ja liukuu juoksuasennosta suoraan ponnistusasentoon. Vaakavauhti kasvaa 12 %.
+- Tarkistettu kuvista kuudesta lennon kohdasta.
+

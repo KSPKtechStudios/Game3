@@ -2,6 +2,11 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.23] — 2026-12-13
+### Muutettu
+- Juoksuloikka on oikea harppaus. Ponnistuksessa takajalka ojentuu suoraksi ja etupolvi nousee korkealle, ja kädet lyövät vastakkain. Lennossa jalat ovat isossa haara-asennossa ja takajalan kantapää nousee kohti pakaraa. Lopuksi etujalka kurottaa maahan ja takapolvi heilahtaa eteen.
+- Harppaus kantaa 12 % pidemmälle, ja juoksu jatkuu alastulosta suoraan oikeasta askeleesta ilman kyykkyä.
+
 ## [0.30.22] — 2026-12-13
 ### Muutettu
 - Paikaltaan hyppy rauhallisemmaksi: pidempi kyykky (0,22 s) ja ponnistus (0,2 s), pienempi lähtönopeus ja leijuvampi kaari (sama noin 1 m korkeus).

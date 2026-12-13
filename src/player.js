@@ -258,13 +258,18 @@ const JUMP_TAKEOFF = { leg: [[0.12, 0.12, -0.55], [0.02, 0.2, -0.55]], arm: [[0.
 const JUMP_PREP_T = 0.22, JUMP_PUSH_T = 0.2, JUMP_DIP = 0.3;   // kyykky, ponnistus (lantio nousee kiihtyen), kyykyn syvyys
 // Juoksuloikka: ei pysähdytä kyykkyyn, vaan ponnistetaan askeleesta. Etujalan polvi nousee, takajalka ojentuu taakse,
 // kädet vastakkain kuin juostessa (loikka keskellä juoksua, ei tasajalkaa).
-const RUN_JUMP_T = 0.08, RUN_JUMP_DIP = 0.09;
-const LEAP = { leg: [[-1.25, 1.45, 0.25], [0.5, 0.35, -0.35]], arm: [[0.18, 0.75, -1.0], [0.18, -1.15, -0.9]], spine: 0.14 };
-const LEAP_FALL = { leg: [[-0.7, 0.75, 0.05], [0.05, 0.55, -0.15]], arm: [[0.55, 0.2, -0.7], [0.55, -0.6, -0.7]], spine: 0.12 };
-// loikan lento: jalat saksaavat (takajalka koukistuu ja tulee eteen alle, etujalka ojentuu kohti maata) ja kädet
-// heilahtavat vastakkain; lopussa asento on valmis alastuloon ja juoksun jatkumiseen
-const LEAP_MID = { leg: [[-0.95, 0.75, 0.15], [-0.25, 1.65, 0.05]], arm: [[0.35, 0.05, -1.0], [0.35, -0.45, -1.0]], spine: 0.1 };
-const LEAP_LAND = { leg: [[-0.6, 0.3, 0.0], [0.2, 1.25, -0.2]], arm: [[0.25, -0.65, -1.05], [0.25, 0.55, -0.85]], spine: 0.08 };
+const RUN_JUMP_T = 0.1, RUN_JUMP_DIP = 0.1;
+// Harppaus juoksusta (ensimmäinen jalka = etujalka, käsi vastakkain): asento [reisi, polvi, jalkaterä], [sivulle, eteen(-), kyynärpää]
+// 1. ponnistus: takajalka ojentuu suoraksi taakse varpaat ojossa, etupolvi nousee korkealle, vastakkainen käsi lyö
+//    eteen-ylös ja toinen heilahtaa kauas taakse, vartalo nojaa eteen
+const LEAP = { leg: [[-1.45, 1.75, 0.3], [0.8, 0.05, -0.95]], arm: [[0.25, 1.05, -0.45], [0.2, -1.95, -0.75]], spine: 0.24 };
+// 2. lento: iso haara-asento, etujalka avautuu eteen, takajalan kantapää nousee kohti pakaraa
+const LEAP_SPLIT = { leg: [[-1.2, 0.55, 0.25], [0.6, 1.55, -0.45]], arm: [[0.45, 0.75, -0.55], [0.4, -1.55, -0.8]], spine: 0.17 };
+// 3. kurotus: etujalka ojentuu kohti maata, takapolvi heilahtaa koukussa eteen alle, kädet kääntyvät
+const LEAP_REACH = { leg: [[-0.8, 0.22, 0.1], [-0.1, 1.95, -0.15]], arm: [[0.4, 0.2, -0.8], [0.4, -0.7, -0.9]], spine: 0.12 };
+// 4. alastulo = juoksusyklin vaihe 0 (etujalka maahan, takajalka koukussa tulossa eteen), josta juoksu jatkuu suoraan
+const LEAP_LAND = { leg: [[-0.55, 0.25, -0.2], [0.15, 1.45, 0.3]], arm: [[0.2, -0.55, -1.25], [0.2, 0.6, -1.1]], spine: 0.1 };
+const LEAP_KEYS = [[0, LEAP], [0.3, LEAP_SPLIT], [0.72, LEAP_REACH], [1, LEAP_LAND]];
 const LEAP_FLIGHT = 0.66;   // s, loikan lentoaika (4,6 m/s ylös, painovoima 12/20)
 const ROCK_STEP = { up: 0.35, slope: 1.0, small: 0.5 };   // askel kiven loivalle osalle (m), suurin kävelykaltevuus, matala kivi   // s kyykyssä ennen irtoamista
 const LAND = { leg: [[-0.75, 1.35, 0], [-0.75, 1.35, 0]], arm: [[0.3, -0.45, -0.6], [0.3, -0.45, -0.6]], spine: 0.32 };
@@ -368,7 +373,7 @@ export class Player {
       if (input.consume('Space') && this.onGround && this.stamina > 8 && this.jumpPrep < 0) {
         this.jumpPrep = 0; this.stamina -= 8; this.stDelay = 0.8;
         this.runJump = Math.hypot(vel.x, vel.z) > 4.6;
-        if (this.runJump && this.model.rp) this.jumpLead = (this.model.rp.runPhase || 0) % 1 > 0.5;
+        if (this.runJump && this.model.rp) this.jumpLead = (this.model.rp.runPhase || 0) % 1 < 0.5;   // tukivaiheessa oleva jalka ponnistaa, toinen nousee etujalaksi
       }
       if (this.jumpPrep >= 0) {
         const tot = this.runJump ? RUN_JUMP_T : JUMP_PREP_T + JUMP_PUSH_T;
@@ -376,6 +381,7 @@ export class Player {
         else if ((this.jumpPrep += dt) >= tot) {
           vel.y = this.runJump ? 4.6 : 4.9; this.onGround = false; this.jumpPrep = -1;
           this.jumped = true; this.airT = 0; if (!this.runJump) this.jumpLead = !this.jumpLead;
+          if (this.runJump) { vel.x *= 1.12; vel.z *= 1.12; }   // harppaus kantaa juoksua pidemmälle
         }
       }
     }
@@ -425,6 +431,8 @@ export class Player {
       if (!wasGround && vel.y < -17) this.damage((-vel.y - 17) * 4, game);
       if (!wasGround && (this.jumped || this.airT > 0.25)) {   // laskeutuminen: polvet joustavat iskun mukaan
         this.landT = 0; this.landAmt = Math.min(1, Math.max(0.35, -vel.y / 9));
+        // harppauksen jälkeen juoksu jatkuu siitä vaiheesta, johon lento päättyi (etujalka maahan), ilman kyykkyä
+        if (this.jumped && this.runJump && this.model.rp) { this.model.rp.runPhase = this.jumpLead ? 0.5 : 0; this.landAmt *= 0.25; }
       }
       this.jumped = false;
       pos.y = g2; vel.y = 0; this.onGround = true;
@@ -582,7 +590,7 @@ export class Player {
       let P, w, dp;
       if (this.runJump) {
         const u = Math.min(1, jp / RUN_JUMP_T);
-        P = mixPose(LEAP_FALL, LEAP, u); w = u; dp = RUN_JUMP_DIP * Math.sin(Math.PI * u);
+        P = LEAP; w = u * u * (3 - 2 * u); dp = RUN_JUMP_DIP * Math.sin(Math.PI * u);
         if (this.jumpLead) { P.leg.reverse(); P.arm.reverse(); }
       } else if (jp < JUMP_PREP_T) {
         const u = jp / JUMP_PREP_T, e = u * u * (3 - 2 * u);
@@ -601,7 +609,9 @@ export class Player {
       if (this.runJump && this.jumped) {
         // loikka: lennon aikana jalat ja kädet liikkuvat läpi koko liikkeen (ponnistus -> saksaus -> alastulo)
         const p = Math.min(1, this.airT / LEAP_FLIGHT), sm = (x) => x * x * (3 - 2 * x);
-        P = p < 0.5 ? mixPose(LEAP, LEAP_MID, sm(p / 0.5)) : mixPose(LEAP_MID, LEAP_LAND, sm((p - 0.5) / 0.5));
+        let ki = 0; while (ki < LEAP_KEYS.length - 2 && p > LEAP_KEYS[ki + 1][0]) ki++;
+        const [t0, A] = LEAP_KEYS[ki], [t1, B] = LEAP_KEYS[ki + 1];
+        P = mixPose(A, B, sm(Math.min(1, (p - t0) / (t1 - t0))));
         if (this.jumpLead) { P.leg.reverse(); P.arm.reverse(); }
       } else {
         const f = Math.max(-1, Math.min(1, this.vel.y / 4.9));
