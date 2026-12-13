@@ -1292,3 +1292,23 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - `assets/audio/asetus.wav`, voimakkuus 0,45.
   - Soi, kun grafiikka-asetuksen ruksi muuttuu tai laatupainiketta painetaan, valikossa ja pelin aikana.
   - Testattu Playwrightissa: ruksi ja laatupainike soittavat 138 ms äänen.
+
+## v0.30.17 — Valikon hienosäätö: keskitys, viivat valinnassa, hehkun häivytys
+
+- **Keskitys:** alaotsikko ja koristeviiva olivat logon kankaan levyisiä, ja kankaassa on oikealla varjon tila.
+  Lisäksi kirjainväli lisäsi tyhjää viimeisen kirjaimen perään, joten ne näyttivät olevan sivussa.
+  - `stoneText()` palauttaa kirjainten näkyvän alueen (`cv.meta`).
+  - Alaotsikko ja viiva sijoitetaan sen mukaan (`--lx`, `--lw`), teksti keskitetään, ja kirjainvälin häntä
+    tasataan `padding-left: .2em`:llä.
+- **Lähemmäs logoa:** kankaan alareunan tyhjä tila (varjo ja reunus) kumotaan negatiivisella marginaalilla
+  (`--subtop`), ja väliin jää noin 0,3 kirjainkorkeutta. Rivikorkeus on 1, ja viivan yläväli on pienempi.
+- **Linnut viivalla:** linnun runko on piirroksen alaosassa, joten keskitetty kuva näytti roikkuvan. Nyt
+  `translateY(-19 %)` vie rungon viivan kohdalle.
+- **Valinta:** linnut poistettu painikkeista, tilalle lyhyet kultaviivat molemmin puolin.
+  - Viivat häivyttyvät tekstiä kohti (0,85 em, 2 px).
+  - Ne kasvavat ja häivyttyvät esiin 0,45 s:ssa.
+- **Hehkun häivytys:** lepatusanimaatio ohjasi ennen opacitya ja ohitti siirtymän, joten hehku hyppäsi.
+  - Nyt lepatus on transformilla ja `filter: brightness`illä, ja animaatio pyörii jatkuvasti.
+  - Opacity häivyttyy 0,5 s:ssa.
+  - Mitattu: vanha valinta 1 → 0,37 → 0 ja uusi 0 → 0,63 → 1 (200 / 600 ms).
+  - Myös tekstin väri ja hehku vaihtuvat 0,4 s:n siirtymällä.

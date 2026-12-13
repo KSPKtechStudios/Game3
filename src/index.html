@@ -31,32 +31,35 @@
   #menu canvas { image-rendering:pixelated; image-rendering:crisp-edges; display:block; }
   #mtitle canvas { filter: drop-shadow(0 8px 30px rgba(0,0,0,.65)); }
   #menu, #bye { --cinzel:'Cinzel', 'Trajan Pro', 'Palatino Linotype', Palatino, Georgia, serif; --garamond:'EB Garamond', 'Palatino Linotype', Palatino, Georgia, serif; }
-  #msub { margin-top:calc(var(--px, 3px) * 3); font-family:var(--cinzel); font-weight:600; font-size:var(--subfs, 18px); letter-spacing:.2em; white-space:nowrap;
+  #msub { margin:var(--subtop, 4px) 0 0 var(--lx, 0); width:var(--lw, auto); text-align:center; padding-left:.2em; box-sizing:border-box; line-height:1;
+    font-family:var(--cinzel); font-weight:600; font-size:var(--subfs, 18px); letter-spacing:.2em; white-space:nowrap;
     color:#cdd5da; text-shadow:0 2px 3px rgba(0,0,0,.9), 0 0 14px rgba(0,0,0,.7); }
-  /* koristeviiva: odal-riimu - kaksoislinja - vinoneliö - kaksoislinja - odal-riimu */
-  #menu .mrule { display:flex; align-items:center; gap:8px; width:var(--lw, 320px); margin:clamp(10px, 2.2vh, 22px) 0 clamp(12px, 3vh, 30px); }
-  .mrule .rn svg { display:block; height:clamp(24px, 4.2vh, 42px); width:auto; aspect-ratio:202/230; filter:drop-shadow(0 1px 1px #000); }
+  /* koristeviiva: lintu - kaksoislinja - vinoneliö - kaksoislinja - lintu, keskitetty logon kirjaimiin */
+  #menu .mrule { display:flex; align-items:center; gap:8px; width:var(--lw, 320px); margin:clamp(6px, 1.3vh, 14px) 0 clamp(14px, 3.2vh, 32px) var(--lx, 0); }
+  /* linnun runko (ei piirroksen keskikohta) viivan kohdalle */
+  .mrule .rn svg { display:block; height:clamp(24px, 4.2vh, 42px); width:auto; aspect-ratio:202/230; transform:translateY(-19%); filter:drop-shadow(0 1px 1px #000); }
   .mrule .ln { flex:1; height:4px; border-top:1px solid #d6a453; border-bottom:1px solid rgba(214,164,83,.45); box-shadow:0 1px 1px rgba(0,0,0,.7); }
   .mrule .dm { width:9px; height:9px; transform:rotate(45deg); background:linear-gradient(135deg, #ffe7a0, #b47a34); box-shadow:0 0 6px rgba(255,180,80,.5), 1px 1px 1px #000; }
   .mlist { display:flex; flex-direction:column; align-items:flex-start; gap:clamp(2px, 0.9vh, 10px); }
-  /* painike: riimu - teksti - riimu (riimut ja kultaus vain valitussa, joten mikään ei hypi) */
-  .pbtn { position:relative; display:grid; grid-template-columns:auto auto auto; align-items:center; column-gap:clamp(10px, 1.6vh, 16px);
+  /* painike: viiva - teksti - viiva; viivat ja hehku häivytetään esiin valittaessa */
+  .pbtn { position:relative; display:grid; grid-template-columns:auto auto auto; align-items:center; column-gap:clamp(8px, 1.3vh, 14px);
     background:none; border:0; cursor:pointer; padding:clamp(3px, 0.8vh, 8px) 4px;
     font-family:var(--cinzel); font-weight:700; font-size:clamp(17px, 3.7vh, 36px); letter-spacing:.09em; text-transform:uppercase; line-height:1.1;
     color:#e6dcc4; text-shadow:0 2px 2px rgba(0,0,0,.95), 0 0 12px rgba(0,0,0,.6);
-    -webkit-tap-highlight-color:transparent; outline:none; isolation:isolate; transition:color .2s; }
+    -webkit-tap-highlight-color:transparent; outline:none; isolation:isolate; transition:color .4s ease, text-shadow .4s ease; }
   .pbtn .t { grid-column:2; }
-  .pbtn .arr { visibility:hidden; }
-  .pbtn .arr svg { display:block; height:1.4em; margin:-.2em 0; width:auto; aspect-ratio:202/230; filter:drop-shadow(0 1px 1px #000); }
-  .pbtn.sel .arr { visibility:visible; animation: runeglow 2.6s ease-in-out infinite; }
+  .pbtn .arr { display:block; width:.85em; height:2px; margin-top:-.08em; opacity:0; transform:scaleX(.3); transform-origin:right center;
+    background:linear-gradient(to left, #ffd88a, rgba(255,200,120,0)); box-shadow:0 1px 1px rgba(0,0,0,.6); transition:opacity .45s ease, transform .45s ease; }
+  .pbtn .arr.r { transform-origin:left center; background:linear-gradient(to right, #ffd88a, rgba(255,200,120,0)); }
+  .pbtn.sel .arr { opacity:1; transform:none; }
   .pbtn.sel { color:#ffd88a; text-shadow:0 2px 2px rgba(0,0,0,.95), 0 0 14px rgba(255,150,50,.55), 0 0 2px rgba(255,200,120,.6); }
-  /* soihtuhehku tekstin takana: pehmeä, hitaasti lepattava */
-  .pbtn::before { content:''; position:absolute; z-index:-1; left:-4%; right:-4%; top:-55%; bottom:-55%; opacity:0; transition:opacity .35s;
-    background: radial-gradient(closest-side, rgba(255,150,55,.42) 0%, rgba(230,100,35,.22) 42%, rgba(170,55,20,.07) 72%, rgba(160,50,20,0) 100%); }
-  .pbtn.sel::before { opacity:1; animation: torch 2.6s ease-in-out infinite; }
-  @keyframes torch { 0%,100% { opacity:.9; transform:scale(1); } 22% { opacity:1; transform:scale(1.04,1.02); }
-    41% { opacity:.78; transform:scale(.98); } 63% { opacity:.97; transform:scale(1.03,1); } 80% { opacity:.84; } }
-  @keyframes runeglow { 50% { filter: drop-shadow(0 0 4px rgba(255,170,70,.7)); } }
+  /* soihtuhehku tekstin takana: häivytys sisään ja ulos (opacity), lepatus erikseen (transform, filter) */
+  .pbtn::before { content:''; position:absolute; z-index:-1; left:-4%; right:-4%; top:-55%; bottom:-55%; opacity:0; transition:opacity .5s ease;
+    background: radial-gradient(closest-side, rgba(255,150,55,.42) 0%, rgba(230,100,35,.22) 42%, rgba(170,55,20,.07) 72%, rgba(160,50,20,0) 100%);
+    animation: torch 2.6s ease-in-out infinite; }
+  .pbtn.sel::before { opacity:1; }
+  @keyframes torch { 0%,100% { transform:scale(1); filter:brightness(.92); } 22% { transform:scale(1.04,1.02); filter:brightness(1.05); }
+    41% { transform:scale(.98); filter:brightness(.8); } 63% { transform:scale(1.03,1); filter:brightness(1); } 80% { filter:brightness(.86); } }
   .pbtn:active { transform: translate(1px, 2px); }
   #mcap { position:absolute; z-index:4; right:5vw; bottom:calc(14px + 2.4em); max-width:min(46vw, 540px); text-align:right;
     display:flex; flex-direction:column; align-items:flex-end; gap:4px; opacity:0; transform:translateY(6px); transition:opacity 1.2s ease, transform 1.2s ease; pointer-events:none; }
@@ -241,7 +244,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.30.16</div>
+  <div class="ver">versio 0.30.17</div>
 </div>
 <div id="bye" class="hidden">
   <div class="byebox"><div id="byetitle"></div><p>Saraja jää odottamaan. Voit nyt sulkea välilehden.</p>

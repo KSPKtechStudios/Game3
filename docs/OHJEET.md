@@ -206,3 +206,7 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     voimakkaasti.
 89. (Liitteenä lesiakower-minimalist-button-hover-sound-effect-399749.mp3.) Tossa myös ääni, joka voisi kuulua
     vaikka kun asetuksista muuttaa asetuksia.
+90. (Kuvakaappaus.) Viivan kohdalla joutsenet saisivat olla vähän ylempänä, keskellä viivaa. Joutsenia ei tarvita
+    painiketekstien päihin, vaan ainoastaan hehku ja lyhyet viivat päissä riittävät. Hehku tarvitsee häivytyksen.
+    Pitkän viivan ja tekstin "Muinaisten jumalten saari" (joka ei ole täysin keskellä) voisi siirtää vähän ylemmäs,
+    lähemmäs logoa.

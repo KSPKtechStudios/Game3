@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.17] — 2026-12-13
+### Muutettu
+- Valikko: alaotsikko ja koristeviiva keskitetty logoon ja nostettu lähemmäs sitä, linnut viivan tasolle, valinnassa lyhyet viivat lintujen sijaan, hehku häivyttyy pehmeästi.
+
 ## [0.30.16] — 2026-12-13
 ### Muutettu
 - Valikon riimut korvattu muinaisen kalliomaalauksen tyylisellä maailmanluojalinnulla.

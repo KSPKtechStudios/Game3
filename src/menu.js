@@ -107,6 +107,8 @@ function stoneText(text, size) {
   }
   // sammalta myös reunan yli (pieniä tupsuja)
   for (let y = 1; y < ch; y++) for (let x = 0; x < cw; x++) if (A(x, y) && !A(x, y - 1) && hashp(Math.floor(x / 4) + 9, 3.3) < 0.45 && hashp(x * 5, y) < 0.35) px(x, y - 1, PAL.moss[3]);
+  // kirjainten näkyvä alue (ilman varjon ja reunuksen tilaa), jotta alaotsikko ja viiva voidaan keskittää logoon
+  cv.meta = { x0: 3, x1: cw - 4 - shadowLen, inkBot: ch - 4 - shadowLen };
   return cv;
 }
 
@@ -133,11 +135,11 @@ function ruleSvg() {
   return `<span class="rn">${birdSvg()}</span><span class="ln"></span><span class="dm"></span><span class="ln"></span><span class="rn">${birdSvg(true)}</span>`;
 }
 
-// Painikkeen teksti: lintu - teksti - lintu (linnut näkyvät vain valitussa, päät ulospäin)
+// Painikkeen teksti: viiva - teksti - viiva (lyhyet kultaviivat ja hehku näkyvät vain valitussa)
 export function setLabel(el, text) {
   el.dataset.label = text;
   el.setAttribute('aria-label', text);
-  el.innerHTML = `<span class="arr">${birdSvg()}</span><span class="t"></span><span class="arr r">${birdSvg(true)}</span>`;
+  el.innerHTML = '<span class="arr"></span><span class="t"></span><span class="arr r"></span>';
   el.querySelector('.t').textContent = text;
 }
 
@@ -212,13 +214,17 @@ export class Menu {
     const tSize = Math.max(22, Math.min(110, Math.round(40 * (Math.min(innerWidth, innerHeight * 1.8) * 0.44 / px) / probe.W)));
     const tcv = place(stoneText('Saraja', tSize));
     const t = this.$('mtitle'); t.innerHTML = ''; t.append(tcv);
-    // alaotsikko ja koristeviiva yhtä leveiksi kuin logo
-    const lw = parseFloat(tcv.style.width);
+    // alaotsikko ja koristeviiva keskitetään logon näkyviin kirjaimiin (kankaalla on oikealla varjon tila)
+    const m = tcv.meta, lx = m.x0 * px, lw = (m.x1 - m.x0 + 1) * px;
     const c = document.createElement('canvas').getContext('2d'); c.font = `600 100px ${FONT}`;
     const sub = 'MUINAISTEN JUMALTEN SAARI', ls = 0.2;
     const w100 = c.measureText(sub).width + ls * 100 * (sub.length - 1);
-    this.root.style.setProperty('--subfs', (lw * 0.96 / w100 * 100).toFixed(2) + 'px');
+    const subfs = lw * 0.94 / w100 * 100;
+    this.root.style.setProperty('--subfs', subfs.toFixed(2) + 'px');
     this.root.style.setProperty('--lw', lw + 'px');
+    this.root.style.setProperty('--lx', lx + 'px');
+    // alaotsikko lähelle logoa: kankaan alareunan tyhjä tila (varjo + reunus) kumotaan, väliin ~0,3 kirjainkorkeutta
+    this.root.style.setProperty('--subtop', (-(tcv.height - 1 - m.inkBot) * px + subfs * 0.3).toFixed(1) + 'px');
     this.root.style.setProperty('--px', px + 'px');
   }
 
