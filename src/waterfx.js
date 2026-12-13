@@ -161,15 +161,16 @@ export class WaterFX {
       const l = w[k - 1] ? b[k - 1] : c, r = w[k + 1] ? b[k + 1] : c, u = w[k - N] ? b[k - N] : c, d = w[k + N] ? b[k + N] : c;
       a[k] = (2 * c - a[k] + C[k] * (l + r + u + d - 4 * c)) * DAMP;
     }
-    // Vaahto: rajusti liikkuva pinta (nopea pystyliike) vaahtoaa; vaahto leviää hiukan ja hajoaa ~2 s:ssa
+    // Vaahto: rajusti liikkuva pinta (nopea pystyliike) vaahtoaa; vaahto leviää hiukan ja hajoaa. Hajoaminen on
+    // osin tasaista (ohut vaahto katoaa kokonaan noin 2-3 s:ssa), ettei himmeä vaahtovana jää kellumaan pitkäksi aikaa.
     const F = this.foam;
     for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
       const k = j * N + i;
       if (!w[k]) { F[k] = 0; continue; }
       const v = Math.abs(a[k] - b[k]);
-      let f = F[k] * 0.991 + Math.max(0, v - 0.005) * 0.7;
+      let f = F[k] * 0.984 - 0.0016 + Math.max(0, v - 0.005) * 0.7;
       f += ((F[k - 1] + F[k + 1] + F[k - N] + F[k + N]) * 0.25 - F[k]) * 0.04;
-      F[k] = f > 1 ? 1 : f;
+      F[k] = f > 1 ? 1 : f < 0 ? 0 : f;
     }
     this.h0 = b; this.h1 = a;
   }
@@ -243,7 +244,7 @@ export class WaterFX {
       if (hs > 0.5 && this.step >= 1) {
         this.step = 0; this.foot = -this.foot;
         this.push(p.x, p.z, 0.03 * Math.min(1.5, 0.4 + depth * 2), 0.22);
-        this.addFoam(p.x + dx * 0.25, p.z + dz * 0.25, 0.16 + Math.min(0.14, hs * 0.03), 0.22);   // askel kuohauttaa
+        this.addFoam(p.x + dx * 0.25, p.z + dz * 0.25, 0.3 + Math.min(0.25, hs * 0.05), 0.26);   // askel kuohauttaa
         if (!player.swimming) {
           // jalka potkaisee vettä eteen ja sivulle: pisaraviuhka
           const fx = p.x - dz * 0.14 * this.foot, fz = p.z + dx * 0.14 * this.foot;
@@ -261,9 +262,9 @@ export class WaterFX {
       this.crown(p.x, p.z, 80, 0.3, 1.6 + vy * 0.25, 2.2 + vy * 0.3, 0.026);
       this.crown(p.x, p.z, 40, 0.2, 3.0, 1.0, 0.016);
       this.jet = 0.14; this.jetPos[0] = p.x; this.jetPos[1] = p.z;
-      this.addFoam(p.x, p.z, 0.55, 0.5);
+      this.addFoam(p.x, p.z, 0.95, 0.6);
     }
-    if (!this.wasAir && air && this.wasWet) { this.push(p.x, p.z, 0.08, 0.3); this.addFoam(p.x, p.z, 0.25, 0.28); this.crown(p.x, p.z, 34, 0.2, 1.2, 2.4, 0.022); }   // ponnistus vedestä
+    if (!this.wasAir && air && this.wasWet) { this.push(p.x, p.z, 0.08, 0.3); this.addFoam(p.x, p.z, 0.45, 0.32); this.crown(p.x, p.z, 34, 0.2, 1.2, 2.4, 0.022); }   // ponnistus vedestä
     this.wasAir = air; this.wasWet = wet;
     // simulaatio kiinteällä askeleella (60 Hz)
     this.acc += Math.min(dt, 0.1);

@@ -24,7 +24,7 @@ export const TYPES = {
   mustikka: { geo: 'bush', mats: ['berryBlue', 'blueberryLeaves'], r: 0, pick: ['mustikka', 3] },
   lakka: { geo: 'lakka', mats: ['berryOrange', 'cloudberryLeaves'], r: 0, pick: ['lakka', 2] },
   // Aarnimetsän elämää (Blender-mallit)
-  taimi: { geo: 'taimi', lod: 'taimiLod', mats: ['bark', 'spruceCards'], r: 0.12, hp: 1, drop: ['puu', 1] },
+  taimi: { geo: 'taimi', lod: 'taimiLod', mats: ['saplingBark', 'saplingCards'], r: 0.12, hp: 1, drop: ['puu', 1] },
   kelo: { geo: 'kelo', mats: ['keloBark'], r: 0.3, hp: 4, drop: ['puu', 4], tree: true, top: 13 },
   konkelo: { geo: 'kelo', mats: ['keloBark'], r: 0.3, hp: 3, drop: ['puu', 3], lean: true },
   kanto: { geo: 'stump', mats: ['mossBark', 'stumpTop'], r: 0.4, hp: 2, drop: ['puu', 1] },
@@ -36,7 +36,7 @@ export const TYPES = {
   kataja: { geo: 'kataja', mats: ['shrubBark', 'needles'], r: 0.25, hp: 2, drop: ['puu', 1] },
   pensas: { geo: 'pensas', mats: ['shrubBirchBark', 'bushLeaves'], r: 0 },
   // Suo
-  suomanty: { geo: 'suomanty', lod: 'suomantyLod', mats: ['pineBark', 'pineTufts'], r: 0.2, hp: 3, drop: ['puu', 2], tree: true, top: 6 },
+  suomanty: { geo: 'suomanty', lod: 'suomantyLod', mats: ['bogPineBark', 'bogPineTufts'], r: 0.2, hp: 3, drop: ['puu', 2], tree: true, top: 6 },
   tupas: { geo: 'tupas', mats: ['moss', 'sedge'], r: 0, wet: true, sink: 0.05 },   // saratuppaat myös matalassa vedessä
   varpu: { geo: 'varpu', mats: ['bogShrub'], r: 0, sink: 0.04 },
   lumme: { geo: 'lilypads', mats: ['lily'], r: 0, float: true },

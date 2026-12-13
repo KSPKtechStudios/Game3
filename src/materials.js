@@ -24,8 +24,11 @@ export const trail = { value: Array.from({ length: TRAIL_N }, () => new THREE.Ve
 // jäljen. R = painauma 0..1, G/B = kaatumissuunta (xz). Painauma pysyy täysillä noin 1,5 s ja hiipuu sitten
 // noin 6,5 s:ssa; varjostin pehmentää paluun (smoothstep), joten kasvi nousee rauhassa eikä singahda.
 // Kartta on maailmaan ankkuroitu ja siirtyy kokonaisin tekseleinä, kun pelaaja lähestyy reunaa.
-const TP_N = 128, TP_SIZE = 48, TP_CELL = TP_SIZE / TP_N, TP_HOLD = 1.25, TP_FADE = 6.5;
-const tpP = new Float32Array(TP_N * TP_N), tpD = new Float32Array(TP_N * TP_N * 2);
+const TP_N = 128, TP_SIZE = 48, TP_CELL = TP_SIZE / TP_N, TP_HOLD = 1.25, TP_FADE = 6.5, TP_RATE = 5.5;
+// Pensaat ja varvut (alfakanava): leveämpi läsnäolo (1,3 m), taipuu 0,15 s:ssa ja palaa 0,3 s:n jälkeen noin 1,8 s:ssa.
+// Ennen pensas taipui vain pelaajan nykyisestä paikasta ja ponnahti pystyyn heti, kun pelaaja astui ohi.
+const BP_R = 1.3, BP_HOLD = 0.3, BP_FADE = 1.8, BP_RATE = 7;
+const tpP = new Float32Array(TP_N * TP_N), tpA = new Float32Array(TP_N * TP_N), tpD = new Float32Array(TP_N * TP_N * 2);
 const tpData = new Uint8Array(TP_N * TP_N * 4);
 const trampleTex = new THREE.DataTexture(tpData, TP_N, TP_N, THREE.RGBAFormat);
 trampleTex.magFilter = trampleTex.minFilter = THREE.LinearFilter; trampleTex.needsUpdate = true;
@@ -37,21 +40,24 @@ export function updateTrample(x, z, dt, onGround) {
   if (Math.abs(x - (o.x + TP_SIZE / 2)) > 10 || Math.abs(z - (o.y + TP_SIZE / 2)) > 10) {
     const nx = Math.floor((x - TP_SIZE / 2) / TP_CELL) * TP_CELL, nz = Math.floor((z - TP_SIZE / 2) / TP_CELL) * TP_CELL;
     const sx = Math.round((nx - o.x) / TP_CELL), sz = Math.round((nz - o.y) / TP_CELL);
-    const P = tpP.slice(), D = tpD.slice();
-    tpP.fill(0); tpD.fill(0);
+    const P = tpP.slice(), A = tpA.slice(), D = tpD.slice();
+    tpP.fill(0); tpA.fill(0); tpD.fill(0);
     for (let j = 0; j < TP_N; j++) {
       const oj = j + sz; if (oj < 0 || oj >= TP_N) continue;
       for (let i = 0; i < TP_N; i++) {
         const oi = i + sx; if (oi < 0 || oi >= TP_N) continue;
         const a = j * TP_N + i, b = oj * TP_N + oi;
-        tpP[a] = P[b]; tpD[a * 2] = D[b * 2]; tpD[a * 2 + 1] = D[b * 2 + 1];
+        tpP[a] = P[b]; tpA[a] = A[b]; tpD[a * 2] = D[b * 2]; tpD[a * 2 + 1] = D[b * 2 + 1];
       }
     }
     o.set(nx, nz);
   }
   // hiipuminen
-  const k = dt / TP_FADE;
-  for (let i = 0; i < tpP.length; i++) if (tpP[i] > 0) tpP[i] = Math.max(0, tpP[i] - k);
+  const k = dt / TP_FADE, ka = dt / BP_FADE;
+  for (let i = 0; i < tpP.length; i++) {
+    if (tpP[i] > 0) tpP[i] = Math.max(0, tpP[i] - k);
+    if (tpA[i] > 0) tpA[i] = Math.max(0, tpA[i] - ka);
+  }
   // jalanjälki: kulkusuunta + sivuttain poispäin keskeltä (paikallaan säteittäin)
   if (tpLast) {
     const mx = x - tpLast[0], mz = z - tpLast[1], ml = Math.hypot(mx, mz);
@@ -59,17 +65,24 @@ export function updateTrample(x, z, dt, onGround) {
   } else tpLast = [x, z];
   if (onGround) {
     const R = 0.65, moving = tpLast && dt > 0;
-    const ci = Math.floor((x - o.x) / TP_CELL), cj = Math.floor((z - o.y) / TP_CELL), rc = Math.ceil(R / TP_CELL) + 1;
+    const ci = Math.floor((x - o.x) / TP_CELL), cj = Math.floor((z - o.y) / TP_CELL), rc = Math.ceil(BP_R / TP_CELL) + 1;
     for (let j = cj - rc; j <= cj + rc; j++) for (let i = ci - rc; i <= ci + rc; i++) {
       if (i < 0 || j < 0 || i >= TP_N || j >= TP_N) continue;
       const dx = o.x + (i + 0.5) * TP_CELL - x, dz = o.y + (j + 0.5) * TP_CELL - z, l = Math.hypot(dx, dz);
+      const a = j * TP_N + i;
+      // pensaiden läsnäolo (laajempi): nousee nopeasti mutta ei hetkessä
+      if (l < BP_R) {
+        const tb = Math.min(1, Math.max(0, (l - BP_R * 0.5) / (BP_R * 0.5))), vb = (1 + BP_HOLD / BP_FADE) * (1 - tb * tb * (3 - 2 * tb));
+        if (vb > tpA[a]) tpA[a] = Math.min(vb, tpA[a] + dt * BP_RATE);
+      }
       if (l > R) continue;
       const t = Math.min(1, Math.max(0, (l - R * 0.45) / (R * 0.55))), f = 1 - t * t * (3 - 2 * t);
-      const v = (1 + TP_HOLD / TP_FADE) * f, a = j * TP_N + i;
+      const v = (1 + TP_HOLD / TP_FADE) * f;
       if (v <= tpP[a]) continue;
       let ddx = l > 0.02 ? dx / l : 0.7071, ddz = l > 0.02 ? dz / l : 0.7071;
       if (moving) { ddx = tpDirX + ddx * 0.45; ddz = tpDirZ + ddz * 0.45; const n = Math.hypot(ddx, ddz) || 1; ddx /= n; ddz /= n; }
-      tpP[a] = v; tpD[a * 2] = ddx; tpD[a * 2 + 1] = ddz;
+      tpP[a] = Math.min(v, tpP[a] + dt * TP_RATE);   // painuu jalan alla noin 0,2 s:ssa, ei pamahda kerralla
+      tpD[a * 2] = ddx; tpD[a * 2 + 1] = ddz;
     }
   }
   // tekstuuri päivitetään 30 kertaa sekunnissa
@@ -81,7 +94,7 @@ export function updateTrample(x, z, dt, onGround) {
     tpData[i * 4] = p * 255;
     tpData[i * 4 + 1] = (tpD[i * 2] * 0.5 + 0.5) * 255;
     tpData[i * 4 + 2] = (tpD[i * 2 + 1] * 0.5 + 0.5) * 255;
-    tpData[i * 4 + 3] = 255;
+    tpData[i * 4 + 3] = Math.min(1, tpA[i]) * 255;
   }
   trampleTex.needsUpdate = true;
 }
@@ -101,6 +114,33 @@ export function updateTrail(x, y, z, dt, onGround) {
 // joten kasvi ei veny eikä väänny). Painalluksen voimakkuus lasketaan kasvin tyven etäisyydestä jälkipisteisiin.
 // count = montako jälkipistettä (pensaat 1 = vain nykyinen paikka, ruoho koko polku), radius metreinä,
 // maxAng = suurin kallistus radiaaneina (ruoho lähes maahan, pensaat vähän), shake = hytkähdys läpi kuljettaessa.
+export function bushTrampleGLSL(maxAng, shake, maxS = 0) {
+  return `
+      {
+        #ifdef USE_INSTANCING
+          mat4 tm = modelMatrix * instanceMatrix;
+        #else
+          mat4 tm = modelMatrix;
+        #endif
+        vec3 bw = tm[3].xyz;
+        vec2 tuv = (bw.xz - uTrampleOrigin) / uTrampleSize;
+        if (tuv.x > 0.0 && tuv.y > 0.0 && tuv.x < 1.0 && tuv.y < 1.0) {
+          float pr = smoothstep(0.0, 1.0, texture2D(uTrampleTex, tuv).a) * (1.0 - smoothstep(0.8, 2.0, abs(bw.y - uTrail[0].y)));
+          ${maxS ? `pr *= 1.0 - smoothstep(${(maxS * 0.9).toFixed(3)}, ${maxS.toFixed(3)}, length(tm[1].xyz));   // vain pienet yksilöt taipuvat` : ''}
+          if (pr > 0.002) {
+            vec2 d = bw.xz - uTrail[0].xz; float l = length(d);
+            vec2 dir = l > 0.05 ? d / l : normalize(vec2(fract(bw.x * 7.31) - 0.5, fract(bw.z * 5.17) - 0.5) + 1e-4);
+            float ang = pr * ${maxAng.toFixed(3)} + sin(uTime * 9.0 + bw.x * 3.0 + bw.z * 2.0) * pr * (1.0 - pr) * ${(shake * 2).toFixed(3)};
+            vec3 k = vec3(dir.y, 0.0, -dir.x);
+            vec4 wv = tm * vec4(transformed, 1.0);
+            vec3 v = wv.xyz - bw;
+            float c = cos(ang), s = sin(ang);
+            v = v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c);
+            transformed = (inverse(tm) * vec4(bw + v, 1.0)).xyz;
+          }
+        }
+      }`;
+}
 export function trampleGLSL(count, radius, maxAng, shake) {
   return `
       {
@@ -178,12 +218,13 @@ export function cameraFade(sh, near, far) {
 // Tuuli: puu taipuu korkeuden neliön mukaan (latva liikkuu eniten), puuskat vaihtelevat ajassa ja paikassa,
 // lehdet värisevät. Rungot ja latvukset käyttävät samaa kaavaa, joten ne liikkuvat yhdessä.
 // bush = pensaan tapainen kasvi, joka väistää pelaajaa (taipuu poispäin ja hytkähtää kun läpi kävellään)
-function windify(mat, sway, flutter, key, bush = 0) {
+function windify(mat, sway, flutter, key, bush = 0, bend = null) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind;
     sh.uniforms.uWind = windState;
     sh.uniforms.uTrail = trail;
-    sh.vertexShader = 'uniform float uTime;\nuniform vec4 uWind;\nuniform vec4 uTrail[' + TRAIL_N + '];\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>${WIND_LOCAL}
+    sh.uniforms.uTrampleTex = trampleMap.tex; sh.uniforms.uTrampleOrigin = trampleMap.origin; sh.uniforms.uTrampleSize = trampleMap.size;
+    sh.vertexShader = 'uniform float uTime;\nuniform vec4 uWind;\nuniform vec4 uTrail[' + TRAIL_N + '];\n' + TRAMPLE_UNIFORMS + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>${WIND_LOCAL}
       #ifdef USE_INSTANCING
         vec3 ip = instanceMatrix[3].xyz;
       #else
@@ -201,7 +242,7 @@ function windify(mat, sway, flutter, key, bush = 0) {
       transformed += wLocal * lean;
       transformed.y -= lean * lean / max(hgt, 1.0) * 0.5;
       transformed += normal * sin(uTime * 5.0 + position.x * 3.0 + position.z * 3.0 + ip.x) * ${flutter.toFixed(4)} * (0.45 + uWind.z);
-      ${bush ? trampleGLSL(1, bush, 0.45, 0.06) : ''}`);
+      ${bush ? bushTrampleGLSL(bend ? bend.ang : 0.45, 0.06, bend ? bend.maxS : 0) : ''}`);
     // Kaksipuolinen kortti: ei käännetä normaalia takapuolella, muuten takaa katsottu kasvi jää mustaksi
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
   };
@@ -240,17 +281,24 @@ export function makeVegetationMaterials() {
   const birchLeaf = TX.leafTexture([128, 176, 72], 71);
   const bushLeaf = TX.leafTexture([70, 110, 52], 72);
   const rockTex = TX.terrainRockTexture();
+  const pineBarkTex = TX.pineBarkTexture(), spruceCardTex = TX.spruceBranchTexture(), pineTuftTex = TX.pineTuftTexture();
   return {
     bark: windify(lam({ map: spruceBarkTex }), TREE_SWAY, 0, 'bark'),
     // pensaiden rungot kallistuvat yhdessä lehvästön kanssa (kataja, pihlajan/pajun vesat): ei irtoavia oksia
     shrubBark: windify(lam({ map: spruceBarkTex }), TREE_SWAY, 0, 'sbark', 0.9),
-    pineBark: windify(lam({ map: TX.pineBarkTexture() }), TREE_SWAY, 0, 'pbark'),
+    pineBark: windify(lam({ map: pineBarkTex }), TREE_SWAY, 0, 'pbark'),
+    // Taimet ja pienet kitumännyt taittuvat pelaajan alta (eivät törmää): omat materiaalit, joissa tallaus.
+    // Kitumännyistä taipuvat vain pienet (pystyskaala < 0,45), isommat pysyvät jäykkinä.
+    saplingBark: windify(lam({ map: spruceBarkTex }), TREE_SWAY, 0, 'sapbark', 1, { ang: 0.85, maxS: 0 }),
+    saplingCards: windify(lam({ map: spruceCardTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'sapcard', 1, { ang: 0.85, maxS: 0 }),
+    bogPineBark: windify(lam({ map: pineBarkTex }), TREE_SWAY, 0, 'bpbark', 1, { ang: 0.8, maxS: 0.45 }),
+    bogPineTufts: windify(lam({ map: pineTuftTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'bptuft', 1, { ang: 0.8, maxS: 0.45 }),
     birchBark: windify(lam({ map: birchBarkTex }), TREE_SWAY * 1.6, 0, 'bbark'),
     shrubBirchBark: windify(lam({ map: birchBarkTex }), TREE_SWAY * 1.6, 0, 'sbbark', 1.1),
     mossBark: mossify(lam({ map: TX.mossyBarkTexture() }), 1.0, 'bark'),
     needles: windify(lam({ map: needleTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.025, 'needle', 0.9),
-    spruceCards: windify(lam({ map: TX.spruceBranchTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'sprcard'),
-    pineTufts: windify(lam({ map: TX.pineTuftTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'pinetuft'),
+    spruceCards: windify(lam({ map: spruceCardTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'sprcard'),
+    pineTufts: windify(lam({ map: pineTuftTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'pinetuft'),
     birchLeaves: windify(lam({ map: TX.birchLeafCardTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY * 1.6, 0.05, 'birch'),
     bushLeaves: windify(lam({ map: bushLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), 0.08, 0.02, 'bush', 1.1),
     rock: mossify(lam({ map: TX.boulderTexture() }), 0.75, 'rock'),

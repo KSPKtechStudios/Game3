@@ -2,6 +2,15 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.20] — 2026-12-13
+### Muutettu
+- Veden heijastus on nyt peiliheijastus: maailma piirretään peilikameralla veden alta, joten heijastus on oikea kaikista kuvakulmista (ei venyviä haamuja ruudun reunoilla). Piirretään vain, kun vettä näkyy.
+- Hyppy kiihtyy ponnistuksessa: kyykyn jälkeen lantio nousee kiihtyen ennen irtoamista, ja nousu kaartuu loivemmin.
+- Juostessa hypätään loikkana keskeltä askelta: etupolvi nousee, takajalka ojentuu, kädet vastakkain.
+- Ruoho painuu jalan alla pehmeästi; pensaat, varvut ja kasvit eivät enää ponnahda pystyyn heti ohi kuljettua.
+- Taimet ja pienet kitumännyt taittuvat pelaajan alla.
+- Vaahto hajoaa nopeammin eikä jää kellumaan; pelaajan kuohu (kahlaus, uinti, hyppy veteen) on voimakkaampaa ja kirkkaampaa.
+
 ## [0.30.19] — 2026-12-13
 ### Lisätty
 - Saavutukset: valikon Kuvastudio vaihtui Saavutukset-sivuun (lista, nollaus). Ensimmäinen saavutus "Tervetuloa Sarajaan" avautuu maailmaan syntyessä: ilmoitus liukuu ruudun yläreunaan ja soi oma ääni.

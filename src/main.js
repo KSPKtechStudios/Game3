@@ -636,6 +636,7 @@ class Game {
     this.bogMap ||= new BogMap();
     this.bogMap.update(this.world?.terrain, this.player.pos.x, this.player.pos.z);
     this.post.bogMap = this.bogMap;
+    this.post.terrain = this.world?.terrain;
     this.debris.update(dt);
     this.campfires.update(dt, this.player.pos.x, this.player.pos.z, this.sky.night);
     for (let i = this.effects.length - 1; i >= 0; i--) {

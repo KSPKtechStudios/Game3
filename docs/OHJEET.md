@@ -224,3 +224,10 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     kevyesti muka hypätä. Lisäksi ukko ei jostain syystä pääse loikkaamaan kivien päälle tai niiden yli. Aivan
     pienten puuntaimien läpi pitää myös päästä kävelemään.
 97. (Kuva: metsänhaltija vanhassa kuusikossa.) Uusi kuva valikkoon.
+98. Veden heijastuksissa on tietyissä kuvakulmissa edelleen ongelmia. Hypätessä ponnahdus on asiallinen, mutta se
+    kerää vauhdin aivan liian äkkiä: liike lähtee heti kuin tykin suusta. Kasvit pamahtavat edelleen tosi
+    erikoisesti, kun niiden yli menee. Juostessa hyppyanimaation pitäisi olla erilainen, koska eihän kukaan
+    juostessa pysähdy hyppäämään tasajalkaa: sen pitää olla keskenjuoksun pomppu. Valkoinen vaahto jää liian
+    pitkäksi aikaa kellumaan veden pinnalle. Kun pelaaja hyppää veteen, kahlaa tai ui, vaahto voisi olla hieman
+    voimakkaampaa.
+99. Pikkupuidenkin pitää taittua pelaajan alla.

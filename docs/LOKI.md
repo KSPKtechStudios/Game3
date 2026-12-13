@@ -1373,3 +1373,43 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
     vaikka sen vieressä seisoi. Apu löytyi, kun käänsi vaatteensa nurin."
   - Kuvatekstin taakse lisättiin hento tumma varjo, koska teksti hukkui kirkkaan kuvan päälle.
 
+## v0.30.20 — Peiliheijastus, kiihtyvä ponnistus, juoksuloikka, pehmeä tallaus, vaahto
+
+- **Veden heijastus (ohje 98):** kuvasin järven yhdeksästä kulmasta. Kun heijastussäde karkasi ruudun sivureunasta,
+  heijastukseen syntyi vino, venynyt haamuvyöhyke puiden runkoja. Tämä on ruutuavaruuden heijastuksen (SSR)
+  perusrajoitus: se ei näe mitään ruudun ulkopuolelta, eikä paikkaus poista virhettä kaikista kulmista.
+  - Järven pinta on aina tasainen (WATER_LEVEL), joten tilalle tuli peiliheijastus. Maailma piirretään puolella
+    resoluutiolla peilikameralla veden alta.
+  - Peilikamera on kameran maailmamatriisi peilattuna pinnan yli, ja sen paikallinen y on käännetty
+    (determinantti +1, joten pintojen poisto toimii).
+  - Vino lähitaso (Lengyel) leikkaa pois kaiken pinnan alapuolisen, kuten järven pohjan.
+  - Kokoamisvaiheessa vedenpinnan piste projisoidaan peilikameralla, ja näytettä vääristetään aaltojen
+    kallistuksella. Heijastuneen kohteen maailmapiste saadaan peilikuvan syvyydestä, ja sille lasketaan sama sumu
+    ja usva kuin suoraan katsottuna (kuljettu matka).
+  - Peilikuva piirretään vain, kun vettä näkyy: 8 × 6 säteen ruudukko osuu vedenpintaan kohdassa, jossa maasto on
+    pinnan alla. Varjokartta käytetään samalta ruudulta, eikä sitä lasketa uudelleen.
+  - Muuten SSR jää varalle. Kevyessä tilassa (mobiili) kumpaakaan ei käytetä.
+  - Tulos: haamuvyöhyke hävisi. Puut heijastuvat ruudun reunaan asti, ja pilvetkin näkyvät vedessä.
+- **Hyppy (ohje 98):** vauhti tuli liian äkkiä, koska lantio hyppäsi kyykystä suoraan 7 m/s nousuun.
+  - Kyykky kestää nyt 0,15 s ja syvenee 27 cm:iin. Sen jälkeen tulee 0,13 s ponnistus jalat maassa: lantio nousee
+    kiihtyen (korkeus ~ u², joten nopeus kasvaa tasaisesti noin 4 m/s:iin), ja asento ojentuu kohti irtoamista.
+  - Irtoamisnopeus on 5,7 m/s. Nousussa painovoima on 16 (laskussa 25), joten hyppy kaartuu noin 1 m korkeaksi.
+- **Juoksuloikka (ohje 98):** yli 4,6 m/s vauhdissa ei pysähdytä kyykkyyn.
+  - 0,08 s:n askelponnistuksen jälkeen ukko loikkaa: etujalan polvi nousee eteen, takajalka ojentuu taakse ja
+    kädet ovat vastakkain kuin juostessa.
+  - Ponnistava jalka valitaan juoksusyklin vaiheesta. Laskussa jalat tulevat alle alastuloa varten.
+  - Lähtönopeus on 5,2 m/s, ja loikka kantaa noin 3,5 m.
+- **Kasvit (ohje 98):**
+  - Ruohon painauma nousi kartassa hetkessä täyteen. Nyt se kasvaa 5,5/s, joten korsi painuu jalan alla noin
+    0,2 s:ssa.
+  - Pensaat, varvut, sarat ja ruo'ot taipuivat vain pelaajan nykyisestä paikasta ja ponnahtivat pystyyn heti,
+    kun pelaaja astui ohi. Nyt ne lukevat tallauskartan alfakanavaa: 1,3 m:n läsnäolo, joka nousee 0,15 s:ssa,
+    pysyy 0,3 s ja palaa noin 1,8 s:ssa. Hytkähdys tulee vain taipumisen ja palautumisen aikana.
+- **Pikkupuut (ohje 99):** taimilla ja kitumännyillä on omat materiaalit, joissa on sama tallaus ja 0,8–0,85 rad
+  taittuma. Kitumännyistä taipuvat vain pienet (pystyskaala < 0,45). Testattu: taimi kallistuu pelaajan alta.
+- **Vaahto (ohje 98):**
+  - Hajoaminen on osin tasaista (0,984 / askel − 0,0016), joten ohut vaahto katoaa kokonaan 2–3 s:ssa eikä jää
+    kellumaan himmeäksi vanaksi.
+  - Askeleen vaahtoa on 0,30–0,55 (oli 0,16–0,30), veteen hypätessä 0,95 ja vedestä ponnistaessa 0,45.
+  - Pelaajan kuohu piirretään kirkkaampana (enintään 1,25×) ja peittävämpänä (enintään 0,9).
+

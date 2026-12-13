@@ -116,6 +116,7 @@ const BLUR_FS = `
 const COMP_FS = COMMON + `
   uniform sampler2D tScene; uniform sampler2D tDepth; uniform sampler2D tAO; uniform sampler2D tVol;
   uniform mat4 viewProj; uniform float time; uniform float aoStrength; uniform float ssr;
+  uniform sampler2D tRefl; uniform sampler2D tReflDepth; uniform mat4 reflViewProj; uniform mat4 reflProjInv; uniform mat4 reflCamWorld; uniform vec3 reflCamPos; uniform float planar;
   uniform vec3 fogColor; uniform vec3 fogSun; uniform float fogDensity; uniform float mist; uniform float bog; uniform float heat;
   uniform sampler2D waveTex; uniform vec2 waveOrigin; uniform float waveSize; uniform float waveActive; uniform float windAmt; uniform vec2 windDir;
   uniform sampler2D bogTex; uniform vec2 bogOrigin; uniform float bogSize;
@@ -242,7 +243,20 @@ const COMP_FS = COMMON + `
       // heijastussäde loivemmalla normaalilla: heijastus väreilee pehmeästi eikä hypi (välkyntä)
       vec3 r = reflect(rd, normalize(vec3(-g.x * 0.5, 1.0, -g.y * 0.5))); r.y = abs(r.y);
       vec3 refl = mix(fogColor, skyTop, clamp(r.y * 2.0, 0.0, 1.0));
-      if (ssr > 0.5) {
+      if (planar > 0.5) {
+        // Peiliheijastus: maailma piirretty peilikameralla veden alta (vino lähitaso leikkaa vedenalaisen pois).
+        // Näkee myös ruudun ulkopuolelle, joten heijastus on oikea kaikista kulmista. Aallot vääristävät näytettä.
+        vec4 c = reflViewProj * vec4(P, 1.0);
+        vec2 ruv = clamp(c.xy / c.w * 0.5 + 0.5 + vec2(-g.x, -g.y) * 0.32, vec2(0.001), vec2(0.999));
+        float rz = textureLod(tReflDepth, ruv, 0.0).x;
+        vec3 rc = textureLod(tRefl, ruv, 0.0).rgb;
+        if (rz < 0.99999) {
+          vec4 vv = reflProjInv * vec4(ruv * 2.0 - 1.0, rz * 2.0 - 1.0, 1.0);
+          vec3 rw = (reflCamWorld * vec4(vv.xyz / vv.w, 1.0)).xyz;
+          rc = applyFog(rc, rw, length(rw - reflCamPos), r);   // sama ilmakehä kuin suoraan katsottuna (kuljettu matka)
+        }
+        refl = rc;
+      } else if (ssr > 0.5) {
         vec3 q = P; float stepL = 0.35; vec2 lastSky = vec2(-1.0);
         for (int i = 0; i < 30; i++) {
           float st = stepL;
@@ -304,10 +318,10 @@ const COMP_FS = COMMON + `
       vec2 wcp = P.xz - windDir * time * 0.45;
       float wcN = vnoise(wcp * 0.22) * 0.55 + vnoise(wcp * 0.8 + 13.0) * 0.3 + vnoise(wcp * 2.6 - 5.0) * 0.15;
       float crest = smoothstep(0.74 - windAmt * 0.35, 0.92, wcN) * smoothstep(0.12, 0.5, windAmt) * smoothstep(0.6, 3.0, under) * (1.0 - bw) * 0.7;
-      float famt = clamp(max(max(fm, shore * windAmt * 0.8 * (1.0 - bw)), crest), 0.0, 0.8);   // tyynellä eikä suolla rantavaahtoa
+      float famt = clamp(max(max(fm * 1.15, shore * windAmt * 0.8 * (1.0 - bw)), crest), 0.0, 1.0);   // tyynellä eikä suolla rantavaahtoa
       float px = pixFoam(drift, famt, tw);
       vec3 foamCol = (fogColor * 0.55 + lightColor * 0.32 + skyTop * 0.25) * mix(1.0, 0.82, bw);
-      col = mix(col, foamCol, px * mix(0.35, 0.7, famt));
+      col = mix(col, foamCol * mix(1.0, 1.25, fm), px * mix(0.35, 0.9, famt));   // pelaajan kuohu vahvempana ja kirkkaampana
       // suoveden pinnalla levää ja limaskaa pikselilauttoina (ajelehtii hitaasti tuulen mukana)
       if (bw > 0.01) {
         vec2 ap = P.xz + windDir * time * 0.02;
@@ -403,6 +417,9 @@ export class Post {
     this.rtAO = rt(hw, hh); this.rtAO2 = rt(hw, hh);
     this.rtVol = rt(hw, hh); this.rtVol2 = rt(hw, hh);
     this.rtComp = rt(W, H);
+    // peiliheijastus puolella resoluutiolla (vesi sumentaa sen joka tapauksessa)
+    this.rtRefl = rt(hw, hh, { depthTexture: new THREE.DepthTexture(hw, hh) });
+    this.vcam = new THREE.PerspectiveCamera(); this.vcam.matrixAutoUpdate = false; this.vcam.matrixWorldAutoUpdate = false;
     this.white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); this.white.needsUpdate = true;
     this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true;
     const cu = () => ({ projInv: { value: new THREE.Matrix4() }, camWorld: { value: new THREE.Matrix4() }, camPos: { value: new THREE.Vector3() } });
@@ -413,6 +430,7 @@ export class Post {
     this.compMat = mk(COMP_FS, {
       ...cu(), tScene: { value: this.rtScene.texture }, tDepth: { value: depth }, tAO: { value: this.white }, tVol: { value: this.black },
       viewProj: { value: new THREE.Matrix4() }, time: { value: 0 }, aoStrength: { value: 0.35 }, ssr: { value: 1 },
+      tRefl: { value: this.rtRefl.texture }, tReflDepth: { value: this.rtRefl.depthTexture }, reflViewProj: { value: new THREE.Matrix4() }, reflProjInv: { value: new THREE.Matrix4() }, reflCamWorld: { value: new THREE.Matrix4() }, reflCamPos: { value: new THREE.Vector3() }, planar: { value: 0 },
       fogColor: { value: new THREE.Color() }, fogSun: { value: new THREE.Color() }, fogDensity: { value: 0.005 }, mist: { value: 0.2 }, bog: { value: 0 }, heat: { value: 0 }, bogTex: { value: null }, bogOrigin: { value: new THREE.Vector2(1e9, 1e9) }, bogSize: { value: 384 },
       windAmt: { value: 0 }, windDir: { value: new THREE.Vector2(1, 0) }, waveTex: { value: null }, waveOrigin: { value: new THREE.Vector2(1e9, 1e9) }, waveSize: { value: 25.6 }, waveActive: { value: 0 },
       lightDir: { value: new THREE.Vector3() }, lightColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() }, sunSpread: { value: 5 },
@@ -444,7 +462,7 @@ export class Post {
     const pr = this.renderer.getPixelRatio();
     const W = Math.floor(w * pr), H = Math.floor(h * pr), hw = Math.max(1, W >> 1), hh = Math.max(1, H >> 1);
     this.rtScene.setSize(W, H); this.rtComp.setSize(W, H);
-    for (const t of [this.rtAO, this.rtAO2, this.rtVol, this.rtVol2]) t.setSize(hw, hh);
+    for (const t of [this.rtAO, this.rtAO2, this.rtVol, this.rtVol2, this.rtRefl]) t.setSize(hw, hh);
     this.aoMat.uniforms.res.value.set(hw, hh);
     this.compMat.uniforms.halfRes.value.set(hw, hh);
     this.dofMat.uniforms.res.value.set(W, H);
@@ -476,6 +494,49 @@ export class Post {
     this.pass(this.compMat, this.rtComp);
     this.dofMat.uniforms.enabled.value = g.dof ? 1 : 0;
     this.pass(this.dofMat, writeBuffer);
+  }
+
+  // Näkyykö vettä: säteitä ruudun ruudukosta vedenpintaan; osuma, jos maasto on siinä kohdassa pinnan alla.
+  // Peilikuva piirretään vain silloin (lisäpiirto maksaa), muuten vanha SSR jää varalle.
+  waterVisible(camera) {
+    const T = this.terrain;
+    if (!T || camera.position.y <= WATER_LEVEL + 0.05) return false;
+    const v = this._wv || (this._wv = new THREE.Vector3());
+    for (let j = 0; j < 6; j++) for (let i = 0; i < 8; i++) {
+      v.set(-1 + (i + 0.5) / 4, -1 + (j + 0.5) / 3, 0.5).unproject(camera).sub(camera.position);
+      if (v.y >= -1e-4) continue;
+      const t = (WATER_LEVEL - camera.position.y) / v.y;
+      const x = camera.position.x + v.x * t, z = camera.position.z + v.z * t;
+      if (t * v.length() < 700 && T.height(x, z) < WATER_LEVEL - 0.02) return true;
+    }
+    return false;
+  }
+
+  // Peilikamera: kameran maailmamatriisi peilattuna vedenpinnan yli ja paikallinen y käännetty (determinantti +1,
+  // joten kolmioiden kierto ja pintojen poisto toimivat). Vino lähitaso (Lengyel) leikkaa kaiken pinnan alapuolisen.
+  renderReflection(scene, camera) {
+    const vc = this.vcam, W = WATER_LEVEL;
+    const R = this._rm || (this._rm = new THREE.Matrix4());
+    R.set(1, 0, 0, 0, 0, -1, 0, 2 * W, 0, 0, 1, 0, 0, 0, 0, 1);
+    vc.matrixWorld.copy(R).multiply(camera.matrixWorld).multiply(this._fy || (this._fy = new THREE.Matrix4().makeScale(1, -1, 1)));
+    vc.matrixWorldInverse.copy(vc.matrixWorld).invert();
+    vc.matrixWorld.decompose(vc.position, vc.quaternion, vc.scale);
+    vc.near = camera.near; vc.far = camera.far;
+    const P = vc.projectionMatrix.copy(camera.projectionMatrix);
+    const pl = (this._pl || (this._pl = new THREE.Plane())).set(new THREE.Vector3(0, 1, 0), -(W - 0.02)).applyMatrix4(vc.matrixWorldInverse);
+    const cp = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), e = P.elements;
+    const q = new THREE.Vector4((Math.sign(cp.x) + e[8]) / e[0], (Math.sign(cp.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
+    cp.multiplyScalar(2 / cp.dot(q));
+    e[2] = cp.x; e[6] = cp.y; e[10] = cp.z + 1; e[14] = cp.w;
+    vc.projectionMatrixInverse.copy(P).invert();
+    const r = this.renderer, sm = r.shadowMap.autoUpdate;
+    r.shadowMap.autoUpdate = false;                       // varjokartta on jo tältä ruudulta
+    r.setRenderTarget(this.rtRefl); r.render(scene, vc);
+    r.shadowMap.autoUpdate = sm;
+    const cu = this.compMat.uniforms;
+    cu.reflViewProj.value.multiplyMatrices(P, vc.matrixWorldInverse);
+    cu.reflProjInv.value.copy(vc.projectionMatrixInverse); cu.reflCamWorld.value.copy(vc.matrixWorld); cu.reflCamPos.value.copy(vc.position);
+    return 1;
   }
 
   render(scene, camera, sky) {
@@ -522,6 +583,7 @@ export class Post {
     this.renderer.setRenderTarget(this.rtScene);
     this.renderer.render(scene, camera);
     this.sceneTris = this.renderer.info.render.triangles;
+    cu.planar.value = this.gfx.ssr && this.waterVisible(camera) ? this.renderReflection(scene, camera) : 0;
     // Varjokartta on päivitetty nyt; volumetriikka lukee sen
     vu.tShadow.value = L.shadow.map ? L.shadow.map.texture : null;
     vu.shadowMatrix.value.copy(L.shadow.matrix);
