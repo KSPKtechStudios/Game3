@@ -57,7 +57,7 @@ function cardMaterial(tex, key, sway, flat = 0.92) {
       float wave = 0.7 + 0.3 * sin(uTime * 3.0 - dot(ip.xz, vec2(uWind.x, uWind.y)) * 0.25);
       transformed += wLocal * uWind.z * 0.5 * k * wave;
       transformed.y -= uWind.z * 0.15 * k * wave;
-      ${trampleGLSL(TRAIL_N, 0.8, 1.1 * flat, flat, 0)}`);
+      ${trampleGLSL(TRAIL_N, 0.75, 1.35 * flat, 0)}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
   };
   mat.customProgramCacheKey = () => key;

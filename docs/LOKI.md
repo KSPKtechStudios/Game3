@@ -976,3 +976,17 @@ Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
     isompia)
   - pienet sivuhaarat, epäsäännöllinen ja hieman litteä latva sekä kuivat oksantyngät rungon alaosassa
   - 1288 kolmiota, LOD-mallissa 740.
+
+## v0.30.3 — Rauhallisemmat aallot, kasvit kaatuvat oikein
+
+- **Liian nopeat aallot:** tuuliaallot olivat meren mainingit: pisin aalto 15 m ja nopeus ~4,8 m/s. Järven
+  tuuliaallokko on lyhyttä, koska pyyhkäisymatka on lyhyt. Nyt:
+  - pisin aalto on ~5 m (k 0,42 → 1,2) ja komponenttien väli kerroin 1,45
+  - liike on hidastettu 0,55-kertaiseksi dispersiosta
+  - vaahtopäät ajelehtivat hitaammin (1,1 → 0,45 m/s).
+- **Venyvät kasvit:** tallaus siirsi jokaista kärkipistettä erikseen poispäin jalasta sen mukaan, kuinka lähellä
+  kärki oli. Jalan lähellä olevat kärjet väistivät ja kauempana olevat eivät, joten kasvi venyi. Nyt koko kasvi
+  kallistuu jäykkänä kiertona tyvensä ympäri poispäin jalasta, joten se kaatuu tai taittuu eikä veny. Painalluksen
+  voimakkuus lasketaan tyven etäisyydestä jälkeen.
+  - Ruoho kaatuu lähes maahan (enintään 71°), saniainen ja tupasvilla vähemmän.
+  - Pensaat ja ruovikot kallistuvat 26° ja hytkähtävät.

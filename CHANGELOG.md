@@ -2,6 +2,11 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.3] — 2026-12-13
+### Korjattu
+- Tuuliaallot liian nopeita: järven aallokko lyhyempää ja rauhallisempaa.
+- Tallatut kasvit venyivät: nyt kasvi kaatuu tyvestään kokonaisena poispäin jalasta.
+
 ## [0.30.2] — 2026-12-13
 ### Korjattu
 - Suon jänteet olivat kaukana origosta 1–2 m välein teräviä raitoja: nyt kaartuvia, katkeilevia ja loivia, noin 11 m välein.

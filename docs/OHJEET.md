@@ -162,3 +162,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     ja super raitainen, eikö sitä voisi hieman pehmentää? (Tarkennus: puiden määrä taisi olla vain suotyyppi,
     nevalla oli puita.)
 66. (Kuva kitumännystä) Männyt näyttävät hölmöiltä, kun neulaset ovat pieninä tuppoina oksien päissä.
+67. Tuulessa järvien ym. aallot ovat aivan liian nopeita. Kun kasvin päälle astuu, taittuminen ei toimi oikein:
+    kasvi ei kaadu tai taitu vaan väistelee pelaajaa ja venyy aivan erikoisiin muotoihin.

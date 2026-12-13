@@ -31,9 +31,11 @@ export function updateTrail(x, y, z, dt, onGround) {
     T[1].set(x, y, z, 1);
   }
 }
-// Tallausmuunnos verteksivarjostimeen: kärjen paikka maailmassa, taivutus poispäin jalasta ja painuminen alas
-// korkeuden mukaan. count = montako jälkipistettä (pensaat 1, ruoho kaikki), radius metreinä.
-export function trampleGLSL(count, radius, push, flat, shake) {
+// Tallausmuunnos verteksivarjostimeen: koko kasvi kallistuu tyvensä ympäri poispäin jalasta (jäykkä kierto,
+// joten kasvi ei veny eikä väänny). Painalluksen voimakkuus lasketaan kasvin tyven etäisyydestä jälkipisteisiin.
+// count = montako jälkipistettä (pensaat 1 = vain nykyinen paikka, ruoho koko polku), radius metreinä,
+// maxAng = suurin kallistus radiaaneina (ruoho lähes maahan, pensaat vähän), shake = hytkähdys läpi kuljettaessa.
+export function trampleGLSL(count, radius, maxAng, shake) {
   return `
       {
         #ifdef USE_INSTANCING
@@ -44,20 +46,22 @@ export function trampleGLSL(count, radius, push, flat, shake) {
         vec3 bw = tm[3].xyz;
         vec2 dp0 = bw.xz - uTrail[0].xz;
         if (dot(dp0, dp0) < 64.0) {
-          vec4 wv = tm * vec4(transformed, 1.0);
-          float hh = max(wv.y - bw.y, 0.0);
           float pr = 0.0; vec2 dir = vec2(0.0);
           for (int i = 0; i < ${count}; i++) {
             vec4 t = uTrail[i];
-            vec2 d = wv.xz - t.xz; float l = length(d);
-            float f = (1.0 - smoothstep(${(radius * 0.35).toFixed(3)}, ${radius.toFixed(3)}, l)) * t.w * (1.0 - smoothstep(0.6, 1.4, abs(bw.y - t.y)));
-            if (f > pr) { pr = f; dir = d / max(l, 0.05); }
+            vec2 d = bw.xz - t.xz; float l = length(d);
+            float f = (1.0 - smoothstep(${(radius * 0.4).toFixed(3)}, ${radius.toFixed(3)}, l)) * t.w * (1.0 - smoothstep(0.6, 1.4, abs(bw.y - t.y)));
+            if (f > pr) { pr = f; dir = l > 0.03 ? d / l : normalize(vec2(fract(bw.x * 7.31) - 0.5, fract(bw.z * 5.17) - 0.5) + 1e-4); }
           }
           if (pr > 0.0) {
-            wv.xz += dir * pr * hh * ${push.toFixed(3)};
-            wv.y -= pr * hh * ${flat.toFixed(3)};
-            ${shake ? `wv.xz += vec2(sin(uTime * 13.0 + bw.x * 3.0), cos(uTime * 11.0 + bw.z * 3.0)) * pr * hh * ${shake.toFixed(3)};` : ''}
-            transformed = (inverse(tm) * wv).xyz;
+            float ang = pr * ${maxAng.toFixed(3)};
+            ${shake ? `ang += sin(uTime * 12.0 + bw.x * 3.0 + bw.z * 2.0) * pr * ${shake.toFixed(3)};` : ''}
+            vec3 k = vec3(dir.y, 0.0, -dir.x);                 // akseli: kallistaa ylöspäin osoittavan suunnan kohti dir
+            vec4 wv = tm * vec4(transformed, 1.0);
+            vec3 v = wv.xyz - bw;
+            float c = cos(ang), s = sin(ang);
+            v = v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c);
+            transformed = (inverse(tm) * vec4(bw + v, 1.0)).xyz;
           }
         }
       }`;
@@ -102,7 +106,7 @@ function windify(mat, sway, flutter, key, bush = 0) {
       transformed += wLocal * lean;
       transformed.y -= lean * lean / max(hgt, 1.0) * 0.5;
       transformed += normal * sin(uTime * 5.0 + position.x * 3.0 + position.z * 3.0 + ip.x) * ${flutter.toFixed(4)} * (0.45 + uWind.z);
-      ${bush ? trampleGLSL(1, bush, 0.45, 0.2, 0.04) : ''}`);
+      ${bush ? trampleGLSL(1, bush, 0.45, 0.06) : ''}`);
     // Kaksipuolinen kortti: ei käännetä normaalia takapuolella, muuten takaa katsottu kasvi jää mustaksi
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
   };

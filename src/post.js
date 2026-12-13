@@ -154,14 +154,15 @@ const COMP_FS = COMMON + `
     vec2 wd = normalize(windDir + vec2(1e-4, 0.0));
     float amp = 0.45 + windAmt * 2.4;                                     // tyynellä väreitä, myrskyllä kunnon aallokko
     vec2 g = vec2(0.0);
-    float k = 0.42;
+    // järven tuuliaallokko on lyhyttä (lyhyt pyyhkäisymatka): pisin aalto ~5 m, ei meren 15 m mainingit
+    float k = 1.2;
     for (int i = 0; i < 7; i++) {
       float fi = float(i);
       float a = (fract(sin(fi * 12.9898) * 43758.5453) - 0.5) * 1.3;      // suunnan hajonta
       vec2 d = vec2(wd.x * cos(a) - wd.y * sin(a), wd.x * sin(a) + wd.y * cos(a));
       float s = 0.034 * amp * (1.0 - smoothstep(6.0 / k, 30.0 / k, dist));
-      g += d * cos(dot(d, p) * k - time * sqrt(9.81 * k) + fi * 1.7) * s;
-      k *= 1.6;
+      g += d * cos(dot(d, p) * k - time * sqrt(9.81 * k) * 0.55 + fi * 1.7) * s;   // hidastettu: rauhallisempi liike
+      k *= 1.45;
     }
     return g;
   }
@@ -260,7 +261,7 @@ const COMP_FS = COMMON + `
       float shore = (1.0 - smoothstep(0.0, 0.16, under)) * (0.45 + 0.35 * sin(P.x * 0.9 + time * 0.7) * sin(P.z * 0.8 - time * 0.5));
       // Vaahtopäät (Valheimin tapaan): tuulella aaltojen mukana kulkevia pehmeitä, laikukkaita vaahtolauttoja,
       // reunoilta hienosti pikselöityjä; myrskyllä paljon, tyynellä ei lainkaan
-      vec2 wcp = P.xz - windDir * time * 1.1;
+      vec2 wcp = P.xz - windDir * time * 0.45;
       float wcN = vnoise(wcp * 0.22) * 0.55 + vnoise(wcp * 0.8 + 13.0) * 0.3 + vnoise(wcp * 2.6 - 5.0) * 0.15;
       float crest = smoothstep(0.74 - windAmt * 0.35, 0.92, wcN) * smoothstep(0.12, 0.5, windAmt) * smoothstep(0.6, 3.0, under) * (1.0 - bw) * 0.7;
       float famt = clamp(max(max(fm, shore * windAmt * 0.8 * (1.0 - bw)), crest), 0.0, 0.8);   // tyynellä eikä suolla rantavaahtoa
