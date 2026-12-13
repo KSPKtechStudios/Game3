@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.8] — 2026-12-13
+### Muutettu
+- Valikon taustakuvat palautettu alkuperäisiksi (terävöinti poistettu).
+
 ## [0.30.7] — 2026-12-13
 ### Korjattu
 - Valikon taustakuvat sumeita: pikseliruudukko palautettu ja kuvat terävöity, joten selain vain pienentää niitä.

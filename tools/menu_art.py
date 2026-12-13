@@ -9,14 +9,16 @@ pakattu ja pehmennetty: selain venytti ne vielä 2-3-kertaisiksi, joten tulos ol
 joten selain vain pienentää hieman, ja pikselit pysyvät terävinä myös hitaassa zoomissa.
 """
 import os
+import shutil
 import numpy as np
 from PIL import Image, ImageFilter
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 SRC = os.path.join(ROOT, 'assets', 'menu', 'lahde')
 OUT = os.path.join(ROOT, 'assets', 'menu')
-# (lähde, kohde, ruudukko px; 1 = ei säännöllistä ruudukkoa: täysi resoluutio, kevyt terävöinti)
-JOBS = [('korven_nuotio_lahde.webp', 'korven_nuotio.webp', 2), ('sammon_ryosto_lahde.webp', 'sammon_ryosto.webp', 1)]
+# (lähde, kohde, ruudukko px; 1 = täysi resoluutio + kevyt terävöinti; 0 = alkuperäinen sellaisenaan)
+# v0.30.8: käyttäjän mukaan terävöinti pilasi kuvat -> molemmat käytetään alkuperäisinä.
+JOBS = [('korven_nuotio_lahde.webp', 'korven_nuotio.webp', 0), ('sammon_ryosto_lahde.webp', 'sammon_ryosto.webp', 0)]
 
 
 def phase(gray, p, axis):
@@ -25,6 +27,10 @@ def phase(gray, p, axis):
 
 
 for src, dst, p in JOBS:
+    if p == 0:
+        shutil.copyfile(os.path.join(SRC, src), os.path.join(OUT, dst))
+        print(f'{dst}: alkuperäinen sellaisenaan')
+        continue
     if p == 1:
         img = Image.open(os.path.join(SRC, src)).convert('RGB').filter(ImageFilter.UnsharpMask(radius=1.4, percent=70, threshold=2))
         w, h = img.size

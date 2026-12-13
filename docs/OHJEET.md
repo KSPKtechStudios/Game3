@@ -180,3 +180,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 76. Ei noin low quality 90-luvun pixel artia, vaan Valheim-tyylistä laadukasta ja hieman tarkempaa pixel artia.
 77. Valikon kuvat ovat jostain syystä aika huonolaatuisia: miksi, ja voiko niitä parantaa? Kuvien vaihteluvälin
     pitää olla lyhyempi. Katso, miten monen sekunnin välein kuvat vaihtuvat GTA:ssa, koska se on mukava malli.
+78. Ei, se menee pilalle tolla terävyysefektillä.

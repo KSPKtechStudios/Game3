@@ -1100,3 +1100,10 @@ Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
 - **Tahti:** GTA V:n latausruutujen tarkkaa ajoitusta ei löytynyt lähteistä. Nyt kuva näkyy 11 s ja vaihtuu
   1,8 s ristihäivytyksellä.
   - Zoomi 1,02 ↔ 1,08 ja panorointi ±1,2 %, tasaisella nopeudella koko näyttöajan, myös häivytyksen läpi.
+
+## v0.30.8 — Valikkokuvat alkuperäisiksi
+
+- Käyttäjän mukaan v0.30.7:n terävöinti (ruudukon palautus ja UnsharpMask) pilasi kuvat. Molemmat taustakuvat
+  ovat taas alkuperäisiä sellaisenaan (`tools/menu_art.py`: tila 0 = kopio).
+- 11 s vaihtoväli ja tasainen zoomi pysyvät.
+- Parempi laatu vaatisi isommat alkuperäiset kuvatiedostot.
