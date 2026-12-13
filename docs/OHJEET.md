@@ -231,3 +231,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     pitkäksi aikaa kellumaan veden pinnalle. Kun pelaaja hyppää veteen, kahlaa tai ui, vaahto voisi olla hieman
     voimakkaampaa.
 99. Pikkupuidenkin pitää taittua pelaajan alla.
+100. Ei noin suuret taimet, vaan ne suon aivan pikkuiset kitukasvuiset!

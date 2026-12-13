@@ -1413,3 +1413,12 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Askeleen vaahtoa on 0,30–0,55 (oli 0,16–0,30), veteen hypätessä 0,95 ja vedestä ponnistaessa 0,45.
   - Pelaajan kuohu piirretään kirkkaampana (enintään 1,25×) ja peittävämpänä (enintään 0,9).
 
+## v0.30.21 — Vain suon pikkukitumännyt taittuvat
+
+- **Ohje 100:** v0.30.19–20 teki myös 2–4 m korkeista kuusentaimista (`taimi`) läpi kuljettavia ja taittuvia.
+  Käyttäjä tarkoitti vain suon aivan pieniä kitukasvuisia mäntyjä.
+  - Taimet palautettiin: törmäys ja tavalliset kuusimateriaalit takaisin, `sapling*`-materiaalit poistettiin.
+  - Kitumänty on läpi kuljettava ja taittuu, jos pystyskaala on alle 0,45. Malli on 5,5 m, joten raja on noin
+    2,5 m. Isommat ovat kiinteitä ja jäykkiä.
+  - Testattu suolla: pieni kitumänty taittuu ukon alta, viereinen isompi pysyy pystyssä.
+

@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.21] — 2026-12-13
+### Korjattu
+- Isot kuusentaimet ovat taas kiinteitä eivätkä taivu; läpi kuljettavia ja alta taittuvia ovat vain suon pienet kitumännyt (alle ~2,5 m).
+
 ## [0.30.20] — 2026-12-13
 ### Muutettu
 - Veden heijastus on nyt peiliheijastus: maailma piirretään peilikameralla veden alta, joten heijastus on oikea kaikista kuvakulmista (ei venyviä haamuja ruudun reunoilla). Piirretään vain, kun vettä näkyy.

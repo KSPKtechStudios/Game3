@@ -24,7 +24,7 @@ export const TYPES = {
   mustikka: { geo: 'bush', mats: ['berryBlue', 'blueberryLeaves'], r: 0, pick: ['mustikka', 3] },
   lakka: { geo: 'lakka', mats: ['berryOrange', 'cloudberryLeaves'], r: 0, pick: ['lakka', 2] },
   // Aarnimetsän elämää (Blender-mallit)
-  taimi: { geo: 'taimi', lod: 'taimiLod', mats: ['saplingBark', 'saplingCards'], r: 0.12, hp: 1, drop: ['puu', 1] },
+  taimi: { geo: 'taimi', lod: 'taimiLod', mats: ['bark', 'spruceCards'], r: 0.12, hp: 1, drop: ['puu', 1] },
   kelo: { geo: 'kelo', mats: ['keloBark'], r: 0.3, hp: 4, drop: ['puu', 4], tree: true, top: 13 },
   konkelo: { geo: 'kelo', mats: ['keloBark'], r: 0.3, hp: 3, drop: ['puu', 3], lean: true },
   kanto: { geo: 'stump', mats: ['mossBark', 'stumpTop'], r: 0.4, hp: 2, drop: ['puu', 1] },
@@ -460,8 +460,9 @@ export class World {
       m4.compose(p3, q, s3);
       const item = { type, x, y: h, z, r: (def.r || 0) * s, hp: def.hp || 1, id, alive: true };
       if (def.rock) { item.s = s; item.sy = sy; }                    // kiven kupolipinta (rockSurface)
-      // aivan pienten taimien ja kitumäntyjen läpi kävellään (ei törmäystä); kaataa ne silti voi
-      if (type === 'taimi' || (type === 'suomanty' && sy < 0.45)) item.pass = true;
+      // suon aivan pienten kitumäntyjen (alle ~2,5 m) läpi kävellään ja ne taittuvat alta; kaataa ne silti voi.
+      // Isot kuusentaimet (2-4 m) ovat kiinteitä.
+      if (type === 'suomanty' && sy < 0.45) item.pass = true;
       (lists[type] ||= []).push({ m: m4.clone(), c: tint, item });
       if (item) items.push(item);
     }

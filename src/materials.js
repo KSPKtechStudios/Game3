@@ -287,10 +287,8 @@ export function makeVegetationMaterials() {
     // pensaiden rungot kallistuvat yhdessä lehvästön kanssa (kataja, pihlajan/pajun vesat): ei irtoavia oksia
     shrubBark: windify(lam({ map: spruceBarkTex }), TREE_SWAY, 0, 'sbark', 0.9),
     pineBark: windify(lam({ map: pineBarkTex }), TREE_SWAY, 0, 'pbark'),
-    // Taimet ja pienet kitumännyt taittuvat pelaajan alta (eivät törmää): omat materiaalit, joissa tallaus.
-    // Kitumännyistä taipuvat vain pienet (pystyskaala < 0,45), isommat pysyvät jäykkinä.
-    saplingBark: windify(lam({ map: spruceBarkTex }), TREE_SWAY, 0, 'sapbark', 1, { ang: 0.85, maxS: 0 }),
-    saplingCards: windify(lam({ map: spruceCardTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'sapcard', 1, { ang: 0.85, maxS: 0 }),
+    // Suon pienet kitumännyt taittuvat pelaajan alta (eivät törmää): omat materiaalit, joissa tallaus.
+    // Vain pienet (pystyskaala < 0,45 eli alle ~2,5 m) taipuvat, isommat pysyvät jäykkinä.
     bogPineBark: windify(lam({ map: pineBarkTex }), TREE_SWAY, 0, 'bpbark', 1, { ang: 0.8, maxS: 0.45 }),
     bogPineTufts: windify(lam({ map: pineTuftTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'bptuft', 1, { ang: 0.8, maxS: 0.45 }),
     birchBark: windify(lam({ map: birchBarkTex }), TREE_SWAY * 1.6, 0, 'bbark'),
