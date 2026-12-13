@@ -18,7 +18,8 @@ SRC = os.path.join(ROOT, 'assets', 'menu', 'lahde')
 OUT = os.path.join(ROOT, 'assets', 'menu')
 # (lähde, kohde, ruudukko px; 1 = täysi resoluutio + kevyt terävöinti; 0 = alkuperäinen sellaisenaan)
 # v0.30.8: käyttäjän mukaan terävöinti pilasi kuvat -> molemmat käytetään alkuperäisinä.
-JOBS = [('korven_nuotio_lahde.webp', 'korven_nuotio.webp', 0), ('sammon_ryosto_lahde.webp', 'sammon_ryosto.webp', 0)]
+JOBS = [('korven_nuotio_lahde.webp', 'korven_nuotio.webp', 0), ('sammon_ryosto_lahde.webp', 'sammon_ryosto.webp', 0),
+        ('metsanhaltija_lahde.webp', 'metsanhaltija.webp', 0)]
 
 
 def phase(gray, p, axis):

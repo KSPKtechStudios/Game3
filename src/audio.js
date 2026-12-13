@@ -4,13 +4,14 @@ import huminaMp3 from '../assets/audio/humina.mp3';
 import napsWav from '../assets/audio/valikko_naps.wav';
 import klikkausWav from '../assets/audio/valikko_klikkaus.wav';   // Freesound community / Pixabay, "UI Click" (43196)
 import asetusWav from '../assets/audio/asetus.wav';   // lesiakower / Pixabay, "Minimalist Button Hover" (399749)
+import saavutusMp3 from '../assets/audio/saavutus.mp3';   // käyttäjän antama saavutusääni
 import musiikkiMp3 from '../assets/audio/valikko_musiikki.mp3';
 
 // Valikon äänitasot (master 0.5 päälle). Musiikki noin -35 dBFS RMS (huiput -25), painalluksen huippu noin -16 dBFS.
 // Hover on vieno (huippu noin -25 dBFS), koska se toistuu hiirtä liikutellessa. Ks. LOKI v0.30.15-16.
 export const MENU_VOL = { music: 0.35, hover: 0.13, press: 0.42, setting: 0.45 };
 export class Sfx {
-  constructor() { this.ctx = null; this.muted = false; }
+  constructor() { this.ctx = null; this.muted = false; this.ACH_VOL = 0.45; }
 
   // world = false: vain äänikonteksti valikon ääniä varten; maailman äänet (tuuli, humina, sade) käynnistyvät
   // vasta pelin alkaessa.
@@ -23,7 +24,7 @@ export class Sfx {
       this.master.gain.value = this.muted ? 0 : 0.5;
       this.master.connect(this.ctx.destination);
       this.ui = {};
-      for (const [k, bin] of [['naps', napsWav], ['klikkaus', klikkausWav], ['asetus', asetusWav]]) {
+      for (const [k, bin] of [['naps', napsWav], ['klikkaus', klikkausWav], ['asetus', asetusWav], ['saavutus', saavutusMp3]]) {
         this.ui[k] = this.ctx.decodeAudioData(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)).catch(() => null);
       }
     }
@@ -31,7 +32,8 @@ export class Sfx {
     if (world && !this.worldOn) { this.worldOn = true; this.startWorld(); }
   }
 
-  // Valikon ääni: naps (hiiri painikkeen päälle, selaus), klikkaus (painallus) tai asetus (asetuksen muutos)
+  // Käyttöliittymän ääni: naps (hiiri painikkeen päälle, selaus), klikkaus (painallus), asetus (asetuksen muutos)
+  // tai saavutus
   uiSound(name, vol) {
     if (!this.ctx || !this.ui[name]) return;
     if (this.ctx.state === 'suspended') this.ctx.resume();

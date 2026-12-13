@@ -459,6 +459,9 @@ export class World {
       s3.set(s, sy, s);
       m4.compose(p3, q, s3);
       const item = { type, x, y: h, z, r: (def.r || 0) * s, hp: def.hp || 1, id, alive: true };
+      if (def.rock) { item.s = s; item.sy = sy; }                    // kiven kupolipinta (rockSurface)
+      // aivan pienten taimien ja kitumäntyjen läpi kävellään (ei törmäystä); kaataa ne silti voi
+      if (type === 'taimi' || (type === 'suomanty' && sy < 0.45)) item.pass = true;
       (lists[type] ||= []).push({ m: m4.clone(), c: tint, item });
       if (item) items.push(item);
     }
@@ -583,10 +586,41 @@ export class World {
     return out;
   }
 
+  // Kiven pinnan korkeus pisteessä (x, z): makeRock on litistetty ikosaedri (säde 1, korkeus 0,3 + 0,7),
+  // upotettu 0,15 m maahan ja skaalattu (s, sy). Pinta on kupoli: reunalla matala, keskellä korkein.
+  // Jalan säteen verran armoa, jotta reunalle voi astua. Palauttaa -Infinity kiven ulkopuolella.
+  rockSurface(it, x, z, foot = 0.25) {
+    const R = it.s, d = Math.max(0, Math.hypot(x - it.x, z - it.z) - foot);
+    if (d >= R) return -Infinity;
+    const u = d / R;
+    return it.y - 0.15 + it.sy * (0.3 + 0.7 * Math.sqrt(1 - u * u));
+  }
+
+  // Kivet pelaajan kohdalla: korkein pinta, jonka päälle jalat ylettyvät (top), ja tieto, onko jokin kivi
+  // seinänä (jalat pinnan alapuolella liian jyrkässä tai korkeassa kohdassa)
+  // Askel ruutujen välillä on aina pieni, joten pelkkä korkeusraja päästäisi kävelemään minkä tahansa kiven yli.
+  // Siksi päälle astutaan vain loivassa kohdassa (kaltevuus < step.slope) tai matalalle kivelle (koko korkeus < step.small).
+  rocksAt(x, z, feetY, step) {
+    let top = -Infinity, wall = null;
+    for (const it of this.nearbyItems(x, z, 0.4)) {
+      if (!it.s) continue;
+      const h = this.rockSurface(it, x, z);
+      if (h === -Infinity) continue;
+      let ok = feetY >= h - 0.03;                                      // jalat pinnan tasalla tai yläpuolella (hyppy, alas)
+      if (!ok && feetY >= h - step.up) {
+        const R = it.s, u = Math.min(0.999, Math.max(0, Math.hypot(x - it.x, z - it.z) - 0.25) / R);
+        const slope = 0.7 * it.sy * u / (R * Math.sqrt(1 - u * u));
+        ok = slope < step.slope || it.sy - 0.15 < step.small;
+      }
+      if (ok) top = Math.max(top, h);
+      else if (!wall || h > wall.h) wall = { it, h };
+    }
+    return { top, wall };
+  }
+
   resolveCollisions(pos, radius) {
     for (const it of this.nearbyItems(pos.x, pos.z, radius)) {
-      if (!it.r) continue;
-      if (TYPES[it.type]?.rock && pos.y > it.y + it.r * 1.1) continue; // kiven päällä
+      if (!it.r || it.pass || it.s) continue;   // kivet käsitellään pelaajan liikkeessä (kupolipinta)
       const dx = pos.x - it.x, dz = pos.z - it.z;
       const d = Math.hypot(dx, dz), min = radius + it.r;
       if (d < min && d > 1e-4) {

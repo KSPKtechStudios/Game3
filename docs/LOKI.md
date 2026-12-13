@@ -1330,3 +1330,46 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - **Kipinät:** valitusta tekstistä nousee kuusi pientä 2 px hiillosta eri tahtiin (2,3–3,4 s): ne kohoavat
     noin 2 em heiluen, pienenevät ja sammuvat. Pelkkää CSS:ää. Häivyttyvät esiin ja pois valinnan mukana, ja
     `prefers-reduced-motion` piilottaa ne.
+
+## v0.30.19 — Saavutukset, kompassi pois, heijastus, tallaus, hyppy, kivet ja taimet
+
+- **Saavutukset (ohje 93):** valikon Kuvastudio vaihtui Saavutukset-sivuun (`src/achievements.js`).
+  - Avatut saavutukset tallentuvat selaimeen (`localStorage`, avain `saraja-saavutukset`). Sivulla on lista
+    (avatut kultaisina, avauspäivä näkyvissä), laskuri "n / N avattu" ja Nollaa-painike.
+  - Ensimmäinen saavutus on "Tervetuloa Sarajaan": "Synnyit maailmaan. Mitään et vielä osaa, mutta hengität jo
+    erinomaisesti."
+  - Ilmoitus liukuu ruudun yläreunaan 5,2 sekunniksi, ja käyttäjän ääni soi (trimmattu alku, häivytys lopussa,
+    huippu −1 dBFS).
+  - Laukaisu tapahtuu, kun peliä on pyörinyt 1,5 s peliaikaa. Seinäkelloon sidottu ajastin ehti hitaalla
+    laitteella kulua maailman luonnin aikana, ja ilmoitus meni ohi ennen ensimmäistä ruutua.
+  - Kompassi poistettiin; paikan nimi siirtyi sen paikalle ja piiloutuu ilmoituksen ajaksi.
+- **Veden heijastus (ohje 94):** SSR hyväksyi osuman aina, kun säde oli syvyyspuskurin takana, ja toleranssi kasvoi
+  askelpituuden mukana. Puiden takaa kulkeva säde osui siksi puuhun, ja vastarannan puut venyivät haamuiksi järven
+  yli.
+  - Osumaksi hyväksytään nyt vain pinnan ylitys tämän askeleen aikana (edellinen piste pinnan edessä).
+  - Puolitushaun jälkeen tarkistetaan, että löydetty piste on oikeasti pinnalla. Siluetin reunaan päätynyt haku
+    hylätään, ja säde jatkaa matkaa.
+- **Tallaus (ohje 95):** ruohon tallaus luki ennen pelaajan viimeisimpiä paikkoja, joten kasvi ponnahti pystyyn
+  heti, kun jälki vaihtui.
+  - Nyt pelaajan ympärillä on 48 m × 48 m tallauskartta (128², tekstuuri), johon jalanjälki leimataan.
+  - Jälki pysyy täysin painuneena 1,25 s ja hiipuu sitten 6,5 s:ssa pehmeällä käyrällä. Taipumissuunta
+    (kulkusuunta ja sivulle keskeltä poispäin) tallentuu karttaan, joten kasvi nousee samaa reittiä kuin painui.
+- **Hyppy (ohje 96):**
+  - Välilyönnistä alkaa 0,13 s kyykky: polvet koukkuun, lantio laskee 24 cm, selkä eteen ja kädet heilahtavat
+    taakse.
+  - Irtoamisessa jalat ojentuvat suoriksi ja nilkat ponnistavat, ja kädet nousevat voimalla ylös. Noin 0,25 s
+    kuluttua polvet nousevat ja kädet laskevat eteen; laskussa kädet levenevät tasapainoksi.
+  - Lähtönopeus 7,0 m/s (oli 6,4), joten hyppy on noin 1 m korkea.
+- **Kivet (ohje 96):** kivellä oli vain sylinterin muotoinen törmäys eikä pintaa. Kiven yli liukui, mutta päälle ei
+  voinut laskeutua.
+  - Nyt kivellä on kupolipinta, joka vastaa mallia (litistetty ikosaedri, skaalat s ja sy).
+  - Päälle laskeudutaan aina, kun jalat ovat pinnan tasalla tai yläpuolella. Kävellen pääsee loivalle osalle
+    (kaltevuus alle 45°) ja matalien, alle 0,5 m korkeiden kivien päälle.
+  - Jyrkkä kylki on seinä, jota pitkin liu'utaan sivuun. Isot kivet vaativat siis hypyn.
+  - Testattu: 1,3 m korkean kiven laelle hypättiin ja sen yli jatkettiin.
+- **Taimet (ohje 96):** taimet ja pienet kitumännyt (sy < 0,45) eivät enää törmää. Kaataa niitä voi edelleen.
+- **Valikon kuva (ohje 97):** kolmas dia "Metsänhaltijan kuusikko", käytetty alkuperäisenä.
+  - Nippelitieto: "Kansanuskon mukaan metsänväki saattoi viedä kulkijan metsänpeittoon: oma koti ei näkynyt,
+    vaikka sen vieressä seisoi. Apu löytyi, kun käänsi vaatteensa nurin."
+  - Kuvatekstin taakse lisättiin hento tumma varjo, koska teksti hukkui kirkkaan kuvan päälle.
+

@@ -2,6 +2,21 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.19] — 2026-12-13
+### Lisätty
+- Saavutukset: valikon Kuvastudio vaihtui Saavutukset-sivuun (lista, nollaus). Ensimmäinen saavutus "Tervetuloa Sarajaan" avautuu maailmaan syntyessä: ilmoitus liukuu ruudun yläreunaan ja soi oma ääni.
+- Valikkoon kolmas kuva: Metsänhaltijan kuusikko.
+- Kivien päälle voi hypätä ja niiden yli voi loikata; matalien kivien päälle voi astua.
+### Muutettu
+- Hyppy: lyhyt kyykky ennen ponnistusta, jalat ojentuvat voimalla ja kädet nousevat; hyppy noin 1 m (oli 0,8 m).
+- Tallattu ruoho pysyy hetken painuneena ja nousee pehmeästi noin 7 sekunnissa (ei enää singahda takaisin).
+- Aivan pienten taimien ja kitumäntyjen läpi pääsee kävelemään.
+- Valikon kuvatekstin taakse hento varjo (luettava kirkkaankin kuvan päällä).
+### Poistettu
+- Kompassi ruudun yläreunasta.
+### Korjattu
+- Veden heijastus: vastarannan puut eivät enää veny haamuiksi järven yli, kun heijastussäde kulkee puiden takaa.
+
 ## [0.30.18] — 2026-12-13
 ### Muutettu
 - Kuvan nimi ja nippelitieto (pelivinkkien sijaan) pienenä oikeassa yläkulmassa.

@@ -4,7 +4,9 @@
 // (riimut, viivat) ovat vektoreita.
 import korvenNuotio from '../assets/menu/korven_nuotio.webp';
 import sammonRyosto from '../assets/menu/sammon_ryosto.webp';
+import metsanhaltija from '../assets/menu/metsanhaltija.webp';
 import { MENU_VOL } from './audio.js';
+import { ACHIEVEMENTS } from './achievements.js';
 import cinzel600 from '../assets/fonts/cinzel-latin-600-normal.woff2';
 import cinzel700 from '../assets/fonts/cinzel-latin-700-normal.woff2';
 import garamondIt from '../assets/fonts/eb-garamond-latin-400-italic.woff2';
@@ -122,7 +124,7 @@ const BIRD = [
   'M110 226C114 207 130 196 152 196C172 196 187 207 190 226L189 262C189 267 186 269 182 269',
   'M122 228C126 218 136 211 150 211C163 211 173 218 177 230L176 266C176 271 172 273 167 273',
 ];
-function birdSvg(mirror = false) {
+export function birdSvg(mirror = false) {
   const id = 'lg' + (++gid);
   const flip = mirror ? ' transform="translate(250 0) scale(-1 1)"' : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="24 50 202 230"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="55" x2="0" y2="275">`
@@ -150,6 +152,8 @@ const SLIDES = [
     fact: 'Korpinen leiripaikka, jossa tietäjä lämmittelee ja haukka vahtii eväitä. ”Tuli on hyvä renki, mutta huono isäntä.”' },
   { src: sammonRyosto, pos: '50% 40%', name: 'Sammon ryöstö',
     fact: 'Mukailee Akseli Gallen-Kallelan maalausta Sammon puolustus (1896): Louhi lentää kotkana veneen perään, ja kamppailussa Sampo särkyy mereen.' },
+  { src: metsanhaltija, pos: '42% 60%', name: 'Metsänhaltijan kuusikko',
+    fact: 'Kansanuskon mukaan metsänväki saattoi viedä kulkijan metsänpeittoon: oma koti ei näkynyt, vaikka sen vieressä seisoi. Apu löytyi, kun käänsi vaatteensa nurin.' },
 ];
 
 const SHOW = 11;   // s / kuva
@@ -165,14 +169,16 @@ export class Menu {
     this.top = 0; this.n = 0; this.timer = null; this.active = false;
     for (const s of SLIDES) { const im = new Image(); im.src = s.src; }   // esilataus
     this.list = 'mmain';
-    this.buttons = { mmain: ['btn-play', 'btn-opts', 'btn-studio', 'btn-credits', 'btn-quit'], mplay: ['btn-continue', 'btn-new', 'btn-back'] };
-    this.labels = { 'btn-play': 'Pelaa', 'btn-opts': 'Asetukset', 'btn-studio': 'Kuvastudio', 'btn-credits': 'Tekijät', 'btn-quit': 'Lopeta', 'btn-continue': 'Jatka', 'btn-new': 'Uusi peli', 'btn-back': 'Takaisin', 'btn-bye': 'Takaisin valikkoon' };
+    this.buttons = { mmain: ['btn-play', 'btn-opts', 'btn-ach', 'btn-credits', 'btn-quit'], mplay: ['btn-continue', 'btn-new', 'btn-back'], mach: ['btn-ach-back'] };
+    this.labels = { 'btn-play': 'Pelaa', 'btn-opts': 'Asetukset', 'btn-ach': 'Saavutukset', 'btn-ach-back': 'Takaisin', 'btn-credits': 'Tekijät', 'btn-quit': 'Lopeta', 'btn-continue': 'Jatka', 'btn-new': 'Uusi peli', 'btn-back': 'Takaisin', 'btn-bye': 'Takaisin valikkoon' };
     this.$('btn-play').onclick = () => this.show('mplay');
     this.$('btn-back').onclick = () => this.show('mmain');
     this.$('btn-opts').onclick = () => game.ui.toggleSettings(true);
     this.$('btn-quit').onclick = () => this.quit();
     // Kuvastudio ja Tekijät: paikat valmiina, toiminta tulee myöhemmin
-    this.$('btn-studio').onclick = () => this.soon('btn-studio');
+    this.$('btn-ach').onclick = () => { this.renderAch(); this.show('mach'); };
+    this.$('btn-ach-back').onclick = () => this.show('mmain');
+    this.$('btn-ach-reset').onclick = () => { game.ach.reset(); this.renderAch(); game.sfx.uiSound('asetus', MENU_VOL.setting); };
     this.$('btn-credits').onclick = () => this.soon('btn-credits');
     this.$('btn-bye').onclick = () => { this.$('bye').classList.add('hidden'); };
     // Äänet: selaimet sallivat äänen vasta ensimmäisen painalluksen tai näppäimen jälkeen, joten äänikonteksti
@@ -221,6 +227,22 @@ export class Menu {
     this.root.style.setProperty('--px', px + 'px');
   }
 
+  // Saavutuslista: avatut kullattuna avauspäivän kanssa, avaamattomat himmeinä
+  renderAch() {
+    const box = this.$('achlist'); box.innerHTML = '';
+    const ach = this.g.ach;
+    for (const a of ACHIEVEMENTS) {
+      const got = ach.got[a.id], row = document.createElement('div');
+      row.className = 'achrow' + (got ? ' got' : '');
+      row.innerHTML = `<span class="ai">${birdSvg()}</span><span class="at"><b></b><i></i></span>`;
+      row.querySelector('b').textContent = a.name;
+      row.querySelector('i').textContent = got ? `${a.desc} · ${new Date(got).toLocaleDateString('fi-FI')}` : 'Ei vielä avattu.';
+      box.append(row);
+    }
+    const n = ACHIEVEMENTS.filter((a) => ach.got[a.id]).length;
+    this.$('achcount').textContent = `${n} / ${ACHIEVEMENTS.length} avattu`;
+  }
+
   // Selausääni: vieno, ja nopeasti peräkkäin ylitetyistä painikkeista soi enintään yksi 90 ms välein
   hoverSound() {
     const t = performance.now();
@@ -251,8 +273,7 @@ export class Menu {
 
   show(list) {
     this.list = list;
-    this.$('mmain').classList.toggle('hidden', list !== 'mmain');
-    this.$('mplay').classList.toggle('hidden', list !== 'mplay');
+    for (const k in this.buttons) this.$(k).classList.toggle('hidden', list !== k);
     const first = this.buttons[list].find((id) => this.$(id).style.display !== 'none');
     this.select(first);
   }

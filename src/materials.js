@@ -19,6 +19,72 @@ const WIND_LOCAL = `
 // loput ovat kuljetun reitin pisteitä (0,35 m välein), joiden voimakkuus (w) hiipuu -> ruoho nousee ~7 s kuluessa.
 export const TRAIL_N = 16;
 export const trail = { value: Array.from({ length: TRAIL_N }, () => new THREE.Vector4(0, -1e4, 0, 0)) };
+
+// Ruohon tallauskartta: pelaajan ympärillä 48 x 48 m alue (128 x 128 tekseliä, 0,375 m), johon jalat painavat
+// jäljen. R = painauma 0..1, G/B = kaatumissuunta (xz). Painauma pysyy täysillä noin 1,5 s ja hiipuu sitten
+// noin 6,5 s:ssa; varjostin pehmentää paluun (smoothstep), joten kasvi nousee rauhassa eikä singahda.
+// Kartta on maailmaan ankkuroitu ja siirtyy kokonaisin tekseleinä, kun pelaaja lähestyy reunaa.
+const TP_N = 128, TP_SIZE = 48, TP_CELL = TP_SIZE / TP_N, TP_HOLD = 1.25, TP_FADE = 6.5;
+const tpP = new Float32Array(TP_N * TP_N), tpD = new Float32Array(TP_N * TP_N * 2);
+const tpData = new Uint8Array(TP_N * TP_N * 4);
+const trampleTex = new THREE.DataTexture(tpData, TP_N, TP_N, THREE.RGBAFormat);
+trampleTex.magFilter = trampleTex.minFilter = THREE.LinearFilter; trampleTex.needsUpdate = true;
+export const trampleMap = { tex: { value: trampleTex }, origin: { value: new THREE.Vector2(-1e5, -1e5) }, size: { value: TP_SIZE } };
+let tpLast = null, tpDirX = 0, tpDirZ = 1, tpWrite = 0;
+export function updateTrample(x, z, dt, onGround) {
+  const o = trampleMap.origin.value;
+  // keskitys: siirretään sisältöä kokonaisin tekselein, kun pelaaja on yli 10 m keskeltä
+  if (Math.abs(x - (o.x + TP_SIZE / 2)) > 10 || Math.abs(z - (o.y + TP_SIZE / 2)) > 10) {
+    const nx = Math.floor((x - TP_SIZE / 2) / TP_CELL) * TP_CELL, nz = Math.floor((z - TP_SIZE / 2) / TP_CELL) * TP_CELL;
+    const sx = Math.round((nx - o.x) / TP_CELL), sz = Math.round((nz - o.y) / TP_CELL);
+    const P = tpP.slice(), D = tpD.slice();
+    tpP.fill(0); tpD.fill(0);
+    for (let j = 0; j < TP_N; j++) {
+      const oj = j + sz; if (oj < 0 || oj >= TP_N) continue;
+      for (let i = 0; i < TP_N; i++) {
+        const oi = i + sx; if (oi < 0 || oi >= TP_N) continue;
+        const a = j * TP_N + i, b = oj * TP_N + oi;
+        tpP[a] = P[b]; tpD[a * 2] = D[b * 2]; tpD[a * 2 + 1] = D[b * 2 + 1];
+      }
+    }
+    o.set(nx, nz);
+  }
+  // hiipuminen
+  const k = dt / TP_FADE;
+  for (let i = 0; i < tpP.length; i++) if (tpP[i] > 0) tpP[i] = Math.max(0, tpP[i] - k);
+  // jalanjälki: kulkusuunta + sivuttain poispäin keskeltä (paikallaan säteittäin)
+  if (tpLast) {
+    const mx = x - tpLast[0], mz = z - tpLast[1], ml = Math.hypot(mx, mz);
+    if (ml > 0.002) { tpDirX = mx / ml; tpDirZ = mz / ml; tpLast = [x, z]; }
+  } else tpLast = [x, z];
+  if (onGround) {
+    const R = 0.65, moving = tpLast && dt > 0;
+    const ci = Math.floor((x - o.x) / TP_CELL), cj = Math.floor((z - o.y) / TP_CELL), rc = Math.ceil(R / TP_CELL) + 1;
+    for (let j = cj - rc; j <= cj + rc; j++) for (let i = ci - rc; i <= ci + rc; i++) {
+      if (i < 0 || j < 0 || i >= TP_N || j >= TP_N) continue;
+      const dx = o.x + (i + 0.5) * TP_CELL - x, dz = o.y + (j + 0.5) * TP_CELL - z, l = Math.hypot(dx, dz);
+      if (l > R) continue;
+      const t = Math.min(1, Math.max(0, (l - R * 0.45) / (R * 0.55))), f = 1 - t * t * (3 - 2 * t);
+      const v = (1 + TP_HOLD / TP_FADE) * f, a = j * TP_N + i;
+      if (v <= tpP[a]) continue;
+      let ddx = l > 0.02 ? dx / l : 0.7071, ddz = l > 0.02 ? dz / l : 0.7071;
+      if (moving) { ddx = tpDirX + ddx * 0.45; ddz = tpDirZ + ddz * 0.45; const n = Math.hypot(ddx, ddz) || 1; ddx /= n; ddz /= n; }
+      tpP[a] = v; tpD[a * 2] = ddx; tpD[a * 2 + 1] = ddz;
+    }
+  }
+  // tekstuuri päivitetään 30 kertaa sekunnissa
+  tpWrite += dt;
+  if (tpWrite < 1 / 30) return;
+  tpWrite = 0;
+  for (let i = 0; i < tpP.length; i++) {
+    const p = Math.min(1, tpP[i]);
+    tpData[i * 4] = p * 255;
+    tpData[i * 4 + 1] = (tpD[i * 2] * 0.5 + 0.5) * 255;
+    tpData[i * 4 + 2] = (tpD[i * 2 + 1] * 0.5 + 0.5) * 255;
+    tpData[i * 4 + 3] = 255;
+  }
+  trampleTex.needsUpdate = true;
+}
 export function updateTrail(x, y, z, dt, onGround) {
   const T = trail.value;
   for (let i = 1; i < TRAIL_N; i++) T[i].w = Math.max(0, T[i].w - dt / 7);
@@ -71,28 +137,22 @@ export function trampleGLSL(count, radius, maxAng, shake) {
 // levynä tupsun keskipisteen ympäri. Korren pituus säilyy (vaakasiirtymä h sin a, korkeus h cos a), joten
 // mikään ei veny, ja vain jalan alle osuvat korret kaatuvat. Suunta on kulkusuunta (jälkipisteestä seuraavaan), vähän sivuille
 // levittäen, joten polulle jää kulkusuuntaan kaatunut ruohokaista eikä ruoho "väistele" pelaajaa.
-export function grassTrampleGLSL(count, radius, maxAng) {
+// Ruohon tallaus tallauskartasta: kasvi kallistuu tyvensä ympäri kartan suuntaan. Painauman paluu pehmennetään
+// smoothstepillä, joten kasvi lähtee nousemaan hiljaa ja asettuu pehmeästi.
+export function grassTrampleGLSL(maxAng) {
   return `
       {
         mat4 tm = modelMatrix * instanceMatrix;
         vec3 bw = tm[3].xyz;
-        vec2 dp0 = bw.xz - uTrail[0].xz;
-        if (dot(dp0, dp0) < 36.0) {
-          vec4 wv = tm * vec4(transformed, 1.0);
-          float pr = 0.0; vec2 dir = vec2(0.0);
-          for (int i = 0; i < ${count}; i++) {
-            vec4 t = uTrail[i];
-            vec2 d = wv.xz - t.xz; float l = length(d);
-            float f = (1.0 - smoothstep(${(radius * 0.45).toFixed(3)}, ${radius.toFixed(3)}, l)) * t.w * (1.0 - smoothstep(0.6, 1.4, abs(bw.y - t.y)));
-            if (f > pr) {
-              pr = f;
-              vec2 mv = uTrail[max(i - 1, 0)].xz - uTrail[min(i + 1, ${count - 1})].xz;    // kulkusuunta
-              vec2 side = l > 0.02 ? d / l : vec2(0.7071);
-              dir = dot(mv, mv) > 1e-4 ? normalize(normalize(mv) + side * 0.45) : side;   // paikallaan: säteittäin
-            }
-          }
+        vec4 wv = tm * vec4(transformed, 1.0);
+        vec2 tuv = (wv.xz - uTrampleOrigin) / uTrampleSize;
+        if (tuv.x > 0.0 && tuv.y > 0.0 && tuv.x < 1.0 && tuv.y < 1.0) {
+          vec4 tp = texture2D(uTrampleTex, tuv);
+          float pr = smoothstep(0.0, 1.0, tp.r);
           float h = max(wv.y - bw.y, 0.0);
-          if (pr > 0.0 && h > 0.001) {
+          if (pr > 0.002 && h > 0.001) {
+            vec2 dir = tp.gb * 2.0 - 1.0;
+            dir = dot(dir, dir) > 1e-4 ? normalize(dir) : vec2(0.7071);
             float a = pr * ${maxAng.toFixed(3)};
             wv.xz += dir * (h * sin(a)); wv.y = bw.y + h * cos(a);
             transformed = (inverse(tm) * wv).xyz;
@@ -100,6 +160,7 @@ export function grassTrampleGLSL(count, radius, maxAng) {
         }
       }`;
 }
+export const TRAMPLE_UNIFORMS = 'uniform sampler2D uTrampleTex;\nuniform vec2 uTrampleOrigin;\nuniform float uTrampleSize;\n';
 
 const TREE_SWAY = 0.0009; // 27 m hongan latva huojuu noin 0,7 m
 

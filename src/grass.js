@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { BIOME } from './terrain.js';
 import { hash2 } from './noise.js';
 import { grassBladeTexture, fernTexture, cottonGrassTexture } from './textures.js';
-import { wind, windState, cameraFade, grassPhase, trail, TRAIL_N, grassTrampleGLSL } from './materials.js';
+import { wind, windState, cameraFade, grassPhase, grassTrampleGLSL, trampleMap, TRAMPLE_UNIFORMS } from './materials.js';
 import { surface } from './world.js';
 
 const PATCH = 16, CELL = 0.8;
@@ -45,8 +45,8 @@ function cardMaterial(tex, key, sway, flat = 0.92) {
     sh.uniforms.uTime = wind;
     sh.uniforms.uWind = windState;
     sh.uniforms.uPhase = grassPhase;
-    sh.uniforms.uTrail = trail;
-    sh.vertexShader = 'uniform float uTime;\nuniform vec4 uWind;\nuniform float uPhase;\nuniform vec4 uTrail[' + TRAIL_N + '];\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.uniforms.uTrampleTex = trampleMap.tex; sh.uniforms.uTrampleOrigin = trampleMap.origin; sh.uniforms.uTrampleSize = trampleMap.size;
+    sh.vertexShader = 'uniform float uTime;\nuniform vec4 uWind;\nuniform float uPhase;\n' + TRAMPLE_UNIFORMS + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 ip = instanceMatrix[3].xyz;
       vec3 wLocal = normalize(transpose(mat3(instanceMatrix)) * vec3(uWind.x, 0.0, uWind.y));
       float k = uv.y * uv.y * ${sway.toFixed(3)};
@@ -57,7 +57,7 @@ function cardMaterial(tex, key, sway, flat = 0.92) {
       float wave = 0.7 + 0.3 * sin(uTime * 3.0 - dot(ip.xz, vec2(uWind.x, uWind.y)) * 0.25);
       transformed += wLocal * uWind.z * 0.5 * k * wave;
       transformed.y -= uWind.z * 0.15 * k * wave;
-      ${flat > 0 ? grassTrampleGLSL(TRAIL_N, 0.65, 1.4 * flat) : ''}`);
+      ${flat > 0 ? grassTrampleGLSL(1.4 * flat) : ''}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
   };
   mat.customProgramCacheKey = () => key;

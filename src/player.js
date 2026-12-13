@@ -249,8 +249,14 @@ function mixPose(a, b, t) {
 }
 // Hyppy: jalat yhdessä, toinen polvi nousee hieman enemmän (vuorotellen), kädet ylös eteen; laskeutuessa jalat
 // ojentuvat alas kohti maata ja kädet levenevät tasapainoksi; alastulossa polvet joustavat ja selkä taipuu eteen.
-const JUMP_RISE = { leg: [[-0.8, 1.5, 0.3], [-0.45, 1.0, 0.3]], arm: [[0.3, -0.8, -0.7], [0.3, -0.8, -0.7]], spine: 0.06 };
-const JUMP_FALL = { leg: [[-0.38, 0.6, -0.05], [-0.25, 0.42, -0.05]], arm: [[0.65, -0.35, -0.45], [0.65, -0.35, -0.45]], spine: 0.1 };
+const JUMP_RISE = { leg: [[-0.85, 1.55, 0.3], [-0.5, 1.05, 0.3]], arm: [[0.45, -1.75, -0.5], [0.45, -1.75, -0.5]], spine: 0.04 };
+const JUMP_FALL = { leg: [[-0.38, 0.6, -0.05], [-0.25, 0.42, -0.05]], arm: [[0.95, -0.7, -0.4], [0.95, -0.7, -0.4]], spine: 0.1 };
+// Ponnistus: kyykky ennen hyppyä (kädet heilahtavat taakse, selkä painuu eteen) ja irtoaminen (jalat ojentuvat
+// suoriksi, nilkat ponnistavat, kädet nousevat voimalla ylös)
+const JUMP_PREP = { leg: [[-0.95, 1.65, 0.05], [-0.95, 1.65, 0.05]], arm: [[0.2, 0.75, -0.35], [0.2, 0.75, -0.35]], spine: 0.42 };
+const JUMP_TAKEOFF = { leg: [[0.12, 0.12, -0.55], [0.02, 0.2, -0.55]], arm: [[0.4, -2.15, -0.35], [0.4, -2.15, -0.35]], spine: -0.08 };
+const JUMP_PREP_T = 0.13;
+const ROCK_STEP = { up: 0.35, slope: 1.0, small: 0.5 };   // askel kiven loivalle osalle (m), suurin kävelykaltevuus, matala kivi   // s kyykyssä ennen irtoamista
 const LAND = { leg: [[-0.75, 1.35, 0], [-0.75, 1.35, 0]], arm: [[0.3, -0.45, -0.6], [0.3, -0.45, -0.6]], spine: 0.32 };
 
 export class Player {
@@ -271,6 +277,7 @@ export class Player {
     this.swingT = -1;
     this.hitDone = false;
     this.walkPhase = 0;
+    this.jumpPrep = -1;
     this.time = 0;
     this.alive = true;
   }
@@ -322,7 +329,7 @@ export class Player {
     vel.z += (mz * speed - vel.z) * k;
 
     // Jyrkät rinteet: liuku alas, ei kiipeämistä
-    if (this.onGround && !this.swimming) {
+    if (this.onGround && !this.swimming && !this.onRock) {
       const n = T.normal(pos.x, pos.z);
       if (n.y < 0.64) {
         const hl = Math.hypot(n.x, n.z) || 1;
@@ -345,10 +352,15 @@ export class Player {
       input.consume('Space');
     } else {
       vel.y -= 25 * dt;
-      if (input.consume('Space') && this.onGround && this.stamina > 8) {
-        // Perushyppy: noin 0,8 m korkea, noin 0,5 s ilmassa (oli 1,45 m)
-        vel.y = 6.4; this.stamina -= 8; this.stDelay = 0.8; this.onGround = false;
-        this.jumped = true; this.airT = 0; this.jumpLead = !this.jumpLead;
+      // Hyppy: ensin lyhyt kyykky (ponnistuksen ennakointi), sitten voimakas irtoaminen. Noin 1 m korkea:
+      // riittää useimpien kivien päälle (oli 0,8 m ja suorilta jaloilta).
+      if (input.consume('Space') && this.onGround && this.stamina > 8 && this.jumpPrep < 0) { this.jumpPrep = 0; this.stamina -= 8; this.stDelay = 0.8; }
+      if (this.jumpPrep >= 0) {
+        if (!this.onGround) this.jumpPrep = -1;                       // putosi reunalta kesken kyykyn
+        else if ((this.jumpPrep += dt) >= JUMP_PREP_T) {
+          vel.y = 7.0; this.onGround = false; this.jumpPrep = -1;
+          this.jumped = true; this.airT = 0; this.jumpLead = !this.jumpLead;
+        }
       }
     }
 
@@ -367,8 +379,23 @@ export class Player {
       if (this.swingT > 0.45) this.swingT = -1;
     }
 
+    const px = pos.x, pz = pos.z, py = pos.y;
     pos.addScaledVector(vel, dt);
     this.world.resolveCollisions(pos, 0.4);
+    // Kivet: kupolin loivalle osalle voi astua ja päälle hypätä; jyrkkä kylki on seinä, jota pitkin liu'utaan
+    let rock = this.world.rocksAt(pos.x, pos.z, Math.max(pos.y, py), ROCK_STEP);
+    if (rock.wall) {
+      const it = rock.wall.it, nx = pos.x - it.x, nz = pos.z - it.z, nl = Math.hypot(nx, nz) || 1;
+      const dx = pos.x - px, dz = pos.z - pz, inw = (dx * nx + dz * nz) / nl;
+      if (inw < 0) { pos.x -= nx / nl * inw; pos.z -= nz / nl * inw; }   // poistetaan kiveä kohti menevä osa
+      rock = this.world.rocksAt(pos.x, pos.z, Math.max(pos.y, py), ROCK_STEP);
+      if (rock.wall) {
+        if (!this.world.rocksAt(px, pz, Math.max(pos.y, py), ROCK_STEP).wall) { pos.x = px; pos.z = pz; }
+        else { const k = (it.s + 0.3) / nl; pos.x = it.x + nx * k; pos.z = it.z + nz * k; }   // jumissa kiven sisällä
+        rock = this.world.rocksAt(pos.x, pos.z, Math.max(pos.y, py), ROCK_STEP);
+      }
+    }
+    this.onRock = rock.top > -Infinity;
     const rr = Math.hypot(pos.x, pos.z), lim = WORLD_RADIUS * 1.05;
     if (rr > lim) { pos.x *= lim / rr; pos.z *= lim / rr; }
 
@@ -376,7 +403,7 @@ export class Player {
     // pienempiä töyssyjä kuin verkko piirtää, mikä nosti ja laski ukkoa koko ajan
     const R = 0.5, gx0 = Math.floor(pos.x / R) * R, gz0 = Math.floor(pos.z / R) * R, tx = (pos.x - gx0) / R, tz = (pos.z - gz0) / R;
     const h00 = T.height(gx0, gz0), h10 = T.height(gx0 + R, gz0), h01 = T.height(gx0, gz0 + R), h11 = T.height(gx0 + R, gz0 + R);
-    const g2 = (h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz;
+    const g2 = Math.max((h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz, rock.top);
     const wasGround = this.onGround;
     if (pos.y <= g2) {
       if (!wasGround && vel.y < -17) this.damage((-vel.y - 17) * 4, game);
@@ -530,11 +557,16 @@ export class Player {
     }
     // Hyppy ja alastulo
     const inAir = !this.onGround && !this.swimming && (this.jumped || this.airT > 0.15);
-    rp.airW = (rp.airW || 0) + ((inAir ? 1 : 0) - (rp.airW || 0)) * Math.min(1, dt * (inAir ? 20 : 18));
+    rp.airW = (rp.airW || 0) + ((inAir ? 1 : 0) - (rp.airW || 0)) * Math.min(1, dt * (inAir ? 28 : 18));
     let dip = 0;
+    // Ponnistuksen kyykky: paino laskeutuu nopeasti, kädet heilahtavat taakse vauhtia ottamaan
+    rp.prepW = (rp.prepW || 0) + ((this.jumpPrep >= 0 ? 1 : 0) - (rp.prepW || 0)) * Math.min(1, dt * (this.jumpPrep >= 0 ? 26 : 30));
+    if (rp.prepW > 0.01) { applyPose(rp, m.root, rp.prepW, JUMP_PREP); dip = 0.24 * rp.prepW; }
     if (rp.airW > 0.01) {
-      const f = Math.max(-1, Math.min(1, this.vel.y / 6.4));
-      const P = mixPose(JUMP_FALL, JUMP_RISE, (f + 1) / 2);
+      const f = Math.max(-1, Math.min(1, this.vel.y / 7.0));
+      let P = mixPose(JUMP_FALL, JUMP_RISE, (f + 1) / 2);
+      // irtoaminen: ensimmäiset ~0,25 s jalat suorina ja kädet korkealla, sitten polvet nousevat
+      if (this.jumped) { const k = Math.min(1, this.airT / 0.26); P = mixPose(JUMP_TAKEOFF, P, k * k * (3 - 2 * k)); }
       if (this.jumpLead) P.leg.reverse();
       applyPose(rp, m.root, rp.airW, P);
     }

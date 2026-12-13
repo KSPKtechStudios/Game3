@@ -215,3 +215,12 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     perustuu Akseli Gallen-Kallelan 1905 maalaamaan tauluun (loput saa keksiä). Toisessa kuvassa vaikka "korpinen
     leiripaikka" ja jotain hauskaa kuvasta tai jokin lausahdus.
 92. Onko painikkeiden hehku ehkä hieman liian AI-tyypillinen? Saisiko siihen jonkin kivan pienen twiikin?
+93. (Liitteenä äänitehoste.) Laitetaan Kuvastudion tilalle "Saavutukset", mutta niitä ei vielä ole. Tehdään
+    testiksi huumorilla saavutus: kun maailmaan syntyy, saa Tervetuloa-saavutuksen, joka tulee näytön yläreunaan
+    (turhan kompassihärdellin saa muutenkin poistaa). Siitä lähtee tämä ääni.
+94. (Kuvakaappaus järvestä.) Veden heijastus on edelleen tietyssä kulmassa erikoinen.
+95. Kun kasvin tallaa, se singahtaa niin äkkiä takaisin, että se näyttää vähän typerältä.
+96. Hyppyanimaatio on aika eloton: ukon pitäisi nostaa käsiä ja ponnahtaa oikealla voimalla, eikä suorilta jaloilta
+    kevyesti muka hypätä. Lisäksi ukko ei jostain syystä pääse loikkaamaan kivien päälle tai niiden yli. Aivan
+    pienten puuntaimien läpi pitää myös päästä kävelemään.
+97. (Kuva: metsänhaltija vanhassa kuusikossa.) Uusi kuva valikkoon.

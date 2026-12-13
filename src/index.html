@@ -81,10 +81,42 @@
   #mcap { position:absolute; z-index:4; right:clamp(14px, 3vw, 44px); top:clamp(12px, 3vh, 34px); max-width:min(30vw, 360px); text-align:right;
     display:flex; flex-direction:column; align-items:flex-end; gap:3px; opacity:0; transform:translateY(-4px); transition:opacity 1.2s ease, transform 1.2s ease; pointer-events:none; }
   #mcap.on { opacity:.88; transform:none; }
+  /* hento tumma varjo tekstin takana: luettava myös kirkkaan kuvan (aurinko, koivun kylki) päällä */
+  #mcap::before { content:''; position:absolute; inset:-22px -34px -26px -70px; z-index:-1; pointer-events:none;
+    background:radial-gradient(ellipse 60% 62% at 62% 48%, rgba(8,6,4,.55), rgba(8,6,4,.25) 55%, transparent 78%); }
   #mcap-name { font-family:var(--cinzel); font-weight:600; font-size:clamp(10px, 1.55vh, 14px); letter-spacing:.22em; text-transform:uppercase;
     color:#d6a453; text-shadow:0 1px 2px #000, 0 0 10px rgba(0,0,0,.85); }
   #mcap-tip { font-family:var(--garamond); font-style:italic; font-size:clamp(11px, 1.6vh, 15px);
     line-height:1.35; color:#d3c9b2; text-shadow:0 1px 2px #000, 0 0 10px rgba(0,0,0,.9); }
+  /* saavutukset: lista valikossa */
+  .achhead { display:flex; align-items:baseline; gap:16px; margin:0 0 4px 4px; font-family:var(--cinzel); font-weight:600; font-size:clamp(11px, 1.6vh, 14px); letter-spacing:.2em; text-transform:uppercase; color:#b89a64; }
+  #btn-ach-reset { background:none; border:0; padding:0; cursor:pointer; font:inherit; font-size:.85em; color:#7a6c58; letter-spacing:.15em; text-transform:uppercase; }
+  #btn-ach-reset:hover { color:#d6a453; }
+  #achlist { display:flex; flex-direction:column; gap:10px; margin:6px 0 10px 4px; max-width:min(560px, 60vw); }
+  .achrow { display:flex; align-items:center; gap:14px; padding:10px 14px; background:linear-gradient(to right, rgba(10,8,6,.72), rgba(10,8,6,.2));
+    border-left:2px solid rgba(214,164,83,.35); }
+  .achrow .ai svg { display:block; height:42px; width:auto; aspect-ratio:202/230; filter:grayscale(1) brightness(.5); }
+  .achrow.got .ai svg { filter:drop-shadow(0 0 6px rgba(255,170,70,.4)); }
+  .achrow .at { display:flex; flex-direction:column; gap:2px; }
+  .achrow b { font-family:var(--cinzel); font-weight:700; font-size:clamp(14px, 2.3vh, 20px); letter-spacing:.06em; color:#8a8070; }
+  .achrow.got b { color:#ffd88a; }
+  .achrow i { font-family:var(--garamond); font-style:italic; font-size:clamp(12px, 1.9vh, 16px); color:#bdb39c; }
+  /* saavutusilmoitus pelissä: liukuu ylhäältä */
+  #ach { position:fixed; left:50%; top:12px; z-index:26; display:flex; align-items:center; gap:14px; padding:10px 22px 11px 14px; min-width:min(420px, 86vw);
+    transform:translate(-50%, -140%); opacity:0; pointer-events:none;
+    background:linear-gradient(to bottom, rgba(24,18,12,.94), rgba(12,9,6,.94)); border:1px solid rgba(214,164,83,.55);
+    box-shadow:0 0 0 1px rgba(0,0,0,.8), 0 6px 24px rgba(0,0,0,.6), inset 0 0 18px rgba(255,150,50,.08);
+    --cinzel:'Cinzel', 'Trajan Pro', 'Palatino Linotype', Palatino, Georgia, serif; --garamond:'EB Garamond', 'Palatino Linotype', Palatino, Georgia, serif; }
+  #ach.in { animation: achin .7s cubic-bezier(.2,.9,.3,1.15) forwards; }
+  #ach.out { animation: achout .6s ease-in forwards; }
+  @keyframes achin { from { transform:translate(-50%, -140%); opacity:0; } to { transform:translate(-50%, 0); opacity:1; } }
+  @keyframes achout { from { transform:translate(-50%, 0); opacity:1; } to { transform:translate(-50%, -140%); opacity:0; } }
+  #ach .ach-icon svg { display:block; height:46px; width:auto; aspect-ratio:202/230; filter:drop-shadow(0 0 8px rgba(255,170,70,.45)); }
+  #ach .ach-k { font-family:var(--cinzel); font-weight:600; font-size:11px; letter-spacing:.28em; text-transform:uppercase; color:#b89a64; }
+  #ach .ach-name { font-family:var(--cinzel); font-weight:700; font-size:20px; letter-spacing:.05em; color:#ffd88a; text-shadow:0 1px 2px #000; }
+  #ach .ach-desc { font-family:var(--garamond); font-style:italic; font-size:15px; color:#d3c9b2; }
+  body.ach-on #info { opacity:0; }
+  #info { transition:opacity .4s; }
   #menu .intro { display:none; }
   #menu .ver { position:absolute; z-index:4; right:16px; bottom:12px; font-family:var(--cinzel); font-weight:600; font-size:11px; color:#8a8070; letter-spacing:.2em; }
   #bye { position:fixed; inset:0; z-index:40; background:#020203; display:flex; align-items:center; justify-content:center; animation: byein 1.4s ease-out; }
@@ -108,11 +140,6 @@
 
   /* HUD */
   #hud { position:fixed; inset:0; pointer-events:none; z-index:10; }
-  #compass { position:absolute; top:14px; left:50%; transform:translateX(-50%); width:min(440px, 70vw); height:30px; overflow:hidden; }
-  #compass::after { content:''; position:absolute; left:50%; top:0; bottom:0; width:2px; background:var(--gold); opacity:.8; }
-  .cdir, .cmark { position:absolute; top:6px; transform:translateX(-50%); font-weight:bold; font-size:12px; color:#9aa4b0; }
-  .cdir.main { color:var(--bone); font-size:15px; top:5px; }
-  .cmark { top:3px; font-size:16px; text-shadow:0 0 6px currentColor; }
   #bars { position:absolute; left:18px; bottom:18px; padding:10px 12px; width:260px; }
   .bar { position:relative; height:16px; background:#1a1210; border:2px solid #050403; margin:5px 0; }
   .bar > div { height:100%; }
@@ -120,7 +147,7 @@
   #st-fill { background: linear-gradient(#e8c050, #a07a18); }
   .bar span { position:absolute; left:6px; top:-1px; font-size:11px; font-weight:bold; text-shadow:1px 1px 0 #000; }
   #hp-text { left:auto !important; right:6px; }
-  #info { position:absolute; top:52px; left:50%; transform:translateX(-50%); font-size:13px; letter-spacing:.12em; color:#d8d0b8; text-shadow:1px 1px 0 #000; }
+  #info { position:absolute; top:16px; left:50%; transform:translateX(-50%); font-size:13px; letter-spacing:.12em; color:#d8d0b8; text-shadow:1px 1px 0 #000; }
   #status { position:absolute; left:18px; bottom:96px; font-size:12px; color:var(--gold); text-shadow:1px 1px 0 #000; }
   #hotbar { position:absolute; bottom:18px; left:50%; transform:translateX(-50%); display:flex; gap:6px; padding:6px; }
   .slot { position:relative; width:58px; height:58px; background:#16110c; border:2px solid #6b5236; display:flex; align-items:center; justify-content:center; }
@@ -201,7 +228,6 @@
   body.touch #status { left:64px; top:72px; bottom:auto; }
   body.touch #toasts { left:12px; top:96px; bottom:auto; flex-direction:column; }
   body.touch .toast { font-size:11px; max-width:300px; }
-  body.touch #compass { width:min(300px, 40vw); }
   body.touch #info { font-size:10px; }
   body.touch #blessings { top:auto; bottom:250px; }
   body.touch #hotbar { bottom:6px; gap:3px; padding:3px; }
@@ -222,7 +248,6 @@
 <div id="errbox" class="hidden"><b>Virhe – kerro tästä kehittäjälle (G = kevyt grafiikka):</b></div>
 
 <div id="hud" class="hidden">
-  <div id="compass" class="panel"></div>
   <div id="info"></div>
   <div id="blessings"></div>
   <div id="prompt" class="panel" style="display:none"></div>
@@ -249,7 +274,7 @@
     <nav class="mlist" id="mmain">
       <button class="pbtn" id="btn-play"></button>
       <button class="pbtn" id="btn-opts"></button>
-      <button class="pbtn" id="btn-studio"></button>
+      <button class="pbtn" id="btn-ach"></button>
       <button class="pbtn" id="btn-credits"></button>
       <button class="pbtn" id="btn-quit"></button>
     </nav>
@@ -259,10 +284,16 @@
       <input id="seed-input" placeholder="Siemen (tyhjä = satunnainen)" maxlength="24" autocomplete="off">
       <button class="pbtn" id="btn-back"></button>
     </nav>
+    <nav class="mlist hidden" id="mach">
+      <div class="achhead"><span id="achcount"></span><button id="btn-ach-reset" title="Testausta varten">Nollaa</button></div>
+      <div id="achlist"></div>
+      <button class="pbtn" id="btn-ach-back"></button>
+    </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.30.18</div>
+  <div class="ver">versio 0.30.19</div>
 </div>
+<div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">
   <div class="byebox"><div id="byetitle"></div><p>Saraja jää odottamaan. Voit nyt sulkea välilehden.</p>
   <button class="pbtn" id="btn-bye"></button></div>

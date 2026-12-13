@@ -19,7 +19,6 @@ export class UI {
     this.last = {};
     this.toastBox = this.$('toasts');
     this.buildHotbar();
-    this.buildCompass();
     this.$('btn-continue').onclick = () => game.start(true);
     const btnNew = this.$('btn-new');
     btnNew.onclick = () => {
@@ -74,24 +73,6 @@ export class UI {
       slot.append(c, n, l);
       bar.append(slot);
       this.slots[key] = n;
-    }
-  }
-
-  buildCompass() {
-    const strip = this.$('compass');
-    this.dirs = [['P', 0], ['KO', 45], ['I', 90], ['KA', 135], ['E', 180], ['LO', 225], ['L', 270], ['LU', 315]].map(([t, deg]) => {
-      const el = document.createElement('span');
-      el.className = 'cdir' + (t.length === 1 ? ' main' : '');
-      el.textContent = t;
-      strip.append(el);
-      return { el, a: deg * Math.PI / 180 };
-    });
-    this.markers = [];
-    for (let i = 0; i < 8; i++) {
-      const el = document.createElement('span');
-      el.className = 'cmark';
-      strip.append(el);
-      this.markers.push(el);
     }
   }
 
@@ -160,23 +141,6 @@ export class UI {
   blessings(gods) {
     const html = gods.map((g) => `<span class="chip" style="border-color:#${g.color.toString(16).padStart(6, '0')}">${g.name}</span>`).join('');
     this.set(this.$('blessings'), 'innerHTML', html);
-  }
-
-  compass(heading, marks) {
-    const place = (el, a) => {
-      const d = wrap(a - heading);
-      if (Math.abs(d) > Math.PI / 2) { el.style.display = 'none'; return; }
-      el.style.display = '';
-      el.style.left = (50 + d / (Math.PI / 2) * 50).toFixed(2) + '%';
-    };
-    for (const d of this.dirs) place(d.el, d.a);
-    this.markers.forEach((el, i) => {
-      const m = marks[i];
-      if (!m) { el.style.display = 'none'; return; }
-      place(el, m.bearing);
-      el.style.color = m.color;
-      el.textContent = m.label;
-    });
   }
 
   hurt() {

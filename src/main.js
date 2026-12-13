@@ -15,11 +15,12 @@ import { TouchControls, isTouchDevice } from './touch.js';
 import { GODS, INTRO, ITEM_NAMES } from './lore.js';
 import { Post, DEFAULT_GFX } from './post.js';
 import { Grass } from './grass.js';
-import { wind, windState, grassPhase, updateTrail, trail } from './materials.js';
+import { wind, windState, grassPhase, updateTrail, trail, updateTrample, trampleMap } from './materials.js';
 import { loadTreeModels } from './models.js';
 import { Weather } from './weather.js';
 import { DevTools } from './devtools.js';
 import { Menu } from './menu.js';
+import { Achievements } from './achievements.js';
 
 const SAVE_KEY = 'saraja-save-v1';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -50,6 +51,8 @@ class Game {
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 800);
     this.sfx = new Sfx();
     this.ui = new UI(this);
+    this.ach = new Achievements(this);
+    this.trampleMap = trampleMap;   // testejä ja kehitystyökaluja varten
     this.menu = new Menu(this);
     this.dev = new DevTools(this);
     this.input = new Input(this.canvas, this);
@@ -174,6 +177,7 @@ class Game {
     if (this.touch) this.touch.enterFullscreen(); else this.input.requestLock();
     this.ui.toast(cont ? `Palaat Sarajaan. Päivä ${this.sky.day}.` : `Heräät Sarajan niityltä (siemen ${this.world.seed}). Etsi seitakivien valopylväät.`, 'myth');
     if (!cont) setTimeout(() => this.ui.toast('Kaada puita ja kerää kiviä. Nuotio (B) suojaa yöltä.'), 1500);
+    this.welcomeT = 0;   // Tervetuloa-saavutus, kun peliä on pyörinyt 1,5 s (ei seinäkellolla: maailman luonti voi viedä sen ajan)
     this.save();
   }
 
@@ -552,15 +556,6 @@ class Game {
     this.ui.bars(p);
     this.ui.inv(this.inv);
 
-    // Kompassi: herättämättömät seidat ja lepopaikka
-    const heading = -this.camYaw;
-    const marks = [];
-    for (const s of this.world.seitas) {
-      const dx = s.x - p.pos.x, dz = s.z - p.pos.z;
-      marks.push({ bearing: Math.atan2(dx, -dz), color: s.awake ? '#ffd27a' : hex(s.god.color), label: s.awake ? '✦' : '◆' });
-    }
-    marks.push({ bearing: Math.atan2(this.respawn.x - p.pos.x, -(this.respawn.z - p.pos.z)), color: '#ff8a3a', label: '▲' });
-    this.ui.compass(heading, marks);
   }
 
   updateCamera(dt) {
@@ -622,6 +617,8 @@ class Game {
     if (this.sky) this.updateWind(dt);
     this.trail = trail;   // kehitystyökaluille
     if (this.player) updateTrail(this.player.pos.x, this.player.pos.y, this.player.pos.z, this.paused ? 0 : dt, this.player.onGround || this.player.swimming);
+    if (this.welcomeT >= 0 && !this.paused && this.player) { this.welcomeT += Math.min(dt, 0.1); if (this.welcomeT > 1.5) { this.welcomeT = -1; this.ach.unlock('tervetuloa'); } }
+    if (this.player) updateTrample(this.player.pos.x, this.player.pos.z, this.paused ? 0 : dt, this.player.onGround || this.player.swimming);
     const playing = this.state === 'play' && !this.paused;
     if (playing) this.updateGame(dt);
     else if (this.state === 'dead') this.hiisi.update(dt, this.player, this.sky.isNight, this.campfires.list, this);

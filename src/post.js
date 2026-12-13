@@ -246,6 +246,7 @@ const COMP_FS = COMMON + `
         vec3 q = P; float stepL = 0.35; vec2 lastSky = vec2(-1.0);
         for (int i = 0; i < 30; i++) {
           float st = stepL;
+          float qdPrev = length(q - camPos);
           q += r * st; stepL *= 1.2;
           vec4 c = viewProj * vec4(q, 1.0);
           if (c.w <= 0.0) break;
@@ -253,7 +254,10 @@ const COMP_FS = COMMON + `
           if (suv.x < 0.0 || suv.y < 0.0 || suv.x > 1.0 || suv.y > 1.0) break;
           float sd = distAt(suv), qd = length(q - camPos);
           if (sd > 9e4) { lastSky = suv; continue; }
-          if (qd > sd && qd - sd < stepL * 2.5 + 0.6) {
+          // osuma vain, jos säde ylitti pinnan tämän askeleen aikana (edellinen piste pinnan edessä). Pelkkä
+          // "säde on syvyyspuskurin takana" hyväksyisi myös säteen, joka kulkee kaukana puiden takaa: silloin
+          // vastarannan puut venyivät pitkiksi haamuiksi koko järven yli (askelpituuden mukana kasvanut toleranssi).
+          if (qd > sd && sd > qdPrev - 0.4) {
             // tarkennus puolitushaulla: osumakohta ei hypi askelvälin sisällä ruudusta toiseen (välkyntä)
             vec3 qa = q - r * st, qb = q;
             for (int j = 0; j < 5; j++) {
@@ -262,6 +266,10 @@ const COMP_FS = COMMON + `
               if (length(qm - camPos) > distAt(um)) qb = qm; else qa = qm;
             }
             c = viewProj * vec4(qb, 1.0); suv = clamp(c.xy / c.w * 0.5 + 0.5, 0.0, 1.0);
+            // varmistus: tarkennettu piste on oikeasti pinnalla. Jos säde vain kulki puun siluetin takaa,
+            // puolitushaku päätyy siluetin reunaan säteen ollessa kaukana pinnan takana -> ei osumaa, jatketaan.
+            float qdb = length(qb - camPos);
+            if (qdb - distAt(suv) > max(0.8, qdb * 0.04)) continue;
             vec2 e = abs(suv * 2.0 - 1.0);
             float fade = 1.0 - smoothstep(0.8, 1.0, max(e.x, e.y));
             refl = mix(refl, reflTap(suv), fade);
