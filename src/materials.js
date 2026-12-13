@@ -105,6 +105,7 @@ export function makeVegetationMaterials() {
     sedge: windify(lam({ map: TX.sedgeTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.16, 0.015, 'sedge'),
     bogShrub: windify(lam({ map: TX.bogShrubTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.06, 0.008, 'bogshrub'),
     cattailHead: lam({ color: 0x5c3a1e }),
+    lily: lam({ side: THREE.DoubleSide }),
     cattailStalk: windify(lam({ color: 0x6e7c3a }), 0.12, 0, 'cattail'),
     berryBlue: lam({ color: 0x2c3c9a }),
     berryOrange: lam({ color: 0xf0962a }),

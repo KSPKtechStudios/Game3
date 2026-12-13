@@ -127,3 +127,12 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 50. **Maaston generoituminen edelleen kuutioista**, saisiko pehmeämmäksi.
 51. **Vesiefekti** (järvi, joki, suo, mikä tahansa vesi): kun pelaaja kävelee vedessä, vesi loiskahtaa vähän; hypyssä
     tarvittaessa pieni roiskahdus; kohdasta lähtee pieniä aaltoja.
+52. **Realistiset, kunnon vesifysiikat**, ei epärealistisia aaltorenkaita. Suon maastoa vielä tiheämmäksi (liian
+    kantikasta).
+53. **Maailmangenerointi uusiksi Valheim- tai Minecraft-tyyliin:** (1) maailmat generoidaan siemenellä, (2) maailmat
+    ovat valtavan kokoisia, (3) biomit ovat isompia, jotta niitä voi tutkia; koot vaihtelevat, mutta pääosin ne ovat
+    sopivan suurehkoja, (4) biomien sisällä voi olla pieniä paloja muita biomeja, esim. mänty- tai aarniometsän
+    keskellä pieni suo tai järvi.
+54. Tulikärpäset pois, niitä ei esiinny Suomessa.
+55. Suobiomeissa silloin tällöin keskellä suhteellisen puhdasvetisiä suolampia (referenssikuvat: vihreä sararanta ja
+    lumpeet), vaihtelua suohon.

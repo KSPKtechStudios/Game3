@@ -290,6 +290,17 @@ export function makePine() {
   return two(trunk, crown);
 }
 
+// Lumme (ulpukka): kelluva pyöreä lehti, jossa lovi; muutama lehti ryhmässä, välillä valkoinen kukka
+export function makeLilyPads() {
+  const parts = [];
+  for (const [x, z, r, rot] of [[0, 0, 0.32, 0.4], [0.62, 0.2, 0.24, 2.2], [-0.45, 0.48, 0.27, 4.0], [0.15, -0.6, 0.2, 5.3]]) {
+    const g = new THREE.CircleGeometry(r, 12, rot, Math.PI * 2 - 0.45).rotateX(-Math.PI / 2).translate(x, 0, z);
+    parts.push(prep(g, 0x4e7a2c, { seed: 90 + parts.length, vary: 0.12 }));
+  }
+  parts.push(prep(new THREE.IcosahedronGeometry(0.09, 0), 0xf4f0e4, { tx: 0.05, ty: 0.05, tz: 0.04, sy: 0.6, seed: 95 }));
+  return mergeGeometries(parts);
+}
+
 export function makeRock() {
   return prep(new THREE.IcosahedronGeometry(1, 1), 0xb0aea8, { sy: 0.7, ty: 0.3, jitter: 0.5, seed: 4, vary: 0.1, planar: 0.45 });
 }

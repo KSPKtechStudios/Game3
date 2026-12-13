@@ -61,3 +61,12 @@ Seuraavaksi harkittavaksi:
 | 10 | Suolla ei ole puita juuri ollenkaan | Puu vaati kuivaa maata 2,5 m säteellä joka suuntaan, ja jänne–rimpi-maastossa sellaisia paikkoja on vähän | Avosuolle satunnaisia kitumäntyryhmiä (oma kohina); kuivuustarkistus 1,2 m säteellä ja vain avovesi (alle 0,02 m) estää. Mitattu: 17 kitumäntyä 60 m säteellä märällä suolla |
 | 11 | Osmankäämit puuttuvat | — | Blender-malli `osmankaami` (5 vartta ja ruskeat tähkät, 16 lehteä), vedenrajassa ja matalassa vedessä |
 | 12 | Tupasvillaa joka puolella | Tasainen 7 %:n todennäköisyys | Vain omilla vyöhykkeillään (laaja kohina, noin kolmannes suosta), ja siellä tiheämmin (enintään 16 %) |
+
+## Kierros 4 (v0.26.0)
+
+| # | Havainto | Syy | Korjaus |
+|---|----------|-----|---------|
+| 13 | Suolta puuttuvat isot avovetiset lammet (käyttäjän referenssikuvat) | Lampareet olivat vain 0,5 m syviä ja pieniä | Oma laaja kohina: silloin tällöin 1,3 m syvä suolampi, jossa on sara- ja osmankäämiranta ja lumpeita |
+| 14 | Suo edelleen kantikas | 1 m verkko | Lähilohkot 0,5 m verkolla |
+| 15 | Taskusoiden reunoilla jyrkät muurit | Taskusuo painoi kukkulan maaston suon tasolle kapealla vyöhykkeellä | Taskusuot vain notkoihin (perusmaasto alle 10 m) ja leveämpi siirtymä |
+

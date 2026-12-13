@@ -738,3 +738,39 @@ Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
   - hyppy vedestä: roiskahdus ja rengas ponnistuskohtaan
   - alastulo veteen: iso roiskahdus ja kaksi rengasta
   - renkaat laajenevat hidastuen ja häipyvät; yöllä himmeämmät
+
+## v0.26.0 — Vesifysiikka, uusi maailmangeneraattori ja suolammet
+
+- **Vesifysiikka** (`waterfx.js`): erilliset aaltorengasmeshit poistettiin. Pelaajan ympärillä (26 × 26 m, 0,2 m
+  ruudut, seuraa pelaajaa) simuloidaan vaimennettua aaltoyhtälöä korkeuskenttänä.
+  - Aaltonopeus on matalan veden fysiikan mukainen, c = √(g · syvyys), ruuduittain: 0,6–2,8 m/s.
+  - Kuiva maa toimii heijastavana reunana, joten aallot kimpoavat rannoista ja interferoivat.
+  - Liike vedessä työntää pintaa jatkuvasti. Kun kävelee aaltoja nopeammin, syntyy luonnostaan V-muotoinen vanava.
+    Askeleet, hyppy vedestä ja alastulo antavat lisäsysäyksen.
+  - Vesivarjostin lukee kentän kallistuksen: heijastus, taittuminen, Fresnel ja kimallus taipuvat aaltojen mukana.
+  - Ensimmäinen versio liikkui liian nopeasti (11 m/s). Aallot hajosivat ennen kuin ne ehti nähdä, joten niiden
+    näkyvyys todennettiin pakotetulla rengaskuviolla.
+- **Tiheämpi maasto:** pelaajan lähellä olevat lohkot rakennetaan 0,5 m verkolla ja kauempana olevat 1 m verkolla.
+  Lohkot vaihtavat tarkkuutta liikkuessa, yksi lohko per ruutu.
+- **Maailmangeneraattori uusiksi** (`terrain.js`):
+  - Siemen: valikossa on siemenkenttä (numero tai teksti). Sama siemen tuottaa aina saman maailman.
+  - Koko: säde 6 km, eli halkaisija 12 km.
+  - Biomialueet: Voronoi-solut noin 850 m välein, ja rajoja on vääristetty kohinalla, joten ne mutkittelevat.
+    - Jokaisella solulla on yksi päbiomi: niitty, havumetsä, aarnimetsä, suo, tunturi tai järvi.
+    - Kauempana keskustasta on enemmän tuntureita ja aarnimetsää.
+    - Aloitusalue on aina niitty.
+  - Rajat ovat pehmeät (noin 170 m), ja kaikki lähisolut painotetaan jatkuvasti. Alun perin sekoitettiin vain kahta
+    lähintä solua, jolloin kolmen solun risteyksiin tuli jopa 35 m maastoportaita. Mittaus löysi ne, ja ne on korjattu.
+  - Taskut: metsien ja niittyjen sisällä on pieniä suolaikkuja ja lampia omista kohinoistaan.
+    - Ne syntyvät vain luontaisiin notkoihin, eivät tuntureille.
+    - Rantavyöhyke on leveä, joten jyrkkiä reunamuureja ei synny. Jyrkkien kohtien osuus suo- ja järvireunoilla
+      laski 6,9 %:sta 1,4 %:iin.
+  - Uusi biomi Järvi (isot järvet omissa soluissaan).
+  - Seidat sijoitetaan 450–1900 m päähän jumalan mieluisimpaan biomiin: Tapio aarnimetsään, Väinämöinen suolle jne.
+  - Biomijakauma siemenellä 424242: havumetsä 33 %, tunturi 16 %, suo 16 %, aarnimetsä 15 %, niitty 15 %, järvi 3 %
+    ja ranta 2 %.
+- **Tulikärpäset pois:** öisin ei enää hiukkasvaloja, ja siitepöly näkyy vain päivällä.
+- **Suolammet:** isoilla soilla on silloin tällöin syvempi (1,3 m) avovetinen lampi.
+  - Ranta on saraa ja osmankäämiä, ja vedessä kelluu lumpeita (oma lehtimalli).
+  - Suon humusveden ruskea sävy ja vaahdottomuus pysyvät.
+

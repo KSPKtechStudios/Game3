@@ -8,7 +8,8 @@ import { makeVegetationMaterials, makeTerrainMaterial } from './materials.js';
 import { GODS } from './lore.js';
 
 export const CHUNK = 48;
-const RES = 1.0;   // maastoverkon pisteväli (m): tiheämpi verkko = pehmeämmät muodot ja värisiirtymät
+const RES = 1.0;        // maastoverkon pisteväli kauempana (m)
+const RES_NEAR = 0.5;   // pelaajan lohkossa ja viereisissä: pehmeät muodot ja värisiirtymät läheltä
 const CELL = 3;
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
@@ -38,6 +39,7 @@ export const TYPES = {
   suomanty: { geo: 'suomanty', lod: 'suomantyLod', mats: ['pineBark', 'pineTufts'], r: 0.2, hp: 3, drop: ['puu', 2], tree: true, top: 6 },
   tupas: { geo: 'tupas', mats: ['moss', 'sedge'], r: 0, wet: true, sink: 0.05 },   // saratuppaat myös matalassa vedessä
   varpu: { geo: 'varpu', mats: ['bogShrub'], r: 0, sink: 0.04 },
+  lumme: { geo: 'lilypads', mats: ['lily'], r: 0, float: true },
   osmankaami: { geo: 'osmankaami', mats: ['cattailHead', 'sedge', 'cattailStalk'], r: 0, wet: true, sink: 0 },
   pokkelo: { geo: 'kelo', mats: ['keloBark'], r: 0.12, hp: 2, drop: ['puu', 1] },
 };
@@ -53,10 +55,11 @@ const TABLE = {
   // Aarnimetsä: tiheä, korkea vanha metsä, kaatuneita lahopuita ja sammaleisia kiviä
   [BIOME.AARNI]: [['kuusi', 0.012], ['taimi', 0.01], ['kelo', 0.022], ['konkelo', 0.005], ['kanto', 0.02],
     ['keko', 0.003], ['sieni', 0.03], ['matas', 0.05], ['koivu', 0.01], ['kivi', 0.025], ['mustikka', 0.08], ['lahopuu', 0.04], ['kataja', 0.01], ['pensas', 0.025]],
-  [BIOME.SUO]: [['suomanty', 0.09], ['koivu', 0.025], ['manty', 0.02], ['lakka', 0.05], ['tupas', 0.11], ['varpu', 0.14], ['pokkelo', 0.012], ['matas', 0.02], ['osmankaami', 0.05]],
+  [BIOME.SUO]: [['suomanty', 0.09], ['koivu', 0.025], ['manty', 0.02], ['lakka', 0.05], ['tupas', 0.11], ['varpu', 0.14], ['pokkelo', 0.012], ['matas', 0.02], ['osmankaami', 0.05], ['lumme', 0.05]],
   [BIOME.RANTA]: [['manty', 0.02], ['kivi', 0.03]],
   [BIOME.TUNTURI]: [['kivi', 0.05], ['koivu', 0.015]],
   [BIOME.MERI]: [],
+  [BIOME.JARVI]: [],
 };
 
 const C = (hex) => new THREE.Color(hex);
@@ -117,7 +120,7 @@ export class World {
     this.terrainMat = makeTerrainMaterial();
     this.mats = makeVegetationMaterials();
     this.geos = {
-      spruce: M.treeModels.kuusi || M.makeSpruce(), birch: M.treeModels.koivu || M.makeBirch(), birchLod: M.treeModels.koivu_lod || M.makeBirch(), pine: M.treeModels.manty || M.makePine(), rock: M.makeRock(),
+      spruce: M.treeModels.kuusi || M.makeSpruce(), birch: M.treeModels.koivu || M.makeBirch(), birchLod: M.treeModels.koivu_lod || M.makeBirch(), pine: M.treeModels.manty || M.makePine(), rock: M.makeRock(), lilypads: M.makeLilyPads(),
       bush: M.treeModels.mustikka || M.makeBush(0x2a3a9a), lakka: M.treeModels.lakka || M.makeBush(0xf09a2a),
       kelo: M.treeModels.kelo || M.makeLog(), stump: M.treeModels.kanto || M.makeLog(), rootplate: M.treeModels.juurakko || M.makeRock(),
       anthill: M.treeModels.keko || M.makeRock(), mushrooms: M.treeModels.sienet || M.makeRock(), mound: M.treeModels.matas || M.makeRock(),
@@ -160,11 +163,15 @@ export class World {
       let best = null;
       for (let tries = 0; tries < 3000 && !best; tries++) {
         const relax = tries / 3000;
+        // Iso maailma: seidat 450-1900 m päässä, kukin jumala omaan biomiinsa (Ukko tuntureille, Tapio aarnimetsään,
+        // Ahti järven tai meren rannalle, Mielikki niitylle tai havumetsään, Väinämöinen suolle)
         const a = (k / GODS.length) * Math.PI * 2 + (rng() - 0.5) * (0.9 + relax * 2);
-        const rad = (200 - relax * 120) + rng() * 380;
+        const rad = 450 + rng() * 1450 * (1 - relax * 0.5);
         const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
         const h = T.height(x, z);
-        if (h < 2.5 || h > 38) continue;
+        if (h < 1.6 || h > 55) continue;
+        const want = { ukko: [BIOME.TUNTURI], tapio: [BIOME.AARNI], ahti: [BIOME.RANTA], mielikki: [BIOME.NIITTY, BIOME.HAVU], vainamoinen: [BIOME.SUO] }[god.id];
+        if (want && relax < 0.7 && !want.includes(T.biome(x, z, h))) continue;
         if (T.normal(x, z).y < 0.88 - relax * 0.2) continue;
         best = { x, z, h };
       }
@@ -237,7 +244,9 @@ export class World {
     if (center !== this.lastCenter) {
       this.lastCenter = center;
       this.centerC = [pcx, pcz];
+      this.resQueue = [];
       for (const ch of this.chunks.values()) {
+        if (ch.mesh.userData.res !== this.terrainRes(ch.cx, ch.cz)) this.resQueue.push(ch);   // maaston tarkkuus vaihtuu
         const lo = this.lodFor(ch.cx, ch.cz);
         for (const im of ch.inst) if (im.userData.lo) {
           const g = lo ? im.userData.lo : im.userData.hi;
@@ -260,6 +269,14 @@ export class World {
         if (dx * dx + dz * dz > lim) { this.disposeChunk(ch); this.chunks.delete(k); }
       }
     }
+    // Maastoverkon tarkkuuden vaihto yksi lohko ruudussa (ei nykäystä)
+    if (this.resQueue && this.resQueue.length) {
+      const ch = this.resQueue.shift();
+      if (this.chunks.get(this.key(ch.cx, ch.cz)) === ch) {
+        const m = this.buildTerrainMesh(ch.cx, ch.cz, this.terrainRes(ch.cx, ch.cz));
+        this.scene.remove(ch.mesh); ch.mesh.geometry.dispose(); ch.mesh = m;
+      }
+    }
     let budget = this.queue.length > 20 ? 3 : 2;
     while (budget-- > 0 && this.queue.length) {
       const [, cx, cz, k] = this.queue.shift();
@@ -272,7 +289,12 @@ export class World {
     if (dt) { this.waterTex.offset.x += dt * 0.012; this.waterTex.offset.y += dt * 0.007; }
   }
 
-  buildChunk(cx, cz) {
+  terrainRes(cx, cz) {
+    const c = this.centerC;
+    return c && Math.max(Math.abs(cx - c[0]), Math.abs(cz - c[1])) <= 1 ? RES_NEAR : RES;
+  }
+
+  buildTerrainMesh(cx, cz, RES) {
     const T = this.terrain;
     const n = CHUNK / RES, W = n + 1, B = W + 2;
     const x0 = cx * CHUNK, z0 = cz * CHUNK;
@@ -309,7 +331,14 @@ export class World {
     const mesh = new THREE.Mesh(geo, this.terrainMat);
     mesh.receiveShadow = true;
     mesh.castShadow = true;
+    mesh.userData.res = RES;
     this.scene.add(mesh);
+    return mesh;
+  }
+
+  buildChunk(cx, cz) {
+    const T = this.terrain;
+    const mesh = this.buildTerrainMesh(cx, cz, this.terrainRes(cx, cz));
 
     // Kasvillisuus
     const lists = {};
@@ -324,14 +353,16 @@ export class World {
       const x = gx * CELL + hash2(gx, gz, seed + 1) * CELL;
       const z = gz * CELL + hash2(gx, gz, seed + 2) * CELL;
       const h = T.height(x, z);
-      if (h < -0.5) continue;
+      if (h < -1.35) continue;
       const b = T.biome(x, z, h);
       if (h < 0.35 && b !== BIOME.SUO) continue;
       let acc = 0, type = null;
       for (const [t, p] of TABLE[b]) { acc += p; if (r < acc) { type = t; break; } }
       if (!type) continue;
       const def = TYPES[type];
-      if (h < 0.3 && !def.wet) continue;                     // lammissa vain pökkelöt ja tupaat
+      if (h < 0.3 && !def.wet && !def.float) continue;       // vedessä vain vesikasvit
+      if (def.wet && h < -0.45) continue;                     // tupaat ja käämit vain matalassa vedessä
+      if (def.float && (h > -0.35 || h < -1.32)) continue;    // lumpeet suolammissa ja lampareissa
       if (b === BIOME.SUO) {
         // Puusto suon reunoilla ja saarekkeilla; avosuolla vain harvoja kitumäntyjä
         // Avosuolla puita vain satunnaisissa kitumäntyryhmissä (oma kohina) ja harvakseltaan; reunoilla ja saarekkeilla enemmän
@@ -377,7 +408,7 @@ export class World {
       q.setFromAxisAngle(up, hash2(gx, gz, seed + 4) * Math.PI * 2);
       // Konkelo: kuollut puu nojaa vinossa (tuettuna naapuriin)
       if (def.lean) q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.55 + hash2(gx, gz, seed + 9) * 0.35));
-      p3.set(x, h - (def.tree ? 0.3 : def.sink ?? 0.15), z);
+      p3.set(x, def.float ? WATER_LEVEL + 0.02 : h - (def.tree ? 0.3 : def.sink ?? 0.15), z);
       s3.set(s, sy, s);
       m4.compose(p3, q, s3);
       const item = { type, x, y: h, z, r: (def.r || 0) * s, hp: def.hp || 1, id, alive: true };

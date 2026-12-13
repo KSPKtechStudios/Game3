@@ -1,10 +1,13 @@
 // Sarajan saaren korkeus- ja biomifunktiot (puhdasta laskentaa, ei Three.js:ää).
 import { makeRng, createNoise2D } from './noise.js';
 
-export const WORLD_RADIUS = 900;
+export const WORLD_RADIUS = 6000;   // 12 km halkaisija (Valheimin tapaan tutkittava)
 export const WATER_LEVEL = 0;
-export const BIOME = { RANTA: 0, NIITTY: 1, HAVU: 2, SUO: 3, TUNTURI: 4, MERI: 5, AARNI: 6 };
-export const BIOME_NAMES = ['Ranta', 'Niitty', 'Havumetsä', 'Suo', 'Tunturi', 'Meri', 'Aarnimetsä'];
+export const BIOME = { RANTA: 0, NIITTY: 1, HAVU: 2, SUO: 3, TUNTURI: 4, MERI: 5, AARNI: 6, JARVI: 7 };
+export const BIOME_NAMES = ['Ranta', 'Niitty', 'Havumetsä', 'Suo', 'Tunturi', 'Meri', 'Aarnimetsä', 'Järvi'];
+
+// Biomialueet: keskimäärin noin 850 m kokoisia (vaihtelevat), rajat mutkittelevat
+const REGION = 850;
 
 export const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -22,6 +25,12 @@ export class Terrain {
     this.nDetail = createNoise2D(r);
     this.nForest = createNoise2D(r); // lisätty viimeisenä, jotta vanhat maailmat pysyvät samoina
     this.nBog = createNoise2D(r);    // suon muoto (mättäät, lammet, saarekkeet)
+    this.nWarp = createNoise2D(r);   // biomirajojen mutkittelu
+    this.nPocket = createNoise2D(r); // pienet suolaikut muiden biomien sisällä
+    this.nLake = createNoise2D(r);   // järvet ja lammet
+    this.seed = seed | 0;
+    this.cells = new Map();
+    this.memo = { x: NaN, z: NaN, r: null };
   }
 
   fbm(n, x, z, oct, f) {
@@ -30,10 +39,82 @@ export class Terrain {
     return s / t;
   }
 
+  // ---------- Biomialueet (Voronoi-solut, mutkittelevat rajat) ----------
+  hash(i, j, k) {
+    let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 2147483647) + Math.imul(this.seed, 144665)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  cell(i, j) {
+    const key = i * 100003 + j;
+    let c = this.cells.get(key);
+    if (c) return c;
+    const x = (i + 0.15 + 0.7 * this.hash(i, j, 1)) * REGION, z = (j + 0.15 + 0.7 * this.hash(i, j, 2)) * REGION;
+    const d = Math.hypot(x, z) / WORLD_RADIUS;
+    let biome;
+    if (Math.hypot(x, z) < REGION * 0.75) biome = BIOME.NIITTY;                       // aloitusalue
+    else {
+      // kauempana enemmän tuntureita ja aarnimetsää (vaikeampaa ja villimpää kuin keskellä)
+      const W = [[BIOME.NIITTY, 0.17 - d * 0.08], [BIOME.HAVU, 0.3], [BIOME.AARNI, 0.13 + d * 0.1], [BIOME.SUO, 0.14],
+        [BIOME.TUNTURI, 0.06 + d * 0.22], [BIOME.JARVI, 0.08]];
+      const tot = W.reduce((a, w) => a + w[1], 0);
+      let r = this.hash(i, j, 3) * tot;
+      biome = W[W.length - 1][0];
+      for (const [b, w] of W) { if (r < w) { biome = b; break; } r -= w; }
+    }
+    c = { x, z, biome, i, j };
+    this.cells.set(key, c);
+    return c;
+  }
+  regions(x, z) {
+    const m = this.memo;
+    if (m.x === x && m.z === z) return m.r;
+    const wx = x + this.nWarp(x * 0.0011, z * 0.0011) * 280 + this.nWarp(x * 0.0045 + 50, z * 0.0045) * 70;
+    const wz = z + this.nWarp(x * 0.0011 + 91, z * 0.0011 - 37) * 280 + this.nWarp(x * 0.0045 - 20, z * 0.0045 + 60) * 70;
+    const ci = Math.floor(wx / REGION), cj = Math.floor(wz / REGION);
+    // Kaikki lähisolut painotetaan jatkuvasti (lähin = 1, muut putoavat nollaan 170 m matkalla): kahden lähimmän
+    // sekoitus hyppäisi kolmen solun risteyksissä ja tekisi maastoon portaita.
+    const near = [];
+    let a = null, da = 1e9;
+    for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+      const c = this.cell(ci + di, cj + dj);
+      const dd = Math.hypot(wx - c.x, wz - c.z);
+      near.push(c, dd);
+      if (dd < da) { a = c; da = dd; }
+    }
+    const list = []; let tot = 0;
+    for (let k = 0; k < near.length; k += 2) {
+      const w = 1 - smooth(0, 170, near[k + 1] - da);
+      if (w > 0) { list.push({ c: near[k], w }); tot += w; }
+    }
+    for (const e of list) e.w /= tot;
+    const r = { a, list, da, wx, wz };
+    m.x = x; m.z = z; m.r = r;
+    return r;
+  }
+  weight(x, z, biome) {
+    let w = 0;
+    for (const e of this.regions(x, z).list) if (e.c.biome === biome) w += e.w;
+    return w;
+  }
+  startArea(x, z) { return 1 - smooth(60, 160, Math.hypot(x, z)); }
+
   moisture(x, z) { return this.fbm(this.nMoist, x, z, 3, 0.0021) * 0.5 + 0.5; }
-  mountainMask(x, z) { return smooth(0.12, 0.5, this.fbm(this.nMnt, x, z, 2, 0.0014)); }
-  // Aarnimetsä: vanhan metsän laikut havumetsän sisällä
-  forestMask(x, z) { return smooth(0.08, 0.4, this.fbm(this.nForest, x, z, 2, 0.0032)); }
+  mountainMask(x, z) { return this.weight(x, z, BIOME.TUNTURI); }
+  forestMask(x, z) { return this.weight(x, z, BIOME.AARNI); }
+  // Järvet: järvialueen keskellä iso järvi (muoto vaihtelee) + pienet lammet ja järvet muiden biomien sisällä
+  lakeMask(x, z, base) {
+    const r = this.regions(x, z);
+    let big = 0;
+    for (const { c, w } of r.list) {
+      if (c.biome !== BIOME.JARVI) continue;
+      const f = 0.75 + 0.45 * (this.nLake(x * 0.004 + 7, z * 0.004 - 3) * 0.5 + 0.5);
+      big = Math.max(big, smooth(REGION * 0.46 * f, REGION * 0.3 * f, Math.hypot(r.wx - c.x, r.wz - c.z)) * Math.min(1, w * 1.6));
+    }
+    let pocket = smooth(0.5, 0.8, this.nLake(x * 0.0045 + 30, z * 0.0045 - 11)) * (1 - smooth(0, 0.2, this.mountainMask(x, z)));
+    if (pocket > 0) pocket *= smooth(10, 3.5, base ?? this.baseHeight(x, z));     // lammet vain luontaisiin notkoihin -> loivat rannat
+    return Math.max(big, pocket) * (1 - this.startArea(x, z));
+  }
   // Suo: märkyys vaihtelee laajasti -> märkä rimpineva (paljon lampia) ja kuivempi mätäsneva (turvetta ja mättäitä)
   bogWet(x, z) { return this.fbm(this.nBog, x + 400, z - 300, 2, 0.003) * 0.5 + 0.5; }
   // Puusaarekkeet suon keskellä (umpeenkasvaneiden lampien entiset saaret)
@@ -59,27 +140,45 @@ export class Terrain {
     const pool = smooth(thr, thr + 0.2, pn) * (1 - str * 0.7);                               // avoimet lampareet
     hb = hb + (-0.5 - hb) * pool;
     const isl = this.bogIsland(x, z);
+    // Suolammet: silloin tällöin iso, avovetinen ja syvempi lampi suon keskellä (sararanta, lumpeita)
+    const pond = smooth(0.52, 0.62, this.nLake(x * 0.008 + 300, z * 0.008 - 140)) * (1 - isl);
+    hb = hb + (-1.3 - hb) * pond;
     return hb + (0.75 - hb) * isl;                                                           // puusaarekkeet
   }
   // Suonsilmät: harvinaiset upottavat kohdat rimpien keskellä
   bogEye(x, z) { return smooth(0.62, 0.75, this.nBog(x * 0.12 + 300, z * 0.12 - 120)); }
-  bogMask(x, z) { return smooth(0.6, 0.72, this.moisture(x, z)) * (1 - this.mountainMask(x, z)); }
+  bogMask(x, z, base) {
+    let pocket = smooth(0.5, 0.76, this.nPocket(x * 0.0035, z * 0.0035)) * (1 - smooth(0, 0.2, this.mountainMask(x, z)));   // suolaikut metsien keskellä
+    if (pocket > 0) pocket *= smooth(10, 4, base ?? this.baseHeight(x, z));      // vain notkoihin: ei jyrkkiä reunamuureja
+    return Math.max(this.weight(x, z, BIOME.SUO) * 1.15, pocket) * (1 - this.startArea(x, z));
+  }
 
-  height(x, z) {
-    const d = Math.hypot(x, z) / WORLD_RADIUS;
-    const island = 1 - smooth(0.7, 1.0, d);
-    let h = this.fbm(this.nBase, x, z, 5, 0.0035) * 13 + 5;
+  // Perusmaasto ennen soita ja järviä (kumpareet, mäet, tunturit, niityt)
+  baseHeight(x, z) {
+    let h = this.fbm(this.nBase, x, z, 5, 0.0011) * 15 + 9.5;                             // laajat kumpareet
+    h += this.fbm(this.nForest, x, z, 3, 0.004) * 4;                                       // pienemmät mäet
     h += this.nDetail(x * 0.08, z * 0.08) * 0.35;
     const mnt = this.mountainMask(x, z);
     if (mnt > 0) {
-      const r = 1 - Math.abs(this.fbm(this.nRidge, x, z, 4, 0.005));
-      h += mnt * r * r * 60;
+      const r = 1 - Math.abs(this.fbm(this.nRidge, x, z, 4, 0.0026));
+      h += mnt * (r * r * 85 + 10);
     }
-    const bog = this.bogMask(x, z);
+    const nit = this.weight(x, z, BIOME.NIITTY);
+    if (nit > 0) h = lerp(h, 3.5 + (h - 3.5) * 0.45, nit);                                // niityt loivia
+    return h;
+  }
+
+  height(x, z) {
+    const d = Math.hypot(x, z) / WORLD_RADIUS;
+    const island = 1 - smooth(0.82, 1.0, d);
+    let h = this.baseHeight(x, z);
+    const base = h;
+    const bog = this.bogMask(x, z, base);
     if (bog > 0) h = lerp(h, this.bogHeight(x, z), Math.min(1, bog * 1.05));
-    // Aloitusniitty saaren keskellä
-    const c = 1 - smooth(30, 90, Math.hypot(x, z));
-    if (c > 0) h = lerp(h, 4 + this.nDetail(x * 0.02, z * 0.02) * 1.5, c * 0.85);
+    const lake = this.lakeMask(x, z, base);
+    if (lake > 0) h = lerp(h, -3.2 - this.nDetail(x * 0.02, z * 0.02) * 0.8, lake);         // järvialtaat
+    const c = this.startArea(x, z);
+    if (c > 0) h = lerp(h, 4 + this.nDetail(x * 0.02, z * 0.02) * 1.5, c * 0.85);          // aloitusniitty
     return h * island - 16 * (1 - island);
   }
 
@@ -93,12 +192,17 @@ export class Terrain {
   }
 
   biome(x, z, h = this.height(x, z)) {
-    if (h < -1.5) return BIOME.MERI;
-    if (h > 30) return BIOME.TUNTURI;
+    if (h < -1.5) return this.lakeMask(x, z) > 0.3 && Math.hypot(x, z) < WORLD_RADIUS * 0.8 ? BIOME.JARVI : BIOME.MERI;
+    if (h > 62) return BIOME.TUNTURI;
+    if (this.startArea(x, z) > 0.3 && h >= 1.4) return BIOME.NIITTY;                     // aloitusniitty
     if (this.bogMask(x, z) > 0.5) return BIOME.SUO;
     if (h < 1.4) return BIOME.RANTA;
-    if (this.mountainMask(x, z) > 0.5 && h > 20) return BIOME.TUNTURI;
-    if (this.moisture(x, z) > 0.48) return h < 28 && this.forestMask(x, z) > 0.5 && Math.hypot(x, z) > 70 ? BIOME.AARNI : BIOME.HAVU;
-    return BIOME.NIITTY;
+    const mnt = this.mountainMask(x, z);
+    if (mnt > 0.5 && h > 18) return BIOME.TUNTURI;
+    const main = this.regions(x, z).a.biome;
+    if (main === BIOME.NIITTY) return BIOME.NIITTY;
+    if (main === BIOME.AARNI) return h < 40 && Math.hypot(x, z) > 70 ? BIOME.AARNI : BIOME.HAVU;
+    return BIOME.HAVU;                                                                     // havumetsä myös järvien, soiden ja tuntureiden reunoilla
   }
+
 }

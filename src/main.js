@@ -113,11 +113,12 @@ class Game {
     this.scene.fog = this.quality ? null : new THREE.Fog(0x9fb4c4, 60, 225);
     this.sky = new Sky(this.scene);
     this.particles = new Particles(this.scene);
-    this.waterfx = new WaterFX(this.scene, this.particles);
+    this.waterfx = new WaterFX(this.scene, this.particles, null);
     this.weather = new Weather(this.scene);
     this.sky.weather = this.weather.cur;
     this.debris = new Particles(this.scene, 500, 0.17); // tuulessa lentävät lehdet ja roskat
     this.world = new World(this.scene, seed, new Set(save?.removed || []));
+    if (this.waterfx) this.waterfx.T = this.world.terrain;
     this.player = new Player(this.scene, this.world);
     this.grass = new Grass(this.scene, this.world);
     this.world.water.visible = !this.quality; // korkealla laadulla vesi piirretään jälkikäsittelyssä (SSR)
@@ -157,12 +158,16 @@ class Game {
     this.sfx.init();
     if (!cont) {
       try { localStorage.removeItem(SAVE_KEY); } catch { /* ei tallennustilaa */ }
-      this.setupWorld((Math.random() * 1e9) | 0, null);
+      // Maailman siemen: valikon kentästä (numero tai teksti) tai satunnainen
+      const raw = (document.getElementById('seed-input')?.value || '').trim();
+      let seed = (Math.random() * 1e9) | 0;
+      if (raw) { seed = /^-?\d+$/.test(raw) ? parseInt(raw, 10) | 0 : [...raw].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) | 0, 7); }
+      this.setupWorld(seed, null);
     }
     this.state = 'play';
     this.ui.hideMenu();
     if (this.touch) this.touch.enterFullscreen(); else this.input.requestLock();
-    this.ui.toast(cont ? `Palaat Sarajaan. Päivä ${this.sky.day}.` : 'Heräät Sarajan niityltä. Etsi seitakivien valopylväät.', 'myth');
+    this.ui.toast(cont ? `Palaat Sarajaan. Päivä ${this.sky.day}.` : `Heräät Sarajan niityltä (siemen ${this.world.seed}). Etsi seitakivien valopylväät.`, 'myth');
     if (!cont) setTimeout(() => this.ui.toast('Kaada puita ja kerää kiviä. Nuotio (B) suojaa yöltä.'), 1500);
     this.save();
   }
@@ -496,14 +501,11 @@ class Game {
     this.saveTimer += dt;
     if (this.saveTimer > 15) { this.saveTimer = 0; this.save(); }
 
-    // Ilmassa leijuvaa siitepölyä päivällä, tulikärpäsiä yöllä
-    if (Math.random() < dt * 10) {
+    // Ilmassa leijuvaa siitepölyä päivällä (ei tulikärpäsiä yöllä: niitä ei esiinny Suomessa)
+    if (!this.sky.isNight && Math.random() < dt * 10) {
       const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 14;
       const x = p.pos.x + Math.cos(a) * r, z = p.pos.z + Math.sin(a) * r, y = T.height(x, z) + 0.4 + Math.random() * 2.5;
-      if (y > 0.5) {
-        if (this.sky.isNight) { if (this.biome !== 4 && Math.random() < 0.5) this.particles.emit(x, y, z, 1, 0xc8ff50, { speed: 0.4, up: 0.2, grav: 0, life: 5, spread: 0, glow: 5 }); }
-        else this.particles.emit(x, y, z, 1, 0xfff2c8, { speed: 0.25, up: 0.15, grav: -0.02, life: 6, spread: 0, glow: 1.4 });
-      }
+      if (y > 0.5) this.particles.emit(x, y, z, 1, 0xfff2c8, { speed: 0.25, up: 0.15, grav: -0.02, life: 6, spread: 0, glow: 1.4 });
     }
     this.biome = T.biome(p.pos.x, p.pos.z, p.pos.y);
     // Metsän tiheys kameran ympärillä -> sumu, hämärä ja valonsäteet (sky.forest)
@@ -619,6 +621,7 @@ class Game {
     this.updateCamera(dt);
     this.particles.update(dt);
     if (this.state === 'play' && !this.paused) this.waterfx.update(dt, this.player, this.sky);
+    this.post.waves = this.waterfx.uniforms;
     this.debris.update(dt);
     this.campfires.update(dt, this.player.pos.x, this.player.pos.z, this.sky.night);
     for (let i = this.effects.length - 1; i >= 0; i--) {

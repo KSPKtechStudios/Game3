@@ -142,6 +142,7 @@
   body.touch .slot .label { font-size:7px; }
   body.touch #prompt { top:auto; bottom:64px; font-size:12px; }
   body.touch .controls { display:none; }
+  #seed-input { font-family:inherit; font-size:13px; width:300px; max-width:80vw; margin:8px 0 2px; padding:6px 8px; background:#16110c; color:var(--bone); border:2px solid #6b5236; text-align:center; }
   .tcontrols { display:none; font-size:12px; margin:8px 0; color:#c8bfa8; }
   body.touch .tcontrols { display:block; }
   @media (max-height: 500px) { body.touch #menu .inner { transform:scale(.8); } body.touch .intro { display:none; } }
@@ -173,13 +174,14 @@
   <div class="inner panel">
     <h1>SARAJA</h1>
     <div class="sub">Muinaisten jumalten saari</div>
-    <div class="ver">versio 0.25.0</div>
+    <div class="ver">versio 0.26.0</div>
     <div class="ornament"></div>
     <p class="intro" id="intro"></p>
     <div>
       <button class="btn" id="btn-continue">Jatka</button>
       <button class="btn" id="btn-new">Uusi peli</button>
     </div>
+    <div class="seedrow"><input id="seed-input" placeholder="Maailman siemen (tyhjä = satunnainen)" maxlength="24" autocomplete="off"></div>
     <div><button class="btn small" id="btn-quality">Grafiikka: korkea</button></div>
     <div class="controls">
       <span><b>WASD</b> liiku</span><span><b>Shift</b> juokse</span><span><b>Välilyönti</b> hyppää</span><span><b>Hiiri</b> katso / isku</span>

@@ -19,7 +19,9 @@
 - [ ] Pitkospuut aarnimetsän ja suon halki (käyttäjän referenssikuva)
 - [ ] Varjot huojuvista puista (oma depth-materiaali tuulelle)
 - [ ] Suorituskyvyn mittaus ja optimointi (puiden LOD, varjojen kaskadit)
-- [ ] Vesi: heijastukset, rantavaahto ja aallot
+- [x] Vesi: heijastukset, rantavaahto ja aallot (v0.26: aaltosimulaatio)
+- [x] Siemenellä generoitava iso maailma, laajat biomit ja taskut (v0.26)
+- [ ] Joet maailmaan (uusi generaattori ei vielä tee jokia)
 - [x] Pelaajalle luustoanimaatio ja fotoskannattu pohjamalli (v0.10)
 - [ ] Pelaajalle omat animaatiot: juoksu, hyppy, uinti ja lyönti (nyt kävely + koodattu lepo ja isku)
 - [ ] Hahmon kustomointi: tukka, parta, ihonväri

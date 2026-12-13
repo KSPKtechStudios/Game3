@@ -2,6 +2,17 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.26.0] — 2026-12-13
+### Lisätty
+- Siemenellä generoitavat maailmat (siemenkenttä valikossa) ja 12 km halkaisijan maailma.
+- Laajat biomialueet ja niiden sisällä pieniä suo- ja lampitaskuja; uusi Järvi-biomi.
+- Suolammet: avovetiset lammet suon keskellä, sararannat ja lumpeet.
+### Muutettu
+- Vesi: aaltorenkaat korvattu oikealla aaltosimulaatiolla (vanava, heijastuminen rannoista, syvyyden mukainen nopeus).
+- Maasto 0,5 m verkolla pelaajan lähellä.
+### Poistettu
+- Tulikärpäset.
+
 ## [0.25.0] — 2026-12-12
 ### Lisätty
 - Vesiefektit: loiskahdukset askelista, roiskahdukset hypyistä ja alastuloista, laajenevat aaltorenkaat.

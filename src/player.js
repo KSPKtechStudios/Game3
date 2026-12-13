@@ -372,9 +372,9 @@ export class Player {
     const rr = Math.hypot(pos.x, pos.z), lim = WORLD_RADIUS * 1.05;
     if (rr > lim) { pos.x *= lim / rr; pos.z *= lim / rr; }
 
-    // Maan korkeus samasta 1 m ruudukosta kuin näkyvä maastoverkko (bilineaarinen): tarkka funktio sisältää
+    // Maan korkeus samasta 0,5 m ruudukosta (lähilohkojen tarkkuus) kuin näkyvä maastoverkko (bilineaarinen): tarkka funktio sisältää
     // pienempiä töyssyjä kuin verkko piirtää, mikä nosti ja laski ukkoa koko ajan
-    const R = 1.0, gx0 = Math.floor(pos.x / R) * R, gz0 = Math.floor(pos.z / R) * R, tx = (pos.x - gx0) / R, tz = (pos.z - gz0) / R;
+    const R = 0.5, gx0 = Math.floor(pos.x / R) * R, gz0 = Math.floor(pos.z / R) * R, tx = (pos.x - gx0) / R, tz = (pos.z - gz0) / R;
     const h00 = T.height(gx0, gz0), h10 = T.height(gx0 + R, gz0), h01 = T.height(gx0, gz0 + R), h11 = T.height(gx0 + R, gz0 + R);
     const g2 = (h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz;
     const wasGround = this.onGround;

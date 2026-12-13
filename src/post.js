@@ -116,6 +116,7 @@ const COMP_FS = COMMON + `
   uniform sampler2D tScene; uniform sampler2D tDepth; uniform sampler2D tAO; uniform sampler2D tVol;
   uniform mat4 viewProj; uniform float time; uniform float aoStrength; uniform float ssr;
   uniform vec3 fogColor; uniform vec3 fogSun; uniform float fogDensity; uniform float mist; uniform float bog;
+  uniform sampler2D waveTex; uniform vec2 waveOrigin; uniform float waveSize; uniform float waveActive;
   uniform vec3 lightDir; uniform vec3 lightColor; uniform vec3 skyTop; uniform float sunSpread;
   uniform vec2 halfRes; uniform float near; uniform float far;
   float linZ(vec2 uv){ float z = textureLod(tDepth, uv, 0.0).x; return near * far / (far - z * (far - near)); }
@@ -165,13 +166,23 @@ const COMP_FS = COMMON + `
       // ---- Vesi ----
       vec3 P = camPos + rd * tw;
       vec2 g = waveGrad(P.xz) * mix(1.0, 0.35, smoothstep(40.0, 200.0, tw));
+      // Pelaajan ympärillä simuloitu aaltokenttä (waterfx.js): kallistus korkeuskentän keskeiserotuksista
+      vec2 wuv = (P.xz - waveOrigin) / waveSize; vec2 gw = vec2(0.0);
+      if (waveActive > 0.0 && wuv.x > 0.0 && wuv.y > 0.0 && wuv.x < 1.0 && wuv.y < 1.0) {
+        float e = 1.0 / 128.0;
+        float hl = textureLod(waveTex, wuv - vec2(e, 0.0), 0.0).r, hr = textureLod(waveTex, wuv + vec2(e, 0.0), 0.0).r;
+        float hd = textureLod(waveTex, wuv - vec2(0.0, e), 0.0).r, hu = textureLod(waveTex, wuv + vec2(0.0, e), 0.0).r;
+        float edge = smoothstep(0.0, 0.12, min(min(wuv.x, wuv.y), min(1.0 - wuv.x, 1.0 - wuv.y)));
+        gw = clamp(vec2(hr - hl, hu - hd) / 0.4, vec2(-1.5), vec2(1.5)) * edge * waveActive;
+        g += gw;
+      }
       vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
       float under = dist - tw;
       vec2 ruv = vUv + n.xz * 0.025 * min(under, 1.0);
       vec3 refr = distAt(ruv) > tw ? textureLod(tScene, ruv, 0.0).rgb : col;
       if (sky) under = 60.0;
-      vec3 trans = exp(-under * mix(vec3(0.55, 0.16, 0.12), vec3(2.2, 3.2, 4.5), bog));   // suolla humusvesi: ruskea, nopeasti läpinäkymätön
-      vec3 deep = mix(fogColor * vec3(0.12, 0.3, 0.34), vec3(0.05, 0.032, 0.016), bog);
+      vec3 trans = exp(-under * mix(vec3(0.55, 0.16, 0.12), vec3(1.6, 2.3, 3.2), bog * 0.75));   // suolla humusvesi: ruskea, nopeasti läpinäkymätön
+      vec3 deep = mix(fogColor * vec3(0.12, 0.3, 0.34), vec3(0.05, 0.034, 0.02), bog * 0.75);
       vec3 waterCol = refr * trans + deep * (1.0 - trans);
       // SSR: marssitaan heijastussädettä maailmassa ja verrataan syvyyspuskuriin
       vec3 r = reflect(rd, n); r.y = abs(r.y);
@@ -199,6 +210,10 @@ const COMP_FS = COMMON + `
       float F = 0.02 + 0.98 * pow(1.0 - max(dot(n, -rd), 0.0), 5.0);
       col = mix(waterCol, refl, F);
       col += lightColor * pow(max(dot(r, lightDir), 0.0), 350.0) * 2.5;              // auringon kimallus
+      // aaltojen rinteet: valoa kohti kallistuva puoli heijastaa kirkkaamman taivaan, poispäin tumman -> renkaat erottuvat
+      float wl = dot(gw, normalize(lightDir.xz + vec2(1e-4)));
+      col *= 1.0 + clamp(wl * 0.75, -0.35, 0.45);
+      col += lightColor * pow(max(dot(r, lightDir), 0.0), 40.0) * 0.15 * min(length(gw) * 3.0, 1.0);
       float foam = (1.0 - smoothstep(0.0, 0.14, under)) * (0.6 + 0.4 * sin(P.x * 3.0 + time * 1.5) * sin(P.z * 2.7 - time));
       col += foam * 0.14 * (1.0 - bog) * (fogColor + lightColor * 0.15);   // kapea ja hento; suolla ei vaahtoa
       wp = P; dist = tw; sky = false;
@@ -297,6 +312,7 @@ export class Post {
       ...cu(), tScene: { value: this.rtScene.texture }, tDepth: { value: depth }, tAO: { value: this.white }, tVol: { value: this.black },
       viewProj: { value: new THREE.Matrix4() }, time: { value: 0 }, aoStrength: { value: 0.35 }, ssr: { value: 1 },
       fogColor: { value: new THREE.Color() }, fogSun: { value: new THREE.Color() }, fogDensity: { value: 0.005 }, mist: { value: 0.2 }, bog: { value: 0 },
+      waveTex: { value: null }, waveOrigin: { value: new THREE.Vector2(1e9, 1e9) }, waveSize: { value: 25.6 }, waveActive: { value: 0 },
       lightDir: { value: new THREE.Vector3() }, lightColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() }, sunSpread: { value: 5 },
       halfRes: { value: new THREE.Vector2(hw, hh) }, near: { value: 0.1 }, far: { value: 800 },
     });
@@ -386,6 +402,8 @@ export class Post {
     cu.time.value = sky.elapsed;
     cu.fogColor.value.copy(sky.fogColor); cu.fogSun.value.copy(sky.fogSun);
     cu.fogDensity.value = sky.fogDensity; cu.mist.value = sky.mist; cu.bog.value = sky.bog || 0;
+    const wv = this.waves;
+    if (wv) { cu.waveTex.value = wv.tex; cu.waveOrigin.value.copy(wv.origin); cu.waveSize.value = wv.size; cu.waveActive.value = wv.active; }
     cu.lightDir.value.copy(lightDir); cu.lightColor.value.copy(lightCol);
     cu.skyTop.value.copy(sky.uniforms.top.value);
     cu.sunSpread.value = sky.sunSpread;
