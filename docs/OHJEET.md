@@ -194,3 +194,7 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 83. (Liitteenä naps1.mp3 ja selaa.mp3.) Kun menussa painaa nappulaa, kuuluu naps1, ja kun hiirellä hoveraa jonkun
     nappulan yli, kuuluu aina selaa. Niissä on pientä kohinaa taustalla, mutta ei kovaa; sen voi yrittää leikata.
 84. Eiku se napsahdus on se selaus.
+85. (Liitteenä menubeta.mp3.) Kuka tässä nyt huijaa, kun nuo eivät kuulosta ollenkaan niiltä ääniltä, jotka annoin, vai
+    ovatko ne niin kovalla? Laita ne kuntoon. Nyt on tällainen (luultavasti ei lopullinen) placeholder-menumusiikki.
+    Musiikki hiljemmalle tai klikkaukset kovemmalle: kriteerit ovat, että klikkaukset ja hover-ääni erottuvat
+    joukosta ja ettei mikään (musiikki tai napsahdukset) tule liian lujaa.

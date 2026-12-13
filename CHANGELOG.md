@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.14] — 2026-12-13
+### Lisätty
+- Valikkoon placeholder-musiikki (alkaa ensimmäisestä painalluksesta, häipyy pelin alkaessa).
+### Korjattu
+- Valikon äänet kuulostivat vääriltä ja kohinaisilta: liiallinen vahvistus poistettu, kohinanpoisto ja luonnollinen häntä. Tasot mitoitettu musiikkiin nähden.
+
 ## [0.30.13] — 2026-12-13
 ### Muutettu
 - Valikon äänet toisin päin: napsahdus kuuluu selatessa (hiiri painikkeen päälle, nuolet), toinen ääni painettaessa.

@@ -4,6 +4,7 @@
 // (riimut, viivat) ovat vektoreita.
 import korvenNuotio from '../assets/menu/korven_nuotio.webp';
 import sammonRyosto from '../assets/menu/sammon_ryosto.webp';
+import { MENU_VOL } from './audio.js';
 import cinzel600 from '../assets/fonts/cinzel-latin-600-normal.woff2';
 import cinzel700 from '../assets/fonts/cinzel-latin-700-normal.woff2';
 import garamondIt from '../assets/fonts/eb-garamond-latin-400-italic.woff2';
@@ -178,16 +179,17 @@ export class Menu {
     // avataan silloin (ilman maailman ääniä). Hiiri painikkeen päälle tai nuolinäppäin = naps-tiedosto (selausääni),
     // painallus = selaa-tiedosto.
     const sfx = game.sfx;
-    addEventListener('pointerdown', () => { if (this.active) sfx.init(false); }, true);
-    addEventListener('keydown', () => { if (this.active) sfx.init(false); }, true);
+    const wake = () => { if (this.active) { sfx.init(false); sfx.menuMusic(true); } };
+    addEventListener('pointerdown', wake, true);
+    addEventListener('keydown', wake, true);
     for (const list of Object.values(this.buttons)) for (const id of list) {
       const el = this.$(id);
-      el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sfx.uiSound('naps', 0.5); });
+      el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sfx.uiSound('naps', MENU_VOL.hover); });
       el.addEventListener('mouseenter', () => this.select(id));
       el.addEventListener('focus', () => this.select(id));
-      el.addEventListener('click', () => sfx.uiSound('selaa', 0.9));
+      el.addEventListener('click', () => sfx.uiSound('selaa', MENU_VOL.press));
     }
-    this.$('btn-bye').addEventListener('click', () => sfx.uiSound('selaa', 0.9));
+    this.$('btn-bye').addEventListener('click', () => sfx.uiSound('selaa', MENU_VOL.press));
     addEventListener('keydown', (e) => this.key(e));
     for (const id in this.labels) setLabel(this.$(id), this.labels[id]);
     this.$('msub').textContent = 'Muinaisten jumalten saari';
@@ -250,8 +252,8 @@ export class Menu {
     if (!this.active || !this.$('settings').classList.contains('hidden') || document.activeElement?.id === 'seed-input') return;
     const ids = this.buttons[this.list].filter((id) => this.$(id).style.display !== 'none');
     let i = ids.indexOf(this.sel);
-    if (e.code === 'ArrowDown' || e.code === 'KeyS') { this.select(ids[(i + 1) % ids.length]); this.g.sfx.uiSound('naps', 0.5); e.preventDefault(); }
-    else if (e.code === 'ArrowUp' || e.code === 'KeyW') { this.select(ids[(i - 1 + ids.length) % ids.length]); this.g.sfx.uiSound('naps', 0.5); e.preventDefault(); }
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') { this.select(ids[(i + 1) % ids.length]); this.g.sfx.uiSound('naps', MENU_VOL.hover); e.preventDefault(); }
+    else if (e.code === 'ArrowUp' || e.code === 'KeyW') { this.select(ids[(i - 1 + ids.length) % ids.length]); this.g.sfx.uiSound('naps', MENU_VOL.hover); e.preventDefault(); }
     else if ((e.code === 'Enter' || e.code === 'Space') && this.sel) { this.$(this.sel).click(); e.preventDefault(); }
     else if (e.code === 'Escape' && this.list !== 'mmain') this.show('mmain');
   }
@@ -266,6 +268,7 @@ export class Menu {
     if (v === this.active) return;
     this.active = v;
     clearTimeout(this.timer);
+    this.g.sfx.menuMusic(v);           // takaisin valikkoon: musiikki jatkuu (jos ääni on jo sallittu)
     if (v) { this.show('mmain'); this.layers.forEach((l) => { l.style.opacity = 0; l.getAnimations().forEach((a) => a.cancel()); }); this.next(true); }
     else this.layers.forEach((l) => l.getAnimations().forEach((a) => a.cancel()));
   }

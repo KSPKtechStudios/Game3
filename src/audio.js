@@ -3,6 +3,12 @@
 import huminaMp3 from '../assets/audio/humina.mp3';
 import napsWav from '../assets/audio/valikko_naps.wav';
 import selaaWav from '../assets/audio/valikko_selaa.wav';
+import musiikkiMp3 from '../assets/audio/valikko_musiikki.mp3';
+
+// Valikon äänitasot (master 0.5 päälle). Mitoitettu niin, että musiikki soi noin -31 dBFS RMS:llä, painallus on noin
+// 8 dB sen yläpuolella ja hover-napsahduksen terävä isku (huippu noin -10 dBFS) erottuu selvästi. Mikään ei käy
+// lähellä täyttä tasoa. Ks. LOKI v0.30.14.
+export const MENU_VOL = { music: 0.35, hover: 0.7, press: 0.85 };
 export class Sfx {
   constructor() { this.ctx = null; this.muted = false; }
 
@@ -35,6 +41,35 @@ export class Sfx {
       src.buffer = buf; g.gain.value = vol;
       src.connect(g); g.connect(this.master); src.start();
     });
+  }
+
+  // Valikkomusiikki: soitetaan audio-elementistä (suoratoisto: koko kappaleen purku veisi ~70 Mt muistia),
+  // ohjataan äänikontekstin kautta, jotta äänenvoimakkuus ja mykistys toimivat kaikilla laitteilla.
+  menuMusic(on) {
+    if (on) {
+      if (!this.ctx || this.musOn) return;
+      if (!this.musEl) {
+        this.musEl = new Audio(URL.createObjectURL(new Blob([musiikkiMp3], { type: 'audio/mpeg' })));
+        this.musEl.loop = true;
+        this.musGain = this.ctx.createGain(); this.musGain.gain.value = 0;
+        try { this.ctx.createMediaElementSource(this.musEl).connect(this.musGain); } catch { return; }
+        this.musGain.connect(this.master);
+      }
+      this.musOn = true;
+      clearTimeout(this.musStop);
+      this.musEl.play().catch(() => { this.musOn = false; });
+      this.ramp(this.musGain, MENU_VOL.music, 2.5);
+    } else {
+      if (!this.musEl || !this.musOn) return;
+      this.musOn = false;
+      this.ramp(this.musGain, 0, 1.5);
+      clearTimeout(this.musStop);
+      this.musStop = setTimeout(() => { if (!this.musOn) this.musEl.pause(); }, 1700);
+    }
+  }
+  ramp(gain, v, sec) {
+    const t = this.ctx.currentTime, g = gain.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + sec);
   }
 
   startWorld() {

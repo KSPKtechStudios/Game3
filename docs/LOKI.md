@@ -1215,3 +1215,40 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
     koska ääni toistuu usein).
   - Painallus soittaa `valikko_selaa.wav`-tiedoston (0,9).
 - Testattu Playwrightissa: hover ja nuolet 87 ms (naps), klikkaus 53 ms (selaa).
+
+## v0.30.14 — Valikon äänet uudelleen, placeholder-menumusiikki
+
+- **Miksi äänet eivät kuulostaneet omilta:**
+  - v0.30.12 normalisoi molempien huipun −1 dB:iin.
+    - Selaa-tiedoston alkuperäinen huippu oli −41 dB, joten vahvistus oli +40 dB ja kohina nousi −68:sta noin
+      −28 dB:iin. Ääni oli käytännössä kohinapurske.
+    - Naps vahvistettiin +16 dB.
+  - Rajaus oli lisäksi tiukka ja häivytys jyrkkä, joten luonnollinen häntä katkesi.
+- **Uusi käsittely:**
+  - Kohinanpoisto spektrivähennyksellä:
+    - STFT 1024/256
+    - kohinaprofiili hiljaisista osista (90. persentiili)
+    - ylivähennys 2, lattia 0,03
+    - vahvistus tasoitettu ajassa ja taajuudessa, ettei synny piippauksia
+  - Kohina laski noin 30 dB.
+  - Rajaus äänen koko pituudelta (naps 117 ms, selaa 66 ms): 2 ms häivytys alkuun ja kosinihäivytys hännän loppuun.
+  - Taso 30 ms RMS −16 dBFS, mutta huippu enintään −1 dBFS. Naps rajautui huippuun (+16,9 dB), selaa +42,3 dB.
+  - Selaan kohinapohja on nyt noin −58 dBFS (ennen noin −28).
+- **Menumusiikki:**
+  - `menubeta.mp3` (3:08, alkuperäinen −15,8 LUFS, huippu −2,2 dBFS) pakattu 96 kbps:iin
+    (`assets/audio/valikko_musiikki.mp3`, 2,3 Mt).
+  - Soitetaan `<audio>`-elementistä silmukkana äänikontekstin kautta: voimakkuus ja mykistys toimivat, eikä koko
+    kappaletta pureta muistiin (noin 70 Mt).
+  - Alkaa 2,5 s häivytyksellä ensimmäisestä painalluksesta tai näppäimestä valikossa; selain ei salli aiemmin.
+  - Häipyy 1,5 s:ssa pelin alkaessa ja jatkaa samasta kohdasta, kun palataan valikkoon.
+- **Tasot (`MENU_VOL`, master 0,5 päälle):** musiikki 0,35, hover 0,7, painallus 0,85.
+  - Mitattu selaimen lähdöstä Playwrightissa (AnalyserNode masterin perässä):
+
+    | Ääni | Huippu | RMS |
+    |---|---|---|
+    | Musiikki | −25…−28 dBFS | −35…−38 dBFS |
+    | Hover | −10,4 dBFS | |
+    | Painallus | −12,1 dBFS | 150 ms ikkunassa −29 dBFS |
+
+  - Napsahdukset ovat noin 14 dB musiikin huippuja korkeammalla, eikä mikään käy lähellä täyttä tasoa.
+- **Pelitiedosto:** kasvoi 5,9 → 8,8 Mt musiikin takia. Lopullisen musiikin voi pakata pienemmäksi.
