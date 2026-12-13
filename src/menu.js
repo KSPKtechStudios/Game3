@@ -135,28 +135,21 @@ function ruleSvg() {
   return `<span class="rn">${birdSvg()}</span><span class="ln"></span><span class="dm"></span><span class="ln"></span><span class="rn">${birdSvg(true)}</span>`;
 }
 
-// Painikkeen teksti: viiva - teksti - viiva (lyhyet kultaviivat ja hehku näkyvät vain valitussa)
+// Painikkeen teksti: viiva - teksti - viiva. Valitussa lyhyet kultaviivat, matala nuotionhehku alhaalta ja
+// tekstistä nousevia pieniä kipinöitä (pelkkää CSS:ää).
 export function setLabel(el, text) {
   el.dataset.label = text;
   el.setAttribute('aria-label', text);
-  el.innerHTML = '<span class="arr"></span><span class="t"></span><span class="arr r"></span>';
+  el.innerHTML = '<span class="arr"></span><span class="t"></span><span class="arr r"></span><span class="emb"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
   el.querySelector('.t').textContent = text;
 }
 
+// Kuvan nimi ja yksi nippelitieto kuvasta (oikea yläkulma, vaihtuu kuvan mukana)
 const SLIDES = [
-  { src: korvenNuotio, pos: '75% 50%', name: 'Korven nuotio' },   // nuotio ja tietäjä oikealla, valikon alla polku
-  { src: sammonRyosto, pos: '50% 40%', name: 'Sammon ryöstö' },
-];
-const TIPS = [
-  'Seitakivien valopylväät näkyvät kauas korven yli. Herätä viisi seitaa, niin Sampo herää.',
-  'Nuotio (B) suojaa yöltä: hiidet eivät uskalla tulen valoon.',
-  'Väinämöisen laulu (Q) karkottaa lähellä vaanivat hiidet hetkeksi.',
-  'Louhi, Pohjolan emäntä, muuttui suureksi kotkaksi ja lensi Sammon ryöstäjien perään.',
-  'Ukko, ylijumala, jyrisee ukkosessa. Myrskyssä kannattaa hakeutua suojaan.',
-  'Tapio, metsän kuningas, antaa korven antimia sille, joka kunnioittaa salon rauhaa.',
-  'Kalevalan Sampo jauhoi jauhoja, suolaa ja rahaa: yhden purnullisen joka päivä.',
-  'Tuonen virta erottaa elävien maan Manalasta. Tuonen tytti saattaa sinut takaisin rannalle.',
-  'Mustikat ja lakat palauttavat voimia (F). Suolla lakka kypsyy mättäillä.',
+  { src: korvenNuotio, pos: '75% 50%', name: 'Korven nuotio',   // nuotio ja tietäjä oikealla, valikon alla polku
+    fact: 'Korpinen leiripaikka, jossa tietäjä lämmittelee ja haukka vahtii eväitä. ”Tuli on hyvä renki, mutta huono isäntä.”' },
+  { src: sammonRyosto, pos: '50% 40%', name: 'Sammon ryöstö',
+    fact: 'Mukailee Akseli Gallen-Kallelan maalausta Sammon puolustus (1896): Louhi lentää kotkana veneen perään, ja kamppailussa Sampo särkyy mereen.' },
 ];
 
 const SHOW = 11;   // s / kuva
@@ -236,7 +229,7 @@ export class Menu {
     this.g.sfx.uiSound('naps', MENU_VOL.hover);
   }
 
-  // Kuvan nimi ja vinkki: häivytetään pois, vaihdetaan ja häivytetään esiin
+  // Kuvan nimi ja tieto: häivytetään pois, vaihdetaan ja häivytetään esiin
   caption(name, tip) {
     const box = this.$('mcap');
     box.classList.remove('on');
@@ -311,7 +304,7 @@ export class Menu {
     el.animate([{ transform: `scale(${z0}) ${p0}${fl}` }, { transform: `scale(${z1}) ${p1}${fl}` }], { duration: T, easing: 'linear', fill: 'forwards' });
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: (first ? 2.2 : FADE) * 1000, easing: 'ease-in-out', fill: 'forwards' });
     if (!first) prev.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE * 1000, delay: FADE * 600, easing: 'ease-in', fill: 'forwards' });
-    this.caption(s.name, TIPS[(this.tip = ((this.tip ?? Math.floor(Math.random() * TIPS.length)) + 1) % TIPS.length)]);
+    this.caption(s.name, s.fact);
     this.top = 1 - this.top; this.idx = (this.idx + 1) % SLIDES.length; this.n++;
     this.timer = setTimeout(() => this.next(), SHOW * 1000);
   }

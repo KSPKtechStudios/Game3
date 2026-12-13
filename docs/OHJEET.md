@@ -210,3 +210,8 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     painiketekstien päihin, vaan ainoastaan hehku ja lyhyet viivat päissä riittävät. Hehku tarvitsee häivytyksen.
     Pitkän viivan ja tekstin "Muinaisten jumalten saari" (joka ei ole täysin keskellä) voisi siirtää vähän ylemmäs,
     lähemmäs logoa.
+91. Kuvien selitykset saisivat olla pienemmällä tekstillä, etteivät ne pompppaa silmille; hyvä paikka olisi oikea
+    yläkulma. Pelivinkkejä ei tarvita, vaan yksi nippelitieto kuvasta. Esimerkiksi Sammon ryöstössä, että se
+    perustuu Akseli Gallen-Kallelan 1905 maalaamaan tauluun (loput saa keksiä). Toisessa kuvassa vaikka "korpinen
+    leiripaikka" ja jotain hauskaa kuvasta tai jokin lausahdus.
+92. Onko painikkeiden hehku ehkä hieman liian AI-tyypillinen? Saisiko siihen jonkin kivan pienen twiikin?

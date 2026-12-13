@@ -2,6 +2,11 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.18] — 2026-12-13
+### Muutettu
+- Kuvan nimi ja nippelitieto (pelivinkkien sijaan) pienenä oikeassa yläkulmassa.
+- Valinnan hehku matalaksi nuotionhehkuksi, ja tekstistä nousee pieniä kipinöitä.
+
 ## [0.30.17] — 2026-12-13
 ### Muutettu
 - Valikko: alaotsikko ja koristeviiva keskitetty logoon ja nostettu lähemmäs sitä, linnut viivan tasolle, valinnassa lyhyet viivat lintujen sijaan, hehku häivyttyy pehmeästi.

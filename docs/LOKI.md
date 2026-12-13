@@ -1312,3 +1312,21 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Opacity häivyttyy 0,5 s:ssa.
   - Mitattu: vanha valinta 1 → 0,37 → 0 ja uusi 0 → 0,63 → 1 (200 / 600 ms).
   - Myös tekstin väri ja hehku vaihtuvat 0,4 s:n siirtymällä.
+
+## v0.30.18 — Kuvatekstit oikeaan yläkulmaan, nuotionhehku ja kipinät
+
+- **Kuvatekstit (ohje 91):** pelivinkkien tilalla yksi nippelitieto kuvasta (`SLIDES[].fact`).
+  - Teksti on pienenä ja hillittynä oikeassa yläkulmassa: nimi 10–14 px kultaisella Cinzelillä, tieto
+    11–15 px EB Garamond -kursiivilla, peittävyys 0,88 ja leveys enintään 30 vw.
+  - Sammon ryöstö: "Mukailee Akseli Gallen-Kallelan maalausta Sammon puolustus (1896): Louhi lentää kotkana
+    veneen perään, ja kamppailussa Sampo särkyy mereen."
+    - Käyttäjä mainitsi vuoden 1905, mutta maalaus Sammon puolustus on vuodelta 1896. Kerrottu käyttäjälle.
+  - Korven nuotio: "Korpinen leiripaikka, jossa tietäjä lämmittelee ja haukka vahtii eväitä. ”Tuli on hyvä renki,
+    mutta huono isäntä.”"
+- **Hehku (ohje 92):** iso pehmeä oranssi pallo tekstin takana näytti geneeriseltä.
+  - Tilalla on matala nuotionhehku tekstin alla: litteä ellipsi, joka häipyy ennen laatikon reunaa, eikä se valu
+    viereisille riveille. Se lepattaa pystysuunnassa alhaalta päin.
+  - Tekstin oma oranssi hehku on hillitympi.
+  - **Kipinät:** valitusta tekstistä nousee kuusi pientä 2 px hiillosta eri tahtiin (2,3–3,4 s): ne kohoavat
+    noin 2 em heiluen, pienenevät ja sammuvat. Pelkkää CSS:ää. Häivyttyvät esiin ja pois valinnan mukana, ja
+    `prefers-reduced-motion` piilottaa ne.

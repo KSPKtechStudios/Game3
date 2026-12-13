@@ -52,22 +52,39 @@
     background:linear-gradient(to left, #ffd88a, rgba(255,200,120,0)); box-shadow:0 1px 1px rgba(0,0,0,.6); transition:opacity .45s ease, transform .45s ease; }
   .pbtn .arr.r { transform-origin:left center; background:linear-gradient(to right, #ffd88a, rgba(255,200,120,0)); }
   .pbtn.sel .arr { opacity:1; transform:none; }
-  .pbtn.sel { color:#ffd88a; text-shadow:0 2px 2px rgba(0,0,0,.95), 0 0 14px rgba(255,150,50,.55), 0 0 2px rgba(255,200,120,.6); }
-  /* soihtuhehku tekstin takana: häivytys sisään ja ulos (opacity), lepatus erikseen (transform, filter) */
-  .pbtn::before { content:''; position:absolute; z-index:-1; left:-4%; right:-4%; top:-55%; bottom:-55%; opacity:0; transition:opacity .5s ease;
-    background: radial-gradient(closest-side, rgba(255,150,55,.42) 0%, rgba(230,100,35,.22) 42%, rgba(170,55,20,.07) 72%, rgba(160,50,20,0) 100%);
-    animation: torch 2.6s ease-in-out infinite; }
+  .pbtn.sel { color:#ffd88a; text-shadow:0 2px 2px rgba(0,0,0,.95), 0 0 10px rgba(255,150,50,.35), 0 0 2px rgba(255,200,120,.45); }
+  /* nuotionhehku: matala, alhaalta tekstin alle osuva valo (ei iso pallo); häivytys opacitylla, lepatus erikseen */
+  .pbtn::before { content:''; position:absolute; z-index:-1; left:6%; right:6%; top:25%; bottom:-12%; opacity:0; transition:opacity .5s ease;
+    background: radial-gradient(ellipse 52% 46% at 50% 54%, rgba(255,140,45,.30) 0%, rgba(200,80,25,.12) 50%, rgba(160,50,20,0) 100%);
+    animation: torch 2.6s ease-in-out infinite; transform-origin:50% 100%; }
   .pbtn.sel::before { opacity:1; }
-  @keyframes torch { 0%,100% { transform:scale(1); filter:brightness(.92); } 22% { transform:scale(1.04,1.02); filter:brightness(1.05); }
-    41% { transform:scale(.98); filter:brightness(.8); } 63% { transform:scale(1.03,1); filter:brightness(1); } 80% { filter:brightness(.86); } }
+  @keyframes torch { 0%,100% { transform:scaleY(1); filter:brightness(.92); } 22% { transform:scale(1.03,1.08); filter:brightness(1.06); }
+    41% { transform:scaleY(.94); filter:brightness(.8); } 63% { transform:scale(1.02,1.04); filter:brightness(1); } 80% { filter:brightness(.86); } }
+  /* kipinät: muutama pieni hiillos nousee tekstistä ja sammuu, kuin nuotiosta */
+  .pbtn .emb { position:absolute; left:10%; right:10%; bottom:20%; height:0; pointer-events:none; opacity:0; transition:opacity .5s ease; }
+  .pbtn.sel .emb { opacity:1; }
+  .pbtn .emb i { position:absolute; bottom:0; width:2px; height:2px; background:#ffc061; box-shadow:0 0 3px 1px rgba(255,130,40,.7);
+    opacity:0; animation:ember 2.6s linear infinite; animation-play-state:paused; }
+  .pbtn.sel .emb i { animation-play-state:running; }
+  .pbtn .emb i:nth-child(1) { left:8%;  animation-delay:-.2s; }
+  .pbtn .emb i:nth-child(2) { left:27%; animation-delay:-1.5s; animation-duration:3.1s; }
+  .pbtn .emb i:nth-child(3) { left:45%; animation-delay:-.8s; animation-duration:2.3s; }
+  .pbtn .emb i:nth-child(4) { left:62%; animation-delay:-2.1s; }
+  .pbtn .emb i:nth-child(5) { left:80%; animation-delay:-1.1s; animation-duration:3.4s; }
+  .pbtn .emb i:nth-child(6) { left:95%; animation-delay:-.4s; animation-duration:2.8s; }
+  @keyframes ember { 0% { opacity:0; transform:translate(0, 0) scale(1); } 12% { opacity:.95; }
+    45% { transform:translate(3px, -.9em) scale(.9); } 70% { opacity:.7; transform:translate(-2px, -1.4em) scale(.7); }
+    100% { opacity:0; transform:translate(2px, -2em) scale(.4); } }
+  @media (prefers-reduced-motion: reduce) { .pbtn .emb { display:none; } }
   .pbtn:active { transform: translate(1px, 2px); }
-  #mcap { position:absolute; z-index:4; right:5vw; bottom:calc(14px + 2.4em); max-width:min(46vw, 540px); text-align:right;
-    display:flex; flex-direction:column; align-items:flex-end; gap:4px; opacity:0; transform:translateY(6px); transition:opacity 1.2s ease, transform 1.2s ease; pointer-events:none; }
-  #mcap.on { opacity:1; transform:none; }
-  #mcap-name { font-family:var(--cinzel); font-weight:600; font-size:clamp(13px, 2.2vh, 21px); letter-spacing:.22em; text-transform:uppercase;
-    color:#cdd5da; text-shadow:0 2px 2px #000, 0 0 12px rgba(0,0,0,.8); }
-  #mcap-tip { font-family:var(--garamond); font-style:italic; font-size:clamp(13px, 2.1vh, 19px);
-    line-height:1.4; color:#ddd2ba; text-shadow:0 1px 2px #000, 0 0 12px rgba(0,0,0,.85); }
+  /* kuvan nimi ja nippelitieto: pienenä oikeassa yläkulmassa, ei pomppaa silmille */
+  #mcap { position:absolute; z-index:4; right:clamp(14px, 3vw, 44px); top:clamp(12px, 3vh, 34px); max-width:min(30vw, 360px); text-align:right;
+    display:flex; flex-direction:column; align-items:flex-end; gap:3px; opacity:0; transform:translateY(-4px); transition:opacity 1.2s ease, transform 1.2s ease; pointer-events:none; }
+  #mcap.on { opacity:.88; transform:none; }
+  #mcap-name { font-family:var(--cinzel); font-weight:600; font-size:clamp(10px, 1.55vh, 14px); letter-spacing:.22em; text-transform:uppercase;
+    color:#d6a453; text-shadow:0 1px 2px #000, 0 0 10px rgba(0,0,0,.85); }
+  #mcap-tip { font-family:var(--garamond); font-style:italic; font-size:clamp(11px, 1.6vh, 15px);
+    line-height:1.35; color:#d3c9b2; text-shadow:0 1px 2px #000, 0 0 10px rgba(0,0,0,.9); }
   #menu .intro { display:none; }
   #menu .ver { position:absolute; z-index:4; right:16px; bottom:12px; font-family:var(--cinzel); font-weight:600; font-size:11px; color:#8a8070; letter-spacing:.2em; }
   #bye { position:fixed; inset:0; z-index:40; background:#020203; display:flex; align-items:center; justify-content:center; animation: byein 1.4s ease-out; }
@@ -244,7 +261,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.30.17</div>
+  <div class="ver">versio 0.30.18</div>
 </div>
 <div id="bye" class="hidden">
   <div class="byebox"><div id="byetitle"></div><p>Saraja jää odottamaan. Voit nyt sulkea välilehden.</p>
