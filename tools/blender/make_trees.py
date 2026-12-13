@@ -606,20 +606,64 @@ def matas(name, seed):
     export(name, b.tris, False)
 
 
+def spray(b, base, d, L, W, roll, droop=0.08, rows=3):
+    """Oksasuihkukortti: tyvi oksassa (v = 0), kärki ulkona (v = 1); kevyesti V:lle taitettu ja kärjestä nuokkuva."""
+    side = d.cross(UP)
+    side = Vector((1, 0, 0)) if side.length < 1e-4 else side.normalized()
+    side = Matrix.Rotation(roll, 3, d) @ side
+    nrm = side.cross(d).normalized()
+    sp, le, ri = [], [], []
+    for i in range(rows + 1):
+        t = i / rows
+        p = base + d * (L * t) - UP * (L * droop * t * t)
+        w = W * (0.35 + 0.65 * math.sin(min(1.0, 0.15 + t) * math.pi * 0.85))
+        f = nrm * (w * 0.15)
+        sp.append(p); le.append(p - side * (w * 0.5) - f); ri.append(p + side * (w * 0.5) - f)
+    for i in range(rows):
+        v0, v1 = i / rows, (i + 1) / rows
+        b.face([le[i], sp[i], sp[i + 1], le[i + 1]], [(0, v0), (0.5, v0), (0.5, v1), (0, v1)])
+        b.face([sp[i], ri[i], ri[i + 1], sp[i + 1]], [(0.5, v0), (1, v0), (1, v1), (0.5, v1)])
+
+
 def kataja(name, seed):
-    """Kataja (~1,6 m): epäsäännöllinen pylväs, tiheät neulastupsut; lyhyt runko."""
+    """Kataja (~1,5 m): monirunkoinen, epäsäännöllinen pylväs. 3-5 harmaanruskeaa runkoa nousee yhteisestä
+    tyvestä (näkyvät alhaalla), niistä lyhyet ylöspäin kaartuvat sivuhaarat, joiden varrella piikikkäät
+    oksasuihkut. Tyvellä harvempaa, jotta rungot erottuvat (ei levymäistä möhkälettä ilman runkoa)."""
     rng = random.Random(seed)
     reset()
     tb, fb = Builder(), Builder()
-    tube(tb, [Vector((0, 0, 0)), Vector((0.03, 0.02, 0.5))], [0.06, 0.035], 5, v_scale=0.5, u_repeat=0.5)
-    H = 1.6
-    for k in range(34):
-        z = rng.uniform(0.25, H)
-        rad = 0.42 * (1 - (z / H) ** 1.6) + 0.06
-        a = rng.uniform(0, math.tau)
-        rr = rad * rng.uniform(0.3, 1.0)
-        c = Vector((math.cos(a) * rr + 0.04 * math.sin(z * 3), math.sin(a) * rr, z))
-        tuft(fb, c, rng.uniform(0.32, 0.5) * (1 - z / H * 0.4), rng, 3)
+    stems = 4
+    for k in range(stems):
+        a = k / stems * math.tau + rng.uniform(-0.5, 0.5)
+        H = rng.uniform(1.15, 1.65) * (1.0 if k else 1.08)
+        lean = rng.uniform(0.06, 0.16)
+        o = Vector((math.cos(a), math.sin(a), 0))
+        pts = []
+        for i in range(6):
+            t = i / 5
+            wob = Vector((math.cos(a + 1.6), math.sin(a + 1.6), 0)) * math.sin(t * 4.0 + k) * 0.035
+            pts.append(o * (0.03 + lean * math.sin(t * 1.4) * H) + wob + UP * (t * H))
+        tube(tb, pts, [0.045, 0.036, 0.028, 0.02, 0.013, 0.007], 6, v_scale=0.25, u_repeat=1.0)
+        # sivuhaarat ja oksasuihkut
+        nb = int(H / 0.13)
+        for i in range(nb):
+            t = (i + 0.5) / nb
+            z = 0.22 + (H - 0.3) * t
+            c = axis_at(pts, z)
+            ba = a + i * 2.39996 + rng.uniform(-0.4, 0.4)
+            rad = (0.3 * (1 - t ** 1.7) + 0.08) * rng.uniform(0.75, 1.1)
+            d = Vector((math.cos(ba), math.sin(ba), 0)) * 0.75 + UP * rng.uniform(0.55, 0.95)
+            d.normalize()
+            tip = c + d * rad
+            tube(tb, [c, c.lerp(tip, 0.5) + UP * 0.02, tip], [0.012, 0.008, 0.004], 3, v_scale=0.25, v_off=0.3)
+            L = rng.uniform(0.36, 0.5) * (1 - t * 0.35)
+            spray(fb, c + d * (rad * 0.15), d, L, L * rng.uniform(0.75, 0.95), rng.uniform(-0.5, 0.5))
+            if t > 0.12 and rng.random() < 0.7:      # toinen, pystympi suihku haaran kärjestä
+                d2 = (d + UP * 0.6 + Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), 0))).normalized()
+                spray(fb, c.lerp(tip, 0.6), d2, L * 0.85, L * 0.7, rng.uniform(-1.2, 1.2))
+        for j in range(2):                            # latvasuihkut
+            d = (UP + Vector((rng.uniform(-0.35, 0.35), rng.uniform(-0.35, 0.35), 0))).normalized()
+            spray(fb, pts[-2], d, rng.uniform(0.3, 0.4), 0.26, j * 1.57 + rng.uniform(-0.3, 0.3), droop=0.02)
     tb.finish('trunk', 'bark')
     fb.finish('foliage', 'needles')
     export(name, tb.tris + fb.tris, False)

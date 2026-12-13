@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { BIOME } from './terrain.js';
 import { hash2 } from './noise.js';
 import { grassBladeTexture, fernTexture, cottonGrassTexture } from './textures.js';
-import { wind, windState, cameraFade, grassPhase, trail, TRAIL_N, trampleGLSL } from './materials.js';
+import { wind, windState, cameraFade, grassPhase, trail, TRAIL_N, grassTrampleGLSL } from './materials.js';
 import { surface } from './world.js';
 
 const PATCH = 16, CELL = 0.8;
@@ -38,7 +38,7 @@ function makeFern() {
   return g;
 }
 
-// flat = kuinka paljon kasvi lyttääntyy, kun sen päältä kävellään (ruoho paljon, saniainen ja tupasvilla vähemmän)
+// flat = kuinka paljon kasvi lyttääntyy, kun sen päältä kävellään (ruoho paljon, tupasvilla vähemmän; saniainen 0 = ei taitu)
 function cardMaterial(tex, key, sway, flat = 0.92) {
   const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
@@ -57,7 +57,7 @@ function cardMaterial(tex, key, sway, flat = 0.92) {
       float wave = 0.7 + 0.3 * sin(uTime * 3.0 - dot(ip.xz, vec2(uWind.x, uWind.y)) * 0.25);
       transformed += wLocal * uWind.z * 0.5 * k * wave;
       transformed.y -= uWind.z * 0.15 * k * wave;
-      ${trampleGLSL(TRAIL_N, 0.75, 1.35 * flat, 0)}`);
+      ${flat > 0 ? grassTrampleGLSL(TRAIL_N, 0.65, 1.4 * flat) : ''}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
   };
   mat.customProgramCacheKey = () => key;
@@ -88,7 +88,7 @@ export class Grass {
     this.geo = makeCard();
     const mat = cardMaterial(grassBladeTexture(), 'grass', 1);
     this.fernGeo = makeFern();
-    this.fernMat = cardMaterial(fernTexture(), 'fern2', 0.35, 0.45);
+    this.fernMat = cardMaterial(fernTexture(), 'fern3', 0.35, 0);   // saniainen ei lyty jalkoihin
     this.cottonMat = cardMaterial(cottonGrassTexture(), 'cotton', 0.8, 0.6);
     this.mat = mat;
   }

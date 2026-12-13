@@ -1006,3 +1006,35 @@ Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
   - lämmin ja hieman sakeampi auer
   - aivan pieni väreily vain kaukana taivaanrannassa (yli 50 m, katse lähes vaakatasossa), jotta ei tule
     Sahara-tunnelmaa.
+
+## v0.30.5 — Uusi kataja, ruoho kaatuu korsittain, vakaampi vesi
+
+- **"Pikkukuusi ilman runkoa" (ohje 71):** kasvi oli taas kataja. Korjattava oli malli itse, ei materiaali:
+  - Lehvästö oli 34 kohdan ristikkäisiä 0,3–0,5 m neliökortteja.
+  - Kortit käyttivät neulastekstuuria, joka on lähes kokonaan läpinäkymätön, joten kortit näkyivät tummina
+    levyinä.
+  - Runko oli vain 0,5 m tynkä, joka jäi korttien sisään.
+
+  Uusi `kataja` (make_trees.py):
+  - neljä harmaanruskeaa runkoa yhteisestä tyvestä
+  - lyhyet ylöspäin kaartuvat sivuhaarat
+  - haarojen varrella V:lle taitetut oksasuihkukortit (`spray`)
+  - tyvellä harvempaa, joten rungot näkyvät
+
+  Uusi `katajaTexture` (64 × 64) on läpikuultava, piikikäs ja harmaanvihreä oksasuihku: tiheät neulasviirut
+  ääriviivan sisällä, harvoja aukkoja ja muutama sinimusta marja.
+- **Ruohon tallaus (ohje 70):** v0.30.3:n jäykkä kierto käänsi koko ruohotupsun (kolme ristikkäistä, noin metrin
+  korttia) levynä tupsun keskipisteen ympäri. Jalkojen alle tuli vihreä "tähti".
+  - Uusi `grassTrampleGLSL`: jokainen kortin verteksi kaatuu omasta tyvestään (h sin a, h cos a). Pituus säilyy,
+    ja vain jalan alle osuvat korret kaatuvat.
+  - Suunta on kulkusuunta jälkipisteiden keskeiserotuksesta, hieman sivuille levittäen. Paikallaan seistessä
+    korret kaatuvat säteittäin.
+  - Saniaiset eivät enää taitu lainkaan. Myöskään lakka ei reagoi. Mustikka, sarat ja ruovikko kallistuvat
+    edelleen vähän.
+- **Veden tärinä (ohje 70):** videoruutujen erotuskuvissa välkkyi rannan heijastusvyö ja auringon kimallus.
+  Syy oli, että lyhyet tuuliaallot (aallonpituus jopa 0,6 m) laskostuivat pikselöityyn kuvaan. Vinosti
+  katsottaessa pikselin jalanjälki vedessä on kymmeniä senttejä, joten normaali vaihteli satunnaisesti
+  pikselistä ja ruudusta toiseen.
+  - Aaltokomponentit suodatetaan nyt pikselin todellisen jalanjäljen mukaan (`dFdx`/`dFdy` pinnan
+    xz-paikasta): alle noin 3 pikselin aallot häivytetään.
+  - SSR-osuma tarkennetaan puolitushaulla (5 askelta), joten heijastus ei hypi askelvälin sisällä.

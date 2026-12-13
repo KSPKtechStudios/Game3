@@ -168,3 +168,6 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 69. Pieni twiikki, ei överiksi: nevalla selkeällä säällä päivällä vähän "paahtava" fiilis, koska siellä ei ole puita;
     kuten oikeasti turvesuolla on kesällä valtavan kuuma. Tietynlaista "aavikkomaista" kuumuuden tuntua.
     Tarkennus: ei ehkä väreilyä, tai jos tekee, niin aivan pieni, ettei tule Sahara-tunnelma.
+70. (Kaksi videota) Kasvin taittuminen on vieläkin ihan outoa, eikä ihan kaiken (esim. saniaisten) tarvitse edes
+    taittua jalkojen alla. Lisäksi vesi tärisee oudosti.
+71. (Kuva, kesken työn) Taas puuttuu runko pikkuisesta kuusityypistä.

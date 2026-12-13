@@ -67,6 +67,40 @@ export function trampleGLSL(count, radius, maxAng, shake) {
       }`;
 }
 
+// Ruohon tallaus: jokainen korsi kaatuu OMASTA tyvestään (verteksin oma xz-paikka), ei koko tupsu jäykkänä
+// levynä tupsun keskipisteen ympäri. Korren pituus säilyy (vaakasiirtymä h sin a, korkeus h cos a), joten
+// mikään ei veny, ja vain jalan alle osuvat korret kaatuvat. Suunta on kulkusuunta (jälkipisteestä seuraavaan), vähän sivuille
+// levittäen, joten polulle jää kulkusuuntaan kaatunut ruohokaista eikä ruoho "väistele" pelaajaa.
+export function grassTrampleGLSL(count, radius, maxAng) {
+  return `
+      {
+        mat4 tm = modelMatrix * instanceMatrix;
+        vec3 bw = tm[3].xyz;
+        vec2 dp0 = bw.xz - uTrail[0].xz;
+        if (dot(dp0, dp0) < 36.0) {
+          vec4 wv = tm * vec4(transformed, 1.0);
+          float pr = 0.0; vec2 dir = vec2(0.0);
+          for (int i = 0; i < ${count}; i++) {
+            vec4 t = uTrail[i];
+            vec2 d = wv.xz - t.xz; float l = length(d);
+            float f = (1.0 - smoothstep(${(radius * 0.45).toFixed(3)}, ${radius.toFixed(3)}, l)) * t.w * (1.0 - smoothstep(0.6, 1.4, abs(bw.y - t.y)));
+            if (f > pr) {
+              pr = f;
+              vec2 mv = uTrail[max(i - 1, 0)].xz - uTrail[min(i + 1, ${count - 1})].xz;    // kulkusuunta
+              vec2 side = l > 0.02 ? d / l : vec2(0.7071);
+              dir = dot(mv, mv) > 1e-4 ? normalize(normalize(mv) + side * 0.45) : side;   // paikallaan: säteittäin
+            }
+          }
+          float h = max(wv.y - bw.y, 0.0);
+          if (pr > 0.0 && h > 0.001) {
+            float a = pr * ${maxAng.toFixed(3)};
+            wv.xz += dir * (h * sin(a)); wv.y = bw.y + h * cos(a);
+            transformed = (inverse(tm) * wv).xyz;
+          }
+        }
+      }`;
+}
+
 const TREE_SWAY = 0.0009; // 27 m hongan latva huojuu noin 0,7 m
 
 // Lähellä kameraa oleva kasvillisuus häivytetään ditheröimällä, jottei se peitä näkymää
@@ -140,7 +174,7 @@ function mossify(mat, amount, key) {
 
 export function makeVegetationMaterials() {
   const lam = (o) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
-  const needleTex = TX.needleTexture();
+  const needleTex = TX.katajaTexture();   // katajan oksasuihku (läpikuultava, ei levymäinen)
   const spruceBarkTex = TX.spruceBarkTexture(), birchBarkTex = TX.birchBarkTexture();
   const birchLeaf = TX.leafTexture([128, 176, 72], 71);
   const bushLeaf = TX.leafTexture([70, 110, 52], 72);
@@ -160,7 +194,7 @@ export function makeVegetationMaterials() {
     bushLeaves: windify(lam({ map: bushLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), 0.08, 0.02, 'bush', 1.1),
     rock: mossify(lam({ map: TX.boulderTexture() }), 0.75, 'rock'),
     blueberryLeaves: windify(lam({ map: TX.blueberryTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.12, 0.01, 'blueb', 0.6),
-    cloudberryLeaves: windify(lam({ map: TX.cloudberryLeafTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.05, 0.01, 'cloudb', 0.5),
+    cloudberryLeaves: windify(lam({ map: TX.cloudberryLeafTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.05, 0.01, 'cloudb'),
     sedge: windify(lam({ map: TX.sedgeTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.16, 0.015, 'sedge', 0.8),
     bogShrub: windify(lam({ map: TX.bogShrubTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.06, 0.008, 'bogshrub', 0.7),
     cattailHead: windify(lam({ color: 0x5c3a1e }), 0.12, 0, 'cattailh', 1.0),   // sama huojunta kuin varrella
@@ -172,7 +206,7 @@ export function makeVegetationMaterials() {
     cattailLeaf: windify(lam({ map: TX.cattailLeafTexture(), side: THREE.DoubleSide }), 0.12, 0.012, 'cattaill', 1.0),
     // marjat kallistuvat samoin kuin varpujen lehdet (muuten marjat jäävät leijumaan, kun varpu väistää)
     berryBlue: windify(lam({ color: 0x2c3c9a }), 0.12, 0, 'berryb', 0.6),
-    berryOrange: windify(lam({ color: 0xf0962a }), 0.05, 0, 'berryo', 0.5),
+    berryOrange: windify(lam({ color: 0xf0962a }), 0.05, 0, 'berryo'),
     keloBark: lam({ map: TX.keloBarkTexture() }),
     naava: windify(lam({ map: TX.naavaTexture(), alphaTest: 0.45, side: THREE.DoubleSide }), TREE_SWAY, 0.06, 'naava'),
     stumpTop: lam({ map: TX.stumpTopTexture() }),

@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.5] — 2026-12-13
+### Korjattu
+- Veden tärinä: liian lyhyet aallot suodatetaan pikselikoon mukaan, ja heijastuksen osumakohta tarkennetaan.
+- Ruoho kaatuu tallatessa korsi kerrallaan kulkusuuntaan; tupsu ei enää käänny levynä. Saniaiset eivät taitu.
+### Muutettu
+- Uusi katajamalli ja -tekstuuri: monirunkoinen, näkyvä tyvi, läpikuultavat piikikkäät oksasuihkut.
+
 ## [0.30.4] — 2026-12-13
 ### Korjattu
 - Kataja ja pensaat hajosivat litteiksi levyiksi, kun pelaaja oli lähellä (runko ei kallistunut lehvästön mukana); marjat leijuivat.

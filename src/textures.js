@@ -455,6 +455,38 @@ export function cattailLeafTexture() {
   });
 }
 
+// Katajan oksasuihku (64x64): kortin tyvi alareunassa keskellä, pääranka ylös, sivuhaarat vuorotellen ja niiden
+// ympärillä lyhyet, piikikkäät harmaanvihreät neulaset; muutama sinimusta marja. Läpinäkyvä tausta, joten
+// kortti ei näy levynä vaan harvana, piikikkäänä oksana.
+export function katajaTexture() {
+  const N = ['#2a4232', '#34503c', '#405e48', '#4e6c56', '#5e7c62', '#74906e', '#8ea684'].map(hex), T = ['#4a3a2a', '#5a4632'].map(hex);
+  const B = ['#2a3448', '#3a4a64', '#6a7a94'].map(hex);
+  const r = rng(577);
+  return pixelArt(64, 64, (put, line) => {
+    // suihkun ääriviiva: kapea tyvi, levenee ylöspäin, pyöristyvä kärki
+    const half = (y) => { const t = 1 - y / 63; return 3 + 27 * Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.62) * (t > 0.8 ? 1 - (t - 0.8) * 2.2 : 1); };
+    // rangat: pääranka ja viuhkamaiset sivuhaarat
+    line(32, 63, 32, 6, T[0]);
+    for (let y = 54; y > 10; y -= 6) for (const sd of [-1, 1]) {
+      const h = half(y) * (0.75 + r() * 0.2);
+      line(32, y, 32 + sd * h * 0.9, y - h * 0.55, T[1]);
+    }
+    // neulaset: tiheät lyhyet viirut ääriviivan sisällä, suunta ylös ja ulos rangasta; reunoilla vaaleammat
+    for (let k = 0; k < 900; k++) {
+      const y = 4 + r() * 58, h = half(y), x = 32 + (r() * 2 - 1) * h;
+      const e = Math.abs(x - 32) / Math.max(h, 1);
+      if (r() < 0.12 + e * 0.2) continue;                             // harvat aukot
+      const a = Math.sign(x - 32 || 1) * (0.35 + e * 0.6) + (r() - 0.5) * 0.7, l = 2 + r() * 3;
+      const c = N[Math.min(6, Math.max(0, Math.round(e * 3.2 + r() * 2.2 + (y < 24 ? 0.8 : 0) - 0.4)))];
+      line(x, y, x + Math.sin(a) * l, y - Math.cos(a) * l, c);
+    }
+    for (let k = 0; k < 5; k++) {                                     // marjat
+      const y = 14 + r() * 38, x = 32 + (r() * 2 - 1) * half(y) * 0.7, c = B[(r() * 2) | 0];
+      put(x, y, c); put(x + 1, y, c); put(x, y + 1, B[0]); put(x + 1, y + 1, B[0]); put(x, y, r() < 0.5 ? B[2] : c);
+    }
+  });
+}
+
 // Suovarvikko (64x64): vaivaiskoivun pyöreät punaruskeat lehdet, suopursun tummat neulasmaiset lehdet ja
 // kanervan pienet purppuraiset latvat oksien päällä. Läpinäkyvä tausta.
 // Tupasvilla (32x64): ohuet korret, joiden päässä valkoinen, pörröinen villatupsu

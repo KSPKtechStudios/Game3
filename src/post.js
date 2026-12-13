@@ -150,7 +150,7 @@ const COMP_FS = COMMON + `
   float distAt(vec2 uv){ float z = textureLod(tDepth, uv, 0.0).x; return z >= 0.99999 ? 1e5 : length(worldAt(uv, z) - camPos); }
   // Tuulen nostamat aallot: komponentit tuulen suunnan ympärillä, syvän veden dispersio w = sqrt(g k)
   // (pitkät aallot kulkevat nopeammin). Voimakkuus tuulen mukaan; lyhyet väreet häivytetään kaukana.
-  vec2 waveGrad(vec2 p, float dist){
+  vec2 waveGrad(vec2 p, float foot){
     vec2 wd = normalize(windDir + vec2(1e-4, 0.0));
     float amp = 0.45 + windAmt * 2.4;                                     // tyynellä väreitä, myrskyllä kunnon aallokko
     vec2 g = vec2(0.0);
@@ -160,7 +160,9 @@ const COMP_FS = COMMON + `
       float fi = float(i);
       float a = (fract(sin(fi * 12.9898) * 43758.5453) - 0.5) * 1.3;      // suunnan hajonta
       vec2 d = vec2(wd.x * cos(a) - wd.y * sin(a), wd.x * sin(a) + wd.y * cos(a));
-      float s = 0.034 * amp * (1.0 - smoothstep(6.0 / k, 30.0 / k, dist));
+      // suodatus pikselin jalanjäljen mukaan: aalto, jonka pituus on alle ~3 pikseliä, häivytetään (muuten se
+      // laskostuu pikselöityyn kuvaan ja heijastukset/kiilto välkkyvät ruudusta toiseen = "tärinä")
+      float s = 0.034 * amp * (1.0 - smoothstep(0.6, 1.8, k * foot));
       g += d * cos(dot(d, p) * k - time * sqrt(9.81 * k) * 0.55 + fi * 1.7) * s;   // hidastettu: rauhallisempi liike
       k *= 1.45;
     }
@@ -192,12 +194,16 @@ const COMP_FS = COMMON + `
     if (!sky) col *= mix(1.0, upsample(tAO, vUv).r, aoStrength);
 
     float tw = waterT(camPos, rd);
+    // veden pinnan pikselikoko maailmassa (derivaatat lasketaan yhtenäisessä ohjausvuossa, ennen haaraa);
+    // vinosti katsottaessa jalanjälki venyy katseen suuntaan, mikä tulee derivaatoista suoraan
+    vec2 Pw = camPos.xz + rd.xz * min(tw, 2000.0);
+    float foot = max(length(dFdx(Pw)), length(dFdy(Pw)));
     if (tw < dist) {
       // ---- Vesi ----
       vec3 P = camPos + rd * tw;
       // Valheimin tapaan pinta on sileä ja realistinen; pikseligrafiikkaa on vain vaahdossa ja levässä
       vec2 Pq = P.xz;
-      vec2 g = waveGrad(Pq, tw) * mix(1.0, 0.45, smoothstep(40.0, 200.0, tw));
+      vec2 g = waveGrad(Pq, clamp(foot, 0.002, 5.0)) * mix(1.0, 0.45, smoothstep(40.0, 200.0, tw));
       // Pelaajan ympärillä simuloitu aaltokenttä (waterfx.js): kallistus korkeuskentän keskeiserotuksista
       vec2 wuv = (Pq - waveOrigin) / waveSize; vec2 gw = vec2(0.0); float fm = 0.0;
       if (waveActive > 0.0 && wuv.x > 0.0 && wuv.y > 0.0 && wuv.x < 1.0 && wuv.y < 1.0) {
@@ -230,7 +236,8 @@ const COMP_FS = COMMON + `
       if (ssr > 0.5) {
         vec3 q = P; float stepL = 0.35; vec2 lastSky = vec2(-1.0);
         for (int i = 0; i < 30; i++) {
-          q += r * stepL; stepL *= 1.2;
+          float st = stepL;
+          q += r * st; stepL *= 1.2;
           vec4 c = viewProj * vec4(q, 1.0);
           if (c.w <= 0.0) break;
           vec2 suv = c.xy / c.w * 0.5 + 0.5;
@@ -238,6 +245,14 @@ const COMP_FS = COMMON + `
           float sd = distAt(suv), qd = length(q - camPos);
           if (sd > 9e4) { lastSky = suv; continue; }
           if (qd > sd && qd - sd < stepL * 2.5 + 0.6) {
+            // tarkennus puolitushaulla: osumakohta ei hypi askelvälin sisällä ruudusta toiseen (välkyntä)
+            vec3 qa = q - r * st, qb = q;
+            for (int j = 0; j < 5; j++) {
+              vec3 qm = (qa + qb) * 0.5; vec4 cm = viewProj * vec4(qm, 1.0);
+              vec2 um = cm.xy / cm.w * 0.5 + 0.5;
+              if (length(qm - camPos) > distAt(um)) qb = qm; else qa = qm;
+            }
+            c = viewProj * vec4(qb, 1.0); suv = clamp(c.xy / c.w * 0.5 + 0.5, 0.0, 1.0);
             vec2 e = abs(suv * 2.0 - 1.0);
             float fade = 1.0 - smoothstep(0.8, 1.0, max(e.x, e.y));
             refl = mix(refl, textureLod(tScene, suv, 0.0).rgb, fade);
