@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.26.1] — 2026-12-13
+### Muutettu
+- Vesiaallot hillitymmiksi (pienemmät sysäykset, miedompi valon ja heijastuksen taipuminen).
+
 ## [0.26.0] — 2026-12-13
 ### Lisätty
 - Siemenellä generoitavat maailmat (siemenkenttä valikossa) ja 12 km halkaisijan maailma.

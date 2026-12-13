@@ -93,16 +93,16 @@ export class WaterFX {
     const hs = Math.hypot(player.vel.x, player.vel.z);
     if (wet && !air) {
       // jalat/vartalo työntävät vettä koko ajan liikkuessa (keulaaalto), askeleista lisäsysäys
-      if (hs > 0.3) this.push(p.x + player.vel.x * 0.05, p.z + player.vel.z * 0.05, 0.0045 * hs * Math.min(1, depth * 3 + 0.3), 0.26);
+      if (hs > 0.3) this.push(p.x + player.vel.x * 0.05, p.z + player.vel.z * 0.05, 0.0026 * hs * Math.min(1, depth * 3 + 0.3), 0.26);
       this.step += dt * (1.6 + hs * 0.35);
       if (hs > 0.5 && this.step >= 1) {
         this.step = 0;
-        this.push(p.x, p.z, 0.05 * Math.min(1.5, 0.4 + depth * 2), 0.22);
+        this.push(p.x, p.z, 0.03 * Math.min(1.5, 0.4 + depth * 2), 0.22);
         if (Math.random() < 0.7) this.splash(p.x + player.vel.x * 0.1, p.z + player.vel.z * 0.1, 3 + Math.min(5, depth * 8), 1.0 + Math.min(1.2, depth * 2), 0.7);
       }
     }
-    if (this.wasAir && !air && wet) { this.push(p.x, p.z, 0.3, 0.38); this.splash(p.x, p.z, 20, 3.0, 2.0); }   // alastulo veteen
-    if (!this.wasAir && air && this.wasWet) { this.push(p.x, p.z, 0.13, 0.3); this.splash(p.x, p.z, 10, 2.2, 1.3); }   // hyppy vedestä
+    if (this.wasAir && !air && wet) { this.push(p.x, p.z, 0.18, 0.38); this.splash(p.x, p.z, 20, 3.0, 2.0); }   // alastulo veteen
+    if (!this.wasAir && air && this.wasWet) { this.push(p.x, p.z, 0.08, 0.3); this.splash(p.x, p.z, 10, 2.2, 1.3); }   // hyppy vedestä
     this.wasAir = air; this.wasWet = wet;
     // simulaatio kiinteällä askeleella (60 Hz)
     this.acc += Math.min(dt, 0.1);

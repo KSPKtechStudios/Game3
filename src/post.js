@@ -173,7 +173,7 @@ const COMP_FS = COMMON + `
         float hl = textureLod(waveTex, wuv - vec2(e, 0.0), 0.0).r, hr = textureLod(waveTex, wuv + vec2(e, 0.0), 0.0).r;
         float hd = textureLod(waveTex, wuv - vec2(0.0, e), 0.0).r, hu = textureLod(waveTex, wuv + vec2(0.0, e), 0.0).r;
         float edge = smoothstep(0.0, 0.12, min(min(wuv.x, wuv.y), min(1.0 - wuv.x, 1.0 - wuv.y)));
-        gw = clamp(vec2(hr - hl, hu - hd) / 0.4, vec2(-1.5), vec2(1.5)) * edge * waveActive;
+        gw = clamp(vec2(hr - hl, hu - hd) / 0.4, vec2(-0.8), vec2(0.8)) * edge * waveActive;
         g += gw;
       }
       vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
@@ -212,8 +212,8 @@ const COMP_FS = COMMON + `
       col += lightColor * pow(max(dot(r, lightDir), 0.0), 350.0) * 2.5;              // auringon kimallus
       // aaltojen rinteet: valoa kohti kallistuva puoli heijastaa kirkkaamman taivaan, poispäin tumman -> renkaat erottuvat
       float wl = dot(gw, normalize(lightDir.xz + vec2(1e-4)));
-      col *= 1.0 + clamp(wl * 0.75, -0.35, 0.45);
-      col += lightColor * pow(max(dot(r, lightDir), 0.0), 40.0) * 0.15 * min(length(gw) * 3.0, 1.0);
+      col *= 1.0 + clamp(wl * 0.45, -0.2, 0.25);
+      col += lightColor * pow(max(dot(r, lightDir), 0.0), 40.0) * 0.08 * min(length(gw) * 3.0, 1.0);
       float foam = (1.0 - smoothstep(0.0, 0.14, under)) * (0.6 + 0.4 * sin(P.x * 3.0 + time * 1.5) * sin(P.z * 2.7 - time));
       col += foam * 0.14 * (1.0 - bog) * (fogColor + lightColor * 0.15);   // kapea ja hento; suolla ei vaahtoa
       wp = P; dist = tw; sky = false;
