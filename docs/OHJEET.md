@@ -164,3 +164,7 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 66. (Kuva kitumännystä) Männyt näyttävät hölmöiltä, kun neulaset ovat pieninä tuppoina oksien päissä.
 67. Tuulessa järvien ym. aallot ovat aivan liian nopeita. Kun kasvin päälle astuu, taittuminen ei toimi oikein:
     kasvi ei kaadu tai taitu vaan väistelee pelaajaa ja venyy aivan erikoisiin muotoihin.
+68. (Kuva) Taas pikkukuusi bugissa: litteät tummat levyt ilman runkoa.
+69. Pieni twiikki, ei överiksi: nevalla selkeällä säällä päivällä vähän "paahtava" fiilis, koska siellä ei ole puita;
+    kuten oikeasti turvesuolla on kesällä valtavan kuuma. Tietynlaista "aavikkomaista" kuumuuden tuntua.
+    Tarkennus: ei ehkä väreilyä, tai jos tekee, niin aivan pieni, ettei tule Sahara-tunnelma.

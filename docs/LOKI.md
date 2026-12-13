@@ -990,3 +990,19 @@ Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
   voimakkuus lasketaan tyven etäisyydestä jälkeen.
   - Ruoho kaatuu lähes maahan (enintään 71°), saniainen ja tupasvilla vähemmän.
   - Pensaat ja ruovikot kallistuvat 26° ja hytkähtävät.
+
+## v0.30.4 — Pensaat kallistuvat kokonaisina, helle avosuolla
+
+- **"Pikkukuusi bugissa":** kuvan kasvi oli kataja. Tallauksessa (v0.30.0) pensaiden lehvästö väisti pelaajaa,
+  mutta katajan ja pihlajapensaan runko käytti puiden yhteistä kuorimateriaalia, joka ei kallistunut. Oksat
+  irtosivat rungosta ja näkyivät litteinä tummina levyinä ilman runkoa. Samasta syystä mustikan ja lakan marjat
+  jäivät leijumaan.
+  - Pensaille on nyt omat runkomateriaalit (`shrubBark`, `shrubBirchBark`), joilla on sama kallistus kuin
+    lehvästöllä. Marjoilla on samat kallistusasetukset kuin varpujen lehdillä.
+  - Kasvi kallistuu nyt kokonaisena. Tekstuurit jaetaan materiaalien kesken.
+- **Helle avosuolla:** kirkkaana päivänä puuttomalla nevalla `sky.heat` nousee hitaasti. Sen määräävät suon osuus
+  kameran ympärillä, metsän puute, auringon korkeus, pilvisyys ja sade. Vaikutukset:
+  - lämmin, hieman kellertävä valo (enintään +5 % punaista, −8 % sinistä)
+  - lämmin ja hieman sakeampi auer
+  - aivan pieni väreily vain kaukana taivaanrannassa (yli 50 m, katse lähes vaakatasossa), jotta ei tule
+    Sahara-tunnelmaa.

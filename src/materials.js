@@ -141,13 +141,17 @@ function mossify(mat, amount, key) {
 export function makeVegetationMaterials() {
   const lam = (o) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
   const needleTex = TX.needleTexture();
+  const spruceBarkTex = TX.spruceBarkTexture(), birchBarkTex = TX.birchBarkTexture();
   const birchLeaf = TX.leafTexture([128, 176, 72], 71);
   const bushLeaf = TX.leafTexture([70, 110, 52], 72);
   const rockTex = TX.terrainRockTexture();
   return {
-    bark: windify(lam({ map: TX.spruceBarkTexture() }), TREE_SWAY, 0, 'bark'),
+    bark: windify(lam({ map: spruceBarkTex }), TREE_SWAY, 0, 'bark'),
+    // pensaiden rungot kallistuvat yhdessä lehvästön kanssa (kataja, pihlajan/pajun vesat): ei irtoavia oksia
+    shrubBark: windify(lam({ map: spruceBarkTex }), TREE_SWAY, 0, 'sbark', 0.9),
     pineBark: windify(lam({ map: TX.pineBarkTexture() }), TREE_SWAY, 0, 'pbark'),
-    birchBark: windify(lam({ map: TX.birchBarkTexture() }), TREE_SWAY * 1.6, 0, 'bbark'),
+    birchBark: windify(lam({ map: birchBarkTex }), TREE_SWAY * 1.6, 0, 'bbark'),
+    shrubBirchBark: windify(lam({ map: birchBarkTex }), TREE_SWAY * 1.6, 0, 'sbbark', 1.1),
     mossBark: mossify(lam({ map: TX.mossyBarkTexture() }), 1.0, 'bark'),
     needles: windify(lam({ map: needleTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.025, 'needle', 0.9),
     spruceCards: windify(lam({ map: TX.spruceBranchTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'sprcard'),
@@ -166,8 +170,9 @@ export function makeVegetationMaterials() {
     lily: lam({ side: THREE.DoubleSide }),
     cattailStalk: windify(lam({ color: 0x6e7c3a }), 0.12, 0, 'cattail', 1.0),
     cattailLeaf: windify(lam({ map: TX.cattailLeafTexture(), side: THREE.DoubleSide }), 0.12, 0.012, 'cattaill', 1.0),
-    berryBlue: lam({ color: 0x2c3c9a }),
-    berryOrange: lam({ color: 0xf0962a }),
+    // marjat kallistuvat samoin kuin varpujen lehdet (muuten marjat jäävät leijumaan, kun varpu väistää)
+    berryBlue: windify(lam({ color: 0x2c3c9a }), 0.12, 0, 'berryb', 0.6),
+    berryOrange: windify(lam({ color: 0xf0962a }), 0.05, 0, 'berryo', 0.5),
     keloBark: lam({ map: TX.keloBarkTexture() }),
     naava: windify(lam({ map: TX.naavaTexture(), alphaTest: 0.45, side: THREE.DoubleSide }), TREE_SWAY, 0.06, 'naava'),
     stumpTop: lam({ map: TX.stumpTopTexture() }),

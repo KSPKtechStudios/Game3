@@ -33,8 +33,8 @@ export const TYPES = {
   sieni: { geo: 'mushrooms', mats: ['mushStem', 'mushCap'], r: 0, sink: 0.01 },   // jalka näkyviin (ei upoteta maahan)
   matas: { geo: 'mound', mats: ['moss'], r: 0 },
   // Metsän aluskasvillisuus: kataja ja lehtipensas (pihlajan/pajun vesoja)
-  kataja: { geo: 'kataja', mats: ['bark', 'needles'], r: 0.25, hp: 2, drop: ['puu', 1] },
-  pensas: { geo: 'pensas', mats: ['birchBark', 'bushLeaves'], r: 0 },
+  kataja: { geo: 'kataja', mats: ['shrubBark', 'needles'], r: 0.25, hp: 2, drop: ['puu', 1] },
+  pensas: { geo: 'pensas', mats: ['shrubBirchBark', 'bushLeaves'], r: 0 },
   // Suo
   suomanty: { geo: 'suomanty', lod: 'suomantyLod', mats: ['pineBark', 'pineTufts'], r: 0.2, hp: 3, drop: ['puu', 2], tree: true, top: 6 },
   tupas: { geo: 'tupas', mats: ['moss', 'sedge'], r: 0, wet: true, sink: 0.05 },   // saratuppaat myös matalassa vedessä

@@ -531,6 +531,13 @@ class Game {
     // Aarnimetsään astuessa näkymä hämärtyy pehmeästi parin sekunnin aikana
     this.sky.deep += ((this.deepTarget || 0) - this.sky.deep) * Math.min(1, dt * 0.45);
     this.sky.bog += ((this.bogTarget || 0) - this.sky.bog) * Math.min(1, dt * 0.5);
+    // Helle avosuolla: kirkas, aurinkoinen päivä ja ympärillä puuton neva -> väreilevä, paahtava tunnelma
+    {
+      const sy = this.sky.sunDir.y, wc = this.weather ? this.weather.cur : { cloud: 0, rain: 0 };
+      const sun = Math.min(1, Math.max(0, (sy - 0.3) / 0.35)), clear = 1 - Math.min(1, Math.max(0, (wc.cloud - 0.25) / 0.35));
+      const target = (this.bogTarget || 0) * (1 - (this.forestTarget || 0)) * sun * clear * (1 - Math.min(1, wc.rain * 3));
+      this.sky.heat = (this.sky.heat || 0) + (target - (this.sky.heat || 0)) * Math.min(1, dt * 0.3);
+    }
     this.renderer.toneMappingExposure = 1.05 - this.sky.deep * 0.34 * (1 - this.sky.night);
     if (this.biome !== this.lastBiome) {
       if (this.biome === BIOME.AARNI && !this.aarniSeen) {

@@ -116,7 +116,7 @@ const BLUR_FS = `
 const COMP_FS = COMMON + `
   uniform sampler2D tScene; uniform sampler2D tDepth; uniform sampler2D tAO; uniform sampler2D tVol;
   uniform mat4 viewProj; uniform float time; uniform float aoStrength; uniform float ssr;
-  uniform vec3 fogColor; uniform vec3 fogSun; uniform float fogDensity; uniform float mist; uniform float bog;
+  uniform vec3 fogColor; uniform vec3 fogSun; uniform float fogDensity; uniform float mist; uniform float bog; uniform float heat;
   uniform sampler2D waveTex; uniform vec2 waveOrigin; uniform float waveSize; uniform float waveActive; uniform float windAmt; uniform vec2 windDir;
   uniform sampler2D bogTex; uniform vec2 bogOrigin; uniform float bogSize;
   float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -167,16 +167,24 @@ const COMP_FS = COMMON + `
     return g;
   }
   vec3 applyFog(vec3 col, vec3 wp, float dist, vec3 rd){
-    vec3 fc = mix(fogColor, fogSun, pow(max(dot(rd, lightDir), 0.0), sunSpread));
-    float fog = (1.0 - exp(-dist * fogDensity)) * mix(0.6, 1.0, exp(-max(wp.y, 0.0) * 0.015));
+    vec3 fc = mix(fogColor, fogSun, pow(max(dot(rd, lightDir), 0.0), sunSpread)) * mix(vec3(1.0), vec3(1.07, 1.0, 0.84), heat);   // helteessä lämmin auer
+    float fog = (1.0 - exp(-dist * fogDensity * (1.0 + heat * 0.35))) * mix(0.6, 1.0, exp(-max(wp.y, 0.0) * 0.015));
     float wave = 0.75 + 0.25 * sin(wp.x * 0.05 + time * 0.2) * sin(wp.z * 0.04 - time * 0.15);
     float m = (1.0 - exp(-dist * 0.035)) * exp(-max(wp.y - 0.6, 0.0) * 0.38) * mist * wave;
     fog = clamp(fog + m * (1.0 - fog), 0.0, 0.97);
     return mix(col, fc, fog);
   }
   void main(){
-    vec3 col = textureLod(tScene, vUv, 0.0).rgb;
     float z = textureLod(tDepth, vUv, 0.0).x;
+    // Helle avosuolla (kirkas kesäpäivä, ei puita): taivaanranta väreilee aivan hieman (ei aavikkoa)
+    vec2 cuv = vUv;
+    if (heat > 0.01) {
+      vec3 hp = worldAt(vUv, z); vec3 hd = normalize(hp - camPos);
+      float hdist = z >= 0.99999 ? 400.0 : length(hp - camPos);
+      float hs = heat * smoothstep(50.0, 160.0, hdist) * (1.0 - smoothstep(0.0, 0.08, abs(hd.y)));   // vain kaukana taivaanrannassa
+      cuv += vec2(sin(vUv.y * 300.0 + time * 4.0) * 0.00035, 0.0) * hs;                                 // tuskin havaittava
+    }
+    vec3 col = textureLod(tScene, cuv, 0.0).rgb;
     bool sky = z >= 0.99999;
     vec3 wp = worldAt(vUv, z);
     vec3 rd = normalize(wp - camPos);
@@ -280,6 +288,7 @@ const COMP_FS = COMMON + `
       wp = P; dist = tw; sky = false;
     }
     if (!sky) col = applyFog(col, wp, dist, rd);
+    col *= mix(vec3(1.0), vec3(1.05, 1.01, 0.92), heat);   // helteen paahtava, lämmin valo
     vec3 vol = upsample(tVol, vUv).rgb;
     col += vol / (1.0 + 0.6 * vol);   // pehmeä kompressio: sironta ei koskaan puhkaise kuvaa valkoiseksi
     gl_FragColor = vec4(clamp(col, 0.0, 60.0), clamp(dist, 0.0, 6e4));   // rajaus: yksikään virhe ei pääse bloomiin
@@ -372,7 +381,7 @@ export class Post {
     this.compMat = mk(COMP_FS, {
       ...cu(), tScene: { value: this.rtScene.texture }, tDepth: { value: depth }, tAO: { value: this.white }, tVol: { value: this.black },
       viewProj: { value: new THREE.Matrix4() }, time: { value: 0 }, aoStrength: { value: 0.35 }, ssr: { value: 1 },
-      fogColor: { value: new THREE.Color() }, fogSun: { value: new THREE.Color() }, fogDensity: { value: 0.005 }, mist: { value: 0.2 }, bog: { value: 0 }, bogTex: { value: null }, bogOrigin: { value: new THREE.Vector2(1e9, 1e9) }, bogSize: { value: 384 },
+      fogColor: { value: new THREE.Color() }, fogSun: { value: new THREE.Color() }, fogDensity: { value: 0.005 }, mist: { value: 0.2 }, bog: { value: 0 }, heat: { value: 0 }, bogTex: { value: null }, bogOrigin: { value: new THREE.Vector2(1e9, 1e9) }, bogSize: { value: 384 },
       windAmt: { value: 0 }, windDir: { value: new THREE.Vector2(1, 0) }, waveTex: { value: null }, waveOrigin: { value: new THREE.Vector2(1e9, 1e9) }, waveSize: { value: 25.6 }, waveActive: { value: 0 },
       lightDir: { value: new THREE.Vector3() }, lightColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() }, sunSpread: { value: 5 },
       halfRes: { value: new THREE.Vector2(hw, hh) }, near: { value: 0.1 }, far: { value: 800 },
@@ -462,7 +471,7 @@ export class Post {
     cu.viewProj.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     cu.time.value = sky.elapsed;
     cu.fogColor.value.copy(sky.fogColor); cu.fogSun.value.copy(sky.fogSun);
-    cu.fogDensity.value = sky.fogDensity; cu.mist.value = sky.mist; cu.bog.value = sky.bog || 0;
+    cu.fogDensity.value = sky.fogDensity; cu.mist.value = sky.mist; cu.bog.value = sky.bog || 0; cu.heat.value = sky.heat || 0;
     const wv = this.waves;
     cu.windAmt.value = windState.value.z; cu.windDir.value.set(windState.value.x, windState.value.y);
     if (this.bogMap) { cu.bogTex.value = this.bogMap.tex; cu.bogOrigin.value.copy(this.bogMap.origin); cu.bogSize.value = this.bogMap.size; }

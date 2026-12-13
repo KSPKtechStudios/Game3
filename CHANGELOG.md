@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.4] — 2026-12-13
+### Korjattu
+- Kataja ja pensaat hajosivat litteiksi levyiksi, kun pelaaja oli lähellä (runko ei kallistunut lehvästön mukana); marjat leijuivat.
+### Lisätty
+- Hillitty helle avosuolla kirkkaana päivänä: lämmin valo ja auer, aivan pieni väreily taivaanrannassa.
+
 ## [0.30.3] — 2026-12-13
 ### Korjattu
 - Tuuliaallot liian nopeita: järven aallokko lyhyempää ja rauhallisempaa.
