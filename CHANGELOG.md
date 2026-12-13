@@ -2,6 +2,16 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.24] — 2026-12-13
+### Lisätty
+- Hiipiminen: Ctrl (tai C) kytkee kyykkykävelyn päälle ja pois; mobiilissa HIIVI-painike.
+- Uinti kroolauksena: kädet kiertävät vuorotellen pään yli, vartalo kiertyy vedon puolelle, jalat potkivat ja pää on koholla.
+- Putoamisanimaatiot: noin 3 m pudotuksesta kädet huitovat ja jalat polkevat; yli 13 m pudotuksesta raajat sekoilevat, vartalo alkaa pyöriä, ja ukko tömähtää selälleen ja nousee kyykyn kautta ylös.
+### Muutettu
+- Juoksuloikka odottaa enintään 0,2 s, että tukijalka on askeleen lopussa, joten jalat eivät heilahda hetkessä väärästä vaiheesta.
+- Paikaltaan hypyssä kädet kapeammalla ja matalammalla.
+- Valikon painallusääni vaihdettu käyttäjän valitsemaan "Soft plastic click 4" -ääneen.
+
 ## [0.30.23] — 2026-12-13
 ### Muutettu
 - Juoksuloikka on oikea harppaus. Ponnistuksessa takajalka ojentuu suoraksi ja etupolvi nousee korkealle, ja kädet lyövät vastakkain. Lennossa jalat ovat isossa haara-asennossa ja takajalan kantapää nousee kohti pakaraa. Lopuksi etujalka kurottaa maahan ja takapolvi heilahtaa eteen.

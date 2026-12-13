@@ -1451,3 +1451,41 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - Ponnistus kestää 0,1 s ja liukuu juoksuasennosta suoraan ponnistusasentoon. Vaakavauhti kasvaa 12 %.
 - Tarkistettu kuvista kuudesta lennon kohdasta.
 
+## v0.30.24 — Hiipiminen, kroolaus, putoamiset, loikan ajoitus, uusi klikkaus
+
+- **Juoksuloikan heilahdus (ohje 103):** jos välilyönti osui askeleen väärään vaiheeseen, jalat joutuivat 0,1 s:ssa
+  kääntymään vastakkaisesta asennosta ponnistukseen.
+  - Nyt ponnistusta odotetaan, kunnes tukijalka on askeleen loppupuolella (juoksusyklin vaihe ~0,32). Odotus on
+    enintään 0,2 s, ja juoksu jatkuu luonnollisena odotuksen ajan.
+  - Sen jälkeen ponnistusasentoon liu'utaan 0,12 s:ssa.
+- **Hitaan hypyn kädet (ohje 103):** irtoamisessa ja nousussa kädet ovat kapeammalla (loitonnus 0,14–0,18, oli
+  0,4–0,45) ja matalammalla (−1,35…−1,7, oli −1,75…−2,15). Laskussa leveys on 0,42 (oli 0,95).
+- **Hiipiminen (ohje 103):** Ctrl tai C kytkee päälle ja pois. Mobiilissa on HIIVI-painike, joka korostuu
+  päällä ollessa. Huom: Ctrl+W sulkee selaimen välilehden, joten Ctrl:ta ei kannata pitää pohjassa.
+  - Nopeus on 1,45 m/s. Lantio laskee 30 cm, selkä on 0,36 rad eteenpäin, kädet hieman edessä ja pää nostettuna.
+  - Oma askelsykli (1,5 m / kierros): reidet heilahtavat koukussa, ja nouseva jalka koukistuu lisää.
+  - Juoksu, hyppy ja uinti lopettavat hiipimisen.
+- **Kroolaus (ohje 103):** vartalo on vaakatasossa kuten ennenkin, mutta raajat kroolaavat. Käsi kiertää täyden
+  kierroksen: veto veden alla pään yli reiteen kyynärpää koukistuen, ja palautus ilman kautta sivulta korkealla
+  kyynärpäällä. Kädet ovat vastavaiheessa.
+  - Loitonnus tehdään vartalon rintakehän suuntaisen akselin ympäri, koska vartalo on kallistettu.
+  - Vartalo kiertyy pituusakselinsa ympäri vetävän käden puolelle (±0,38 rad). Pää nousee, ja katse on eteen.
+  - Jalat potkivat kuuden lyönnin potkua nilkat ojennettuina.
+  - Tahti on 0,32 + 0,28 × nopeus kierrosta sekunnissa, ja paikallaan vettä polkiessa tahti on hidas.
+- **Putoaminen (ohje 103):** pudotuksen korkeus mitataan ilmassa olon korkeimmasta kohdasta.
+  - Alle 2,8 m: ei mitään erityistä.
+  - 2,8–13 m (kun putoamisnopeus on yli 6 m/s): kädet huitovat ympyrää ja jalat polkevat, kun ukko yrittää
+    tulla jaloilleen. Alastulon kyykky on syvä.
+  - Yli 13 m: raajat sekoilevat eri tahdeissa, ja vartalo alkaa pyöriä satunnaiseen suuntaan kiihtyen (0,7 s):
+    kyljelleen, pää alaspäin ja niin edelleen.
+  - Maahan osuessa pyörimiskulmasta valitaan lähin vastaava asento, ja ukko tömähtää selälleen (0,12 s). Hän
+    makaa 1,3 s ja nousee kyykyn kautta ylös 0,75 s:ssa. Liikkua ei voi ennen kuin ukko on pystyssä.
+  - Vahinko tulee nopeudesta kuten ennen (yli 17 m/s).
+  - Testattu: 26 m pudotuksesta huitominen alkoi noin 3 m:n kohdalla ja sekoilu noin 13 m:n kohdalla, minkä
+    jälkeen ukko tömähti selälleen ja jäi makaamaan.
+- **Klikkausääni (ohje 104):** käyttäjän "Soft plastic click 4".
+  - Alun 113 ms hiljaisuus trimmattiin (4 ms esivara, 2 ms häivytys sisään). Jälkisointi jätettiin noin −76 dB:iin
+    asti, ja loppuun tuli 80 ms häivytys. Kesto on 0,335 s.
+  - Tasoa nostettiin +16,6 dB, jotta voimakkain 30 ms RMS on sama kuin edellisellä painallusäänellä (−15,6 dBFS,
+    mitoitettu musiikkiin nähden). Huippu on −2,7 dBFS.
+

@@ -217,6 +217,8 @@
   #t-fire { right:160px; bottom:12px; font-size:9px; }
   #t-eat { right:160px; bottom:76px; }
   #t-song { right:74px; bottom:150px; }
+  #t-sneak { right:140px; bottom:142px; font-size:9px; }
+  body.sneaking #t-sneak { background:rgba(163,48,42,.7); border-color:var(--gold); }
   #t-pause { left:calc(12px + env(safe-area-inset-left)); top:calc(12px + env(safe-area-inset-top)); width:42px; height:42px; border-radius:6px; }
   #t-rotate { display:none; position:absolute; top:40%; left:50%; transform:translateX(-50%); padding:8px 12px; background:rgba(12,14,20,.8);
     border:2px solid var(--wood); font-size:13px; pointer-events:none; }
@@ -258,7 +260,7 @@
     <div class="bar"><div id="st-fill" style="width:100%"></div><span>KESTÄVYYS</span></div>
   </div>
   <div id="hotbar" class="panel"></div>
-  <div id="help">WASD liiku · Shift juokse · Välilyönti hyppää<br>Hiiri isku · E toiminto · B nuotio · F syö<br>Q laulu · O asetukset · G kevyt tila · M äänet · F2 työkalut · Esc tauko</div>
+  <div id="help">WASD liiku · Shift juokse · Välilyönti hyppää · Ctrl hiivi<br>Hiiri isku · E toiminto · B nuotio · F syö<br>Q laulu · O asetukset · G kevyt tila · M äänet · F2 työkalut · Esc tauko</div>
   <div id="vignette"></div>
 </div>
 
@@ -291,7 +293,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.30.23</div>
+  <div class="ver">versio 0.30.24</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">

@@ -236,3 +236,10 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      ja kädet liiku yhtään: se on liian kankea.
 102. Hitaampi tasajalkapomppu on nyt ihan ok, mutta juoksuhypyssä on puutteita, kun se ei liiku paljon yhtään.
      Mieti itse, miten ihminen kovaa juostessaan oikeasti harppaa.
+103. Muuten toimiva, mutta silloin kun askeleet eivät satu kohdilleen, juoksuhyppy heilahtaa oudosti tosi nopeasti.
+     Hitaassa loikassa kädet menevät liian leveälle ja ehkä hieman liian korkealle. Samalla kyykky- eli
+     hiipimistila, jota vaihdetaan Ctrl-näppäimellä. Uudet animaatiot: uiminen (kroolaus) ja putoaminen.
+     Pienistä pudotuksista ei käy mitään. Vähän korkeammalta ukko heiluttelee käsiä ja jalkoja, kun pyrkii
+     laskeutumaan suoraan. Todella korkeista pudotuksista (esim. vuorelta) se sekoilee jaloillaan ja huitoo
+     käsillään, alkaa lopulta pudota eri asennoissa (kyljellään, pää alaspäin yms.) ja tömähtää maahan.
+104. (Liitteenä Soft_plastic_click_4.mp3.) Taas uusi klikkausääni menuun. Tämä on nyt se oikea, tämä sopii.

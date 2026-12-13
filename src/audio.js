@@ -2,7 +2,7 @@
 // (käyttäjän nauhoittamat, kohinaiset hiljaiset osat leikattu pois, ks. LOKI v0.30.12) on upotettu pakettiin.
 import huminaMp3 from '../assets/audio/humina.mp3';
 import napsWav from '../assets/audio/valikko_naps.wav';
-import klikkausWav from '../assets/audio/valikko_klikkaus.wav';   // Freesound community / Pixabay, "UI Click" (43196)
+import klikkausWav from '../assets/audio/valikko_klikkaus.wav';   // käyttäjän valitsema "Soft plastic click 4" (v0.30.24)
 import asetusWav from '../assets/audio/asetus.wav';   // lesiakower / Pixabay, "Minimalist Button Hover" (399749)
 import saavutusMp3 from '../assets/audio/saavutus.mp3';   // käyttäjän antama saavutusääni
 import musiikkiMp3 from '../assets/audio/valikko_musiikki.mp3';
