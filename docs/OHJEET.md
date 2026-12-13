@@ -232,3 +232,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     voimakkaampaa.
 99. Pikkupuidenkin pitää taittua pelaajan alla.
 100. Ei noin suuret taimet, vaan ne suon aivan pikkuiset kitukasvuiset!
+101. Paikaltaan pomppu on vieläkin liian nopea ja räjähtävä. Juostessa pomppu taas on sellainen, ettei hahmon jalat
+     ja kädet liiku yhtään: se on liian kankea.

@@ -2,6 +2,11 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.22] — 2026-12-13
+### Muutettu
+- Paikaltaan hyppy rauhallisemmaksi: pidempi kyykky (0,22 s) ja ponnistus (0,2 s), pienempi lähtönopeus ja leijuvampi kaari (sama noin 1 m korkeus).
+- Juoksuloikassa jalat ja kädet liikkuvat koko lennon: jalat saksaavat ja kädet heilahtavat vastakkain alastuloa kohti.
+
 ## [0.30.21] — 2026-12-13
 ### Korjattu
 - Isot kuusentaimet ovat taas kiinteitä eivätkä taivu; läpi kuljettavia ja alta taittuvia ovat vain suon pienet kitumännyt (alle ~2,5 m).

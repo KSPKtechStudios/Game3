@@ -255,12 +255,17 @@ const JUMP_FALL = { leg: [[-0.38, 0.6, -0.05], [-0.25, 0.42, -0.05]], arm: [[0.9
 // suoriksi, nilkat ponnistavat, kädet nousevat voimalla ylös)
 const JUMP_PREP = { leg: [[-0.95, 1.65, 0.05], [-0.95, 1.65, 0.05]], arm: [[0.2, 0.75, -0.35], [0.2, 0.75, -0.35]], spine: 0.42 };
 const JUMP_TAKEOFF = { leg: [[0.12, 0.12, -0.55], [0.02, 0.2, -0.55]], arm: [[0.4, -2.15, -0.35], [0.4, -2.15, -0.35]], spine: -0.08 };
-const JUMP_PREP_T = 0.15, JUMP_PUSH_T = 0.13, JUMP_DIP = 0.27;   // kyykky, ponnistus (lantio nousee kiihtyen), kyykyn syvyys
+const JUMP_PREP_T = 0.22, JUMP_PUSH_T = 0.2, JUMP_DIP = 0.3;   // kyykky, ponnistus (lantio nousee kiihtyen), kyykyn syvyys
 // Juoksuloikka: ei pysähdytä kyykkyyn, vaan ponnistetaan askeleesta. Etujalan polvi nousee, takajalka ojentuu taakse,
 // kädet vastakkain kuin juostessa (loikka keskellä juoksua, ei tasajalkaa).
 const RUN_JUMP_T = 0.08, RUN_JUMP_DIP = 0.09;
 const LEAP = { leg: [[-1.25, 1.45, 0.25], [0.5, 0.35, -0.35]], arm: [[0.18, 0.75, -1.0], [0.18, -1.15, -0.9]], spine: 0.14 };
 const LEAP_FALL = { leg: [[-0.7, 0.75, 0.05], [0.05, 0.55, -0.15]], arm: [[0.55, 0.2, -0.7], [0.55, -0.6, -0.7]], spine: 0.12 };
+// loikan lento: jalat saksaavat (takajalka koukistuu ja tulee eteen alle, etujalka ojentuu kohti maata) ja kädet
+// heilahtavat vastakkain; lopussa asento on valmis alastuloon ja juoksun jatkumiseen
+const LEAP_MID = { leg: [[-0.95, 0.75, 0.15], [-0.25, 1.65, 0.05]], arm: [[0.35, 0.05, -1.0], [0.35, -0.45, -1.0]], spine: 0.1 };
+const LEAP_LAND = { leg: [[-0.6, 0.3, 0.0], [0.2, 1.25, -0.2]], arm: [[0.25, -0.65, -1.05], [0.25, 0.55, -0.85]], spine: 0.08 };
+const LEAP_FLIGHT = 0.66;   // s, loikan lentoaika (4,6 m/s ylös, painovoima 12/20)
 const ROCK_STEP = { up: 0.35, slope: 1.0, small: 0.5 };   // askel kiven loivalle osalle (m), suurin kävelykaltevuus, matala kivi   // s kyykyssä ennen irtoamista
 const LAND = { leg: [[-0.75, 1.35, 0], [-0.75, 1.35, 0]], arm: [[0.3, -0.45, -0.6], [0.3, -0.45, -0.6]], spine: 0.32 };
 
@@ -357,7 +362,7 @@ export class Player {
       input.consume('Space');
     } else {
       // nousussa loivempi painovoima: hyppy kohoaa ja kaartuu eikä lähde "kuin tykin suusta"; laskussa normaali
-      vel.y -= (this.jumped && vel.y > 0 ? 16 : 25) * dt;
+      vel.y -= (this.jumped ? (vel.y > 0 ? 12 : 20) : 25) * dt;
       // Hyppy paikaltaan tai kävellen: kyykky, sitten ponnistus, jossa lantio nousee kiihtyen jalkojen vielä ollessa
       // maassa, ja vasta sitten irtoaminen. Juostessa loikka suoraan askeleesta. Noin 1 m korkea.
       if (input.consume('Space') && this.onGround && this.stamina > 8 && this.jumpPrep < 0) {
@@ -369,7 +374,7 @@ export class Player {
         const tot = this.runJump ? RUN_JUMP_T : JUMP_PREP_T + JUMP_PUSH_T;
         if (!this.onGround) this.jumpPrep = -1;                       // putosi reunalta kesken kyykyn
         else if ((this.jumpPrep += dt) >= tot) {
-          vel.y = this.runJump ? 5.2 : 5.7; this.onGround = false; this.jumpPrep = -1;
+          vel.y = this.runJump ? 4.6 : 4.9; this.onGround = false; this.jumpPrep = -1;
           this.jumped = true; this.airT = 0; if (!this.runJump) this.jumpLead = !this.jumpLead;
         }
       }
@@ -594,14 +599,15 @@ export class Player {
     if (rp.airW > 0.01) {
       let P;
       if (this.runJump && this.jumped) {
-        // loikka: asento säilyy nousun, ja laskussa jalat tulevat alle alastuloa varten
-        const k = Math.min(1, Math.max(0, (-this.vel.y + 1) / 5)); P = mixPose(LEAP, LEAP_FALL, k * k * (3 - 2 * k));
+        // loikka: lennon aikana jalat ja kädet liikkuvat läpi koko liikkeen (ponnistus -> saksaus -> alastulo)
+        const p = Math.min(1, this.airT / LEAP_FLIGHT), sm = (x) => x * x * (3 - 2 * x);
+        P = p < 0.5 ? mixPose(LEAP, LEAP_MID, sm(p / 0.5)) : mixPose(LEAP_MID, LEAP_LAND, sm((p - 0.5) / 0.5));
         if (this.jumpLead) { P.leg.reverse(); P.arm.reverse(); }
       } else {
-        const f = Math.max(-1, Math.min(1, this.vel.y / 5.7));
+        const f = Math.max(-1, Math.min(1, this.vel.y / 4.9));
         P = mixPose(JUMP_FALL, JUMP_RISE, (f + 1) / 2);
         // irtoaminen: ensin jalat suorina ja kädet korkealla, sitten polvet nousevat
-        if (this.jumped) { const k = Math.min(1, this.airT / 0.3); P = mixPose(JUMP_TAKEOFF, P, k * k * (3 - 2 * k)); }
+        if (this.jumped) { const k = Math.min(1, this.airT / 0.4); P = mixPose(JUMP_TAKEOFF, P, k * k * (3 - 2 * k)); }
         if (this.jumpLead) P.leg.reverse();
       }
       applyPose(rp, m.root, rp.airW, P);

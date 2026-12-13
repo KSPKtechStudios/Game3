@@ -1422,3 +1422,17 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
     2,5 m. Isommat ovat kiinteitä ja jäykkiä.
   - Testattu suolla: pieni kitumänty taittuu ukon alta, viereinen isompi pysyy pystyssä.
 
+## v0.30.22 — Rauhallisempi hyppy, elävä juoksuloikka
+
+- **Paikaltaan hyppy (ohje 101):** se oli yhä liian nopea ja räjähtävä.
+  - Kyykky kestää 0,22 s (oli 0,15 s) ja on 30 cm syvä. Ponnistus kestää 0,2 s (oli 0,13 s), joten lantion
+    nopeus irtoamishetkellä on noin 3 m/s.
+  - Lähtönopeus on 4,9 m/s (oli 5,7 m/s). Hypyssä painovoima on nousussa 12 ja laskussa 20 (oli 16 ja 25), joten
+    korkeus on edelleen noin 1 m mutta kaari leijuvampi: nousu 0,41 s, koko lento noin 0,7 s.
+  - Kädet laskeutuvat irtoamisasennosta 0,4 s:ssa (oli 0,3 s).
+- **Juoksuloikka (ohje 101):** asento oli jäykkä koko lennon.
+  - Nyt lento kulkee kolmen avainasennon läpi lentoajan mukaan (0,66 s): ponnistus (etupolvi ylhäällä, takajalka
+    ojennettu), saksaus (takajalka koukistuu ja tulee alle, etujalka ojentuu) ja alastulo (etujalka kohti maata).
+  - Kädet heilahtavat vastakkain koko ajan.
+  - Lähtönopeus on 4,6 m/s, ja loikka on noin 0,9 m korkea.
+
