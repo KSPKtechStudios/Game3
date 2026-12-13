@@ -1,5 +1,5 @@
 // Päävalikko: GTA:n latausruutujen tapaan elävät taustakuvat (hidas työntözoomi ja liuku, ristihäivytys ~11 s
-// välein), kuvan nimi ja mytologiavinkki alareunassa, matala usva ja vasemmassa reunassa valikko. Logo on
+// välein), kuvan nimi ja mytologiavinkki alareunassa ja vasemmassa reunassa valikko. Logo on
 // kiveen hakattua pikselitaidetta; muu teksti on upotettua Cinzel-fonttia (vinkit EB Garamond), ja koristeet
 // (riimut, viivat) ovat vektoreita.
 import korvenNuotio from '../assets/menu/korven_nuotio.webp';
@@ -135,42 +135,6 @@ export function setLabel(el, text) {
   el.querySelector('.t').textContent = text;
 }
 
-// Matala usva: pieni kangas ruudun alaosassa, jonka selain venyttää pehmeästi. Kaksi eri tahtiin ajelehtivaa
-// arvokohinakerrosta, tiheintä alhaalla. Piirretään 15 kertaa sekunnissa ja vain valikon ollessa auki.
-class Fog {
-  constructor(cv) { this.cv = cv; this.c = cv.getContext('2d'); this.t = Math.random() * 100; }
-  resize() {
-    this.w = 96; this.h = 28;
-    this.cv.width = this.w; this.cv.height = this.h;
-    this.img = this.c.createImageData(this.w, this.h);
-    if (!this.timer) this.draw();
-  }
-  run(v) {
-    clearInterval(this.timer); this.timer = 0;
-    if (v) this.timer = setInterval(() => { this.t += 1 / 15; this.draw(); }, 1000 / 15);
-  }
-  noise(x, y) {
-    const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
-    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-    const a = hashp(xi, yi), b = hashp(xi + 1, yi), c = hashp(xi, yi + 1), d = hashp(xi + 1, yi + 1);
-    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-  }
-  draw() {
-    if (!this.img) return;
-    const { w, h, t } = this, D = this.img.data, sc = 1 / 9;
-    for (let y = 0; y < h; y++) {
-      const fall = Math.pow(y / (h - 1), 1.8);                 // tiheintä alhaalla, haihtuu ylös
-      for (let x = 0; x < w; x++) {
-        const n = this.noise(x * sc + t * 0.09, y * sc * 2 + 3) * 0.6 + this.noise(x * sc * 2.1 - t * 0.05 + 40, y * sc * 3.5 + t * 0.012) * 0.4;
-        const a = Math.max(0, Math.min(1, (n * 1.3 - 0.25) * fall * 0.55 + fall * 0.06));
-        const i = (y * w + x) * 4;
-        D[i] = 190; D[i + 1] = 198; D[i + 2] = 206; D[i + 3] = a * 255;
-      }
-    }
-    this.c.putImageData(this.img, 0, 0);
-  }
-}
-
 const SLIDES = [
   { src: korvenNuotio, pos: '75% 50%', name: 'Korven nuotio' },   // nuotio ja tietäjä oikealla, valikon alla polku
   { src: sammonRyosto, pos: '50% 40%', name: 'Sammon ryöstö' },
@@ -196,7 +160,6 @@ export class Menu {
     this.$ = (id) => document.getElementById(id);
     this.root = this.$('menu');
     this.layers = [...this.root.querySelectorAll('#mbg .slide')];
-    this.fog = new Fog(this.$('mfog'));
     this.idx = Math.random() < 0.5 ? 0 : 1;
     this.top = 0; this.n = 0; this.timer = null; this.active = false;
     for (const s of SLIDES) { const im = new Image(); im.src = s.src; }   // esilataus
@@ -241,7 +204,6 @@ export class Menu {
     this.root.style.setProperty('--subfs', (lw * 0.96 / w100 * 100).toFixed(2) + 'px');
     this.root.style.setProperty('--lw', lw + 'px');
     this.root.style.setProperty('--px', px + 'px');
-    this.fog?.resize();
   }
 
   // Kuvan nimi ja vinkki: häivytetään pois, vaihdetaan ja häivytetään esiin
@@ -295,7 +257,6 @@ export class Menu {
     if (v === this.active) return;
     this.active = v;
     clearTimeout(this.timer);
-    this.fog?.run(v);
     if (v) { this.show('mmain'); this.layers.forEach((l) => { l.style.opacity = 0; l.getAnimations().forEach((a) => a.cancel()); }); this.next(true); }
     else this.layers.forEach((l) => l.getAnimations().forEach((a) => a.cancel()));
   }

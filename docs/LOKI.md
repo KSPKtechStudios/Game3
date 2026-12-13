@@ -1166,3 +1166,12 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - **Alaotsikko ja koristeviiva** mitoitetaan logon levyisiksi.
 - **Korjattu kesken työn:** koodia siirrettäessä taustakuvien ja vinkkien listat putosivat pois, ja peli kaatui
   käynnistyksessä. Havaittiin testissä ennen julkaisua.
+
+## v0.30.11 — Valikon usva pois
+
+- Käyttäjän mukaan usva ei ollut hieno (ohje 82).
+  - Edellinen, rasteroitu pikselisumu ei myöskään miellyttänyt (ohje 81).
+  - Molemmat olivat kuvan päälle liimattu tasainen kerros, joka ei liity kuvan omaan valoon eikä syvyyteen, joten
+    usva poistettiin kokonaan (`Fog`-luokka, `#mfog`-kangas ja tyylit).
+- Taustakuvien omat usvat ja reunojen tummennus jäävät. Jos usvaa halutaan myöhemmin, se kannattaa tehdä kuvan osaksi,
+  esimerkiksi taustakuvaan maalattuna tai kerroksina, joilla on oma liikkeensä.

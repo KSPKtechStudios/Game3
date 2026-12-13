@@ -30,8 +30,6 @@
     display:flex; flex-direction:column; align-items:flex-start; text-align:left; }
   #menu canvas { image-rendering:pixelated; image-rendering:crisp-edges; display:block; }
   #mtitle canvas { filter: drop-shadow(0 8px 30px rgba(0,0,0,.65)); }
-  /* usva: pieni kangas, jonka selain venyttää pehmeäksi */
-  #mfog { position:absolute; z-index:3; left:-2%; bottom:0; width:104%; height:36%; pointer-events:none; image-rendering:auto !important; filter:blur(6px); }
   #menu, #bye { --cinzel:'Cinzel', 'Trajan Pro', 'Palatino Linotype', Palatino, Georgia, serif; --garamond:'EB Garamond', 'Palatino Linotype', Palatino, Georgia, serif; }
   #msub { margin-top:calc(var(--px, 3px) * 3); font-family:var(--cinzel); font-weight:600; font-size:var(--subfs, 18px); letter-spacing:.2em; white-space:nowrap;
     color:#cdd5da; text-shadow:0 2px 3px rgba(0,0,0,.9), 0 0 14px rgba(0,0,0,.7); }
@@ -223,7 +221,6 @@
 
 <div id="menu">
   <div id="mbg"><div class="slide"></div><div class="slide"></div><div class="shade"></div></div>
-  <canvas id="mfog"></canvas>
   <div id="mcap"><div id="mcap-name"></div><div id="mcap-tip"></div></div>
   <div class="mpanel">
     <div id="mtitle"></div>
@@ -244,7 +241,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.30.10</div>
+  <div class="ver">versio 0.30.11</div>
 </div>
 <div id="bye" class="hidden">
   <div class="byebox"><div id="byetitle"></div><p>Saraja jää odottamaan. Voit nyt sulkea välilehden.</p>

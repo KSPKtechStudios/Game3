@@ -190,3 +190,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     mutta mytologialle tyypillinen "eeppinen" tunnelma.
 81. Mielipiteet v0.30.9:stä: pikselisumu ei ehkä ole hyvä; logo isommaksi; kaikki tekstit paitsi logo eivät olekaan
     itse tehtyä pixel artia, vaan jollain sopivalla fontilla. Valikkoon seuraavaksi Tekijät-sivu ja Kuvastudio.
+82. Tuo usvaefekti ei ole hieno.

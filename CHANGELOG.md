@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.11] — 2026-12-13
+### Poistettu
+- Valikon usvaefekti.
+
 ## [0.30.10] — 2026-12-13
 ### Muutettu
 - Valikon tekstit upotetulla fontilla (Cinzel, vinkit EB Garamond), logo ainoana pikselitaiteena ja isompana.
