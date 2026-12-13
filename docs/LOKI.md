@@ -954,3 +954,25 @@ Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
 - **Sironta aaltojen läpi:** auringon puolelta katsottaessa aallonrinteet hehkuvat veden omalla värillä
   (järvellä vihertävä, suolla ruskea), Valheimin turkoosin hehkun tapaan.
 - **Auringon kimallus:** terävä, pieni kiekko eikä iso valkoinen läikkä.
+
+## v0.30.2 — Suon jänteet korjattu, uusi kitumänty
+
+- **Raitainen suo oli virhe:** jänteiden suunta käännettiin kohinalla koordinaattien origon ympäri. Kaukana
+  origosta (kymmeniä tai satoja metrejä) pienikin kulman vaihtelu kerrottui etäisyydellä, joten jänteiden väli
+  oli 11 metrin sijaan vain 1–2 m, ja jänteiden reunat olivat jyrkkiä (rinteen mediaani 44°). Nyt:
+  - Jänteet seuraavat hitaasti kaartuvan virtauspotentiaalin tasa-arvokäyriä (kahden matalataajuisen kohinan
+    summa), kuten aapasuolla rinteen korkeuskäyriä. Kaltevuuden mediaani on ~0,9, joten jänteitä on noin 11 m
+    välein, ja paikoin harvemmin.
+  - Liian tiheät kohdat häivytetään, ja jänteet katkeilevat pätkiksi (oma kohina).
+  - Jänteet ovat matalampia (0,36 m rimpien yläpuolella, ennen 0,42 m).
+  - Avosuon kaltevuus: mediaani 0,04 (ennen 0,97), p99 0,58 (ennen 3,1).
+  - Suon vesiosuus kasvoi samalla 53 %:iin, märillä osilla noin kaksi kolmasosaa.
+- **Puuston määrä:** käyttäjä totesi tarkemmin katsottuaan, että vähäpuustoisuus oli vain suotyyppiä (nevalla oli
+  puita), joten puuston säännöt pidettiin ennallaan.
+- **Kitumänty uusiksi (Blender, oma funktio):** vanha malli oli tavallinen mäntygeneraattori pienillä arvoilla:
+  pitkät paljaat oksat ja pienet tupsut päissä. Uudessa mallissa:
+  - ohut, mutkainen 4,6 m runko
+  - 14 lyhyttä ja kiemuraista oksaa, jotka ovat koko matkaltaan tiheiden neulastupsujen peitossa (kärkeä kohti
+    isompia)
+  - pienet sivuhaarat, epäsäännöllinen ja hieman litteä latva sekä kuivat oksantyngät rungon alaosassa
+  - 1288 kolmiota, LOD-mallissa 740.

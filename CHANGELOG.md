@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.2] — 2026-12-13
+### Korjattu
+- Suon jänteet olivat kaukana origosta 1–2 m välein teräviä raitoja: nyt kaartuvia, katkeilevia ja loivia, noin 11 m välein.
+### Muutettu
+- Uusi kitumäntymalli: lyhyet kiemuraiset oksat neulasten peitossa koko matkalta, epäsäännöllinen latva.
+
 ## [0.30.1] — 2026-12-13
 ### Muutettu
 - Veden pinta taas sileä ja realistinen (Valheimin tapaan); pikselöidyt aallot poistettu.

@@ -158,3 +158,7 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 64. (Valheimin vesikuvat) Levä ja vaahto ovat liian isopikselisiä: tarkempaa pixel artia. Vesi on mahdottoman
     raskasta, kun se on niin pienipikselistä. Mallia Valheimin vedestä: hyvä blendi realistista vettä, mutta
     esim. myrskyllä ja aalloissa sopivasti pikseligrafiikkaa.
+65. (Kuva suolta) Suolla on kitukasvuisia mäntyjä ja pikkukoivuja aika vähän. Miksi suon rakenne on niin terävä
+    ja super raitainen, eikö sitä voisi hieman pehmentää? (Tarkennus: puiden määrä taisi olla vain suotyyppi,
+    nevalla oli puita.)
+66. (Kuva kitumännystä) Männyt näyttävät hölmöiltä, kun neulaset ovat pieninä tuppoina oksien päissä.

@@ -285,6 +285,56 @@ def pine(name, h, crown_start, limbs, tuft_size, bend, seed, lod=False):
     export(name, tb.tris + fb.tris, lod)
 
 
+def suomanty(name, seed, lod=False):
+    """Rämeen kitumänty (~4,5 m): ohut, mutkainen runko, lyhyet ja kiemuraiset oksat, jotka ovat koko
+    matkaltaan tiheiden neulastupsujen peitossa (ei paljaita oksia, joiden päässä pikkutupsu). Latvus on
+    epäsäännöllinen ja usein hieman litteä; alempana kuivia oksantynkiä."""
+    rng = random.Random(seed)
+    reset()
+    tb, fb = Builder(), Builder()
+    h = 4.6
+    path = trunk_path(h, 10, 0.9, rng, kink=0.55)
+    tube(tb, path, trunk_radii(10, 0.07 + h * 0.012, 1.3), 6 if lod else 8, v_scale=1.0 / h, u_repeat=1.0)
+    limbs = 14
+    for k in range(limbs):
+        t = k / (limbs - 1)
+        z = 1.0 + (h - 1.0) * (0.04 + 0.86 * t) + rng.uniform(-0.2, 0.2)
+        c = axis_at(path, z)
+        a = k * 2.39996 + rng.uniform(-0.5, 0.5)
+        L = (0.7 + 1.0 * (1 - t)) * rng.uniform(0.7, 1.15)          # lyhyitä: alimmat ~1,7 m, latvassa ~0,7 m
+        rise = rng.uniform(-0.05, 0.35) + 0.25 * t
+        lp = limb_path(c, a, L, rise, rng)
+        tube(tb, lp, [0.05 * (1 - t * 0.4) + 0.02, 0.035, 0.022, 0.012], 4 if lod else 5, v_scale=0.04, v_off=0.86)
+        # tupsuja tiheästi koko oksan matkalta, kärkeä kohti suurempia
+        n = 2 if lod else 4
+        for i in range(n):
+            f = 0.25 + 0.75 * (i + 0.5) / n
+            p = lp[0].lerp(lp[-1], f) + UP * (0.12 + rng.uniform(-0.05, 0.12))
+            side = Vector((math.cos(a + 1.57), math.sin(a + 1.57), 0)) * rng.uniform(-0.2, 0.2)
+            tuft(fb, p + side, (0.55 + 0.25 * f) * rng.uniform(0.85, 1.15), rng, 3)
+        tuft(fb, lp[-1] + UP * 0.15, 0.85 * rng.uniform(0.9, 1.15), rng, 4 if not lod else 3)
+        if not lod and L > 1.0:                                         # pieni sivuhaara
+            base = lp[1].lerp(lp[2], rng.uniform(0.2, 0.8))
+            sa = a + rng.choice([-1, 1]) * rng.uniform(0.6, 1.1)
+            sp = limb_path(base, sa, L * 0.4, rise + 0.2, rng, 2)
+            tube(tb, sp, [0.02, 0.014, 0.008], 4, v_scale=0.04, v_off=0.9)
+            tuft(fb, sp[-1] + UP * 0.12, 0.65 * rng.uniform(0.85, 1.1), rng, 3)
+    top = path[-1]
+    for k in range(4):  # epäsäännöllinen, hieman litteä latva
+        off = Vector((rng.uniform(-0.45, 0.45), rng.uniform(-0.45, 0.45), 0))
+        tuft(fb, top + UP * (0.1 + k * 0.18) + off, 0.95 - k * 0.1, rng, 4)
+    if not lod:
+        for k in range(5):  # kuivat oksantyngät rungon alaosassa
+            zz = rng.uniform(0.4, 1.3)
+            a = rng.uniform(0, math.tau)
+            d = Vector((math.cos(a), math.sin(a), rng.uniform(-0.3, 0.1))).normalized()
+            c = axis_at(path, zz)
+            tube(tb, [c, c + d * rng.uniform(0.2, 0.6)], [0.018, 0.006], 3, v_scale=0.04, v_off=0.45)
+    tb.finish('trunk', 'bark')
+    fb.finish('foliage', 'needles')
+    export(name, tb.tris + fb.tris, lod)
+
+
 # ---------------- Koivu ----------------
 def leaf_card(b, top, d, length, width, rng):
     """Riippuva lehtikortti (rauduskoivun varvut): yläreuna oksassa, roikkuu alaspäin.
@@ -732,7 +782,7 @@ if __name__ == '__main__':
         pine('manty', h=11, crown_start=5.0, limbs=11, tuft_size=1.5, bend=0.35, seed=21, lod=lod)
         pine('honka', h=27, crown_start=17.5, limbs=15, tuft_size=1.9, bend=0.7, seed=22, lod=lod)
         birch('koivu', h=10, seed=31, lod=lod)
-        pine('suomanty', h=5.5, crown_start=1.2, limbs=11, tuft_size=0.6, bend=0.85, seed=23, lod=lod)   # kitukasvuinen rämemänty
+        suomanty('suomanty', 23, lod=lod)   # kitukasvuinen rämemänty (oma malli)
     mustikka('mustikka', 41)
     lakka('lakka', 42)
     kelo('kelo', 13, 51)

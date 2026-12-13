@@ -183,10 +183,16 @@ export class Terrain {
   // välissä märät rimmet. Märällä suolla rimmet ovat matalaa vettä saran seassa ja lisäksi on avoimia lampareita,
   // kuivalla suolla rimmet ovat märkää sammalpintaa ja mättäitä.
   bogStrings(x, z, wet = 0.5) {
-    const th = this.nBog(x * 0.004 + 200, z * 0.004) * Math.PI;              // virtaussuunta vaihtelee hitaasti
-    const u = x * Math.cos(th) + z * Math.sin(th) + this.nBog(x * 0.02, z * 0.02) * 6;
-    const lo = -0.6 + wet * 0.85;                                              // märällä suolla jänteet kapeampia, rimmet leveämpiä
-    return smooth(lo, 1.0, Math.sin(u * Math.PI * 2 / 11));   // pyöreät, loivat jänteet (ei teräviä levyreunoja)
+    // Jänteet seuraavat hitaasti kaartuvan "virtauspotentiaalin" tasa-arvokäyriä (kuten aapasuolla rinteen
+    // korkeuskäyriä): vaihe u on matalataajuista kohinaa, jonka kaltevuus on keskimäärin ~1, joten jänteitä on
+    // ~11 m välein. (Ennen suunta käännettiin origon ympäri: kaukana origosta jänteet tihenivät 1-2 m raidoiksi.)
+    const ph = (px, pz) => (this.nBog(px * 0.005 + 200, pz * 0.005) * 0.7 + this.nBog(px * 0.011 - 50, pz * 0.011 + 20) * 0.3) * 68;
+    const u = ph(x, z), e = 1.5;
+    const gu = Math.hypot(ph(x + e, z) - u, ph(x, z + e) - u) / e;
+    const dens = smooth(2.0, 1.3, gu);                                         // liian tiheät kohdat häivytetään
+    const brk = smooth(-0.4, 0.15, this.nBog(x * 0.035 + 90, z * 0.035 - 40));   // jänteet katkeilevat pätkiksi
+    const lo = -0.6 + wet * 0.7;                                               // märällä suolla jänteet kapeampia, rimmet leveämpiä
+    return smooth(lo, 1.0, Math.sin(u * Math.PI * 2 / 11)) * dens * brk;       // pyöreät, loivat jänteet
   }
   bogHeight(x, z) {
     const hum = Math.pow(Math.max(0, this.nBog(x * 0.12, z * 0.12)), 1.3) * 0.38;   // mättäät (isoja, verkko piirtää ne pehmeästi)
@@ -195,7 +201,7 @@ export class Terrain {
     const lawn = 0.05 + hum * 0.6;                                                           // rimpi kuivalla suolla
     const fd = smooth(0.3, 0.6, wet) * (0.16 + 0.1 * (this.nBog(x * 0.05 - 7, z * 0.05 + 3) * 0.5 + 0.5));   // matala rimpi: saraa vedessä
     const flark = lawn * (1 - smooth(0.3, 0.6, wet)) - fd;                                   // märällä suolla vettä
-    let hb = flark + (0.42 + hum * 0.5 - flark) * str;                                       // jänne
+    let hb = flark + (0.36 + hum * 0.5 - flark) * str;                                       // jänne
     const pn = this.nBog(x * 0.028 + 11, z * 0.028 - 5) * 0.6 + this.nBog(x * 0.075 - 3, z * 0.075 + 9) * 0.4;
     const thr = 0.42 - wet * 0.45;
     const pool = smooth(thr, thr + 0.2, pn) * (1 - str * 0.7);                               // avoimet lampareet
