@@ -141,3 +141,6 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     Biomien on hyvä olla suuria (ja niiden koko vaihtelee), mutta nyt hieman liikaa. Claude punnitsee pelaajan
     kävely- ja juoksunopeuden perusteella, minkä kokoiset biomit sopivat open world -seikkailuun: ei kymmenen
     minuutin kävelyä seuraavaan biomiin, mutta ei niin pieniä, että suuren ja loputtoman maailman tunnelma katoaa.
+58. Lisää järviä, jokia ja pikkulampia (ne ovat Suomessa tosi yleisiä). Järven rannoille osmankäämiä tms. ruokoja.
+59. Vaahto: kun pelaaja kahlaa tai hyppää veteen, syntyy vähän vaahtoa kuten oikeasti, ja vaahto on pikselitaidetta.
+    Sitä voi tulla myös järven aalloissa vähän.

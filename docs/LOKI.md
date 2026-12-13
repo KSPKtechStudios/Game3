@@ -815,3 +815,37 @@ Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
 - **Aallot säilyttävät veden määrän:** jokainen sysäys tekee keskelle kuopan ja ympärille yhtä suuren kohouman.
   Liikkuessa keulan edessä vesi nousee ja takana laskee. Ennen pelkkä painaminen kerrytti pelaajan ympärille
   pysyvän kuopan.
+
+## v0.28.0 — Joet, pikkulammet, ruovikot ja vaahto
+
+- **Joet** (`terrain.river`):
+  - Joen keskilinja on kohinan nollakohta, joka muodostaa pitkiä mutkittelevia linjoja. Etäisyys keskilinjaan
+    lasketaan metreinä |n| / |∇n|, jolloin leveys pysyy oikeana. Kaltevuudelle on alaraja, ettei arvio
+    heittele kohinan huipuilla.
+  - Leveys 2–18 m, ja meanderit tulevat pienestä vääristyksestä.
+  - Uoma on keskeltä syvin (noin 1–1,9 m). Rannalla on matala penger, ja jokilaakson seinät ovat korkeintaan
+    0,25 kaltevuudella, joten kaivuu ei tee rotkoja.
+  - Joki kapenee puroksi ja loppuu ylängöllä (perusmaasto yli 15–26 m), tuntureilla ja aloitusalueella. Osalla
+    linjoista ei ole jokea lainkaan, mikä näyttää lähteiltä ja latvapuroilta.
+  - Joet yhdistävät järviä ja kulkevat soiden läpi.
+- **Pikkulammet** (20–60 m) metsissä ja niityillä notkojen pohjalla:
+  - Pohja on 1,9 m syvä, ja rannat nousevat noin 0,17 kaltevuudella.
+  - Ensimmäisessä versiossa kaivuu katkesi kohinan kynnyksessä, mikä teki 4 m portaita. Ne löytyivät
+    mittaamalla korkeushyppyjä 0,3 m välein. Nyt siirtymä on jatkuva: hyppyjä soiden ulkopuolella 270 → 2.
+  - Metsälampien ja jokien rannat ovat ruohoa ja metsää, ei hiekkaa. Isoilla järvillä hiekkarannat säilyvät.
+- **Lisää järviä:** taskujärvien kynnystä on laskettu ja ne sallitaan hiukan korkeammalle maastoon.
+- **Rantakasvillisuus** kaikkien järvien, lampien ja jokien rantavedessä, laikuittain (oma kohina):
+  - Järviruoko (uusi Blender-malli `ruoko`, 38 kortta, lehdet nuokkuvat tuulen alle, ruskeanvioletti röyhy,
+    osa korsista ilman röyhyä) kasvaa 0,8 m syvyyteen asti.
+  - Osmankäämi kasvaa vedenrajassa.
+  - Lumpeet kasvavat suojaisessa syvemmässä vedessä.
+  - Osmankäämin tähkä huojuu nyt varren mukana.
+- **Vaahto** (pikselitaidetta):
+  - Aaltosimulaation rinnalla on vaahtokenttä. Vaahtoa syntyy rajusta pystyliikkeestä (pyörteet), askelista,
+    alastulosta, ponnistuksesta ja isojen pisaroiden osumista.
+  - Vaahto leviää hiukan ja hajoaa noin 2 sekunnissa.
+  - Varjostin piirtää sen maailmaan kiinnitetyllä 6,25 cm pikseliruudukolla kuplaisana, pitsimäisenä kuviona,
+    joka ajelehtii hitaasti.
+  - Rantaviivan kapea vaahto ja tuulella avoveden aallonharjojen harva vaahto käyttävät samaa pikselityyliä.
+  - Suolla humusvesi vaahtoaa vähemmän.
+  - Ensimmäinen versio peitti pelaajan perässä kuin lumikinos, joten määriä on hillitty reilusti.

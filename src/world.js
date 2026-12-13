@@ -41,6 +41,7 @@ export const TYPES = {
   varpu: { geo: 'varpu', mats: ['bogShrub'], r: 0, sink: 0.04 },
   lumme: { geo: 'lilypads', mats: ['lily'], r: 0, float: true },
   osmankaami: { geo: 'osmankaami', mats: ['cattailHead', 'sedge', 'cattailStalk'], r: 0, wet: true, sink: 0 },
+  ruoko: { geo: 'ruoko', mats: ['reedStalk', 'reedLeaf', 'reedHead'], r: 0, wet: true, deep: true, sink: 0 },   // järviruoko: rantavesi 0,8 m asti
   pokkelo: { geo: 'kelo', mats: ['keloBark'], r: 0.12, hp: 2, drop: ['puu', 1] },
 };
 
@@ -127,7 +128,7 @@ export class World {
       kataja: M.treeModels.kataja || M.makeBush(0x2a3a2a), pensas: M.treeModels.pensas || M.makeBush(0x3a5a2a),
       suomanty: M.treeModels.suomanty || M.makePine(), suomantyLod: M.treeModels.suomanty_lod || M.treeModels.suomanty || M.makePine(),
       taimi: M.treeModels.taimi || M.makeSpruce(), taimiLod: M.treeModels.taimi_lod || M.treeModels.taimi || M.makeSpruce(),
-      tupas: M.treeModels.tupas || M.makeBush(0x4a6a2a), osmankaami: M.treeModels.osmankaami || M.makeBush(0x5c3a1e), varpu: M.treeModels.varpu || M.makeBush(0x7a3a2a),
+      tupas: M.treeModels.tupas || M.makeBush(0x4a6a2a), osmankaami: M.treeModels.osmankaami || M.makeBush(0x5c3a1e), ruoko: M.treeModels.ruoko || M.makeBush(0x8a8a50), varpu: M.treeModels.varpu || M.makeBush(0x7a3a2a),
       honka: M.treeModels.honka || M.makeHonka(27), honkaLod: M.treeModels.honka_lod || M.treeModels.honka || M.makeHonka(27),
       spruceLod: M.treeModels.kuusi_lod || M.makeSpruce(), pineLod: M.treeModels.manty_lod || M.makePine(),
       bigSpruceLod: M.treeModels.aarnikuusi_lod || M.treeModels.aarnikuusi || M.makeSpruce({ h: 26, w: 3.2, tiers: 22, bare: 7, dead: 10 }), bigSpruce: M.treeModels.aarnikuusi || M.makeSpruce({ h: 26, w: 3.2, tiers: 22, bare: 7, dead: 10 }), log: M.makeLog(),
@@ -355,13 +356,23 @@ export class World {
       const h = T.height(x, z);
       if (h < -1.35) continue;
       const b = T.biome(x, z, h);
-      if (h < 0.35 && b !== BIOME.SUO) continue;
       let acc = 0, type = null;
-      for (const [t, p] of TABLE[b]) { acc += p; if (r < acc) { type = t; break; } }
+      // Rantakasvillisuus järvien, lampien ja jokien rantavedessä: ruovikot ja osmankäämit laikkuina, lumpeet
+      // suojaisessa vedessä (suolla omat sääntönsä)
+      if (b !== BIOME.SUO && b !== BIOME.TUNTURI && b !== BIOME.MERI && h < 0.3 && h > -1.3 && T.bogMask(x, z) < 0.3) {
+        const bed = T.nBog(x * 0.045 + 33, z * 0.045 - 71) * 0.7 + T.nBog(x * 0.13 - 5, z * 0.13 + 8) * 0.3;
+        if (h > -0.8 && bed > -0.15 && r < 0.45 + bed * 0.4) type = h < 0.05 && (bed > 0.25 || h < -0.25) ? 'ruoko' : (h > -0.35 ? 'osmankaami' : 'ruoko');
+        else if (h < -0.45 && bed < -0.2 && r < 0.22) type = 'lumme';
+        if (!type) continue;
+      }
+      if (!type) {
+        if (h < 0.35 && b !== BIOME.SUO) continue;
+        for (const [t, p] of TABLE[b]) { acc += p; if (r < acc) { type = t; break; } }
+      }
       if (!type) continue;
       const def = TYPES[type];
       if (h < 0.3 && !def.wet && !def.float) continue;       // vedessä vain vesikasvit
-      if (def.wet && h < -0.45) continue;                     // tupaat ja käämit vain matalassa vedessä
+      if (def.wet && h < (def.deep ? -0.85 : -0.45)) continue;   // tupaat ja käämit matalassa vedessä, ruoko syvemmälläkin
       if (def.float && (h > -0.35 || h < -1.32)) continue;    // lumpeet suolammissa ja lampareissa
       if (b === BIOME.SUO) {
         // Puusto suon reunoilla ja saarekkeilla; avosuolla vain harvoja kitumäntyjä
@@ -403,6 +414,7 @@ export class World {
       if (type === 'matas') { s = 0.8 + hash2(gx, gz, seed + 3) * 1.0; sy = s * 0.8; }
       if (type === 'suomanty') { s = 0.6 + hash2(gx, gz, seed + 3) * 0.7; sy = s * (0.8 + hash2(gx, gz, seed + 5) * 0.5); }
       if (type === 'pokkelo') { s = 0.18 + hash2(gx, gz, seed + 3) * 0.14; sy = s; }   // kuollut pystypuu (pökkelö)
+      if (type === 'ruoko' || type === 'osmankaami') { s = 0.8 + hash2(gx, gz, seed + 3) * 0.45; sy = s * (0.85 + hash2(gx, gz, seed + 5) * 0.3); }
       if (type === 'tupas' || type === 'varpu') { s = 0.75 + hash2(gx, gz, seed + 3) * 0.6; sy = s * (0.8 + hash2(gx, gz, seed + 5) * 0.4); }
       if (type === 'kataja' || type === 'pensas') { s = 0.7 + hash2(gx, gz, seed + 3) * 0.6; sy = s * (0.85 + hash2(gx, gz, seed + 5) * 0.35); }
       q.setFromAxisAngle(up, hash2(gx, gz, seed + 4) * Math.PI * 2);

@@ -651,6 +651,47 @@ def osmankaami(name, seed):
     export(name, heads.tris + fol.tris + stalks.tris, False)
 
 
+def ruoko(name, seed):
+    """Järviruoko (Phragmites, ~2,4 m): tiheä kimppu ohuita korsia, korrella vuorottain pitkät kapeat lehdet,
+    jotka kaartuvat tuulen alle, ja latvassa ruskeanvioletti, nuokkuva röyhy. Suomen järvien yleisin rantakasvi."""
+    rng = random.Random(seed)
+    reset()
+    stalks, fol, heads = Builder(), Builder(), Builder()
+    wind = Vector((1, 0.25, 0)).normalized()                      # röyhyt ja lehdet nuokkuvat samaan suuntaan
+    for k in range(38):
+        a = rng.uniform(0, math.tau); r = math.sqrt(rng.uniform(0, 1)) * 1.05
+        base = Vector((math.cos(a) * r, math.sin(a) * r, -0.15))
+        hgt = rng.uniform(1.7, 2.7)
+        lean = wind * rng.uniform(0.05, 0.25) + Vector((rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08), 0))
+        mid = base + UP * hgt * 0.55 + lean * 0.3
+        top = base + UP * hgt + lean
+        tube(stalks, [base, mid, top], [0.009, 0.007, 0.004], 3, v_scale=0.5, u_repeat=0.5)
+        # lehdet: 3-4 korren alaosasta keskivaiheille, kaartuvat ulos ja alas
+        for li in range(rng.randint(5, 6)):
+            t = rng.uniform(0.12, 0.8)
+            p0 = base.lerp(top, t)
+            ya = rng.uniform(0, math.tau)
+            d = (Vector((math.cos(ya), math.sin(ya), 0)) * 0.6 + wind * 0.5).normalized()
+            L = rng.uniform(0.35, 0.55); w = rng.uniform(0.03, 0.045)
+            side = d.cross(UP).normalized() * (w / 2)
+            p1 = p0 + d * L * 0.5 + UP * L * 0.35
+            p2 = p0 + d * L + UP * L * 0.1                          # kärki nuokahtaa
+            fol.face([p0 - side, p0 + side, p1 + side, p1 - side], [(0, 0), (1, 0), (1, 0.5), (0, 0.5)])
+            fol.face([p1 - side, p1 + side, p2 + side * 0.2, p2 - side * 0.2], [(0, 0.5), (1, 0.5), (1, 1), (0, 1)])
+        # röyhy: nuokkuva höyhenmäinen tupsu latvassa
+        if rng.random() < 0.3:
+            continue                                                 # osa korsista ilman röyhyä (nuoret versot)
+        hl = rng.uniform(0.18, 0.26)
+        h0 = top - UP * hl * 0.6
+        h1 = top + wind * hl * 0.25
+        h2 = top + wind * hl * 0.55 - UP * hl * 0.15
+        tube(heads, [h0, top, h1, h2], [0.006, 0.026, 0.022, 0.005], 4, v_scale=1.0)
+    stalks.finish('trunk', 'stalk')
+    fol.finish('foliage', 'leaves')
+    heads.finish('extra', 'head')
+    export(name, stalks.tris + fol.tris + heads.tris, False)
+
+
 def export(name, tris, lod):
     fname = name + ('_lod' if lod else '')
     if not lod:
@@ -682,3 +723,4 @@ if __name__ == '__main__':
     tupas('tupas', 59)
     varpu('varpu', 60)
     osmankaami('osmankaami', 61)
+    ruoko('ruoko', 62)

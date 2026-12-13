@@ -104,7 +104,10 @@ export function makeVegetationMaterials() {
     cloudberryLeaves: windify(lam({ map: TX.cloudberryLeafTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.05, 0.01, 'cloudb'),
     sedge: windify(lam({ map: TX.sedgeTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.16, 0.015, 'sedge'),
     bogShrub: windify(lam({ map: TX.bogShrubTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.06, 0.008, 'bogshrub'),
-    cattailHead: lam({ color: 0x5c3a1e }),
+    cattailHead: windify(lam({ color: 0x5c3a1e }), 0.12, 0, 'cattailh'),   // sama huojunta kuin varrella
+    reedStalk: windify(lam({ color: 0x9c9a5a }), 0.1, 0, 'reedstalk'),
+    reedLeaf: windify(lam({ color: 0x86964e, side: THREE.DoubleSide }), 0.1, 0.012, 'reedleaf'),
+    reedHead: windify(lam({ color: 0x8a6a62 }), 0.1, 0, 'reedhead'),
     lily: lam({ side: THREE.DoubleSide }),
     cattailStalk: windify(lam({ color: 0x6e7c3a }), 0.12, 0, 'cattail'),
     berryBlue: lam({ color: 0x2c3c9a }),

@@ -21,7 +21,8 @@
 - [ ] Suorituskyvyn mittaus ja optimointi (puiden LOD, varjojen kaskadit)
 - [x] Vesi: heijastukset, rantavaahto ja aallot (v0.26: aaltosimulaatio)
 - [x] Siemenellä generoitava iso maailma, laajat biomit ja taskut (v0.26)
-- [ ] Joet maailmaan (uusi generaattori ei vielä tee jokia)
+- [x] Joet maailmaan (v0.28)
+- [ ] Jokiveden virtaus (nyt vesi on tyyntä myös joissa)
 - [x] Pelaajalle luustoanimaatio ja fotoskannattu pohjamalli (v0.10)
 - [ ] Pelaajalle omat animaatiot: juoksu, hyppy, uinti ja lyönti (nyt kävely + koodattu lepo ja isku)
 - [ ] Hahmon kustomointi: tukka, parta, ihonväri

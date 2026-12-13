@@ -61,7 +61,7 @@ class Spray {
       this.pos[j] += this.vel[j] * dt; this.pos[j + 1] += this.vel[j + 1] * dt; this.pos[j + 2] += this.vel[j + 2] * dt;
       const x = this.pos[j], y = this.pos[j + 1], z = this.pos[j + 2];
       if (this.vel[j + 1] < 0 && y < WATER_LEVEL) {
-        if (fx.isWet(x, z)) { fx.push(x, z, Math.min(0.012, this.size[i] * 0.25), 0.2); this.life[i] = 0; }      // pisara osuu pintaan
+        if (fx.isWet(x, z)) { fx.push(x, z, Math.min(0.012, this.size[i] * 0.25), 0.2); if (this.size[i] > 0.02) fx.addFoam(x, z, 0.05, 0.08); this.life[i] = 0; }   // pisara osuu pintaan
         else if (y < fx.T.height(x, z) + 0.02) this.life[i] = 0;
       } else if (this.vel[j + 1] < 0 && y < WATER_LEVEL + 3 && y < fx.T.height(x, z) + 0.02) this.life[i] = 0;   // maahan
       if (this.life[i] <= 0) { this.pos[j + 1] = -9999; S[i] = 0; continue; }
@@ -81,8 +81,9 @@ export class WaterFX {
     this.h1 = new Float32Array(N * N);
     this.wet = new Uint8Array(N * N);      // 1 = vettä, 0 = kuiva maa (reuna)
     this.c2 = new Float32Array(N * N);     // (c dt / dx)^2 ruuduittain: matalan veden aaltonopeus c = sqrt(g * syvyys)
-    this.data = new Uint16Array(N * N);
-    this.tex = new THREE.DataTexture(this.data, N, N, THREE.RedFormat, THREE.HalfFloatType);
+    this.foam = new Float32Array(N * N);   // vaahto 0..1: syntyy pyörteistä ja roiskeista, leviää ja hajoaa
+    this.data = new Uint16Array(N * N * 2);   // r = pinnan korkeus, g = vaahto
+    this.tex = new THREE.DataTexture(this.data, N, N, THREE.RGFormat, THREE.HalfFloatType);
     this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter;
     this.tex.wrapS = this.tex.wrapT = THREE.ClampToEdgeWrapping;
     this.tex.needsUpdate = true;
@@ -97,13 +98,13 @@ export class WaterFX {
     const di = Math.round((ox - this.origin.x) / CELL), dj = Math.round((oz - this.origin.y) / CELL);
     if (di === 0 && dj === 0) return;
     // siirretään kenttää, jotta aallot pysyvät paikoillaan maailmassa
-    const a0 = new Float32Array(N * N), a1 = new Float32Array(N * N);
+    const a0 = new Float32Array(N * N), a1 = new Float32Array(N * N), f0 = new Float32Array(N * N);
     if (Math.abs(di) < N && Math.abs(dj) < N) {
       for (let j = 0; j < N; j++) { const sj = j + dj; if (sj < 0 || sj >= N) continue;
         for (let i = 0; i < N; i++) { const si = i + di; if (si < 0 || si >= N) continue;
-          a0[j * N + i] = this.h0[sj * N + si]; a1[j * N + i] = this.h1[sj * N + si]; } }
+          a0[j * N + i] = this.h0[sj * N + si]; a1[j * N + i] = this.h1[sj * N + si]; f0[j * N + i] = this.foam[sj * N + si]; } }
     }
-    this.h0 = a0; this.h1 = a1;
+    this.h0 = a0; this.h1 = a1; this.foam = f0;
     this.origin.set(ox, oz);
     // kuivan maan maski (harva näytteistys, 2 x 2 ruutua)
     for (let j = 0; j < N; j += 2) for (let i = 0; i < N; i += 2) {
@@ -130,6 +131,19 @@ export class WaterFX {
     }
     this.energy = 1;
   }
+  // Vaahtoa kohtaan (roiske, alastulo, pisaran osuma)
+  addFoam(x, z, amount, radius) {
+    const ci = (x - this.origin.x) / CELL, cj = (z - this.origin.y) / CELL, r = Math.max(0.7, radius / CELL);
+    const i0 = Math.max(1, Math.floor(ci - r * 2)), i1 = Math.min(N - 2, Math.ceil(ci + r * 2));
+    const j0 = Math.max(1, Math.floor(cj - r * 2)), j1 = Math.min(N - 2, Math.ceil(cj + r * 2));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = j * N + i;
+      if (!this.wet[k]) continue;
+      const d2 = ((i - ci) ** 2 + (j - cj) ** 2) / (r * r);
+      if (d2 < 4) this.foam[k] = Math.min(1, this.foam[k] + amount * Math.exp(-d2 * 1.2) * (0.6 + Math.random() * 0.8));
+    }
+    this.energy = Math.max(this.energy, 0.02);
+  }
 
   isWet(x, z) {
     const i = Math.round((x - this.origin.x) / CELL), j = Math.round((z - this.origin.y) / CELL);
@@ -146,6 +160,16 @@ export class WaterFX {
       // heijastava reuna: kuiva naapuri käyttäytyy kuin sama korkeus (Neumann)
       const l = w[k - 1] ? b[k - 1] : c, r = w[k + 1] ? b[k + 1] : c, u = w[k - N] ? b[k - N] : c, d = w[k + N] ? b[k + N] : c;
       a[k] = (2 * c - a[k] + C[k] * (l + r + u + d - 4 * c)) * DAMP;
+    }
+    // Vaahto: rajusti liikkuva pinta (nopea pystyliike) vaahtoaa; vaahto leviää hiukan ja hajoaa ~2 s:ssa
+    const F = this.foam;
+    for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
+      const k = j * N + i;
+      if (!w[k]) { F[k] = 0; continue; }
+      const v = Math.abs(a[k] - b[k]);
+      let f = F[k] * 0.991 + Math.max(0, v - 0.005) * 0.7;
+      f += ((F[k - 1] + F[k + 1] + F[k - N] + F[k + N]) * 0.25 - F[k]) * 0.04;
+      F[k] = f > 1 ? 1 : f;
     }
     this.h0 = b; this.h1 = a;
   }
@@ -210,6 +234,7 @@ export class WaterFX {
       if (hs > 0.5 && this.step >= 1) {
         this.step = 0; this.foot = -this.foot;
         this.push(p.x, p.z, 0.03 * Math.min(1.5, 0.4 + depth * 2), 0.22);
+        this.addFoam(p.x + dx * 0.25, p.z + dz * 0.25, 0.16 + Math.min(0.14, hs * 0.03), 0.22);   // askel kuohauttaa
         if (!player.swimming) {
           // jalka potkaisee vettä eteen ja sivulle: pisaraviuhka
           const fx = p.x - dz * 0.14 * this.foot, fz = p.z + dx * 0.14 * this.foot;
@@ -227,8 +252,9 @@ export class WaterFX {
       this.crown(p.x, p.z, 80, 0.3, 1.6 + vy * 0.25, 2.2 + vy * 0.3, 0.026);
       this.crown(p.x, p.z, 40, 0.2, 3.0, 1.0, 0.016);
       this.jet = 0.14; this.jetPos[0] = p.x; this.jetPos[1] = p.z;
+      this.addFoam(p.x, p.z, 0.55, 0.5);
     }
-    if (!this.wasAir && air && this.wasWet) { this.push(p.x, p.z, 0.08, 0.3); this.crown(p.x, p.z, 34, 0.2, 1.2, 2.4, 0.022); }   // ponnistus vedestä
+    if (!this.wasAir && air && this.wasWet) { this.push(p.x, p.z, 0.08, 0.3); this.addFoam(p.x, p.z, 0.25, 0.28); this.crown(p.x, p.z, 34, 0.2, 1.2, 2.4, 0.022); }   // ponnistus vedestä
     this.wasAir = air; this.wasWet = wet;
     // simulaatio kiinteällä askeleella (60 Hz)
     this.acc += Math.min(dt, 0.1);
@@ -237,7 +263,8 @@ export class WaterFX {
     if (steps) {
       let e = 0;
       const h = this.h1, D = this.data;
-      for (let k = 0; k < N * N; k++) { const v = h[k]; e += v * v; D[k] = THREE.DataUtils.toHalfFloat(v); }
+      const F = this.foam;
+      for (let k = 0; k < N * N; k++) { const v = h[k]; e += v * v + F[k] * 0.05; D[k * 2] = THREE.DataUtils.toHalfFloat(v); D[k * 2 + 1] = THREE.DataUtils.toHalfFloat(F[k]); }
       this.energy = e;
       this.tex.needsUpdate = true;
     }

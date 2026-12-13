@@ -32,6 +32,7 @@ import taimiGlb from '../assets/models/taimi.glb';
 import taimiLod from '../assets/models/taimi_lod.glb';
 import varpuGlb from '../assets/models/varpu.glb';
 import osmankaamiGlb from '../assets/models/osmankaami.glb';
+import ruokoGlb from '../assets/models/ruoko.glb';
 import pelaajaGlb from '../assets/models/pelaaja.glb';
 import pelaajaRpGlb from '../assets/models/pelaaja_rp.glb';
 
@@ -43,7 +44,7 @@ const GLBS = {
   mustikka: [mustikkaGlb, 'pine'], lakka: [lakkaGlb, 'pine'],
   kelo: [keloGlb, 'solid'], kanto: [kantoGlb, 'solid'], juurakko: [juurakkoGlb, 'solid'], keko: [kekoGlb, 'solid'],
   sienet: [sienetGlb, 'solid'], matas: [matasGlb, 'solid'], kataja: [katajaGlb, 'pine'], pensas: [pensasGlb, 'pine'],
-  suomanty: [suomantyGlb, 'pine'], suomanty_lod: [suomantyLod, 'pine'], tupas: [tupasGlb, 'pine'], taimi: [taimiGlb, 'spruce'], taimi_lod: [taimiLod, 'spruce'], varpu: [varpuGlb, 'pine'], osmankaami: [osmankaamiGlb, 'pine'],
+  suomanty: [suomantyGlb, 'pine'], suomanty_lod: [suomantyLod, 'pine'], tupas: [tupasGlb, 'pine'], taimi: [taimiGlb, 'spruce'], taimi_lod: [taimiLod, 'spruce'], varpu: [varpuGlb, 'pine'], osmankaami: [osmankaamiGlb, 'pine'], ruoko: [ruokoGlb, 'pine'],
   kuusi_lod: [kuusiLod, 'spruce'], aarnikuusi_lod: [aarnikuusiLod, 'spruce'], manty_lod: [mantyLod, 'pine'], honka_lod: [honkaLod, 'pine'],
 };
 

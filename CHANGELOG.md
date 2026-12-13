@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.28.0] — 2026-12-13
+### Lisätty
+- Joet ja purot jokilaaksoineen, pikkulammet metsiin ja niityille, lisää järviä.
+- Järviruoko-ruovikot, osmankäämit ja lumpeet kaikkien vesistöjen rannoille.
+- Pikselitaidevaahto: kahlatessa, hypätessä ja roiskeista; rantaviivalla ja tuulella aallonharjoilla.
+### Korjattu
+- Pikkulampien reunan maastoporras.
+
 ## [0.27.0] — 2026-12-13
 ### Lisätty
 - Vesipisarat: pisaraviuhkat askelista, roiske juostessa, alastulon kruunu ja keskisuihku, vartalosta valuva vesi; veteen putoavat pisarat tekevät väreitä.
