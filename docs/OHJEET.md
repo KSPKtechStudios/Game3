@@ -198,3 +198,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     ovatko ne niin kovalla? Laita ne kuntoon. Nyt on tällainen (luultavasti ei lopullinen) placeholder-menumusiikki.
     Musiikki hiljemmalle tai klikkaukset kovemmalle: kriteerit ovat, että klikkaukset ja hover-ääni erottuvat
     joukosta ja ettei mikään (musiikki tai napsahdukset) tule liian lujaa.
+86. (Liitteenä freesound_community-ui-click-43196.mp3.) Voisiko tuo olla se klikkausääni ennemmin? Ja klikkausäänet
+    tulevat minusta aika lujaa, vähän pienemmälle.

@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.15] — 2026-12-13
+### Muutettu
+- Valikon painallusääni vaihdettu käyttäjän valitsemaan UI-klikkaukseen; klikkausäänet noin puolta hiljaisempia.
+
 ## [0.30.14] — 2026-12-13
 ### Lisätty
 - Valikkoon placeholder-musiikki (alkaa ensimmäisestä painalluksesta, häipyy pelin alkaessa).

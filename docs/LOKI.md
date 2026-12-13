@@ -1252,3 +1252,24 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 
   - Napsahdukset ovat noin 14 dB musiikin huippuja korkeammalla, eikä mikään käy lähellä täyttä tasoa.
 - **Pelitiedosto:** kasvoi 5,9 → 8,8 Mt musiikin takia. Lopullisen musiikin voi pakata pienemmäksi.
+
+## v0.30.15 — Uusi klikkausääni, hiljaisemmat klikkaukset
+
+- **Painallusääni:** käyttäjän antama `freesound_community-ui-click-43196.mp3` ("UI Click", Freesound community
+  Pixabayssa; Pixabayn lisenssi sallii käytön ilman mainintaa).
+  - Lähde 0,55 s, 24 kHz stereo ja puhdas (kohinapohja noin −96 dB).
+  - Siinä on kaksiosainen klik–klak (painallus 208 ms, vapautus 342 ms kohdalla), joka pidettiin kokonaan.
+  - Leikattu 203–445 ms (242 ms), mono, 48 kHz, 2 ms häivytys alkuun ja kosinihäivytys loppuun.
+  - Taso: 30 ms RMS −16 dBFS (+7 dB, huippu −3,7).
+  - `assets/audio/valikko_klikkaus.wav` korvaa `valikko_selaa.wav`:n, joka poistettiin.
+- **Voimakkuus:** klikkaukset olivat käyttäjän mukaan lujia, joten `MENU_VOL` laskettiin noin 6 dB
+  (hover 0,7 → 0,35, painallus 0,85 → 0,42). Musiikki pysyi 0,35:ssä.
+  - Mitattu selaimen lähdöstä:
+
+    | Ääni | Huippu | RMS |
+    |---|---|---|
+    | Hover | −16,3 dBFS | |
+    | Painallus | −15,8 dBFS | |
+    | Musiikki | −25…−27 dBFS | noin −35 dBFS |
+
+  - Klikkaukset ovat yhä noin 10 dB musiikin huippujen yläpuolella.

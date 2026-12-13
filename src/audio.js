@@ -2,13 +2,13 @@
 // (käyttäjän nauhoittamat, kohinaiset hiljaiset osat leikattu pois, ks. LOKI v0.30.12) on upotettu pakettiin.
 import huminaMp3 from '../assets/audio/humina.mp3';
 import napsWav from '../assets/audio/valikko_naps.wav';
-import selaaWav from '../assets/audio/valikko_selaa.wav';
+import klikkausWav from '../assets/audio/valikko_klikkaus.wav';   // Freesound community / Pixabay, "UI Click" (43196)
 import musiikkiMp3 from '../assets/audio/valikko_musiikki.mp3';
 
-// Valikon äänitasot (master 0.5 päälle). Mitoitettu niin, että musiikki soi noin -31 dBFS RMS:llä, painallus on noin
-// 8 dB sen yläpuolella ja hover-napsahduksen terävä isku (huippu noin -10 dBFS) erottuu selvästi. Mikään ei käy
-// lähellä täyttä tasoa. Ks. LOKI v0.30.14.
-export const MENU_VOL = { music: 0.35, hover: 0.7, press: 0.85 };
+// Valikon äänitasot (master 0.5 päälle). Musiikki noin -35 dBFS RMS (huiput -25), klikkausten huiput noin -16 dBFS,
+// joten ne erottuvat musiikista mutta eivät ole lujia (v0.30.14:n tasot olivat käyttäjän mukaan liian kovat).
+// Ks. LOKI v0.30.15.
+export const MENU_VOL = { music: 0.35, hover: 0.35, press: 0.42 };
 export class Sfx {
   constructor() { this.ctx = null; this.muted = false; }
 
@@ -23,7 +23,7 @@ export class Sfx {
       this.master.gain.value = this.muted ? 0 : 0.5;
       this.master.connect(this.ctx.destination);
       this.ui = {};
-      for (const [k, bin] of [['naps', napsWav], ['selaa', selaaWav]]) {
+      for (const [k, bin] of [['naps', napsWav], ['klikkaus', klikkausWav]]) {
         this.ui[k] = this.ctx.decodeAudioData(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)).catch(() => null);
       }
     }
@@ -31,7 +31,7 @@ export class Sfx {
     if (world && !this.worldOn) { this.worldOn = true; this.startWorld(); }
   }
 
-  // Valikon ääni: naps (hiiri painikkeen päälle, selaus) tai selaa (painallus)
+  // Valikon ääni: naps (hiiri painikkeen päälle, selaus) tai klikkaus (painallus)
   uiSound(name, vol) {
     if (!this.ctx || !this.ui[name]) return;
     if (this.ctx.state === 'suspended') this.ctx.resume();

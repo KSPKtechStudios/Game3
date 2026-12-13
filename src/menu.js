@@ -176,8 +176,8 @@ export class Menu {
     this.$('btn-credits').onclick = () => this.soon('btn-credits');
     this.$('btn-bye').onclick = () => { this.$('bye').classList.add('hidden'); };
     // Äänet: selaimet sallivat äänen vasta ensimmäisen painalluksen tai näppäimen jälkeen, joten äänikonteksti
-    // avataan silloin (ilman maailman ääniä). Hiiri painikkeen päälle tai nuolinäppäin = naps-tiedosto (selausääni),
-    // painallus = selaa-tiedosto.
+    // avataan silloin (ilman maailman ääniä). Hiiri painikkeen päälle tai nuolinäppäin = naps (selausääni),
+    // painallus = klikkaus.
     const sfx = game.sfx;
     const wake = () => { if (this.active) { sfx.init(false); sfx.menuMusic(true); } };
     addEventListener('pointerdown', wake, true);
@@ -187,9 +187,9 @@ export class Menu {
       el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sfx.uiSound('naps', MENU_VOL.hover); });
       el.addEventListener('mouseenter', () => this.select(id));
       el.addEventListener('focus', () => this.select(id));
-      el.addEventListener('click', () => sfx.uiSound('selaa', MENU_VOL.press));
+      el.addEventListener('click', () => sfx.uiSound('klikkaus', MENU_VOL.press));
     }
-    this.$('btn-bye').addEventListener('click', () => sfx.uiSound('selaa', MENU_VOL.press));
+    this.$('btn-bye').addEventListener('click', () => sfx.uiSound('klikkaus', MENU_VOL.press));
     addEventListener('keydown', (e) => this.key(e));
     for (const id in this.labels) setLabel(this.$(id), this.labels[id]);
     this.$('msub').textContent = 'Muinaisten jumalten saari';
