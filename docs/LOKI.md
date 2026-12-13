@@ -1175,3 +1175,35 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
     usva poistettiin kokonaan (`Fog`-luokka, `#mfog`-kangas ja tyylit).
 - Taustakuvien omat usvat ja reunojen tummennus jäävät. Jos usvaa halutaan myöhemmin, se kannattaa tehdä kuvan osaksi,
   esimerkiksi taustakuvaan maalattuna tai kerroksina, joilla on oma liikkeensä.
+
+## v0.30.12 — Valikon äänet
+
+- **Lähteet:** käyttäjän nauhoitukset `naps1.mp3` (1,06 s) ja `selaa.mp3` (0,67 s), 48 kHz mono.
+  - Analyysi 2 ms ikkunoin: naps-isku 150 ms kohdalla (huippu −17 dB) ja vaimenee noin 50 ms:ssa.
+  - Selaa on hyvin hiljainen: huippu −41 dB, isku 191 ms kohdalla.
+  - Kohinapohja −65…−70 dB, painottuu alle 500 Hz:iin (huminaa).
+- **Leikkaus:**
+  - Molemmista otettiin vain varsinainen ääni:
+    - naps 147,5–235 ms (88 ms)
+    - selaa 188,5–242 ms (54 ms)
+  - 1,5 ms häivytys alkuun ja pehmeä eksponentiaalinen häivytys loppuun.
+  - Naps sai lisäksi 120 Hz ylipäästön huminalle. Selaa ei saanut, koska sen oma sisältö on samalla
+    100–500 Hz:n alueella kuin kohina.
+  - Huippu normalisoitiin −1 dB:iin. Iskun aikana kohina peittyy, ja hiljaiset kohinaiset osat jäivät pois.
+- **Tiedostot:** `assets/audio/valikko_naps.wav` (8 kt) ja `valikko_selaa.wav` (5 kt).
+  - WAV eikä MP3, koska MP3-purku lisää alkuun hiljaisuutta, mikä viivästäisi ääntä.
+  - Upotetaan `binary`-loaderilla.
+- **Toteutus:**
+  - `Sfx.init(world)`: valikko avaa äänikontekstin ilman maailman ääniä. Tuuli, humina ja sade käynnistyvät
+    vasta pelin alkaessa, kuten ennenkin.
+  - `uiSound()` soittaa purkupuskurin.
+  - Painallus (myös Enter) soittaa napsin (voimakkuus 0,85).
+  - Hiiren vienti painikkeen päälle soittaa selaa-äänen joka kerta (0,55).
+  - Nuolinäppäin soittaa saman selausäänen.
+  - Kosketusnäytöllä hover-ääntä ei soiteta, koska napautus soittaa jo napsin.
+- **Selaimen rajoitus:** ääni sallitaan vasta ensimmäisen painalluksen tai näppäimen jälkeen, joten hiiren vienti
+  ennen ensimmäistä klikkausta on vielä äänetön.
+- **Testattu:** Playwrightissa (laskettu käynnistyneet äänipuskurit).
+  - Hover ennen elettä: ei ääntä.
+  - Nuoli: selaa. Hover: selaa jokaisella ylitetyllä painikkeella. Klikkaus: naps.
+  - Maailman äänet vasta Uusi pelin jälkeen.

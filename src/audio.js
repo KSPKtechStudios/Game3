@@ -1,16 +1,43 @@
-// Äänitehosteet syntetisoidaan Web Audiolla. Taustahumina (assets/audio/humina.mp3) on upotettu pakettiin.
+// Äänitehosteet syntetisoidaan Web Audiolla. Taustahumina (assets/audio/humina.mp3) ja valikon äänet
+// (käyttäjän nauhoittamat, kohinaiset hiljaiset osat leikattu pois, ks. LOKI v0.30.12) on upotettu pakettiin.
 import huminaMp3 from '../assets/audio/humina.mp3';
+import napsWav from '../assets/audio/valikko_naps.wav';
+import selaaWav from '../assets/audio/valikko_selaa.wav';
 export class Sfx {
   constructor() { this.ctx = null; this.muted = false; }
 
-  init() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
-    try {
-      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    } catch { return; }
-    this.master = this.ctx.createGain();
-    this.master.gain.value = 0.5;
-    this.master.connect(this.ctx.destination);
+  // world = false: vain äänikonteksti valikon ääniä varten; maailman äänet (tuuli, humina, sade) käynnistyvät
+  // vasta pelin alkaessa.
+  init(world = true) {
+    if (!this.ctx) {
+      try {
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      } catch { return; }
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.5;
+      this.master.connect(this.ctx.destination);
+      this.ui = {};
+      for (const [k, bin] of [['naps', napsWav], ['selaa', selaaWav]]) {
+        this.ui[k] = this.ctx.decodeAudioData(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)).catch(() => null);
+      }
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (world && !this.worldOn) { this.worldOn = true; this.startWorld(); }
+  }
+
+  // Valikon ääni: naps (painallus) tai selaa (hiiri painikkeen päälle)
+  uiSound(name, vol) {
+    if (!this.ctx || !this.ui[name]) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    this.ui[name].then((buf) => {
+      if (!buf || this.ctx.state !== 'running') return;
+      const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
+      src.buffer = buf; g.gain.value = vol;
+      src.connect(g); g.connect(this.master); src.start();
+    });
+  }
+
+  startWorld() {
     const len = this.ctx.sampleRate * 2;
     this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const d = this.noiseBuf.getChannelData(0);

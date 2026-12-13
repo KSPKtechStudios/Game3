@@ -174,11 +174,19 @@ export class Menu {
     this.$('btn-studio').onclick = () => this.soon('btn-studio');
     this.$('btn-credits').onclick = () => this.soon('btn-credits');
     this.$('btn-bye').onclick = () => { this.$('bye').classList.add('hidden'); };
+    // Äänet: selaimet sallivat äänen vasta ensimmäisen painalluksen tai näppäimen jälkeen, joten äänikonteksti
+    // avataan silloin (ilman maailman ääniä). Painallus = naps, hiiri painikkeen päälle tai nuolinäppäin = selaa.
+    const sfx = game.sfx;
+    addEventListener('pointerdown', () => { if (this.active) sfx.init(false); }, true);
+    addEventListener('keydown', () => { if (this.active) sfx.init(false); }, true);
     for (const list of Object.values(this.buttons)) for (const id of list) {
       const el = this.$(id);
+      el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sfx.uiSound('selaa', 0.55); });
       el.addEventListener('mouseenter', () => this.select(id));
       el.addEventListener('focus', () => this.select(id));
+      el.addEventListener('click', () => sfx.uiSound('naps', 0.85));
     }
+    this.$('btn-bye').addEventListener('click', () => sfx.uiSound('naps', 0.85));
     addEventListener('keydown', (e) => this.key(e));
     for (const id in this.labels) setLabel(this.$(id), this.labels[id]);
     this.$('msub').textContent = 'Muinaisten jumalten saari';
@@ -241,8 +249,8 @@ export class Menu {
     if (!this.active || !this.$('settings').classList.contains('hidden') || document.activeElement?.id === 'seed-input') return;
     const ids = this.buttons[this.list].filter((id) => this.$(id).style.display !== 'none');
     let i = ids.indexOf(this.sel);
-    if (e.code === 'ArrowDown' || e.code === 'KeyS') { this.select(ids[(i + 1) % ids.length]); e.preventDefault(); }
-    else if (e.code === 'ArrowUp' || e.code === 'KeyW') { this.select(ids[(i - 1 + ids.length) % ids.length]); e.preventDefault(); }
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') { this.select(ids[(i + 1) % ids.length]); this.g.sfx.uiSound('selaa', 0.55); e.preventDefault(); }
+    else if (e.code === 'ArrowUp' || e.code === 'KeyW') { this.select(ids[(i - 1 + ids.length) % ids.length]); this.g.sfx.uiSound('selaa', 0.55); e.preventDefault(); }
     else if ((e.code === 'Enter' || e.code === 'Space') && this.sel) { this.$(this.sel).click(); e.preventDefault(); }
     else if (e.code === 'Escape' && this.list !== 'mmain') this.show('mmain');
   }
