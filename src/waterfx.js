@@ -211,7 +211,16 @@ export class WaterFX {
     }
     // keskisuihku (Worthingtonin suihku) hetki alastulon jälkeen
     if (this.jet >= 0) { this.jet -= dt; if (this.jet < 0) for (let k = 0; k < 18; k++) S.drop(this.jetPos[0], WATER_LEVEL + 0.05, this.jetPos[1], 0, 3.2 + Math.random() * 1.6, 0, 0.7, 0.03); }
-    const near = wet || this.T.height(p.x, p.z) < 0.6;
+    // simulaatio käyntiin jo veden lähellä (rannalta katsottuna ja veteen hypätessä), tarkistus ~3 kertaa sekunnissa
+    this.nearT = (this.nearT || 0) - dt;
+    if (this.nearT <= 0) {
+      this.nearT = 0.3; this.nearWater = false;
+      for (let k = 0; k < 12 && !this.nearWater; k++) {
+        const a = k / 12 * Math.PI * 2, r = k % 2 ? 5 : 10;
+        if (this.T.height(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r) < WATER_LEVEL) this.nearWater = true;
+      }
+    }
+    const near = wet || this.nearWater || this.T.height(p.x, p.z) < 0.6;
     if (!near && this.energy < 0.01) { this.uniforms.active = Math.max(0, this.uniforms.active - dt); this.wasAir = air; this.wasWet = wet; return; }
     this.uniforms.active = Math.min(1, this.uniforms.active + dt * 2);
     if (Math.hypot(p.x - (this.origin.x + SIZE / 2), p.z - (this.origin.y + SIZE / 2)) > 3) this.recenter(p.x, p.z);

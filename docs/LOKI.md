@@ -849,3 +849,46 @@ Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
   - Rantaviivan kapea vaahto ja tuulella avoveden aallonharjojen harva vaahto käyttävät samaa pikselityyliä.
   - Suolla humusvesi vaahtoaa vähemmän.
   - Ensimmäinen versio peitti pelaajan perässä kuin lumikinos, joten määriä on hillitty reilusti.
+
+## v0.29.0 — Luonnolliset vesistöt, vesi mobiiliin ja kasvustovyöhykkeet
+
+- **Mobiilin vesi:**
+  - Syy: mobiilissa oli oletuksena kevyt grafiikka ilman jälkikäsittelyä. Koko vesivarjostin (aallot,
+    aaltosimulaatio, heijastus, vaahto) puuttui, ja vesi oli tasainen sinivihreä taso.
+  - Nyt mobiilissa jälkikäsittely on oletuksena päällä, mutta vain kevyin asetuksin: SSAO, volumetriikka, SSR,
+    bloom, SMAA ja filmirae ovat pois. Asetukset tallentuvat omalla avaimellaan.
+  - Täysin kevyt tila on yhä valittavissa.
+- **Vesistöt uusiksi luonnon logiikalla:**
+  - Aiemmin lammet ja järvet kaivettiin maastoon, joten korkeassa maastossa niiden ympärille jäi pudotus ja
+    seinämä.
+  - Nyt maastossa on laajoja alankoja (järviseutuja) ja loivia, jäätikön muovaamia painanteita, jotka lasketaan
+    perusmaastosta (järvikokoiset 7,5 m, lampikokoiset 3,8 m).
+  - Vesi täyttää painanteen vain, jos se ulottuu vedenpinnan alle. Järvet ja lammet syntyvät siis itsestään
+    alaville paikoille. Ylempänä sama painanne on kuiva notko, jossa suokin voi syntyä.
+  - Kaikki vesi on samalla tasolla, joten vierekkäiset vedet yhdistyvät matalan kannaksen yli.
+  - Rantavyöhykettä on 3,4-kertaisesti, ja jyrkkiä rantoja on suhteessa vähemmän (4,4 %, ennen 6,9 %).
+  - Joet: voimakkuus lasketaan perusmaastosta, joten kerroin on tasainen laakson poikki. Ennen se riippui
+    painanteesta, mikä jyrkensi jokivarsia. Joki häivytetään latvoilla sekoittamalla eikä nostamalla.
+    Jokivarsien jyrkät kohdat: 1,9 % → 1,1 %.
+  - Hiekkarannat: meren rannat, osa isojen järvien rannoista ja satunnaiset poukamat. Muuten rannat ovat ruohoa
+    ja metsää.
+- **Vesi:**
+  - Tuulen aallot: seitsemän komponenttia tuulen suunnan ympärillä ja syvän veden dispersio (pitkät aallot
+    kulkevat nopeammin). Voimakkuus kasvaa tuulen mukaan, ja lyhyet väreet häivytetään kaukana.
+  - Aaltosimulaatio käynnistyy jo 5–10 m päässä vedestä, joten aallot näkyvät myös rannalta katsottuna ja veteen
+    hypätessä.
+  - Pehmeä rantaviiva: heijastus ja kiilto häivytetään ensimmäisten 7 cm syvyydellä, jotta maastoverkon ja
+    vesitason leikkaus ei piirry teräväksi monikulmioviivaksi. Tämä oli suurin syy suon "terävyyteen".
+  - Rantavaahto vain tuulella eikä suolla. Tyynellä vedellä ei ole rantavaahtoa, ja vaahto piirsi valkoiset
+    monikulmioääriviivat jokaisen suolammikon ympärille.
+  - Aallonharjojen vaahto on vain hienoja pilkkuja. Isot valkoiset neliöt (mobiilikuva) on poistettu.
+- **Suon jänteet** ovat pyöreämpiä (loivempi profiili), joten levymäisiä teräviä reunoja ei synny.
+- **Vesikasvit vyöhykkeinä:**
+  - Laaja kohina valitsee rantavedestä kasvustokohdat (matalat, loivat poukamat), ja niissä on jopa neljä
+    kimppua 3 m ruutua kohden.
+  - Toinen kohina päättää, onko kyse ruovikosta vai osmankäämiköstä (välissä sekakasvustoa).
+  - Lumpeet kasvavat omina lauttoinaan 0,5–1,35 m syvyydessä. Muualla ranta on avointa.
+  - Mitattu metsäjärven ääreltä 70 m säteeltä: 136 ruokoa, 30 osmankäämiä ja 67 lummetta.
+- **Suon vesimäärä:** kuvan suo on märkää rimpinevaa. Vesi on tarkoituksella matalaa (10–30 cm), jotta sitä voi
+  kahlata. Jänteet ja mättäät nousevat siitä. Suolla vettä on noin 28 % pinta-alasta, ja syvempiä suolampia on
+  erikseen.

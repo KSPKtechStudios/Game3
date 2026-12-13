@@ -357,13 +357,40 @@ export class World {
       if (h < -1.35) continue;
       const b = T.biome(x, z, h);
       let acc = 0, type = null;
-      // Rantakasvillisuus järvien, lampien ja jokien rantavedessä: ruovikot ja osmankäämit laikkuina, lumpeet
-      // suojaisessa vedessä (suolla omat sääntönsä)
-      if (b !== BIOME.SUO && b !== BIOME.TUNTURI && b !== BIOME.MERI && h < 0.3 && h > -1.3 && T.bogMask(x, z) < 0.3) {
-        const bed = T.nBog(x * 0.045 + 33, z * 0.045 - 71) * 0.7 + T.nBog(x * 0.13 - 5, z * 0.13 + 8) * 0.3;
-        if (h > -0.8 && bed > -0.15 && r < 0.45 + bed * 0.4) type = h < 0.05 && (bed > 0.25 || h < -0.25) ? 'ruoko' : (h > -0.35 ? 'osmankaami' : 'ruoko');
-        else if (h < -0.45 && bed < -0.2 && r < 0.22) type = 'lumme';
-        if (!type) continue;
+      // Rantakasvillisuus järvien, lampien ja jokien rantavedessä VYÖHYKKEINÄ: laaja kohina valitsee kohdat, joissa
+      // kasvusto on (matalat, loivat poukamat), ja niissä kimppuja on tiheästi (jopa 4 / ruutu). Toinen kohina päättää,
+      // onko vyöhyke ruovikkoa vai osmankäämikköä; välissä sekakasvustoa. Lumpeet omina lauttoinaan syvemmällä.
+      // Muualla ranta on avointa. (Suolla omat sääntönsä.)
+      if (b !== BIOME.SUO && b !== BIOME.TUNTURI && b !== BIOME.MERI && h < 0.45 && h > -1.45 && T.bogMask(x, z) < 0.3) {
+        const zone = T.nBog(x * 0.028 + 33, z * 0.028 - 71) * 0.75 + T.nBog(x * 0.1 - 5, z * 0.1 + 8) * 0.25;
+        const kind = T.nBog(x * 0.018 - 140, z * 0.018 + 60);
+        const lily = T.nBog(x * 0.05 + 210, z * 0.05 - 33);
+        const dens = Math.min(1, Math.max(0, (zone + 0.05) / 0.4));
+        for (let k = 0; k < 4; k++) {
+          const sx = gx * CELL + hash2(gx * 4 + k, gz, seed + 31) * CELL, sz = gz * CELL + hash2(gx, gz * 4 + k, seed + 32) * CELL;
+          const sh = T.height(sx, sz);
+          const rk = hash2(gx * 4 + k, gz * 4 - k, seed + 33);
+          let t = null;
+          if (sh > -0.8 && sh < 0.12 && rk < dens * (sh < -0.05 && sh > -0.55 ? 1 : 0.55)) {
+            const mix = hash2(gx + k, gz - k, seed + 34) * 0.4 - 0.2;
+            t = kind + mix > 0 ? 'ruoko' : (sh > -0.4 ? 'osmankaami' : 'ruoko');
+          } else if (sh < -0.5 && sh > -1.35 && lily > 0.15 && rk < (lily - 0.15) * 1.6) t = 'lumme';
+          if (!t) continue;
+          const id = gx + ':' + gz + ':' + k;
+          if (this.removed.has(id) || T.normal(sx, sz).y < 0.86) continue;
+          const dd = TYPES[t];
+          const sc = t === 'lumme' ? 0.7 + rk * 0.8 : 0.75 + hash2(gx, gz + k, seed + 3) * 0.5;
+          const sy = t === 'lumme' ? sc : sc * (0.8 + hash2(gx + k, gz, seed + 5) * 0.35);
+          q.setFromAxisAngle(up, hash2(gx + k, gz, seed + 4) * Math.PI * 2);
+          p3.set(sx, dd.float ? WATER_LEVEL + 0.02 : sh - (dd.sink ?? 0.15), sz);
+          s3.set(sc, sy, sc);
+          m4.compose(p3, q, s3);
+          const tt = 0.88 + hash2(gx, gz, seed + 6) * 0.24;
+          const item = { type: t, x: sx, y: sh, z: sz, r: 0, hp: 1, id, alive: true };
+          (lists[t] ||= []).push({ m: m4.clone(), c: new THREE.Color(tt, tt, tt * 0.95), item });
+          items.push(item);
+        }
+        continue;
       }
       if (!type) {
         if (h < 0.35 && b !== BIOME.SUO) continue;

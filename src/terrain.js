@@ -111,8 +111,8 @@ export class Terrain {
   moisture(x, z) { return this.fbm(this.nMoist, x, z, 3, 0.0021) * 0.5 + 0.5; }
   mountainMask(x, z) { return this.weight(x, z, BIOME.TUNTURI); }
   forestMask(x, z) { return this.weight(x, z, BIOME.AARNI); }
-  // Järvet: järvialueen keskellä iso järvi (muoto vaihtelee) + pienet lammet ja järvet muiden biomien sisällä
-  lakeMask(x, z, base) {
+  // Isot järvet järvialueen (JARVI-solu) keskellä: muoto vaihtelee
+  lakeMask(x, z) {
     const r = this.regions(x, z);
     let big = 0;
     for (const { c, w } of r.list) {
@@ -120,36 +120,28 @@ export class Terrain {
       const f = 0.75 + 0.45 * (this.nLake(x * 0.004 + 7, z * 0.004 - 3) * 0.5 + 0.5);
       big = Math.max(big, smooth(REGION * 0.5 * f, REGION * 0.24 * f, Math.hypot(r.wx - c.x, r.wz - c.z) - c.wgt * 0.7) * Math.min(1, w * 1.6));
     }
-    let pocket = smooth(0.42, 0.78, this.nLake(x * 0.0052 + 30, z * 0.0052 - 11)) * (1 - smooth(0, 0.2, this.mountainMask(x, z)));
-    if (pocket > 0) pocket *= smooth(12, 4, base ?? this.baseHeight(x, z));       // järvet vain luontaisiin notkoihin -> loivat rannat
-    return Math.max(big, pocket) * (1 - this.startArea(x, z));
+    return big;
   }
-  // Pikkulammet (20-60 m): metsissä ja niityillä notkojen pohjalla, matalampia kuin järvet
-  pondFade(x, z, base) {
-    let f = (1 - smooth(0, 0.2, this.mountainMask(x, z))) * (1 - this.startArea(x, z));
-    if (f > 0) f *= smooth(12, 5, base ?? this.baseHeight(x, z));
-    return f;
+  // Alangot: laajoja matalia järviseutuja, joihin vesi kerääntyy (Suomen järviylängön tapaan)
+  lowland(x, z) { return smooth(-0.15, 0.4, this.nLake(x * 0.0009 - 40, z * 0.0009 + 75)); }
+  // Painanteet: jäätikön jättämiä loivia kuoppia (järvi- ja lampikokoisia). Ne lasketaan maastosta, ja vesi täyttää
+  // ne vain, jos pohja ulottuu vedenpinnan alle -> järvet ja lammet syntyvät luonnostaan alaville paikoille, ja
+  // ylempänä sama painanne on kuiva notko. Kaikki vesi on samalla tasolla, joten vierekkäiset vedet yhdistyvät
+  // matalan kannaksen yli eivätkä ole "eri korkeudella". Ei kaivettuja kuoppia eikä äkkijyrkkiä rantoja.
+  depression(x, z) {
+    const fade = (1 - smooth(0, 0.3, this.mountainMask(x, z))) * (1 - this.startArea(x, z));
+    if (fade <= 0) return 0;
+    let D = smooth(0.2, 0.85, this.nLake(x * 0.0045 + 30, z * 0.0045 - 11)) * 7.5;         // järvikokoiset
+    D += smooth(0.3, 0.92, this.nLake(x * 0.013 + 111, z * 0.013 - 57)) * 3.8;             // lampikokoiset
+    const big = this.lakeMask(x, z);
+    if (big > 0) D = Math.max(D, big * 10);
+    return D * fade;
   }
-  pondMask(x, z, base) {
-    const n = this.nLake(x * 0.012 + 111, z * 0.012 - 57);
-    if (n < 0.55) return 0;
-    return smooth(0.58, 0.72, n) * this.pondFade(x, z, base);
-  }
-  // Lammen pohja ja rannat: rannat noin 0,22 kaltevuudella
-  pondCarve(x, z, base) {
-    const f = 0.012, fx = x * f + 111, fz = z * f - 57;
-    const n = this.nLake(fx, fz);
-    if (n < 0.2) return 1e9;
-    const fade = this.pondFade(x, z, base);
-    if (fade <= 0) return 1e9;
-    const sd = (0.7 - n) / 0.016;                  // ~etäisyys rantaviivaan (m), > 0 ulkopuolella; vakiokaltevuus -> sileä
-    const c = sd < 0 ? Math.max(-1.9, -0.4 + sd * 0.3) : -0.4 + sd * 0.17;
-    return c + (1 - fade) * 30 + smooth(0.34, 0.2, n) * 60;   // nousee jatkuvasti pois ennen katkaisua (ei porrasta)
-  }
-  // Lammen rantavyöhyke (biomi: ruohoa/sammalta, ei hiekkaa)
-  pondNear(x, z) {
-    const n = this.nLake(x * 0.012 + 111, z * 0.012 - 57);
-    return n < 0.4 ? 0 : smooth(0.42, 0.55, n) * this.pondFade(x, z);
+  // Hiekkaranta: merenrannat, osa isojen järvien rannoista ja satunnaiset hiekkapoukamat; muuten ruohoa ja metsää
+  isBeach(x, z) {
+    if (Math.hypot(x, z) > WORLD_RADIUS * 0.74) return true;
+    const n = this.nDetail(x * 0.01 + 5, z * 0.01 - 9);
+    return n > (this.lakeMask(x, z) > 0.2 ? -0.1 : 0.45);
   }
   // Joet: kohinan nollakohta piirtää pitkiä mutkittelevia linjoja; etäisyys linjaan metreinä = |n| / |∇n|.
   // Joki kapenee puroksi ja loppuu ylängöllä, tuntureilla ja osalla linjoista (oma maski) -> lähteet ja latvapurot.
@@ -168,7 +160,7 @@ export class Terrain {
     const g = Math.max(0.0005, Math.hypot(this.fbm(this.nRiver, wx + e, wz, 2, f) - n, this.fbm(this.nRiver, wx, wz + e, 2, f) - n) / e);
     const d = Math.abs(n) / g;
     if (d > 160) return m;
-    on *= (1 - smooth(0.03, 0.25, this.mountainMask(x, z))) * smooth(26, 15, base ?? this.baseHeight(x, z));
+    on *= (1 - smooth(0.03, 0.25, this.mountainMask(x, z))) * smooth(19, 11, base ?? this.baseHeight(x, z));   // perusmaastosta: tasainen kerroin poikki laakson
     if (on <= 0) return m;
     const hw = 0.6 + (1.5 + 7 * (this.nRiver(x * 0.0015 - 80, z * 0.0015 + 20) * 0.5 + 0.5)) * on;   // puolileveys 1-9 m
     m.on = on; m.d = d; m.hw = hw; m.c = on * smooth(hw + 2, hw * 0.5, d); m.near = on * smooth(hw + 25, hw + 8, d);
@@ -181,7 +173,7 @@ export class Terrain {
     if (d < hw) c = -0.4 - (0.6 + 0.14 * hw) * (1 - (d / hw) ** 2);
     else if (d < hw + 3) c = -0.4 + (d - hw) / 3;
     else c = 0.6 + (d - hw - 3) * 0.25;
-    return c + (1 - on) * 25;
+    return c;
   }
   // Suo: märkyys vaihtelee laajasti -> märkä rimpineva (paljon lampia) ja kuivempi mätäsneva (turvetta ja mättäitä)
   bogWet(x, z) { return this.fbm(this.nBog, x + 400, z - 300, 2, 0.003) * 0.5 + 0.5; }
@@ -193,7 +185,7 @@ export class Terrain {
   bogStrings(x, z) {
     const th = this.nBog(x * 0.004 + 200, z * 0.004) * Math.PI;              // virtaussuunta vaihtelee hitaasti
     const u = x * Math.cos(th) + z * Math.sin(th) + this.nBog(x * 0.02, z * 0.02) * 6;
-    return smooth(-0.35, 0.85, Math.sin(u * Math.PI * 2 / 11));   // loivat reunat (maastoverkko 1,5 m)
+    return smooth(-0.55, 1.0, Math.sin(u * Math.PI * 2 / 11));   // pyöreät, loivat jänteet (ei teräviä levyreunoja)
   }
   bogHeight(x, z) {
     const hum = Math.pow(Math.max(0, this.nBog(x * 0.12, z * 0.12)), 1.3) * 0.38;   // mättäät (isoja, verkko piirtää ne pehmeästi)
@@ -235,21 +227,21 @@ export class Terrain {
     if (nit > 0) h = lerp(h, 3.5 + (h - 3.5) * 0.45, nit);                                // niityt loivia
     const jw = this.weight(x, z, BIOME.JARVI);
     if (jw > 0) h = lerp(h, 2.5 + (h - 2.5) * 0.35, jw);                                  // järviseudulla loivat rannat
+    const lw = this.lowland(x, z) * (1 - smooth(0, 0.25, mnt));
+    if (lw > 0) h = lerp(h, 2.4 + (h - 2.4) * 0.3, lw * 0.85);                            // alangot: matalaa ja loivaa
     return h;
   }
 
   height(x, z) {
     const d = Math.hypot(x, z) / WORLD_RADIUS;
     const island = 1 - smooth(0.82, 1.0, d);
-    let h = this.baseHeight(x, z);
+    const base0 = this.baseHeight(x, z);
+    let h = base0 - this.depression(x, z);                                                 // painanteet -> järvet, lammet, notkot
     const base = h;
     const bog = this.bogMask(x, z, base);
     if (bog > 0) h = lerp(h, this.bogHeight(x, z), Math.min(1, bog * 1.05));
-    const lake = this.lakeMask(x, z, base);
-    if (lake > 0) h = lerp(h, -3.2 - this.nDetail(x * 0.02, z * 0.02) * 0.8, lake);         // järvialtaat
-    if (bog < 0.5) h = smin(h, this.pondCarve(x, z, base) + bog * 40, 1.2);                // pikkulammet
-    const riv = this.river(x, z, base);
-    if (riv.on > 0) h = smin(h, this.riverCarve(riv), 1.5);                                 // joet ja jokilaaksot
+    const riv = this.river(x, z, base0);
+    if (riv.on > 0) h = lerp(h, smin(h, this.riverCarve(riv), 1.5), riv.on);               // joet ja jokilaaksot, häipyvät latvoilla
     const c = this.startArea(x, z);
     if (c > 0) h = lerp(h, 4 + this.nDetail(x * 0.02, z * 0.02) * 1.5, c * 0.85);          // aloitusniitty
     return h * island - 16 * (1 - island);
@@ -265,11 +257,11 @@ export class Terrain {
   }
 
   biome(x, z, h = this.height(x, z)) {
-    if (h < -1.5) return (this.lakeMask(x, z) > 0.3 || this.pondMask(x, z) > 0.3 || this.river(x, z).c > 0.3) && Math.hypot(x, z) < WORLD_RADIUS * 0.8 ? BIOME.JARVI : BIOME.MERI;
+    if (h < -1.5) return Math.hypot(x, z) < WORLD_RADIUS * 0.8 ? BIOME.JARVI : BIOME.MERI;
     if (h > 62) return BIOME.TUNTURI;
     if (this.startArea(x, z) > 0.3 && h >= 1.4) return BIOME.NIITTY;                     // aloitusniitty
     if (this.bogMask(x, z) > 0.5) return BIOME.SUO;
-    if (h < 1.4 && this.river(x, z).near < 0.3 && this.pondNear(x, z) < 0.3) return BIOME.RANTA;   // jokien ja lampien rannat ovat ruohoa/metsää
+    if (h < 1.4 && this.river(x, z).near < 0.3 && this.isBeach(x, z)) return BIOME.RANTA;    // muut rannat ruohoa/metsää
     const mnt = this.mountainMask(x, z);
     if (mnt > 0.5 && h > 18) return BIOME.TUNTURI;
     const main = this.regions(x, z).a.biome;

@@ -35,13 +35,16 @@ class Game {
     this.pixelScale = 1;
     this.quality = true;
     const touchDev = isTouchDevice();
+    // Mobiilissa oletuksena jälkikäsittely päällä, mutta vain kevyet efektit (vesi aaltoineen, heijastus ja vaahto
+    // ovat jälkikäsittelyssä). Raskaat (SSAO, volumetriikka, bloom, SMAA) pois. Täysin kevyt tila valittavissa.
+    this.gfxKey = touchDev ? 'saraja-gfx-m' : 'saraja-gfx3';
     try {
-      const qs = localStorage.getItem('saraja-quality');
-      this.quality = qs ? qs !== 'kevyt' : !touchDev;   // mobiilissa oletuksena kevyt grafiikka
-    } catch { this.quality = !touchDev; }
+      const qs = localStorage.getItem('saraja-quality2');
+      this.quality = qs ? qs !== 'kevyt' : true;
+    } catch { this.quality = true; }
     this.post = new Post(this.renderer);
-    this.gfx = { ...DEFAULT_GFX };
-    try { Object.assign(this.gfx, JSON.parse(localStorage.getItem('saraja-gfx3') || '{}')); } catch { /* oletukset */ }
+    this.gfx = touchDev ? { ...DEFAULT_GFX, volumetric: false, ssao: false, ssr: false, dof: false, bloom: false, smaa: false, grain: false } : { ...DEFAULT_GFX };
+    try { Object.assign(this.gfx, JSON.parse(localStorage.getItem(this.gfxKey) || '{}')); } catch { /* oletukset */ }
     this.post.setGfx(this.gfx);
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 800);
     this.sfx = new Sfx();
@@ -251,7 +254,7 @@ class Game {
     this.grass.last = null;
     this.world.water.visible = !q;
     this.renderer.toneMappingExposure = 1.05;
-    try { localStorage.setItem('saraja-quality', q ? 'korkea' : 'kevyt'); } catch { /* ei tallennustilaa */ }
+    try { localStorage.setItem('saraja-quality2', q ? 'korkea' : 'kevyt'); } catch { /* ei tallennustilaa */ }
     this.ui.qualityLabel(q);
     if (this.state !== 'menu') this.ui.toast(q ? 'Grafiikka: korkea' : 'Grafiikka: kevyt (ei jälkikäsittelyä)');
   }
@@ -259,7 +262,7 @@ class Game {
   setGfx(key, val) {
     this.gfx[key] = val;
     this.post.setGfx(this.gfx);
-    try { localStorage.setItem('saraja-gfx3', JSON.stringify(this.gfx)); } catch { /* ei tallennustilaa */ }
+    try { localStorage.setItem(this.gfxKey, JSON.stringify(this.gfx)); } catch { /* ei tallennustilaa */ }
   }
 
   applyBlessings() {

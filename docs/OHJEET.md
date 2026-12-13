@@ -144,3 +144,8 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 58. Lisää järviä, jokia ja pikkulampia (ne ovat Suomessa tosi yleisiä). Järven rannoille osmankäämiä tms. ruokoja.
 59. Vaahto: kun pelaaja kahlaa tai hyppää veteen, syntyy vähän vaahtoa kuten oikeasti, ja vaahto on pikselitaidetta.
     Sitä voi tulla myös järven aalloissa vähän.
+60. (Mobiilikuvat) Miksi järvien ja lampien vesi on erilaista kuin suolla: huonon näköistä, ilman aaltofysiikkaa;
+    aallot myös lampiin. Lammet generoituvat matalammalle, jolloin syntyy ruma pudotus. Vesistöjen generoinnin pitää
+    olla realistinen ja looginen kuten oikeassa elämässä (ei kahta lampea vierekkäin eri korkeudella). Yksittäinen
+    osmankäämi keskellä rantaa näyttää oudolta: vesikasvit ryppäinä/vyöhykkeinä rantavedessä, enemmän matalissa kohdissa.
+61. (Mobiilikuva suolta) Onko tämä vain suon tyyppi vai virhe, kun vettä on aika vähän? Maasto on edelleen "terävää".

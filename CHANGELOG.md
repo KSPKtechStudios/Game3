@@ -2,6 +2,16 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.29.0] — 2026-12-13
+### Muutettu
+- Järvet ja lammet syntyvät luonnostaan alaville paikoille (alangot ja jäätikön painanteet): ei pudotuksia eikä eri korkeuksilla olevia vierekkäisiä vesiä; vettä enemmän.
+- Mobiilissa jälkikäsittely kevyin asetuksin oletuksena: sama vesi aaltoineen kuin tietokoneella.
+- Tuulen aallot (tuulen suunta ja voimakkuus, syvän veden dispersio); aaltosimulaatio käynnistyy jo veden lähellä.
+- Vesikasvit tiheinä vyöhykkeinä (ruovikot, osmankäämiköt, lummelautat).
+### Korjattu
+- Suon terävät reunat (pehmeä rantaviiva, pyöreämmät jänteet) ja rantavaahdon valkoiset monikulmioviivat.
+- Jyrkät jokivarret ja isot valkoiset vaahtoneliöt.
+
 ## [0.28.0] — 2026-12-13
 ### Lisätty
 - Joet ja purot jokilaaksoineen, pikkulammet metsiin ja niityille, lisää järviä.
