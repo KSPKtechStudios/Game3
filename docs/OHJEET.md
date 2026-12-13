@@ -181,3 +181,10 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 77. Valikon kuvat ovat jostain syystä aika huonolaatuisia: miksi, ja voiko niitä parantaa? Kuvien vaihteluvälin
     pitää olla lyhyempi. Katso, miten monen sekunnin välein kuvat vaihtuvat GTA:ssa, koska se on mukava malli.
 78. Ei, se menee pilalle tolla terävyysefektillä.
+79. Ok, mietin noita kuvia myöhemmin paremmiksi. Missä on se GTA-tyyppinen hidas zoomi? Se olisi mukava. Haluan
+    hienomman ja ammattimaisemman valikon, ja siihen tulee uudet kohdat Tekijät ja Kuvastudio (niillä ei tarvitse
+    vielä olla toimintoa). Kysele uutta ilmettä toteuttaessa mielipiteitä. Tyyliksi Valheim-inspiroitunut tarkka
+    pixel art / low poly -suunta.
+80. Vastaukset valikon ilmeestä: pohjana vapaa teksti ja riimukoristeet (ei paneelia), logo kiveen hakattu, valinnan
+    korostuksena hehku ja riimut sivuilla, tunnelmaan matala sumu sekä kuvan nimi ja vinkki. Tavoitteena rauhallinen,
+    mutta mytologialle tyypillinen "eeppinen" tunnelma.

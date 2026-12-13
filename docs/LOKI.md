@@ -1107,3 +1107,35 @@ Kohdat 10–11 on kirjattu tiedostoon `docs/SUO_ARVIO.md`.
   ovat taas alkuperäisiä sellaisenaan (`tools/menu_art.py`: tila 0 = kopio).
 - 11 s vaihtoväli ja tasainen zoomi pysyvät.
 - Parempi laatu vaatisi isommat alkuperäiset kuvatiedostot.
+
+## v0.30.9 — Valikon uusi ilme, GTA-zoomi
+
+- **Zoomi:** mittauksen mukaan animaatio toimi, mutta liike oli liian pieni (1,02 ↔ 1,08, liuku ±1,2 %) ja joka toinen
+  kuva zoomasi ulospäin.
+  - Nyt jokainen kuva työntyy aina sisään 1,04 → 1,17 ja liukuu 2,6 % satunnaiseen suuntaan tasaisella nopeudella.
+  - Mitattu: 960 px:n ruudulla siirtymää kertyy noin 25 px.
+- **Ilme (käyttäjän valinnat, ohje 80):**
+  - Logo `stoneText()`:
+    - harmaa kivipaletti
+    - lohkeilleet reunapikselit
+    - halkeamat satunnaiskävelyinä
+    - hakkuujälki ja tummat laikut
+    - syvä viiste ja pitkä varjo
+    - sammalta yläreunoilla, osin reunan yli
+    - kaikki satunnaisuus hajautusfunktiosta, joten logo on joka kerta sama
+  - Koristeviiva: odal-riimut päissä, kaksoislinja ja keskellä vinoneliö.
+  - Valinta:
+    - kultainen teksti ja algiz-riimut molemmin puolin
+    - riimut piirretään viivoina versaalien korkuisiksi ja kynnystetään pikseleiksi
+    - takana pehmeä, hitaasti lepattava soihtuhehku (CSS, `torch`-animaatio)
+    - tavallinen ja kultainen teksti ovat päällekkäin gridissä, joten mikään ei hypi
+  - Matala pikselisumu (`PixelFog`):
+    - pieniresoluutioinen kangas ruudun alimmassa 42 %:ssa
+    - kaksi eri tahtiin ajelehtivaa arvokohinakerrosta
+    - neljä peittävyysporrasta Bayer-rasteroinnilla
+    - 15 fps ja vain valikon ollessa auki
+  - Kuvan nimi (pikselikirjaimin) ja mytologiavinkki oikeassa alakulmassa:
+    - vaihtuvat kuvan mukana häivyttäen
+    - vinkkejä 9 (seidat, nuotio, Väinämöisen laulu, Louhi, Ukko, Tapio, Sampo, Tuonela, marjat)
+- **Uudet kohdat:** Kuvastudio ja Tekijät päävalikossa. Toimintoa ei vielä ole: painettaessa teksti vaihtuu
+  1,6 s ajaksi muotoon "Tulossa pian".

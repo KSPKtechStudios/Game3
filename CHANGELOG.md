@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.9] — 2026-12-13
+### Lisätty
+- Valikkoon Kuvastudio ja Tekijät (toiminto tulossa).
+- Valikon uusi ilme: kiveen hakattu sammaloitunut logo, riimukoristeet, valinnassa soihtuhehku ja riimut, matala pikselisumu, kuvan nimi ja mytologiavinkki.
+### Muutettu
+- Taustakuvien zoomi GTA:n tapaan selvä: aina hidas työntö sisään (1,04 → 1,17) ja liuku.
+
 ## [0.30.8] — 2026-12-13
 ### Muutettu
 - Valikon taustakuvat palautettu alkuperäisiksi (terävöinti poistettu).

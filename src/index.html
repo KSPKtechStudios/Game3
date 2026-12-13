@@ -29,19 +29,35 @@
   #menu .mpanel { position:absolute; z-index:4; left:5.5vw; top:50%; transform:translateY(-50%);
     display:flex; flex-direction:column; align-items:flex-start; text-align:left; }
   #menu canvas, #bye canvas { image-rendering:pixelated; image-rendering:crisp-edges; display:block; }
-  #mtitle canvas { filter: drop-shadow(0 0 22px rgba(255,170,70,.16)); }
+  #mtitle canvas { filter: drop-shadow(0 6px 26px rgba(0,0,0,.6)); }
+  #mfog { position:absolute; z-index:3; left:0; bottom:0; pointer-events:none; }
+  #mcap { position:absolute; z-index:4; right:5vw; bottom:calc(12px + 2.6em); max-width:min(46vw, 520px); text-align:right;
+    display:flex; flex-direction:column; align-items:flex-end; gap:8px; opacity:0; transform:translateY(6px); transition:opacity 1.2s ease, transform 1.2s ease; pointer-events:none; }
+  #mcap.on { opacity:1; transform:none; }
+  #mcap-tip { font-family:'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; font-style:italic; font-size:clamp(12px, 1.9vh, 17px);
+    line-height:1.45; color:#d9cfb8; text-shadow:0 1px 2px #000, 0 0 12px rgba(0,0,0,.8); letter-spacing:.02em; }
+  #mcap-tip::before { content:'ᛟ  '; font-style:normal; color:#c99a4c; }
   #msub { margin-top:calc(var(--px, 3px) * 2); }
   #menu .mrule { margin:calc(var(--px, 2px) * 5) 0 calc(var(--px, 2px) * 6); }
   .mlist { display:flex; flex-direction:column; align-items:flex-start; gap:calc(var(--px, 2px) * 4); }
-  .pbtn { position:relative; display:flex; align-items:center; gap:calc(var(--px, 2px) * 5); background:none; border:0; cursor:pointer;
-    padding:calc(var(--px, 2px) * 3) calc(var(--px, 2px) * 7); color:inherit; font:inherit; -webkit-tap-highlight-color:transparent; outline:none; }
-  .pbtn .h, .pbtn .arr { display:none !important; }
-  .pbtn.sel .n { display:none !important; }
-  .pbtn.sel .h, .pbtn.sel .arr { display:block !important; }
-  .pbtn.sel { background: linear-gradient(to right, rgba(120,40,20,.42), rgba(120,40,20,0));
-    box-shadow: inset calc(var(--px,3px)) 0 0 rgba(255,190,90,.75); }
-  .pbtn.sel .arr { animation: arrbob 0.9s steps(2) infinite; }
-  @keyframes arrbob { 50% { transform: translateX(calc(var(--px, 3px) * 1)); } }
+  /* painike: riimu - teksti - riimu; tavallinen ja kultainen teksti päällekkäin, ettei mikään hypi valittaessa */
+  .pbtn { position:relative; display:grid; grid-template-columns:auto auto auto; align-items:center; column-gap:calc(var(--px, 2px) * 5);
+    background:none; border:0; cursor:pointer; padding:calc(var(--px, 2px) * 3) calc(var(--px, 2px) * 3);
+    color:inherit; font:inherit; -webkit-tap-highlight-color:transparent; outline:none; isolation:isolate; }
+  .pbtn .n, .pbtn .h { grid-column:2; grid-row:1; }
+  .pbtn .arr { grid-column:1; grid-row:1; visibility:hidden; }
+  .pbtn .arr.r { grid-column:3; }
+  .pbtn .h { visibility:hidden; }
+  .pbtn.sel .n { visibility:hidden; }
+  .pbtn.sel .h, .pbtn.sel .arr { visibility:visible; }
+  /* soihtuhehku tekstin takana: pehmeä, hitaasti lepattava */
+  .pbtn::before { content:''; position:absolute; z-index:-1; left:-4%; right:-4%; top:-55%; bottom:-55%; opacity:0; transition:opacity .35s;
+    background: radial-gradient(closest-side, rgba(255,150,55,.46) 0%, rgba(230,100,35,.26) 42%, rgba(170,55,20,.08) 72%, rgba(160,50,20,0) 100%); }
+  .pbtn.sel::before { opacity:1; animation: torch 2.6s ease-in-out infinite; }
+  @keyframes torch { 0%,100% { opacity:.9; transform:scale(1); } 22% { opacity:1; transform:scale(1.04,1.02); }
+    41% { opacity:.78; transform:scale(.98); } 63% { opacity:.97; transform:scale(1.03,1); } 80% { opacity:.84; } }
+  .pbtn.sel .arr { animation: runeglow 2.6s ease-in-out infinite; }
+  @keyframes runeglow { 50% { filter: drop-shadow(0 0 4px rgba(255,170,70,.55)); } }
   .pbtn:active { transform: translate(calc(var(--px,3px)), calc(var(--px,3px))); }
   #menu .intro { display:none; }
   #menu .ver { position:absolute; z-index:4; right:16px; bottom:12px; font-family:'Palatino Linotype', Palatino, Georgia, serif; font-size:12px; color:#8a8070; letter-spacing:.2em; }
@@ -197,6 +213,8 @@
 
 <div id="menu">
   <div id="mbg"><div class="slide"></div><div class="slide"></div><div class="shade"></div></div>
+  <canvas id="mfog"></canvas>
+  <div id="mcap"><div id="mcap-name"></div><div id="mcap-tip"></div></div>
   <div class="mpanel">
     <div id="mtitle"></div>
     <div id="msub"></div>
@@ -204,6 +222,8 @@
     <nav class="mlist" id="mmain">
       <button class="pbtn" id="btn-play"></button>
       <button class="pbtn" id="btn-opts"></button>
+      <button class="pbtn" id="btn-studio"></button>
+      <button class="pbtn" id="btn-credits"></button>
       <button class="pbtn" id="btn-quit"></button>
     </nav>
     <nav class="mlist hidden" id="mplay">
@@ -214,7 +234,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.30.8</div>
+  <div class="ver">versio 0.30.9</div>
 </div>
 <div id="bye" class="hidden">
   <div class="byebox"><div id="byetitle"></div><p>Saraja jää odottamaan. Voit nyt sulkea välilehden.</p>
