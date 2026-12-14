@@ -247,9 +247,10 @@ function applyPose(rp, root, w, P) {
     reset(o); rot(o, th); reset(o + 1); rot(o + 1, kn); reset(o + 2); rot(o + 2, fa - th - kn);
   }
   for (let side = 0; side < 2; side++) {
-    const [ab, fw, el] = P.arm[side], sg = side === 0 ? 1 : -1, o = 6 + side * 2;
+    const [ab, fw, el, elIn] = P.arm[side], sg = side === 0 ? 1 : -1, o = 6 + side * 2;
     const ax = P.abAxis || AB_AXIS;
     reset(o); rot(o, ab * sg, ax[0], ax[1], ax[2]); rot(o, fw); reset(o + 1); rot(o + 1, el);
+    if (elIn) rot(o + 1, elIn * sg, ax[0], ax[1], ax[2]);   // kyynärvarsi kääntyy sisäänpäin rintakehän tasossa (uinnin sisävetö)
   }
   if (B[10]) { B[10].quaternion.copy(cur[10]); rot(10, P.spine || 0); }
   B.forEach((b, i) => { if (b) { const r = b.quaternion.clone(); b.quaternion.copy(cur[i]).slerp(r, w); } });
@@ -335,21 +336,25 @@ function kneelPose(L, lean) {
     arm: [[0.1, -0.8, -0.6], [0.14, -0.25, -0.55]], spine: 0.1,
   };
 }
-// Rintauinti (vartalo vaakatasossa): kädet ojennettuina eteen, vedetään kaarella sivuille ja rintaa vasten (kyynärpäät
-// koukussa) ja työnnetään takaisin eteen; jalat vetävät polvet koukkuun ja potkaisevat suoriksi. Molemmat puolet
-// symmetrisesti, eli ei oudosti taipuvia kierroksia. Vaihe 0..1 = yksi vetosykli.
-const SW_FW = [[0, -3.0], [0.22, -3.0], [0.42, -2.3], [0.6, -1.35], [0.74, -1.6], [0.9, -2.7], [1, -3.0]];
-const SW_AB = [[0, 0.08], [0.22, 0.12], [0.42, 0.8], [0.6, 0.4], [0.74, 0.18], [1, 0.08]];
-const SW_EL = [[0, -0.08], [0.22, -0.08], [0.42, -0.6], [0.6, -1.8], [0.74, -1.5], [0.9, -0.4], [1, -0.08]];
-const SW_TH = [[0, 0.15], [0.35, 0.15], [0.55, -0.45], [0.75, 0.25], [1, 0.15]];
-const SW_KN = [[0, 0.12], [0.35, 0.12], [0.55, 1.5], [0.75, 0.15], [1, 0.12]];
+// Rintauinti (vartalo vaakatasossa), vaiheet kuten uimaopetuksessa: liuku (kädet suorana eteen, jalat yhdessä),
+// ulkovetö (kädet kaartuvat leveälle sivuille), sisävetö (kyynärpäät ~90° koukussa edessä, kädet leuan alle; pää nousee
+// ilmaan), palautus (kädet ojentuvat yhdessä eteen samalla kun kantapäät vedetään pakaraan) ja potku (jalat ojentuvat
+// ja puristuvat yhteen), jonka jälkeen taas liuku. Vaihe 0..1 = yksi sykli.
+const SW_FW = [[0, -3.0], [0.2, -3.0], [0.4, -2.8], [0.55, -2.3], [0.62, -2.3], [0.78, -3.0], [1, -3.0]];
+const SW_AB = [[0, -0.32], [0.2, -0.32], [0.4, 0.85], [0.55, 0.7], [0.62, 0.55], [0.78, -0.25], [1, -0.32]];
+const SW_EL = [[0, 0], [0.2, 0], [0.4, 0.15], [0.55, 0.45], [0.62, 0.4], [0.78, 0], [1, 0]];          // käsi painuu veden alle
+const SW_IN = [[0, 0], [0.2, 0], [0.4, 0.3], [0.55, 1.8], [0.62, 1.9], [0.78, 0.1], [1, 0]];       // kyynärvarret kääntyvät leuan alle
+const SW_TH = [[0, 0.1], [0.5, 0.1], [0.68, -0.45], [0.74, -0.45], [0.86, 0.2], [1, 0.1]];
+const SW_KN = [[0, 0.08], [0.5, 0.08], [0.68, 1.9], [0.74, 1.9], [0.86, 0.1], [1, 0.08]];
+const SW_RISE = [[0, 0], [0.35, 0], [0.55, 1], [0.65, 1], [0.85, -0.3], [1, 0]];
+const SW_SP = [[0, 0], [0.35, 0], [0.5, -0.2], [0.62, -0.2], [0.78, 0], [1, 0]];   // rinta ja pää nousevat sisävedossa
 function swimPose(ph, pitch) {
-  const arm = [0, 1].map(() => [keyAt(SW_AB, ph), keyAt(SW_FW, ph), keyAt(SW_EL, ph)]);
+  const arm = [0, 1].map(() => [keyAt(SW_AB, ph), keyAt(SW_FW, ph), keyAt(SW_EL, ph), keyAt(SW_IN, ph)]);
   const leg = [0, 1].map((sd) => {
-    const p = (ph + sd * 0.03) % 1, th = keyAt(SW_TH, p) + sd * 0.05, kn = keyAt(SW_KN, p);
-    return [th, kn, th + kn + 0.75 - 0.45 * sstep01((kn - 0.5) * 2)];   // nilkka ojennettuna, potkussa koukussa
+    const th = keyAt(SW_TH, ph), kn = keyAt(SW_KN, ph);
+    return [th, kn, th + kn + 0.75 - 0.5 * sstep01((kn - 0.5) * 1.2)];   // nilkka ojennettuna, potkussa koukussa
   });
-  return { leg, arm, spine: 0, abAxis: [0, -Math.sin(pitch), Math.cos(pitch)] };
+  return { leg, arm, spine: keyAt(SW_SP, ph), abAxis: [0, -Math.sin(pitch), Math.cos(pitch)] };
 }
 // Putoaminen: korkeammalta pudotessa kädet huitovat ja jalat polkevat (yritys tulla alas jaloilleen);
 // todella korkealta raajat sekoilevat ja vartalo alkaa pyöriä
@@ -545,7 +550,12 @@ export class Player {
 
     const ground = T.height(pos.x, pos.z);
     const depth = WATER_LEVEL - ground;
-    this.swimming = depth > 1.3 && pos.y < WATER_LEVEL - 0.6;
+    // Veteen hypätessä tai pudotessa hahmo ehtii ensin vajota hetken (ei ala heti uida): uinti alkaa vasta ~0,5 s päästä
+    const inWater = depth > 1.3 && pos.y < WATER_LEVEL - 0.6;
+    if (inWater && !this.swimming && !(this.dive > 0) && !this.divedIn && vel.y < -2) { this.dive = 0.5; this.divedIn = true; }
+    if (!inWater) { this.divedIn = false; this.dive = 0; }
+    if (this.dive > 0) this.dive -= dt;
+    this.swimming = inWater && !(this.dive > 0);
     const ahti = game.blessed.has('ahti');
 
     let speed = 3.2;
@@ -559,6 +569,7 @@ export class Player {
     }
     speed *= analog * (this.bogSlow ?? 1);   // suolla rimmessä kahlataan hitaasti
     if (this.swingT >= 0) speed *= 0.5;
+    if (this.dive > 0) speed *= 0.3;
     const dev = game.dev;
     if (dev) speed *= dev.speed * (dev.fly ? 2 : 1);
 
@@ -592,6 +603,7 @@ export class Player {
     } else {
       // nousussa loivempi painovoima: hyppy kohoaa ja kaartuu eikä lähde "kuin tykin suusta"; laskussa normaali
       vel.y -= (this.jumped ? (vel.y > 0 ? 12 : 20) : 25) * dt;
+      if (this.dive > 0) vel.y *= Math.max(0, 1 - 7 * dt);   // vesi jarruttaa putoamista
       // Hyppy paikaltaan tai kävellen: kyykky, sitten ponnistus, jossa lantio nousee kiihtyen jalkojen vielä ollessa
       // maassa, ja vasta sitten irtoaminen. Juostessa loikka suoraan askeleesta. Noin 1 m korkea.
       if (input.consume('Space') && this.onGround && this.stamina > 8 && this.jumpPrep < 0 && !(this.jumpWait > 0)) {
@@ -932,8 +944,10 @@ export class Player {
     const t = this.time, idle = iw;
     const breath = Math.sin(t * 2 * Math.PI / 4.2);           // rauhallinen hengitys, noin 4 s
     m.inner.rotation.z = Math.sin(t * 0.45) * 0.008 * idle;   // painonsiirto jalalta toiselle
-    // uidessa vartalo kiertyy vetävän käden puolelle
-    m.inner.rotation.y = 0.38 * Math.sin(2 * Math.PI * (rp.swimPh || 0)) * (rp.swimW || 0);
+    // rintauinnissa vartalo ei kierry sivuttain (se kuului kroolaukseen ja teki käsistä epäsymmetriset);
+    // sisävedossa hartiat nousevat hieman vedestä ja liu'ussa painuvat
+    m.inner.rotation.y = 0;
+    if (rp.swimW > 0.01) m.inner.position.y += (keyAt(SW_RISE, rp.swimPh || 0) * 0.12) * rp.swimW;
     // korkealta pudotessa vartalo alkaa pyöriä (satunnaiseen suuntaan, kiihtyen): kyljelleen, pää alaspäin...
     if (this.fallMode === 2 && !this.onGround) {
       if (!rp.spin) rp.spin = { x: (Math.random() < 0.5 ? -1 : 1) * (1.6 + Math.random() * 1.6), z: (Math.random() - 0.5) * 2.4, ax: m.inner.rotation.x, az: 0 };

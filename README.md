@@ -80,4 +80,6 @@ Projektin dokumentaatio on kansiossa [`docs/`](docs/): [ohjeloki](docs/OHJEET.md
 
 Taustahuminan äänitiedosto (`assets/audio/humina.mp3`, alkuperäinen "ambience wind blowing through trees" / traian1984) on projektin omistajan toimittama.
 
+Peuran malli pohjautuu Sketchfab-malliin "Deer (Non-Commercial)" (tekijä [Nyilonelycompany](https://sketchfab.com/Nyilonelycompany), lisenssi [CC BY-NC 4.0](http://creativecommons.org/licenses/by-nc/4.0/)): verkkoa on yksinkertaistettu, tekstuuri tehty pikselitaiteeksi, luuranko tehty uudelleen ja sarvet lisätty (`tools/blender/convert_animals.py`). Lisenssi sallii vain ei-kaupallisen käytön ja vaatii tekijän mainitsemisen. Hirven malli pohjautuu projektin omistajan toimittamaan low poly -hirveen ("low-poly-moose-anim-test"), jota on muokattu samalla tavalla (silmät maalattu uudelleen).
+
 Grafiikkamoottorina on [three.js](https://threejs.org/) (MIT-lisenssi), joka on niputettu `dist/saraja.html`-tiedostoon.

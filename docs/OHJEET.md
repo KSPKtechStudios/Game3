@@ -387,3 +387,11 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 148. Koivulehdon metsikön pitäisi olla tiheämpää (vertailukuvat: ohuita koivuja tiheässä).
 149. Pelaaja ui aivan liian nopeasti, ja uinti-animaatio on karmea ja liian nopea.
 150. Uinti on nyt aivan liian hidas, ja koko kroolausanimaatio on luonnoton ja erikoinen: kädet taipuvat miten sattuu.
+151. Vesi väreilee edelleen niin, etteivät aallot jotenkin pelaa. Latausnäytön pyörivästä ristineliöstä pikselitaidetta,
+     jotta se sopii tyyliin. Uinti ei edelleenkään näytä oikealta rintauinnilta: katso netistä, miten rintauinti toimii, ja tee
+     siitä oikean näköinen. Kun pelaaja hyppää nopeasti veteen järven reunalta, hahmo ei saa alkaa uida samalla sekunnilla,
+     vaan sen pitää jäädä pikkuisen tuokion veteen pudottuaan ja vasta sitten alkaa uida.
+152. Peuralle animaatiopaketti ja malli (Sketchfab-peura): sille pitää tehdä sarvet, ja kuten ihmisellekin, mallia pitää
+     "huonontaa" low poly -muotoon ja tehdä sille hyvä pikselitaide.
+153. Hirvi (low poly -hirvi): tätäkin mallia pitää vähän tahallaan huonontaa ja tehdä pikselitaide, lisäksi ottaa pois
+     ne ihan erikoiset vihaiset silmät.

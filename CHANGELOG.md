@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.40.0] — 2026-12-14
+### Muutettu
+- Peuralla ja hirvellä on uudet mallit valmiista malleista (peura: Sketchfab "Deer (Non-Commercial)", CC BY-NC 4.0; hirvi: low poly -hirvi). Molemmat on tarkoituksella yksinkertaistettu (peura 34 000 → noin 1 150 kolmiota, hirvi noin 2 000 → 1 100) ja tekstuuri on tehty pikselitaiteeksi (128 px, rajattu paletti), jotta ne sopivat pelin tyyliin. Peuralle on tehty sarvet, ja hirven vihaiset silmät on maalattu tummiksi eläimen silmiksi. Luuranko on tehty uudelleen pelin oman eläinanimaation mukaiseksi (käynti, ravi, laukka, laidunnus, katse).
+- Uinti on oikeaa rintauintia: liu'ussa kädet yhdessä suorana edessä, ulkovedossa kädet kaartuvat leveälle, sisävedossa kyynärpäät jäävät leveälle ja kädet kääntyvät leuan alle (hartiat nousevat), palautuksessa kädet ojentuvat eteen ja jalat vetävät polvet koukkuun ja potkaisevat. Vartalo ei enää kierry sivulta toiselle (kroolauksen jäänne, joka teki käsistä epäsymmetriset).
+- Veteen hypätessä tai pudotessa hahmo vajoaa ensin hetken (noin 0,5 s, vesi jarruttaa) ennen kuin alkaa uida.
+- Vesi on rauhallisempi: aallot hitaampia ja matalampia, suunnat yhtenäisempiä ja heijastuksen vääristymä pienempi (heijastukset eivät enää väreile levottomasti).
+- Latausnäytön pyörivä solmusymboli on pikselitaidetta: 64 px:n kuvat kahdeksassa kiertokulmassa, viisi sävyä ja terävät reunat, vaihtuvat porrastetusti.
+
 ## [0.39.3] — 2026-12-14
 ### Muutettu
 - Uinti on rintauintia (korvaa luonnottomalta näyttäneen kroolauksen): kädet ojennetaan eteen, vedetään sivuille ja rintaa vasten kyynärpäät koukussa ja työnnetään takaisin; jalat vetävät polvet koukkuun ja potkaisevat. Molemmat kädet liikkuvat symmetrisesti.

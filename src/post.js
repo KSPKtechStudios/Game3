@@ -153,19 +153,19 @@ const COMP_FS = COMMON + `
   // (pitkät aallot kulkevat nopeammin). Voimakkuus tuulen mukaan; lyhyet väreet häivytetään kaukana.
   vec2 waveGrad(vec2 p, float foot, float dist){
     vec2 wd = normalize(windDir + vec2(1e-4, 0.0));
-    float amp = 0.45 + windAmt * 2.4;                                     // tyynellä väreitä, myrskyllä kunnon aallokko
+    float amp = 0.3 + windAmt * 1.4;                                     // tyynellä väreitä, myrskyllä kunnon aallokko
     vec2 g = vec2(0.0);
     // järven tuuliaallokko on lyhyttä (lyhyt pyyhkäisymatka): pisin aalto ~5 m, ei meren 15 m mainingit
     float k = 1.2;
     for (int i = 0; i < 7; i++) {
       float fi = float(i);
-      float a = (fract(sin(fi * 12.9898) * 43758.5453) - 0.5) * 1.3;      // suunnan hajonta
+      float a = (fract(sin(fi * 12.9898) * 43758.5453) - 0.5) * 0.8;      // suunnan hajonta
       vec2 d = vec2(wd.x * cos(a) - wd.y * sin(a), wd.x * sin(a) + wd.y * cos(a));
       // suodatus pikselin jalanjäljen mukaan: aalto, jonka pituus on alle ~3 pikseliä, häivytetään (muuten se
       // laskostuu pikselöityyn kuvaan ja heijastukset/kiilto välkkyvät ruudusta toiseen = "tärinä")
       // lyhyillä aalloilla pienempi jyrkkyys (luonnollinen spektri), ja ne häivytetään jo lähellä
       float s = 0.034 * amp * sqrt(1.2 / k) * 1.35 * (1.0 - smoothstep(0.3, 1.2, k * foot)) * (1.0 - smoothstep(6.0 / k, 30.0 / k, dist));
-      g += d * cos(dot(d, p) * k - time * sqrt(9.81 * k) * 0.55 + fi * 1.7) * s;   // hidastettu: rauhallisempi liike
+      g += d * cos(dot(d, p) * k - time * sqrt(9.81 * k) * 0.3 + fi * 1.7) * s;   // hidastettu: rauhallisempi liike
       k *= 1.45;
     }
     return g;
@@ -247,7 +247,7 @@ const COMP_FS = COMMON + `
         // Peiliheijastus: maailma piirretty peilikameralla veden alta (vino lähitaso leikkaa vedenalaisen pois).
         // Näkee myös ruudun ulkopuolelle, joten heijastus on oikea kaikista kulmista. Aallot vääristävät näytettä.
         vec4 c = reflViewProj * vec4(P, 1.0);
-        vec2 ruv = clamp(c.xy / c.w * 0.5 + 0.5 + vec2(-g.x, -g.y) * 0.32, vec2(0.001), vec2(0.999));
+        vec2 ruv = clamp(c.xy / c.w * 0.5 + 0.5 + vec2(-g.x, -g.y) * 0.2, vec2(0.001), vec2(0.999));
         float rz = textureLod(tReflDepth, ruv, 0.0).x;
         vec3 rc = textureLod(tRefl, ruv, 0.0).rgb;
         if (rz < 0.99999) {

@@ -2047,3 +2047,19 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - v0.39.1: `ohutkoivu` ohittaa puiden shakkilautasäännön (world.js ~490) ja TABLE-todennäköisyys 0.72 -> tiheä nuori koivikko.
 - v0.39.2: uinti: speed 1.6 (player.js ~557), swimPh-nopeus 0.16+hs*0.14, potku ph*2. Animaatiota ei katsottu liikkeessä (vain luvut muutettu).
 - v0.39.3: `swimPose` kirjoitettu uusiksi rintauinniksi (avainkehykset SW_FW/SW_AB/SW_EL/SW_TH/SW_KN, player.js ~rivi 338). Kuvattu takaa järvessä: kädet sivuille kyynärpäät koukussa, jalat potkivat. Uintinopeus 2.3.\n
+## 2026-12-14 — Uudet eläinmallit, rintauinti, rauhallisempi vesi (v0.40.0)
+- `tools/blender/convert_animals.py`: valmiista malleista pelin peura ja hirvi. Lähteitä ei viedä repoon.
+  - Peura: Blenderin glTF-tuonti rikkoo lepoasennon (jalkojen alaosat on painotettu IK-luihin, lepoasennossa kärkiä 80 m päässä).
+    Siksi verkko otetaan siitä asennosta, jossa three.js sen piirtää: `node tools/blender/bake_skinned.cjs deer.glb Object_87 peura.json`.
+  - Verkko käännetään -Y-suuntaan, skaalataan säkäkorkeuteen (peura 0,98, hirvi 1,64), hitsataan (three.js:n UV-saumat) ja yksinkertaistetaan (decimate).
+  - Nivelpisteet (make_animals.bone_list-nimet) etsitään verkosta: jalan keskilinja korkeusviipaleista, selkä ja kaula poikkileikkauksista.
+    Painot `make_animals.distance_weights`, sarvet jäykästi päähän ja omana verkkonaan (`antlers`).
+  - Pikselitekstuuri: uusi UV (smart project), jokaiselle 128 px:n tekselille lähin kohta alkuperäisestä pinnasta (BVH) ja sen UV:sta
+    väri; mustaa taustaa UV-saarten välistä ei oteta. Värit k-meansilla 16-18 sävyyn. Hirven silmät maalataan tummiksi
+    (alkuperäisen tekstuurin silmäkiekot UV (0,45/0,585, 0,905), säde 0,085).
+- Uinti: `swimPose` rintauinniksi, kyynärvarren sisäänkääntö rintakehän tasossa (applyPose arm[3]). Symmetria mitattu
+  kyynärpää- ja kämmenpisteistä: liu'ussa kädet x ±0,16 (yhdessä), sisävedossa kyynärpäät ±0,43 ja kädet ±0,26.
+  Vanha `inner.rotation.y`-kierto (kroolaus) poistettu: se teki käsistä epäsymmetriset.
+- Veteen hyppy: `dive` 0,5 s, jos veteen tullaan vel.y < -2; nopeus ja putoaminen hidastuvat.
+- Vesi: aaltojen amplitudi 0.45+2.4w -> 0.3+1.4w, nopeus 0.55 -> 0.3, suuntahajonta 1.3 -> 0.8, heijastuksen vääristymä 0.32 -> 0.2.
+- Latausmerkki: SVG piirretään 64 px:n canvasiin 8 kulmassa, värit lukitaan 5 sävyyn, `image-rendering: pixelated`.
