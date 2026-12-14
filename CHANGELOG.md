@@ -2,6 +2,34 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.33.0] — 2026-12-14
+### Lisätty
+- Inventaario eli reppu (Tab, mobiilissa REPPU-nappi).
+  - Reppu ja pikavalikko:
+    - Repussa on 4×8 ruutua, joista alarivi on pikavalikko.
+    - Esineet pinoutuvat: puu ja kivi 50, marjat 30, nuolet 40, työkalut 1.
+    - Kerätty tavara menee ensin pikavalikkoon ja sitten reppuun. Kun reppu on täynnä, siitä kerrotaan.
+  - Ulkoasu:
+    - Pohja on parkittua nahkaa. Siinä on ommellut reunat, pronssihelat kulmissa, tuohinauhat otsikoina ja ruudut nahkaan painettuina syvennyksinä.
+    - Pohja on piirretty pikselitaiteena kuten elinvoimapalkit.
+  - Siirtely:
+    - Napsauta esinettä ja sitten ruutua: esine siirtyy, pinoutuu tai vaihtaa paikkaa.
+    - Hiiren painike pohjassa esineen voi raahata.
+    - Shift+napsautus siirtää esineen pikavalikon ja repun välillä.
+    - Numeronäppäin vaihtaa kursorin alla olevan esineen kyseiseen pikavalikon paikkaan.
+    - Otettu ja laskettu esine ponnahtaa pehmeästi, ja valittu tai raahattava esine välkkyy hennosti.
+    - Kursorin alla olevasta esineestä näytetään nimi ja kuvaus.
+  - Valmistus (oikealla) on reseptilista, jossa tehtävissä olevat reseptit näkyvät kirkkaina. Valittu resepti näyttää tarvittavat aineet ja niiden määrän repussa, ja Valmista-nappi tekee esineen. Tämä pieni valmistus ei korvaa tulevaa työpöytää.
+- Uudet esineet ja ikonit (toistaiseksi vain esineitä, ilman toimintoa):
+  - kivikirves (3 puuta ja 2 kiveä)
+  - nuija (4 puuta)
+  - vasara (2 puuta ja 3 kiveä)
+  - puunuolet ×10 (2 puuta ja 1 kivi)
+- Peli jatkuu inventaarion ollessa auki, ja ukko seisoo paikallaan. Esc, Tab tai ✕ sulkee ikkunan.
+### Muutettu
+- Elinvoima- ja kestävyyspalkit ovat 20 % pienemmät (kosketusnäytöllä 15 %).
+- Vanhat tallennukset muunnetaan automaattisesti: aiemmat puut, kivet ja marjat pinotaan reppuun.
+
 ## [0.32.2] — 2026-12-14
 ### Muutettu
 - Elinvoima- ja kestävyyspalkit ovat taas selvemmin pikselitaidetta. Sävyt porrastuvat 4×4-rasteroinnilla, reunat ovat kovat ja soljen varjo on rasteroitu. Tarkoilla näytöillä palkkeja ei enää piirretä laitteen tarkkuudella, vaan yksi taidepikseli on yksi CSS-pikseli, jonka selain suurentaa teräväreunaisena. Pikavalikko piirretään yhä täydellä tarkkuudella, jotta esineet erottuvat.

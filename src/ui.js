@@ -2,9 +2,7 @@
 import { setLabel } from './menu.js';
 import { MENU_VOL } from './audio.js';
 import { PixelHud, HOTBAR_N } from './hud.js';
-
-// Pikavalikon kiinteät paikat nykyisille tavaroille (uusi inventaario korvaa myöhemmin)
-const HOTBAR_ITEMS = ['puu', 'kivi', 'mustikka', 'lakka'];
+import { InvUI } from './invui.js';
 const PI2 = Math.PI * 2;
 const wrap = (a) => { while (a > Math.PI) a -= PI2; while (a < -Math.PI) a += PI2; return a; };
 
@@ -15,6 +13,7 @@ export class UI {
     this.last = {};
     this.toastBox = this.$('toasts');
     this.hud = new PixelHud();
+    this.invui = new InvUI(game);
     this.sel = 0;
     this.lastT = performance.now();
     this.$('btn-continue').onclick = () => game.start(true);
@@ -87,12 +86,14 @@ export class UI {
     this.lastT = now;
     this.hud.vitalsUpdate(p.hp, p.maxHp, p.stamina, p.maxSt, dt);
   }
+  // pikavalikko = repun paikat 0–7
   inv(inv) {
-    const items = Array.from({ length: HOTBAR_N }, (_, i) => (HOTBAR_ITEMS[i] ? { key: HOTBAR_ITEMS[i], count: inv[HOTBAR_ITEMS[i]] || 0 } : null));
+    const items = inv.slots.slice(0, HOTBAR_N).map((s) => (s ? { key: s.k, count: s.n } : null));
     this.hud.hotbarUpdate(items, this.sel);
+    if (this.invui.open) this.invui.render();
   }
   selectSlot(i) { if (i >= 0 && i < HOTBAR_N) this.sel = i; }
-  selectedItem() { return HOTBAR_ITEMS[this.sel] || null; }
+  selectedItem() { return this.g.inv.slots[this.sel]?.k || null; }
   prompt(text) {
     const el = this.$('prompt');
     this.set(el, 'innerHTML', text || '');

@@ -15,6 +15,11 @@ import { UI } from './ui.js';
 import { Input } from './input.js';
 import { TouchControls, isTouchDevice } from './touch.js';
 import { GODS, INTRO, ITEM_NAMES } from './lore.js';
+import { Inventory } from './inventory.js';
+
+// inventaarion ollessa auki pelaajan ohjaus on vapaa (ukko seisoo paikallaan, maailma jatkaa)
+const NULL_INPUT = { down: () => false, consume: () => false, moveX: 0, moveZ: 0, moveMag: 0 };
+const FOOD = { mustikka: [12, 'mustikan'], lakka: [35, 'lakan'] };
 import { Post, DEFAULT_GFX } from './post.js';
 import { Grass } from './grass.js';
 import { wind, windState, grassPhase, updateTrail, trail, updateTrample, trampleMap } from './materials.js';
@@ -96,7 +101,7 @@ class Game {
     if (!this.world) return;
     const p = this.player;
     const data = {
-      v: 1, seed: this.world.seed, pos: [p.pos.x, p.pos.y, p.pos.z], hp: p.hp, inv: this.inv,
+      v: 1, seed: this.world.seed, pos: [p.pos.x, p.pos.y, p.pos.z], hp: p.hp, inv: this.inv.toJSON(),
       removed: [...this.world.removed], fires: this.campfires.list.map((f) => [f.x, f.z]),
       awake: this.world.seitas.filter((s) => s.awake).map((s) => s.god.id),
       t: this.sky.t, day: this.sky.day, respawn: this.respawn, won: this.won,
@@ -137,7 +142,8 @@ class Game {
     this.hiisi = new HiisiManager(this.scene, this.world, this.particles, this.sfx);
     this.animals = new AnimalManager(this.scene, this.world);
     this.campfires = new Campfires(this.scene, this.world, this.particles);
-    this.inv = { puu: 0, kivi: 0, mustikka: 0, lakka: 0 };
+    this.inv = new Inventory();
+    if (this.invOpen) this.toggleInventory(false);
     this.blessed = new Set();
     this.won = false;
     this.biome = 1;
@@ -149,7 +155,7 @@ class Game {
     p.pos.set(sp.x, T.height(sp.x, sp.z), sp.z);
     if (save) {
       p.pos.set(save.pos[0], save.pos[1], save.pos[2]);
-      Object.assign(this.inv, save.inv);
+      this.inv.load(save.inv);
       (save.fires || []).forEach(([x, z]) => this.campfires.add(x, z));
       for (const s of this.world.seitas) if ((save.awake || []).includes(s.god.id)) { this.world.awakenSeita(s); this.blessed.add(s.god.id); }
       this.sky.t = save.t ?? 0.3;
@@ -192,7 +198,19 @@ class Game {
     if (!this.input.noLock) this.input.requestLock();
   }
 
+  // inventaario auki/kiinni (Tab). Työpöydällä osoitin vapautetaan; peli ei pysähdy.
+  toggleInventory(v) {
+    const open = v ?? !this.invOpen;
+    if (open && (this.state !== 'play' || this.paused)) return;
+    this.invOpen = open;
+    this.ui.invui.show(open);
+    document.body.classList.toggle('inv-open', open);
+    if (open) { if (document.pointerLockElement) document.exitPointerLock(); }
+    else if (this.state === 'play' && !this.paused && !this.input.noLock) this.input.requestLock();
+  }
+
   onLockChange(locked) {
+    if (!locked && this.invOpen) return;   // inventaario avattiin: ei taukoa
     if (!locked && this.dev && this.dev.open) return; // työkalut auki: ei taukoa
     if (!locked && this.state === 'play' && !this.input.noLock) { this.paused = true; this.ui.showPause(true); this.save(); }
     if (locked) { this.paused = false; this.ui.showPause(false); }
@@ -317,8 +335,7 @@ class Game {
       this.world.removeItem(best);
       const [k, n] = def.drop;
       const amount = n + (Math.random() < 0.5 ? 1 : 0);
-      this.inv[k] += amount;
-      this.ui.toast(`+${amount} ${ITEM_NAMES[k]}`, 'good');
+      this.gain(k, amount);
       if (def.tree) {
         this.sfx.fell();
         this.particles.emit(best.x, best.y + 4, best.z, 40, best.type === 'koivu' ? 0x74a03c : 0x24452a, { speed: 3, up: 2, spread: 3, life: 1.4, grav: -4 });
@@ -360,9 +377,8 @@ class Game {
       const it = focus.target;
       const [k, n] = TYPES[it.type].pick;
       this.world.removeItem(it);
-      this.inv[k] += n;
       this.sfx.pick();
-      this.ui.toast(`+${n} ${ITEM_NAMES[k]}`, 'good');
+      this.gain(k, n);
     }
   }
 
@@ -385,25 +401,35 @@ class Game {
     this.save();
   }
 
+  // kerätty tavara reppuun; jos ei mahdu, ylijäämä jää maahan (katoaa)
+  gain(k, n) {
+    const left = this.inv.add(k, n);
+    if (n - left > 0) this.ui.toast(`+${n - left} ${ITEM_NAMES[k]}`, 'good');
+    if (left > 0) this.ui.toast('Reppu on täynnä.', 'bad');
+  }
+
   eat() {
     const p = this.player;
     if (p.hp >= p.maxHp) { this.ui.toast('Olet jo täysissä voimissa.'); return; }
     const mult = this.blessed.has('mielikki') ? 2 : 1;
-    const sel = this.ui.selectedItem();   // valittu marja syödään ensin, muuten lakka ennen mustikkaa
-    if (sel === 'mustikka' && this.inv.mustikka > 0) { this.inv.mustikka--; p.hp += 12 * mult; this.ui.toast(`Söit mustikan. +${12 * mult} elinvoimaa`, 'good'); }
-    else if (this.inv.lakka > 0) { this.inv.lakka--; p.hp += 35 * mult; this.ui.toast(`Söit lakan. +${35 * mult} elinvoimaa`, 'good'); }
-    else if (this.inv.mustikka > 0) { this.inv.mustikka--; p.hp += 12 * mult; this.ui.toast(`Söit mustikan. +${12 * mult} elinvoimaa`, 'good'); }
-    else { this.ui.toast('Sinulla ei ole marjoja. Etsi mustikoita metsästä tai lakkoja suolta.', 'bad'); return; }
-    p.hp = Math.min(p.hp, p.maxHp);
+    // valittu marja syödään ensin, muuten lakka ennen mustikkaa
+    const si = this.ui.sel, s = this.inv.slots[si];
+    const k = s && FOOD[s.k] ? s.k : this.inv.count('lakka') ? 'lakka' : this.inv.count('mustikka') ? 'mustikka' : null;
+    if (!k) { this.ui.toast('Sinulla ei ole marjoja. Etsi mustikoita metsästä tai lakkoja suolta.', 'bad'); return; }
+    if (s && s.k === k) this.inv.takeAt(si); else this.inv.remove(k, 1);
+    const [hp, name] = FOOD[k];
+    p.hp = Math.min(p.maxHp, p.hp + hp * mult);
+    this.ui.toast(`Söit ${name}. +${hp * mult} elinvoimaa`, 'good');
     this.sfx.eat();
   }
 
   build() {
     const p = this.player;
-    if (this.inv.puu < 5 || this.inv.kivi < 3) { this.ui.toast(`Nuotioon tarvitaan 5 puuta ja 3 kiveä (sinulla ${this.inv.puu} ja ${this.inv.kivi}).`, 'bad'); return; }
+    const puu = this.inv.count('puu'), kivi = this.inv.count('kivi');
+    if (puu < 5 || kivi < 3) { this.ui.toast(`Nuotioon tarvitaan 5 puuta ja 3 kiveä (sinulla ${puu} ja ${kivi}).`, 'bad'); return; }
     const x = p.pos.x + Math.sin(p.facing) * 2.2, z = p.pos.z + Math.cos(p.facing) * 2.2;
     if (this.world.terrain.height(x, z) < 0.3) { this.ui.toast('Et voi sytyttää tulta veteen.', 'bad'); return; }
-    this.inv.puu -= 5; this.inv.kivi -= 3;
+    this.inv.remove('puu', 5); this.inv.remove('kivi', 3);
     this.campfires.add(x, z);
     this.respawn = { x, z };
     this.sfx.fire();
@@ -459,8 +485,7 @@ class Game {
       p.pos.set(this.respawn.x, T.height(this.respawn.x, this.respawn.z) + 0.5, this.respawn.z);
       p.vel.set(0, 0, 0);
       p.hp = p.maxHp * 0.6; p.stamina = p.maxSt; p.alive = true;
-      this.inv.mustikka = Math.floor(this.inv.mustikka / 2);
-      this.inv.lakka = Math.floor(this.inv.lakka / 2);
+      for (const k of ['mustikka', 'lakka']) { const c = this.inv.count(k); this.inv.remove(k, c - Math.floor(c / 2)); }
       this.hiisi.clearAll();
       this.ui.showDeath(false);
       this.state = 'play';
@@ -472,16 +497,23 @@ class Game {
   // ---------- Silmukka ----------
   updateGame(dt) {
     const p = this.player, inp = this.input, T = this.world.terrain;
-    p.update(dt, inp, this.camYaw, this);
+    if (inp.consume('Tab') || (this.invOpen && inp.consume('Escape'))) this.toggleInventory();
+    const open = this.invOpen, ci = open ? NULL_INPUT : inp;
+    p.update(dt, ci, this.camYaw, this);
     this.hiisi.update(dt, p, this.sky.isNight, this.campfires.list, this);
     this.animals.update(dt, p, this.camera, this);
 
-    const focus = this.findFocus();
-    if (inp.consume('KeyE')) this.interact(focus);
-    if (inp.consume('KeyB')) this.build();
-    if (inp.consume('KeyF')) this.eat();
-    for (let i = 0; i < 8; i++) if (inp.consume('Digit' + (i + 1))) this.ui.selectSlot(i);   // pikavalikon paikka
-    if (inp.consume('KeyQ')) this.song();
+    const focus = open ? null : this.findFocus();
+    if (open) {
+      for (let i = 0; i < 8; i++) if (inp.consume('Digit' + (i + 1))) this.ui.invui.hotkey(i);
+      for (const c of ['KeyE', 'KeyB', 'KeyF', 'KeyQ', 'Attack', 'Space']) inp.consume(c);
+    } else {
+      if (inp.consume('KeyE')) this.interact(focus);
+      if (inp.consume('KeyB')) this.build();
+      if (inp.consume('KeyF')) this.eat();
+      for (let i = 0; i < 8; i++) if (inp.consume('Digit' + (i + 1))) this.ui.selectSlot(i);   // pikavalikon paikka
+      if (inp.consume('KeyQ')) this.song();
+    }
 
     let prompt = '';
     if (focus?.kind === 'seita') prompt = focus.target.awake ? `<b>[E]</b> Kuuntele: ${focus.target.god.name}` : `<b>[E]</b> Herätä seita: <span style="color:${hex(focus.target.god.color)}">${focus.target.god.name}</span>`;
@@ -635,6 +667,7 @@ class Game {
     if (this.welcomeT >= 0 && !this.paused && this.player) { this.welcomeT += Math.min(dt, 0.1); if (this.welcomeT > 1.5) { this.welcomeT = -1; this.ach.unlock('tervetuloa'); } }
     if (this.player) updateTrample(this.player.pos.x, this.player.pos.z, this.paused ? 0 : dt, this.player.onGround || this.player.swimming);
     const playing = this.state === 'play' && !this.paused;
+    if (this.invOpen && !playing) this.toggleInventory(false);   // kuolema tai tauko sulkee repun
     if (playing) this.updateGame(dt);
     else if (this.state === 'dead') { this.player.ragdollTick(dt, this); this.hiisi.update(dt, this.player, this.sky.isNight, this.campfires.list, this); this.animals.update(dt, this.player, this.camera, this); }
     this.sky.fogMul = this.dev.fogMul;

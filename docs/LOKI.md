@@ -1790,3 +1790,38 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - Kokeiltiin myös kaksinkertaista taidepikseliä (`PV = K/2`). Teksti "64 / 100" hajosi ja soljen symbolit
   menettivät muotonsa (sama ongelma kuin ohjeessa 119), joten se hylättiin.
 - Tarkistettu kuvakaappauksin, kun devicePixelRatio on 1 ja 2 sekä mobiilissa 3. Konsolissa ei ollut virheitä.
+
+## 2026-12-14 — Inventaario ja valmistus (v0.33.0, ohjeet 122–123)
+- `src/inventory.js` (uusi):
+  - `Inventory` ja sen paikat `slots[32]`: 0–7 on pikavalikko, 8–31 reppu. Paikka on joko `{k, n}` tai null.
+  - Pinokoot tulevat `ITEMS`-taulukosta. Lisäys täyttää ensin vajaat pinot ja sitten tyhjät paikat
+    pikavalikosta alkaen. Poisto ottaa ensin repusta ja vasta sitten pikavalikosta.
+  - Muut metodit: `move` (siirto, pinoutus tai vaihto), `quick` (Shift-pikasiirto), `takeAt`.
+  - `canCraft` simuloi valmistuksen kopiolla: aineet otetaan ensin ja tarkistetaan, mahtuuko tulos.
+  - `RECIPES` sisältää neljä reseptiä puusta ja kivestä.
+  - Tallennusmuoto on `{slots:[[k,n]|0]}`. Vanha `{puu,kivi,...}`-muoto muunnetaan latauksessa.
+- `src/invui.js` (uusi):
+  - Pohja piirretään canvasille samalla pikselitaidetekniikalla kuin palkit (`hud.js` vie nyt
+    apufunktionsa). Pohja koostuu nahasta (fbm-laikut, huokoset, rypyt ja pyöristetty reuna), ommelkatkoviivoista,
+    pronssiheloista niitteineen, tuohinauhoista ja ruutujen syvennyksistä.
+  - Esineet, numerot, reseptit ja nappi ovat DOM-elementtejä pohjan päällä. Animaatiot tehdään CSS:llä:
+    `invPop` 0,28 s ylitysliikkeellä ja `invFlick` 1,15 s kirkkaus ja hehku.
+  - Osoitinlogiikka: painallus ja irrotus alle 5 px:n liikkeellä on napsautus, eli valinta tai vienti.
+    Pidempi liike aloittaa raahauksen haamukuvalla. Pudotus ruudukon ulkopuolelle palauttaa esineen.
+    Sama logiikka toimii kosketuksella.
+- `main.js`:
+  - `toggleInventory`: avattaessa osoitinlukko vapautetaan, eikä `onLockChange` silloin tauota peliä.
+    Suljettaessa lukko pyydetään takaisin.
+  - Pelaaja päivitetään `NULL_INPUT`-syötteellä, eli ukko seisoo, mutta hiidet, eläimet ja aika jatkuvat.
+  - Kuolema tai tauko sulkee repun.
+  - Keräys tapahtuu `gain()`-metodin kautta, ja täysi reppu ilmoitetaan.
+  - Syöminen, nuotio ja kuoleman marjamenetys käyttävät `count`/`remove`-metodeja.
+- Palkit: `PV = K · 0,8` (kosketusnäytöllä 0,85). Fontti on 7,2 yksikköä, kuitenkin vähintään 9 px.
+- Uudet ikonit `hud.js`:ään: kivikirves, nuija, vasara ja puunuoli. Niissä on varren putkivarjostus,
+  kivipäiden fasetit ja sidonnat.
+- Testattu Playwrightilla työpöydällä:
+  - Napsautussiirto, raahaus (myös haamukuva ja himmennetty lähde), Shift-pikasiirto ja valmistus toimivat.
+    Kivikirveen valmistus vähensi 3 puuta ja 2 kiveä.
+  - Tab avaa ja sulkee ikkunan.
+- Testattu mobiilissa (844×390, devicePixelRatio 2): REPPU-nappi avaa, napautus ja napautus siirtää ja ✕ sulkee.
+- Konsolissa ei ollut virheitä.

@@ -295,3 +295,15 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      samankokoiset ja vielä hieman laadukkaammat. Hotbariin vähemmän yksityiskohtia, koska pelkään, etteivät
      työkalut ja esineet muuten erotu kunnolla. Onko siinä liikaa "kaaosta"?
 121. Okei, ehkä palkeissa voisi silti olla vähän enemmän pikseleitä sittenkin.
+122. Pitäisikö palkkeja hieman pienentää? Sitten tehdään myös inventaario, joka aukeaa Tabista. Vähän
+     Minecraftin tyyliin: kun sen avaa, vasemmalla on reppu ja oikealla pieni valmistusvalikko. Se ei korvaa
+     työpöytää, vaan inventaariossa voi valmistaa vain yksinkertaisimpia esineitä, esimerkiksi kivikirveen,
+     nuijan, puunuolia ja vasaran. Esineitä lisätään myöhemmin lisää. Nyt suunnitellaan vain inventaario eli
+     reppu, ja kysele taas minulta.
+123. Vastaukset: palkit noin 20 % pienemmiksi. Reppu 4×8 ruutua, hotbar alarivinä. Valmistus reseptilistana.
+     Ulkoasu tuohta ja nahkaa. Siirtely on molempien yhdistelmä: kun esinettä napsauttaa ja sitten toista
+     ruutua, sen voi siirtää ja paikat vaihtuvat, ja kun hiiren vasenta pitää pohjassa, esineitä voi raahata
+     Minecraftin tyyliin. Shift+klikkaus on pikasiirto. Kun esineen ottaa tai pudottaa ruutuun, siinä on
+     mukava pieni ja pehmeä ponnahdusanimaatio, ja esine välkkyy hennosti, kun se on valittuna tai sitä
+     viedään, jotta pelaaja näkee sen olevan valittuna. Valmistetut esineet ovat toistaiseksi vain esineitä.
+     Raaka-aineina vain nykyiset puu ja kivi. Peli jatkuu inventaarion ollessa auki, ja ukko pysähtyy.

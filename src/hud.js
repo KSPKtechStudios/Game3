@@ -11,8 +11,8 @@
 //  - tervattu mäntykehys ja päätypalassa lautanauhan vinoneliökuvio
 // Pikavalikko on kevyt: läpikuultavat ruudut, ohut puureuna, narusidokset kulmissa ja naru ruutujen välissä.
 
-export const HOTBAR_N = 8;
-const ITEM_NAMES = { puu: 'Puu', kivi: 'Kivi', mustikka: 'Mustikka', lakka: 'Lakka' };
+import { ITEMS, HOTBAR_N } from './inventory.js';
+export { HOTBAR_N };
 
 // ---------- apufunktiot ----------
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
@@ -215,8 +215,91 @@ function iconPainter(key) {
     }
     return null;
   };
+
+  // työkalut: varsi vinottain vasemmalta alhaalta oikealle ylös, valo vasemmalta ylhäältä
+  const handle = (T) => {
+    const g = fbm(T.a * 0.5 + 3, T.q * 2.5, 2), base = mixc([118, 78, 42], [190, 142, 86], 0.35 + g * 0.5);
+    return shade(base, T.nx * T.q, T.ny * T.q, Math.sqrt(1 - T.q * T.q), 0.12, 12, 0.42);
+  };
+  const lash = (T, k) => { const st = 0.6 + 0.4 * Math.abs(Math.sin(T.a * 5.5 + T.q * 1.6 + k)); return shade([206, 176, 122].map((x) => x * st), T.nx * T.q, T.ny * T.q, Math.sqrt(1 - T.q * T.q), 0.1, 10, 0.45); };
+  const stoneAt = (u, v, n) => { let c = mixc([92, 90, 86], [158, 152, 142], fbm(u * 1.3, v * 1.3, 3)); return shade(c, n[0], n[1], n[2], 0.25, 18); };
+  const local = (u, v, cx, cy, dx, dy) => { const l = Math.hypot(dx, dy), tx = dx / l, ty = dy / l; return [(u - cx) * tx + (v - cy) * ty, (u - cx) * ty - (v - cy) * tx]; };
+  if (key === 'kivikirves') return (u, v, e) => {
+    const A = [3.2, 14.4], B = [11.2, 3.2], dx = B[0] - A[0], dy = B[1] - A[1];
+    const [a, b] = local(u, v, 10.4, 4.3, dx, dy);   // a varren suuntaan, b terän suuntaan (vasemmalle ylös)
+    if (Math.abs(a) < 1.3 && Math.abs(b) < 1.25) { const T = tube(u, v, ...A, ...B, 0.95, 0.95); if (T.d < 0.35) return [...lash({ ...T, q: clamp(b / 1.25, -1, 1) }, 0), 1]; }
+    const HEAD = [[-1.3, -1.4], [1.3, -1.4], [1.9, 2.6], [3.5, 6.0], [-3.5, 6.0], [-1.9, 2.6]];
+    const sd = sdPolyLocal(a, b, HEAD);
+    if (sd < e) {
+      const facet = Math.floor(fbm(a * 0.6 + 5, b * 0.6, 1) * 5);
+      const n = [Math.sin(facet * 2.1) * 0.35 - 0.2, Math.cos(facet * 1.7) * 0.35 - 0.25, 0.85];
+      let c = stoneAt(u, v, n);
+      if (b > 5.1) c = mixc(c, [214, 210, 200], 0.55);          // hiottu terä
+      return [...c, edge(sd, e)];
+    }
+    const T = tube(u, v, ...A, ...B, 0.85, 0.8);
+    if (T.d < e) return [...handle(T), edge(T.d, e)];
+    return null;
+  };
+  if (key === 'nuija') return (u, v, e) => {
+    const H = tube(u, v, 7.0, 9.8, 12.2, 4.2, 1.9, 3.0);
+    if (H.d < e) {
+      const knot = fbm(u * 0.9 + 2, v * 0.9, 2) > 0.7 ? 0.55 : 1;
+      const g = fbm(H.a * 0.45, H.q * 3, 3), base = mixc([96, 60, 32], [158, 110, 62], 0.3 + g * 0.6).map((x) => x * knot);
+      const tip = sstep(0.75, 1, H.t), nz = Math.sqrt(1 - H.q * H.q);
+      return [...shade(base, H.nx * H.q + tip * 0.3, H.ny * H.q - tip * 0.3, nz, 0.1, 10, 0.42), edge(H.d, e)];
+    }
+    const T = tube(u, v, 3.0, 14.4, 8.0, 8.6, 0.75, 0.85);
+    if (T.d < e) return [...handle(T), edge(T.d, e)];
+    return null;
+  };
+  if (key === 'vasara') return (u, v, e) => {
+    const A = [3.4, 14.4], B = [10.6, 5.0], dx = B[0] - A[0], dy = B[1] - A[1];
+    const [a, b] = local(u, v, 10.6, 4.8, dx, dy);
+    if (Math.abs(a) < 1.2 && Math.abs(b) < 2.3 && Math.abs(b) > 0.9) {
+      const sdl = Math.max(Math.abs(a) - 1.2, Math.abs(b) - 2.3);
+      if (sdl < 0) return [...lash({ a: b, q: clamp(a / 1.2, -1, 1), nx: dx / Math.hypot(dx, dy), ny: dy / Math.hypot(dx, dy) }, 1), 1];
+    }
+    const qa = Math.abs(a) - 1.6, qb = Math.abs(b) - 4.6, r = 0.7;
+    const sd = Math.hypot(Math.max(qa + r, 0), Math.max(qb + r, 0)) + Math.min(Math.max(qa + r, qb + r), 0) - r;
+    if (sd < e) {
+      const facet = Math.floor(fbm(a * 0.7 + 1, b * 0.5, 1) * 4);
+      const n = [Math.sin(facet * 2.3) * 0.3 - 0.2, Math.cos(facet * 1.3) * 0.3 - 0.25, 0.85];
+      return [...stoneAt(u, v, n), edge(sd, e)];
+    }
+    const T = tube(u, v, ...A, ...B, 0.8, 0.75);
+    if (T.d < e) return [...handle(T), edge(T.d, e)];
+    return null;
+  };
+  if (key === 'puunuoli') return (u, v, e) => {
+    for (const [ox, oy] of [[-1.3, -1.0], [1.3, 1.0]]) {
+      const A = [2.6 + ox, 13.6 + oy], B = [11.2 + ox, 5.0 + oy], dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy);
+      const [a, b] = local(u, v, A[0], A[1], dx, dy);
+      // kivikärki
+      const ta = a - l, tw = 1.0 * (1 - ta / 2.6);
+      if (ta > -0.2 && ta < 2.6 && Math.abs(b) < tw) { const c = shade([132, 128, 120], 0, b > 0 ? -0.4 : 0.3, 0.9, 0.3, 18); return [...c, edge(Math.abs(b) - tw, e)]; }
+      // sulat
+      if (a > -0.4 && a < 3.4 && Math.abs(b) < 1.2 * (1 - Math.max(0, a - 1.2) / 2.4) && Math.abs(b) > 0.25) {
+        const barb = 0.8 + 0.2 * Math.sin((a + Math.abs(b)) * 9);
+        const c = (b > 0 ? [168, 64, 44] : [206, 200, 188]).map((x) => x * barb);
+        return [...c, 1];
+      }
+      const T = tube(u, v, ...A, ...B, 0.42, 0.42);
+      if (T.d < e) return [...handle(T), edge(T.d, e)];
+    }
+    return null;
+  };
   return () => null;
 }
+
+// paikallinen kapseli/putki: etäisyys d (negatiivinen sisällä), poikkisijainti q (−1..1), osuus t ja suunnan normaali
+function tube(u, v, ax, ay, bx, by, r0, r1) {
+  const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), tx = dx / L, ty = dy / L;
+  const a = (u - ax) * tx + (v - ay) * ty, t = clamp(a / L), r = mix(r0, r1, t);
+  const px = ax + tx * L * t, py = ay + ty * L * t, b = (u - px) * -ty + (v - py) * tx, d = Math.hypot(u - px, v - py);
+  return { d: d - r, q: clamp(b / r, -1, 1), t, a, nx: -ty, ny: tx };
+}
+const sdPolyLocal = (x, y, P) => sdPoly(x, y, P);
 
 // ---------- asettelu (yksiköissä) ----------
 const VW = 142, VH = 48;
@@ -250,11 +333,12 @@ export class PixelHud {
     const P = Math.min(4, K * Math.min(2, Math.max(1, devicePixelRatio || 1)));
     if (K === this.K && P === this.P) return;
     this.K = K; this.P = P;
-    const fit = (cv, w, h, q) => { cv.size(Math.round(w * q), Math.round(h * q)); cv.c.style.width = w * K + 'px'; cv.c.style.height = h * K + 'px'; };
+    const fit = (cv, w, h, q, css = K) => { cv.size(Math.round(w * q), Math.round(h * q)); cv.c.style.width = w * css + 'px'; cv.c.style.height = h * css + 'px'; };
     // palkit: tarkoituksella pikselitaidetta, yksi taidepikseli = yksi CSS-pikseli myös tarkoilla näytöillä
     // (selain suurentaa ne teräväreunaisina); pikavalikko piirretään laitteen tarkkuudella
-    this.PV = K;
-    fit(this.v, VW, VH, this.PV);
+    // palkit 20 % pienempinä kuin muu HUD (kosketusnäytöllä 15 %)
+    this.PV = K * (touch ? 0.85 : 0.8);
+    fit(this.v, VW, VH, this.PV, this.PV);
     this.buildBase();
     // nesteen kohinataulukko: NPER yksikköä leveä, jaksollinen, rivit putken korkeudelta
     const PV = this.PV, hgt = ROWS.hp.y1 - ROWS.hp.y0 - 2 * FR, cols = Math.round(NPER * PV), rows = Math.ceil(hgt * PV) + 2;
@@ -262,7 +346,7 @@ export class PixelHud {
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) this.noise.a[y * cols + x] = pfbm(x / cols * 16, (y / PV) * 0.9, 16, 3) - 0.5;
     this.icons = {};
     const ip = P * ICON / 16;
-    for (const k of Object.keys(ITEM_NAMES)) {
+    for (const k of Object.keys(ITEMS)) {
       const c = new Canvas(); c.size(Math.round(16 * ip), Math.round(16 * ip)); c.paint(ip, 0, 0, 16, 16, iconPainter(k)); c.flush(); this.icons[k] = c;
     }
     fit(this.hb, HOTBAR_N * SLOT_STEP + 1, 27, P);
@@ -386,7 +470,7 @@ export class PixelHud {
     p.flush();
     // elinvoima numeroina
     const g = p.g, P = this.PV, R = ROWS.hp;
-    g.font = `700 ${Math.round(6.4 * P)}px Cinzel, "Trajan Pro", Georgia, serif`;
+    g.font = `700 ${Math.max(9, Math.round(7.2 * P))}px Cinzel, "Trajan Pro", Georgia, serif`;
     g.textAlign = 'right'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     const txt = `${Math.ceil(Math.max(0, hp))} / ${maxHp}`, tx = (R.x1 - CAP - 2.4) * P, ty = ((R.y0 + R.y1) / 2 + 0.3) * P;
     g.lineWidth = Math.max(2, P * 1.3); g.strokeStyle = 'rgba(20,8,4,.85)';
@@ -508,7 +592,7 @@ export class PixelHud {
 
   showName(it) {
     if (!this.nameEl) return;
-    this.nameEl.textContent = it ? ITEM_NAMES[it.key] || '' : '';
+    this.nameEl.textContent = it ? ITEMS[it.key]?.name || '' : '';
     this.nameEl.classList.remove('fade');
     clearTimeout(this.nameT);
     this.nameT = setTimeout(() => this.nameEl.classList.add('fade'), 1600);
@@ -522,3 +606,6 @@ export class PixelHud {
     return i >= 0 && i < HOTBAR_N ? i : null;
   }
 }
+
+// apufunktiot inventaarion piirtoon (invui.js)
+export { clamp, mix, mixc, sstep, hash, fbm, shade, normalOf, sdSeg, Canvas, pixelize, BAYER, bronzeCol, woodCol, iconPainter };

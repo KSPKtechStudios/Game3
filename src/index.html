@@ -162,6 +162,60 @@
   #info { position:absolute; top:16px; left:50%; transform:translateX(-50%); font-size:13px; letter-spacing:.12em; color:#d8d0b8; text-shadow:1px 1px 0 #000; }
   #status { position:absolute; left:18px; bottom:112px; font-size:12px; color:var(--gold); text-shadow:1px 1px 0 #000; }
   #hotbar { position:absolute; bottom:14px; left:50%; transform:translateX(-50%); filter:drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+  body.inv-open #hotbar, body.inv-open #hb-name, body.inv-open #prompt { visibility:hidden; }
+
+  /* Inventaario (Tab): nahkapaneeli, esineet DOM-elementteinä pikselitaidepohjan päällä */
+  #inv { position:fixed; inset:0; z-index:30; background:radial-gradient(ellipse at center, rgba(8,6,4,.25), rgba(8,6,4,.55)); touch-action:none; user-select:none; -webkit-user-select:none; }
+  #inv .panel { position:absolute; left:50%; top:50%; transform:translate(-50%,-54%); }
+  #inv canvas.bg { filter:drop-shadow(0 3px 5px rgba(0,0,0,.42)); }
+  #inv canvas.bg { position:absolute; left:0; top:0; image-rendering:pixelated; image-rendering:crisp-edges; }
+  #inv .ttl { position:absolute; text-align:center; font-family:'Cinzel','Trajan Pro',Georgia,serif; font-weight:700; letter-spacing:.14em;
+    text-transform:uppercase; color:#3a2616; text-shadow:0 1px 0 rgba(255,250,236,.45); pointer-events:none; }
+  #inv .slot { position:absolute; cursor:pointer; }
+  #inv .slot::after { content:''; position:absolute; inset:0; border-radius:3px; pointer-events:none; transition:background .12s, box-shadow .2s; }
+  #inv .slot:hover::after { background:rgba(255,236,200,.08); }
+  #inv .slot.active::after { box-shadow:inset 0 0 0 1px rgba(214,160,84,.55); }
+  #inv .slot.sel::after { box-shadow:inset 0 0 0 1px rgba(250,214,140,.95), 0 0 6px rgba(250,200,120,.55); background:rgba(250,214,140,.1); }
+  #inv .slot canvas, #inv .ghost canvas { position:absolute; filter:drop-shadow(0 1px 1px rgba(0,0,0,.7)); }
+  #inv .slot.sel canvas, #inv .ghost.on canvas { animation:invFlick 1.15s ease-in-out infinite; }
+  #inv .slot.src canvas, #inv .slot.src .n { opacity:.3; }
+  #inv canvas.pop { animation:invPop .28s cubic-bezier(.3,1.7,.55,1); }
+  #inv .slot.sel canvas.pop { animation:invPop .28s cubic-bezier(.3,1.7,.55,1), invFlick 1.15s ease-in-out .28s infinite; }
+  @keyframes invPop { 0% { transform:scale(.78); } 55% { transform:scale(1.14); } 100% { transform:scale(1); } }
+  @keyframes invFlick { 0%,100% { filter:drop-shadow(0 1px 1px rgba(0,0,0,.7)) brightness(1); }
+    50% { filter:drop-shadow(0 0 3px rgba(255,214,140,.9)) brightness(1.28); } }
+  #inv .n { position:absolute; right:6%; bottom:2%; font-family:'Cinzel',Georgia,serif; font-weight:700; color:#f6e9cf; pointer-events:none;
+    text-shadow:-1px -1px 0 #140904, 1px -1px 0 #140904, -1px 1px 0 #140904, 1px 1px 0 #140904, 0 2px 2px rgba(0,0,0,.6); }
+  #inv .hk { position:absolute; left:9%; top:4%; font-family:'Cinzel',Georgia,serif; font-weight:600; color:rgba(226,210,180,.5); pointer-events:none; }
+  #inv .slot.active .hk { color:rgba(250,214,140,.95); }
+  #inv .ghost { position:fixed; left:-999px; top:0; pointer-events:none; display:none; transform:scale(1.12); z-index:31; }
+  #inv .ghost.on { display:block; }
+  #inv .ghost canvas { position:relative; display:block; }
+  #inv .ghost .n { right:-8%; bottom:-8%; }
+  #inv .desc { position:absolute; font-family:Georgia,serif; color:#eadcc0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 1px #000; pointer-events:none; }
+  #inv .desc b { font-family:'Cinzel',Georgia,serif; color:#f6dca8; }
+  #inv .desc.hint { color:rgba(234,220,192,.55); font-style:italic; }
+  #inv .rec { position:absolute; display:flex; align-items:center; gap:.5em; padding:0 .4em; box-sizing:border-box; border-radius:3px; cursor:pointer;
+    font-family:'Cinzel',Georgia,serif; font-weight:600; color:rgba(234,220,192,.42); text-shadow:0 1px 1px #000; }
+  #inv .rec canvas { opacity:.45; filter:grayscale(.6); }
+  #inv .rec.can { color:#f0e2c4; }
+  #inv .rec.can canvas { opacity:1; filter:none; }
+  #inv .rec:hover { background:rgba(255,236,200,.07); }
+  #inv .rec.on { background:rgba(26,16,8,.45); box-shadow:inset 0 0 0 1px rgba(214,160,84,.6); }
+  #inv .rec .q { margin-left:auto; font-size:.85em; opacity:.8; }
+  #inv .rname { position:absolute; text-align:center; font-family:'Cinzel',Georgia,serif; font-weight:700; color:#f6dca8; text-shadow:0 1px 1px #000; }
+  #inv .rneed { position:absolute; text-align:center; font-family:Georgia,serif; text-shadow:0 1px 1px #000; }
+  #inv .rneed span { margin:0 .35em; white-space:nowrap; }
+  #inv .rneed .ok { color:#cfe3a8; } #inv .rneed .no { color:#e89a86; }
+  #inv .rneed i { opacity:.7; font-style:normal; }
+  #inv button.craft { position:absolute; font-family:'Cinzel',Georgia,serif; font-weight:700; letter-spacing:.1em; text-transform:uppercase; cursor:pointer;
+    color:#2a1a0c; background:linear-gradient(#e0b46a,#b07a34 55%,#8a5a24); border:1px solid #2a1a0c; border-radius:3px;
+    box-shadow:inset 0 1px 0 rgba(255,240,200,.6), inset 0 -2px 0 rgba(60,30,10,.5), 0 2px 3px rgba(0,0,0,.5); text-shadow:0 1px 0 rgba(255,236,190,.5); padding:0; }
+  #inv button.craft:hover:not(:disabled) { filter:brightness(1.1); }
+  #inv button.craft:active:not(:disabled) { transform:translateY(1px); }
+  #inv button.craft:disabled { filter:grayscale(.7) brightness(.6); cursor:default; }
+  #inv button.close { position:absolute; padding:0; cursor:pointer; color:#f0e2c4; background:#3a2414; border:1px solid #c08a48; border-radius:50%;
+    box-shadow:0 2px 3px rgba(0,0,0,.5); font-family:Georgia,serif; line-height:1; }
   #blessings { position:absolute; right:18px; top:18px; display:flex; flex-direction:column; gap:4px; align-items:flex-end; }
   .chip { font-size:12px; font-weight:bold; padding:3px 8px; background:rgba(12,14,20,.8); border:2px solid; letter-spacing:.1em; }
   #prompt { position:absolute; left:50%; top:62%; transform:translateX(-50%); padding:7px 14px; font-size:14px; font-weight:bold; }
@@ -227,6 +281,7 @@
   #t-song { right:74px; bottom:150px; }
   #t-sneak { right:140px; bottom:142px; font-size:9px; }
   body.sneaking #t-sneak { background:rgba(163,48,42,.7); border-color:var(--gold); }
+  #t-inv { right:2px; bottom:196px; font-size:9px; }
   #t-pause { left:calc(12px + env(safe-area-inset-left)); top:calc(12px + env(safe-area-inset-top)); width:42px; height:42px; border-radius:6px; }
   #t-rotate { display:none; position:absolute; top:40%; left:50%; transform:translateX(-50%); padding:8px 12px; background:rgba(12,14,20,.8);
     border:2px solid var(--wood); font-size:13px; pointer-events:none; }
@@ -262,7 +317,7 @@
   <div id="vitals"></div>
   <div id="hb-name" class="fade"></div>
   <div id="hotbar"></div>
-  <div id="help">WASD liiku · Shift juokse · Välilyönti hyppää · Ctrl hiivi<br>Hiiri isku · E toiminto · B nuotio · F syö<br>Q laulu · O asetukset · G kevyt tila · M äänet · F2 työkalut · Esc tauko</div>
+  <div id="help">WASD liiku · Shift juokse · Välilyönti hyppää · Ctrl hiivi<br>Hiiri isku · E toiminto · B nuotio · F syö · Tab reppu · 1–8 pikavalikko<br>Q laulu · O asetukset · G kevyt tila · M äänet · F2 työkalut · Esc tauko</div>
   <div id="vignette"></div>
 </div>
 
@@ -295,7 +350,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.32.2</div>
+  <div class="ver">versio 0.33.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">

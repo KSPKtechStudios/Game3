@@ -1,0 +1,142 @@
+// Reppu: 32 paikkaa. Paikat 0–7 ovat pikavalikko (repun alarivi), 8–31 repun kolme riviä.
+// Jokainen paikka on null tai { k: esineen tunniste, n: määrä }. Esineet pinoutuvat esinekohtaiseen enimmäismäärään.
+
+export const HOTBAR_N = 8;
+export const INV_N = 32;
+
+export const ITEMS = {
+  puu: { name: 'Puu', stack: 50, desc: 'Kaadetuista puista. Rakennus- ja polttoainetta.' },
+  kivi: { name: 'Kivi', stack: 50, desc: 'Louhittua kiveä työkalujen teriin ja nuotiokehään.' },
+  mustikka: { name: 'Mustikka', stack: 30, desc: 'Syötävä. Palauttaa 12 elinvoimaa.' },
+  lakka: { name: 'Lakka', stack: 30, desc: 'Syötävä. Palauttaa 35 elinvoimaa.' },
+  kivikirves: { name: 'Kivikirves', stack: 1, desc: 'Puuvartinen kirves, jonka terä on hiottu kivestä.' },
+  nuija: { name: 'Nuija', stack: 1, desc: 'Raskas puinen nuija, veistetty juurakosta.' },
+  vasara: { name: 'Vasara', stack: 1, desc: 'Kivinen vasara rakentamiseen.' },
+  puunuoli: { name: 'Puunuoli', stack: 40, desc: 'Suora varsi ja kivikärki.' },
+};
+
+// Inventaarion oma pieni valmistus: vain yksinkertaisimmat esineet (työpöytä tulee erikseen)
+export const RECIPES = [
+  { out: 'kivikirves', n: 1, need: { puu: 3, kivi: 2 } },
+  { out: 'nuija', n: 1, need: { puu: 4 } },
+  { out: 'vasara', n: 1, need: { puu: 2, kivi: 3 } },
+  { out: 'puunuoli', n: 10, need: { puu: 2, kivi: 1 } },
+];
+
+const ADD_ORDER = Array.from({ length: INV_N }, (_, i) => i);                 // pikavalikko ensin, sitten reppu
+const TAKE_ORDER = [...Array.from({ length: INV_N - HOTBAR_N }, (_, i) => INV_N - 1 - i), ...Array.from({ length: HOTBAR_N }, (_, i) => HOTBAR_N - 1 - i)];
+
+export class Inventory {
+  constructor() {
+    this.slots = new Array(INV_N).fill(null);
+    this.ver = 0;   // kasvaa jokaisesta muutoksesta (käyttöliittymä piirtää uudelleen)
+  }
+
+  changed() { this.ver++; }
+  count(k) { let n = 0; for (const s of this.slots) if (s && s.k === k) n += s.n; return n; }
+
+  // lisää esineitä; palauttaa määrän, joka ei mahtunut
+  add(k, n, slots = this.slots) {
+    const max = ITEMS[k]?.stack || 1;
+    for (const i of ADD_ORDER) {
+      const s = slots[i];
+      if (n <= 0) break;
+      if (s && s.k === k && s.n < max) { const m = Math.min(n, max - s.n); s.n += m; n -= m; }
+    }
+    for (const i of ADD_ORDER) {
+      if (n <= 0) break;
+      if (!slots[i]) { const m = Math.min(n, max); slots[i] = { k, n: m }; n -= m; }
+    }
+    if (slots === this.slots) this.changed();
+    return n;
+  }
+
+  // poistaa esineitä (repusta ensin, sitten pikavalikosta); palauttaa false jos ei ollut tarpeeksi
+  remove(k, n, slots = this.slots) {
+    if (this.countIn(slots, k) < n) return false;
+    for (const i of TAKE_ORDER) {
+      const s = slots[i];
+      if (n <= 0) break;
+      if (!s || s.k !== k) continue;
+      const m = Math.min(n, s.n); s.n -= m; n -= m;
+      if (s.n <= 0) slots[i] = null;
+    }
+    if (slots === this.slots) this.changed();
+    return true;
+  }
+  countIn(slots, k) { let n = 0; for (const s of slots) if (s && s.k === k) n += s.n; return n; }
+
+  // poistaa paikasta i yhden (esim. syöty marja)
+  takeAt(i, n = 1) {
+    const s = this.slots[i];
+    if (!s || s.n < n) return false;
+    s.n -= n; if (s.n <= 0) this.slots[i] = null;
+    this.changed();
+    return true;
+  }
+
+  hasAll(need) { return Object.entries(need).every(([k, n]) => this.count(k) >= n); }
+  // voiko reseptin valmistaa: aineet riittävät ja tulos mahtuu, kun aineet on ensin otettu
+  canCraft(r) {
+    if (!this.hasAll(r.need)) return false;
+    const sim = this.slots.map((s) => (s ? { ...s } : null));
+    for (const [k, n] of Object.entries(r.need)) this.remove(k, n, sim);
+    return this.add(r.out, r.n, sim) === 0;
+  }
+  craft(r) {
+    if (!this.canCraft(r)) return -1;
+    for (const [k, n] of Object.entries(r.need)) this.remove(k, n);
+    const amount = (s) => (s && s.k === r.out ? s.n : 0);
+    const before = this.slots.map(amount);
+    this.add(r.out, r.n);
+    // paikka, johon tulos meni (animaatiota varten)
+    return this.slots.findIndex((s, i) => amount(s) > before[i]);
+  }
+
+  // siirto paikasta a paikkaan b: tyhjään siirtyy, samaan esineeseen pinoutuu, muuten vaihtaa paikkaa.
+  // Palauttaa paikat, joihin tuli muutos.
+  move(a, b) {
+    if (a === b) return [];
+    const A = this.slots[a], B = this.slots[b];
+    if (!A) return [];
+    if (B && B.k === A.k) {
+      const max = ITEMS[A.k]?.stack || 1, m = Math.min(A.n, max - B.n);
+      if (m <= 0) { this.slots[a] = B; this.slots[b] = A; }
+      else { B.n += m; A.n -= m; if (A.n <= 0) this.slots[a] = null; }
+    } else { this.slots[a] = B; this.slots[b] = A; }
+    this.changed();
+    return [a, b];
+  }
+
+  // pikasiirto pikavalikon ja repun välillä (Shift+klikkaus); palauttaa paikat, joihin esine meni
+  quick(i) {
+    const s = this.slots[i];
+    if (!s) return [];
+    const target = i < HOTBAR_N ? [...Array(INV_N - HOTBAR_N).keys()].map((x) => x + HOTBAR_N) : [...Array(HOTBAR_N).keys()];
+    const max = ITEMS[s.k]?.stack || 1, hit = [];
+    for (const j of target) {
+      const t = this.slots[j];
+      if (s.n <= 0) break;
+      if (t && t.k === s.k && t.n < max) { const m = Math.min(s.n, max - t.n); t.n += m; s.n -= m; hit.push(j); }
+    }
+    for (const j of target) {
+      if (s.n <= 0) break;
+      if (!this.slots[j]) { this.slots[j] = { k: s.k, n: s.n }; s.n = 0; hit.push(j); }
+    }
+    if (s.n <= 0) this.slots[i] = null;
+    if (hit.length) this.changed();
+    return hit;
+  }
+
+  toJSON() { return { slots: this.slots.map((s) => (s ? [s.k, s.n] : 0)) }; }
+  load(data) {
+    this.slots.fill(null);
+    if (data && Array.isArray(data.slots)) {
+      data.slots.forEach((s, i) => { if (s && ITEMS[s[0]] && i < INV_N) this.slots[i] = { k: s[0], n: s[1] }; });
+    } else if (data) {
+      // vanha tallennus: { puu: 12, kivi: 3, ... } -> pinotaan paikkoihin
+      for (const k of ['puu', 'kivi', 'mustikka', 'lakka']) if (data[k] > 0) this.add(k, data[k]);
+    }
+    this.changed();
+  }
+}
