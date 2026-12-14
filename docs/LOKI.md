@@ -1893,3 +1893,20 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - Testissä löytyi vika: `layout()` muuttaa canvasin kokoa, mikä tyhjentää sen, mutta pohjaa ei maalattu
   uudelleen, joten ikkunan koon muutos repun ollessa auki pyyhki pohjan. Korjattu: `layout()` maalaa
   nykyisen sivun, kun reppu on auki.
+
+## 2026-12-14 — Kalevalaista pikselitaidetta ja isompi sulkemisnappi (v0.35.2, ohje 130)
+
+- Käyttäjän toive oli vähän lisää pikselitaidetta, mutta hillitysti. Siksi koristeita on vain kolmessa
+  kohdassa:
+  - Hannunvaakuna on pikselisprite (13 × 13; pienillä ruuduilla 7 × 7), ja `rule(..., knot)` piirtää sen
+    viivan keskelle.
+    - Viiva katkeaa merkin kohdalla. Merkissä on tumma 1 pikselin reunus ja pieni varjo oikealle alas,
+      ja yläosa on kirkkaampi kuin valo ylhäältä.
+    - Kun `PV > 2.4`, merkin yksi pikseli on 2 CSS-pikseliä, koska 13 px:n merkki hukkui 1600 px:n
+      näkymässä.
+  - Rombiketju on rombien ääriviivoja 6 px:n välein paneelin alareunassa. Ketju keskitetään ja rajataan
+    kokonaisiin rombeihin, jottei päihin jää katkenneita rombeja.
+  - Sulkemisnappi (`closeBtn`) on maalattu vinoneliö, säde `max(9, 4·PV)` px. DOM-elementti on
+    läpinäkyvä 22 × 18 yksikön osuma-alue. Vanha ×-merkki oli Cinzel-fontin glyfi, joka oli
+    otsikkokoossakin vain muutaman pikselin kokoinen.
+- Tarkistus mobiilikuvasta: iso merkki osui ensin VALMISTUS-otsikon alareunaan. Pieni versio korjasi tämän.

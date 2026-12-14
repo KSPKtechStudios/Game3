@@ -328,3 +328,6 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      vasemmalla, reppu oikealla, pikavalikko alhaalla) ja tumma + pronssi (lähes musta savuinen pohja,
      ohut pronssireuna, pienet korumaiset pronssikulmat). Fontit pysyvät oikeina fontteina.
 129. Hahmon ympärillä voisi kyllä olla joku pieni kehys.
+130. Palkit ja inventaarion käyttöliittymä ovat nyt aika hyvät, mutta vielä hieman liian simppelit, kun
+     on pelkkää savulasia. Niihin vielä ihan pikkuisen kalevalaista pikselitaidetta, ei liikaa ettei mene
+     pilalle, vaan hyvän maun rajoissa. Lisäksi nurkan ruksi, josta poistutaan, on mahdottoman pieni.

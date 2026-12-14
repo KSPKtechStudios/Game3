@@ -25,6 +25,7 @@ const VIEW = { x0: 156, y0: 30, x1: 324, y1: 236 };       // hahmon alue: ohut p
 const BTN = { x0: 24, y0: 214, x1: 120, y1: 229 };
 const BIG = { x0: 40, y0: 30, x1: 440, y1: 240 };         // muiden sivujen paneeli
 const TABS = ['Reppu', 'Taidot', 'Löydöt', 'Seidat'];
+const CLOSE_X = W - 16, CLOSE_Y = 11;
 const TAB_CX = (i) => 240 + (i - 1.5) * 64, TAB_Y = 5, RULE_Y = 20;
 const SKILLS = [
   ['Puunkaato', 'Puiden kaato ja pilkkominen.'], ['Louhinta', 'Kiven irrotus ja hakkuu.'],
@@ -80,6 +81,15 @@ function* panel(b, PV, P, orn = true, fill = true) {
       if (arm(pu, pv) || arm(pv, pu)) return [...bronze(u, v, 0.95), 1];
       if (Math.abs(pu - Lp - 1.5) + Math.abs(pv - 6.2) < 2.3 || Math.abs(pv - Lp - 1.5) + Math.abs(pu - 6.2) < 2.3) return [...bronze(u, v, 1.05), 1];
     }
+    if (fill && orn) {   // alareunassa hento rombiketju kulmakoristeiden välissä
+      const pc = Math.abs(u - (x0 + x1) / 2) / e, pb = (y1 - v) / e;
+      const half = Math.floor(((x1 - x0) / 2 / e - L / e - 11) / 6) * 6 + 3;   // vain kokonaisia rombeja
+      if (pb > 4 && pb < 10 && pc < half) {
+        const a = ((pc + 3) % 6) - 3, q = Math.abs(a) + Math.abs(pb - 7);
+        if (Math.abs(q - 2.5) < 0.5) return [...bronze(u, v, 0.55 + 0.25 * sstep(10, 4, pb)), 0.95];
+        if (q < 1) return [...bronze(u, v, 0.4), 0.9];
+      }
+    }
     if (!fill) { const k = 1 - sstep(3, 3 + 9 * PV, d); return k > 0.02 ? [0, 0, 0, 0.42 * k * k] : null; }
     const sm = fbm(u * 0.04, v * 0.055, 4), wisp = fbm(u * 0.09 + 7, v * 0.03, 3);
     let c = mixc([9, 7, 6], [28, 21, 16], sm * 0.8 + wisp * 0.3);
@@ -88,19 +98,62 @@ function* panel(b, PV, P, orn = true, fill = true) {
   });
   dither(b, PV, x0 - 4 * e, y0 - 4 * e, x1 + 4 * e, y1 + 4 * e);
 }
-// otsikon alla pronssiviiva: häipyvät päät ja keskellä vinoneliö
-function* rule(b, PV, x0, x1, y, active = 0) {
-  const e = 1 / PV, cx = (x0 + x1) / 2;
-  yield* bands(b, PV, x0, y - 3, x1, y + 3, (u, v) => {
+// hannunvaakuna (⌘): vanha suojamerkki, jota näkee kalevalakoruissa ja tuohitöissä. Yksi merkki = yksi CSS-pikseli.
+const KNOT = [
+  '.###.....###.',
+  '#...#...#...#',
+  '#...#...#...#',
+  '#...#...#...#',
+  '.###########.',
+  '....#...#....',
+  '....#...#....',
+  '....#...#....',
+  '.###########.',
+  '#...#...#...#',
+  '#...#...#...#',
+  '#...#...#...#',
+  '.###.....###.',
+];
+const KNOT_S = [   // pienille ruuduille (puhelin), jottei merkki osu otsikkotekstiin
+  '.#...#.',
+  '#.#.#.#',
+  '.#####.',
+  '..#.#..',
+  '.#####.',
+  '#.#.#.#',
+  '.#...#.',
+];
+let K = KNOT, KN = K.length, KH = (KN - 1) / 2;
+const useKnot = (PV) => { K = PV < 2 ? KNOT_S : KNOT; KN = K.length; KH = (KN - 1) / 2; };
+const knotAt = (x, y) => K[y]?.[x] === '#';
+// pronssinen hannunvaakuna pikseleinä: yläosa kirkkaampi (valo ylhäältä), tumma 1 px:n reunus erottaa taustasta
+function knotPix(u, v, pu, pv, kp) {   // kp: montako CSS-pikseliä yksi merkin pikseli on
+  const x = Math.floor(pu / kp + KH + 0.5), y = Math.floor(pv / kp + KH + 0.5);
+  if (x < -1 || y < -1 || x > KN || y > KN) return undefined;
+  if (knotAt(x, y)) return [...bronze(u, v, 1.3 - 0.5 * y / KN), 1];
+  if (knotAt(x - 1, y) || knotAt(x + 1, y) || knotAt(x, y - 1) || knotAt(x, y + 1)) return [5, 3, 2, 0.9];
+  if (knotAt(x - 1, y - 1)) return [0, 0, 0, 0.45];   // pieni varjo oikealle alas
+  return x >= 0 && y >= 0 && x < KN && y < KN ? null : undefined;
+}
+// otsikon alla pronssiviiva: häipyvät päät ja keskellä vinoneliö (tai hannunvaakuna)
+function* rule(b, PV, x0, x1, y, active = 0, knot = false) {
+  useKnot(PV);
+  const e = 1 / PV, cx = (x0 + x1) / 2, kp = PV > 2.4 ? 2 : 1, hh = knot ? Math.max(3, (KH + 3) * kp * e) : 3;
+  yield* bands(b, PV, x0, y - hh, x1, y + hh, (u, v) => {
     const pv = (v - y) / e, pu = (u - cx) / e, fade = sstep(x0, x0 + 18, u) * sstep(x1, x1 - 18, u);
+    if (knot) {
+      const k = knotPix(u, v, pu, pv, kp);
+      if (k !== undefined) return k;
+      if (Math.abs(pu) < (KH + 3) * kp) return null;   // viiva katkeaa merkin kohdalla
+    }
     const m = Math.abs(pu) + Math.abs(pv);
-    if (m < 4.5) return m < 1.5 ? [6, 4, 3, 1] : [...bronze(u, v, m < 3 ? 1.2 : 0.8), 1];
+    if (!knot && m < 4.5) return m < 1.5 ? [6, 4, 3, 1] : [...bronze(u, v, m < 3 ? 1.2 : 0.8), 1];
     const th = active ? 2 : 1;
     if (pv >= -th / 2 && pv < th / 2 + (th === 1 ? 0.5 : 0)) return [...bronze(u, v, 1), fade * (active ? 1 : 0.7)];
     if (pv >= th / 2 && pv < th / 2 + 1.2) return [0, 0, 0, 0.5 * fade];
     return null;
   });
-  dither(b, PV, x0, y - 3, x1, y + 3);
+  dither(b, PV, x0, y - hh, x1, y + hh);
 }
 // ruutu: syvennys tummaan pohjaan, 1 px:n reunat
 function* slot(b, PV, x0, y0, s, h = s) {
@@ -146,6 +199,21 @@ function* stone(b, PV, cx, cy, rx, ry, awake, seed) {
     return [...c, 1];
   });
   dither(b, PV, cx - rx - 2, cy - ry - 2, cx + rx + 2, cy + ry + 3);
+}
+// sulkemisnappi: pronssireunainen vinoneliö ja sen sisällä X
+function* closeBtn(b, PV, cx, cy) {
+  const e = 1 / PV, R = Math.round(Math.max(9, 4 * PV)), a = Math.round(R * 0.42);
+  yield* bands(b, PV, cx - (R + 3) * e, cy - (R + 3) * e, cx + (R + 3) * e, cy + (R + 4) * e, (u, v) => {
+    const pu = Math.floor((u - cx) / e) + 0.5, pv = Math.floor((v - cy) / e) + 0.5, m = Math.abs(pu) + Math.abs(pv);
+    if (m > R + 1) return m < R + 3 && pv > 0 ? [0, 0, 0, 0.4] : null;
+    if (m > R) return [5, 3, 2, 1];
+    if (m > R - 1.5) return [...bronze(u, v, pv < 0 ? 1.2 : 0.75), 1];
+    if (m > R - 2.5) return [5, 3, 2, 1];
+    const th = PV > 2.5 ? 1.6 : 1.1;
+    if (Math.abs(pu) < a + 0.5 && Math.abs(pv) < a + 0.5 && (Math.abs(pu - pv) < th || Math.abs(pu + pv) < th)) return [...bronze(u, v, 1.25 - 0.3 * (pv / a)), 1];
+    return [16, 11, 8, 0.85];
+  });
+  dither(b, PV, cx - (R + 3) * e, cy - (R + 3) * e, cx + (R + 3) * e, cy + (R + 4) * e);
 }
 function* bar(b, PV, x0, y0, x1, y1) {   // taitopalkin kouru, pronssiset kymmenykset
   const e = 1 / PV;
@@ -238,7 +306,7 @@ export class InvUI {
     Object.assign(this.bg.c.style, { width: cw + 'px', height: ch + 'px' });
     this.place(this.view, VIEW.x0, VIEW.y0, VIEW.x1 - VIEW.x0, VIEW.y1 - VIEW.y0);
     this.tabEls.forEach((t, i) => {
-      if (t.classList.contains('close')) this.place(t, W - 26, 2, 18, 15); else this.place(t, TAB_CX(i) - 30, 2, 60, 15);
+      if (t.classList.contains('close')) this.place(t, CLOSE_X - 11, CLOSE_Y - 9, 22, 18); else this.place(t, TAB_CX(i) - 30, 2, 60, 15);
     });
     this.slots.forEach((s, i) => {
       const [x, y] = slotPos(i);
@@ -313,12 +381,13 @@ export class InvUI {
   *pageJob(p) {
     const b = this.bg, PV = this.PV;
     b.d.fill(0);
-    yield* rule(b, PV, 60, 420, RULE_Y);
+    yield* rule(b, PV, 60, 420, RULE_Y, 0, true);
+    yield* closeBtn(b, PV, CLOSE_X, CLOSE_Y);
     yield* rule(b, PV, TAB_CX(p) - 26, TAB_CX(p) + 26, RULE_Y, 1);
     if (p === 0) {
       yield* panel(b, PV, CRP); yield* panel(b, PV, BAG); yield* panel(b, PV, HB, false); yield* panel(b, PV, VIEW, true, false);
-      yield* rule(b, PV, CRP.x0 + 8, CRP.x1 - 8, CRP.y0 + 15);
-      yield* rule(b, PV, BAG.x0 + 8, BAG.x1 - 8, BAG.y0 + 15);
+      yield* rule(b, PV, CRP.x0 + 8, CRP.x1 - 8, CRP.y0 + 15, 0, true);
+      yield* rule(b, PV, BAG.x0 + 8, BAG.x1 - 8, BAG.y0 + 15, 0, true);
       yield* rule(b, PV, BAG.x0 + 8, BAG.x1 - 8, GY + 4 * STEP + 7);
       for (let i = 0; i < 32; i++) { const [x, y] = slotPos(i); yield* slot(b, PV, x, y, S); }
       yield* slot(b, PV, BAG.x0 + 5, GY + 4 * STEP + 10, 21);
@@ -377,7 +446,7 @@ export class InvUI {
     this.bg.g.putImageData(this.paintPage(p), 0, 0);
     this.pgEls.forEach((el, i) => el.classList.toggle('on', i === p));
     this.tabEls.forEach((t, i) => {
-      if (t.classList.contains('close')) { this.txt(t, '×', 'b', C.tabDim); return; }
+      if (t.classList.contains('close')) return;
       t.classList.toggle('on', i === p);
       this.txt(t, TABS[i], 't', i === p ? C.tab : C.tabDim);
     });

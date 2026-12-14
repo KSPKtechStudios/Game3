@@ -210,7 +210,8 @@
   #inv .bagn { text-align:right; pointer-events:none; }
   #inv .hint { pointer-events:none; }
   #inv .stats { text-align:center; }
-  #inv .tab.close { justify-content:flex-end; }
+  #inv .tab.close { border-radius:50%; }
+  #inv .tab.close:hover { background:radial-gradient(closest-side, rgba(255,214,150,.16), transparent); filter:none; }
   #inv .stats { pointer-events:none; }
   #inv .cr { display:flex; flex-direction:column; align-items:stretch; gap:2px; overflow:hidden; }
   #inv .cr .ttl, #inv .det .nm { text-align:center; }
@@ -370,7 +371,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.35.1</div>
+  <div class="ver">versio 0.35.2</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">

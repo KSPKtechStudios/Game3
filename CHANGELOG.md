@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.35.2] — 2026-12-14
+### Lisätty
+- Repun paneeleissa on nyt hillittyä kalevalaista pikselitaidetta:
+  - Pronssinen hannunvaakuna (⌘) välilehtirivin viivan keskellä sekä Valmistus- ja Reppu-otsikoiden alla. Isolla näytöllä merkki piirretään 2 px:n pikseleillä, puhelimessa pienempänä 7 × 7 -versiona, jottei se osu otsikkoon.
+  - Paneelien alareunassa kulkee hento pronssinen rombiketju kulmakoristeiden välissä.
+### Muutettu
+- Sulkemisnappi on nyt kunnollisen kokoinen: pronssireunainen vinoneliö, jonka sisällä on X. Napin osuma-alue on isompi, ja hiiren alla se hehkuu.
+
 ## [0.35.1] — 2026-12-14
 ### Lisätty
 - Repun hahmolla on nyt ohut pronssikehys: kulmissa samat korumaiset koristeet kuin paneeleissa, ylä- ja alareunan keskellä pieni vinoneliö ja reunoilla hento sisävarjo. Sisus on läpinäkyvä, joten hahmo näkyy yhä vapaana maailman edessä.
