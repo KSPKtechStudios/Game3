@@ -27,6 +27,14 @@ function vnoise(x, y) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 const fbm = (x, y, o = 4) => { let s = 0, a = 0.5, f = 1, n = 0; for (let i = 0; i < o; i++) { s += a * vnoise(x * f + i * 17.3, y * f); n += a; f *= 2.03; a *= 0.5; } return s / n; };
+// jaksollinen kohina (x-suunnassa jakso per hilaruutua), nesteen saumattomasti vierivään pintaan
+function pnoise(x, y, per) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, w = (q) => ((q % per) + per) % per;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(w(xi), yi), b = hash(w(xi + 1), yi), c = hash(w(xi), yi + 1), d = hash(w(xi + 1), yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const pfbm = (x, y, per, o = 3) => { let s = 0, a = 0.5, f = 1, n = 0; for (let i = 0; i < o; i++) { s += a * pnoise(x * f, y * f + i * 7.1, per * f); n += a; f *= 2; a *= 0.5; } return s / n; };
 const L = (() => { const v = [-0.42, -0.62, 0.66], l = Math.hypot(...v); return v.map((c) => c / l); })();
 const H = (() => { const v = [L[0], L[1], L[2] + 1], l = Math.hypot(...v); return v.map((c) => c / l); })();
 // valaistus: perussävy, normaali, kiilto (spec), kiillon terävyys, ympäristövalo
@@ -201,13 +209,15 @@ function iconPainter(key) {
 
 // ---------- asettelu (yksiköissä) ----------
 const VW = 142, VH = 48;
-const ROWS = {
+const ROWS = {   // molemmat palkit samankokoisia
   hp: { cy: 12, r: 11, x0: 20, x1: 140, y0: 4.5, y1: 19.5 },
-  st: { cy: 35, r: 10, x0: 19, x1: 120, y0: 29.5, y1: 40.5 },
+  st: { cy: 35, r: 11, x0: 20, x1: 140, y0: 27.5, y1: 42.5 },
 };
 const FR = 3.2;      // puukehyksen paksuus
 const CAP = 9;       // lautanauhapäädyn leveys
 const MED_X = 10.5;  // soljen keskipisteen x
+const NPER = 48;     // nesteen kohinan jakso yksiköissä
+const SLOT = 22, SLOT_STEP = 25, ICON = 18;   // pikavalikon ruutu, ruutujen väli ja ikonin koko
 
 export class PixelHud {
   constructor() {
@@ -221,35 +231,42 @@ export class PixelHud {
     addEventListener('resize', () => this.scale());
   }
 
+  // K = CSS-pikseliä / yksikkö (koko ruudulla), P = todellisia näytön pikseleitä / yksikkö (tarkkuus).
+  // Tarkan näytön (devicePixelRatio > 1) laitteilla piirretään laitteen omalla pikselitiheydellä.
   scale() {
     const touch = document.body.classList.contains('touch');
     const K = touch ? (innerHeight < 430 ? 1.5 : 2) : innerWidth >= 2200 ? 3 : 2;
-    if (K === this.K) return;
-    this.K = K;
-    this.v.size(Math.round(VW * K), Math.round(VH * K));
-    this.v.c.style.width = this.v.w + 'px'; this.v.c.style.height = this.v.h + 'px';
+    const P = Math.min(4, K * Math.min(2, Math.max(1, devicePixelRatio || 1)));
+    if (K === this.K && P === this.P) return;
+    this.K = K; this.P = P;
+    const fit = (cv, w, h) => { cv.size(Math.round(w * P), Math.round(h * P)); cv.c.style.width = w * K + 'px'; cv.c.style.height = h * K + 'px'; };
+    fit(this.v, VW, VH);
     this.buildBase();
+    // nesteen kohinataulukko: NPER yksikköä leveä, jaksollinen, rivit putken korkeudelta
+    const hgt = ROWS.hp.y1 - ROWS.hp.y0 - 2 * FR, cols = Math.round(NPER * P), rows = Math.ceil(hgt * P) + 2;
+    this.noise = { cols, rows, a: new Float32Array(cols * rows) };
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) this.noise.a[y * cols + x] = pfbm(x / cols * 16, (y / P) * 0.9, 16, 3) - 0.5;
     this.icons = {};
+    const ip = P * ICON / 16;
     for (const k of Object.keys(ITEM_NAMES)) {
-      const c = new Canvas(); c.size(Math.round(16 * K), Math.round(16 * K)); c.paint(K, 0, 0, 16, 16, iconPainter(k)); c.flush(); this.icons[k] = c;
+      const c = new Canvas(); c.size(Math.round(16 * ip), Math.round(16 * ip)); c.paint(ip, 0, 0, 16, 16, iconPainter(k)); c.flush(); this.icons[k] = c;
     }
-    this.hb.size(Math.round((HOTBAR_N * 25 + 1) * K), Math.round(27 * K));
-    this.hb.c.style.width = this.hb.w + 'px'; this.hb.c.style.height = this.hb.h + 'px';
+    fit(this.hb, HOTBAR_N * SLOT_STEP + 1, 27);
     this.hbKey = ''; this.vKey = '';
     if (this.lastItems) this.hotbarUpdate(this.lastItems, this.sel);
   }
 
   // staattinen pohja: kierukkanauha, puukehykset, lautanauhapäädyt, soljet
   buildBase() {
-    const K = this.K, b = new Canvas();
+    const P = this.P, b = new Canvas();
     b.size(this.v.w, this.v.h);
     // pronssikierukkanauha kestävyyspalkin alla (kierteinen putki)
     const yc = ROWS.st.y1 + 2.3, rr = 1.4;
-    b.paint(K, ROWS.st.x0 + 2, yc - rr - 1, ROWS.st.x1 - 1, yc + rr + 1, (u, v, e) => {
+    b.paint(P, ROWS.st.x0 + 2, yc - rr - 1, ROWS.st.x1 - 1, yc + rr + 1, (u, v, e) => {
       const t = (v - yc) / rr;
       if (Math.abs(t) >= 1 + e / rr) return null;
       const tc = clamp(t, -1, 1), nz = Math.sqrt(1 - tc * tc), ph = ((u * 0.95 + tc * 0.55) % 1.35 + 1.35) % 1.35;
-      const groove = ph < 0.32 ? 0.42 : 1;
+      const groove = 0.42 + 0.58 * sstep(0.12, 0.42, Math.min(ph, 1.35 - ph + 0.3));   // pehmeä kierreura
       const c = shade(bronzeCol(u, v, 0.5).map((x) => x * groove), 0, tc, nz, 0.55, 26);
       return [...c, clamp((1 - Math.abs(t)) * rr / e + 0.5)];
     });
@@ -262,29 +279,33 @@ export class PixelHud {
   }
 
   frame(b, R, seed) {
-    const K = this.K, ix0 = R.x0 + FR, ix1 = R.x1 - CAP, iy0 = R.y0 + FR, iy1 = R.y1 - FR;
+    const P = this.P, ix0 = R.x0 + FR, ix1 = R.x1 - CAP, iy0 = R.y0 + FR, iy1 = R.y1 - FR;
     // puukehys: pyöristetty listaprofiili ulkoreunalta sisäreunalle
     const prof = (u, v) => {
       const dOut = Math.min(u - R.x0, R.x1 - u, v - R.y0, R.y1 - v);
       if (dOut < 0) return 0;
       return Math.sin(clamp(dOut / FR) * Math.PI * 0.85) * 1.1;
     };
-    b.paint(K, R.x0 - 1, R.y0 - 1, R.x1 + 1, R.y1 + 1, (u, v, e) => {
+    b.paint(P, R.x0 - 1, R.y0 - 1, R.x1 + 1, R.y1 + 1, (u, v, e) => {
       const dOut = Math.min(u - R.x0, R.x1 - u, v - R.y0, R.y1 - v);
       if (dOut < -e) return null;
       if (u > ix0 && u < ix1 && v > iy0 && v < iy1) return null;
       if (u >= ix1 && v > R.y0 + 1 && v < R.y1 - 1 && u < R.x1 - 1) {
-        // lautanauhapääty: vinoneliöt kankaan säikeinä (punainen, keltainen, tumma)
+        // lautanauhapääty: vinoneliöt kankaan säikeinä (punainen, keltainen, tumma), reunoilla varjo
         if (u < ix1 + 0.55) return [28, 16, 9, 1];
         const cu = (ix1 + R.x1 - 1) / 2, cv = (R.y0 + R.y1) / 2, du = u - cu, dv = v - cv;
         const dd = Math.abs(du) + Math.abs(dv) * 0.85, k = Math.floor(dd / 1.55) % 3;
         const base = k === 0 ? [158, 36, 30] : k === 1 ? [212, 158, 56] : [44, 28, 20];
-        const thread = 0.74 + 0.26 * Math.sin((u - v) * K * 2.2) * Math.sin((u + v) * 1.6);
-        const c = base.map((x) => x * thread * (0.72 + 0.28 * (1 - Math.abs(dv) / (R.y1 - R.y0))));
-        return [...c, 1];
+        const weave = 0.8 + 0.2 * ((Math.floor(u * 2.4) + Math.floor(v * 2.4)) & 1);   // sidos
+        const thread = weave * (0.88 + 0.12 * Math.sin((u + v) * 9));
+        const sh = 0.55 + 0.45 * sstep(0, 1.6, Math.min(v - R.y0 - 1, R.y1 - 1 - v)) * (0.8 + 0.2 * (1 - (v - R.y0) / (R.y1 - R.y0)));
+        return [...base.map((x) => x * thread * sh), 1];
       }
+      // syyt kulkevat pystypaloissa pystysuoraan; kulmissa jiiriliitos
+      const dl = u - R.x0, dt = v - R.y0, db = R.y1 - v, vert = dl < Math.min(dt, db);
       const n = normalOf(prof, u, v, e * 0.75, 0.9);
-      let c = shade(woodCol(u, v, seed), n[0], n[1], n[2], 0.14, 12, 0.42);
+      let c = shade(vert ? woodCol(v * 1.5 + 40, u, seed + 2) : woodCol(u, v, seed), n[0], n[1], n[2], 0.16, 14, 0.42);
+      if (dl < FR && (Math.abs(dl - dt) < e * 0.8 || Math.abs(dl - db) < e * 0.8)) c = c.map((x) => x * 0.5);
       // sisäreunan pronssilista (ohut helmiprofiili)
       const dIn = Math.max(ix0 - u, u - ix1, iy0 - v, v - iy1);
       if (dIn < 0.85 && dIn >= 0) {
@@ -292,19 +313,24 @@ export class PixelHud {
         const tx = u < ix0 + 0.85 ? -t : u > ix1 - 0.85 ? t : 0, ty = v < iy0 + 0.85 ? -t : v > iy1 - 0.85 ? t : 0;
         c = shade(bronzeCol(u, v, 0.6), tx, ty, nz, 0.6, 30);
       }
-      if (dOut < 0.6) c = c.map((x) => x * 0.35);                  // tumma ulkoreuna
+      if (dOut < 0.6) c = c.map((x) => x * (0.3 + 0.25 * dOut / 0.6));   // tumma ulkoreuna
       return [...c, clamp(dOut / e + 0.5)];
     });
   }
 
   medallion(b, cx, cy, R, key) {
-    const K = this.K, s = R / 11;
+    const P = this.P, s = R / 11;
+    // pehmeä varjo kehyksen päälle
+    b.paint(P, cx - R, cy - R, cx + R + 2, cy + R + 2, (u, v) => {
+      const d = Math.hypot(u - cx - 0.5, v - cy - 0.9);
+      return d < R + 1.2 ? [0, 0, 0, 0.55 * sstep(R + 1.2, R - 0.6, d)] : null;
+    });
     const symH = key === 'hp'
       ? (dx, dy) => { const d = tursasSDF(dx / s, dy / s, 2.0, 1.75) - 0.75; return d < 0 ? 0.32 + clamp(-d * 0.6) * 0.15 : 0; }
       : (dx, dy) => { const d = elkSDF(dx / s / 0.98 + 0.2, dy / s / 0.98 + 0.1); return d < 0 ? 0.3 + clamp(-d) * 0.1 : 0; };
     const h = brooch(cx, cy, R, symH);
     const hc = (uu, vv) => Math.max(-0.4, h(uu, vv));
-    b.paint(K, cx - R - 1, cy - R - 1, cx + R + 1, cy + R + 1, (u, v, e) => {
+    b.paint(P, cx - R - 1, cy - R - 1, cx + R + 1, cy + R + 1, (u, v, e) => {
       const d = Math.hypot(u - cx, v - cy);
       if (d > R + e) return null;
       const hv = h(u, v), n = normalOf(hc, u, v, e * 0.8, 1.1);
@@ -313,7 +339,7 @@ export class PixelHud {
       if (sym) {
         // emaliupotus: kiiltävä, syvä väri (elinvoima puolukanpunainen, kestävyys punamulta)
         const base = key === 'hp' ? [176, 26, 32] : [196, 92, 38];
-        c = shade(base, n[0] * 0.4, n[1] * 0.4, 1, 0.8, 50, 0.5);
+        c = shade(mixc(base, base.map((x) => x * 0.6), fbm(u * 2.2, v * 2.2, 2) * 0.5), n[0] * 0.4, n[1] * 0.4, 1, 0.8, 50, 0.5);
       } else if (hv < -0.1) {
         // painunut kenttä: tumma patina ja vihertävää kuparikarstaa
         const pat = fbm(u * 1.1 + 3, v * 1.1, 3);
@@ -343,118 +369,123 @@ export class PixelHud {
     this.fill(ROWS.st, fs, fs, [[78, 40, 6], [150, 86, 14], [214, 144, 36], [246, 202, 92], [255, 240, 196]], 0, true);
     p.flush();
     // elinvoima numeroina
-    const g = p.g, K = this.K, R = ROWS.hp;
-    g.font = `700 ${Math.round(6.4 * K)}px Cinzel, "Trajan Pro", Georgia, serif`;
+    const g = p.g, P = this.P, R = ROWS.hp;
+    g.font = `700 ${Math.round(6.4 * P)}px Cinzel, "Trajan Pro", Georgia, serif`;
     g.textAlign = 'right'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    const txt = `${Math.ceil(Math.max(0, hp))} / ${maxHp}`, tx = (R.x1 - CAP - 2.4) * K, ty = ((R.y0 + R.y1) / 2 + 0.3) * K;
-    g.lineWidth = Math.max(2, K * 1.3); g.strokeStyle = 'rgba(20,8,4,.85)';
+    const txt = `${Math.ceil(Math.max(0, hp))} / ${maxHp}`, tx = (R.x1 - CAP - 2.4) * P, ty = ((R.y0 + R.y1) / 2 + 0.3) * P;
+    g.lineWidth = Math.max(2, P * 1.3); g.strokeStyle = 'rgba(20,8,4,.85)';
     g.strokeText(txt, tx, ty);
     g.fillStyle = '#f6e9cf'; g.fillText(txt, tx, ty);
     if (low) { // tursaansydän hehkuu sykkien
       g.globalCompositeOperation = 'lighter';
-      const gr = g.createRadialGradient(MED_X * K, R.cy * K, 0, MED_X * K, R.cy * K, R.r * K);
+      const gr = g.createRadialGradient(MED_X * P, R.cy * P, 0, MED_X * P, R.cy * P, R.r * P);
       gr.addColorStop(0, `rgba(255,60,40,${0.45 * low})`); gr.addColorStop(1, 'rgba(255,60,40,0)');
-      g.fillStyle = gr; g.fillRect(0, 0, 22 * K, 24 * K);
+      g.fillStyle = gr; g.fillRect(0, 0, 22 * P, 24 * P);
       g.globalCompositeOperation = 'source-over';
     }
   }
 
-  // nestetäyttö lasiputkessa: syvä väri, kirkas pinta ylhäällä, lasin heijastus, liikkuva kiilto, meniski
+  // nestetäyttö lasiputkessa: syvä väri, kirkas pinta ylhäällä, lasin heijastus ja kiiltoviiru,
+  // liikkuva kiiltoaalto, meniski, kuplat sekä kehyksen varjo putken reunoilla.
+  // Kirjoitetaan suoraan pikseleihin (piirretään joka ruutu, joten ei funktiokutsuja per pikseli).
   fill(R, f, lag, ramp, flash, bubbles) {
-    const K = this.K, x0 = R.x0 + FR, x1 = R.x1 - CAP, y0 = R.y0 + FR, y1 = R.y1 - FR, w = x1 - x0, hgt = y1 - y0;
-    const xe = x0 + w * f, xl = x0 + w * lag, t = this.t;
-    const ramp5 = (k) => { k = clamp(k, 0, 0.999) * (ramp.length - 1); const i = Math.floor(k); return mixc(ramp[i], ramp[i + 1], k - i); };
+    const P = this.P, d = this.v.d, W = this.v.w;
+    const x0 = R.x0 + FR, x1 = R.x1 - CAP, y0 = R.y0 + FR, y1 = R.y1 - FR, w = x1 - x0, hgt = y1 - y0;
+    const xe = x0 + w * f, xl = x0 + w * lag, t = this.t, n = ramp.length - 1, top = ramp[n];
     const bub = [];
     if (bubbles && xe - x0 > 2) for (let i = 0; i < 7; i++) bub.push([x0 + 0.6 + ((i * 37.7 + t * (1.2 + i * 0.25)) % (xe - x0 - 1.2)), y1 - 0.4 - ((t * (0.9 + i * 0.17) + i * 1.3) % (hgt - 0.8)), 0.38 + (i % 3) * 0.1]);
-    this.v.paint(K, x0, y0, x1, y1, (u, v) => {
-      if (u < x0 || u > x1 || v < y0 || v > y1) return null;
-      const vy = (v - y0) / hgt, cyl = Math.sin(vy * Math.PI);           // putken pyöreys
-      let c;
-      if (u < xe) {
-        const wave = Math.sin(u * 0.55 - t * 2.4) * 0.04 + (fbm(u * 0.35 - t * 0.6, v * 0.9, 2) - 0.5) * 0.2;
-        c = ramp5(0.12 + cyl * 0.5 + (1 - vy) * 0.22 + wave + flash * 0.25);
-        const sh = ((u - x0 - t * 22) % 60 + 60) % 60;                     // hidas kiiltoaalto
-        if (sh < 4 && vy < 0.7) c = mixc(c, ramp[4], 0.3 * (1 - Math.abs(sh - 2) / 2));
-        if (u > xe - 0.8) c = mixc(c, ramp[4], 0.5);                      // meniski
-        for (const [bx, by, br] of bub) {                                   // kuplat
-          const bd = Math.hypot(u - bx, v - by);
-          if (bd < br) c = mixc(c, ramp[4], bd < br * 0.55 ? 0.15 : 0.55);
-        }
-      } else if (u < xl) c = mixc([214, 128, 108], [246, 206, 186], 1 - vy);
-      else c = mixc([14, 9, 7], [36, 24, 18], cyl * 0.6 + (fbm(u * 0.8, v * 0.8, 2) - 0.5) * 0.3);
-      // lasin heijastus putken yläosassa ja varjo alaosassa
-      if (vy < 0.28) c = mixc(c, [255, 250, 240], (0.28 - vy) / 0.28 * 0.3);
-      if (vy > 0.8) c = c.map((x) => x * (1 - (vy - 0.8) * 1.6));
-      return [...c, 1];
-    });
+    const px0 = Math.floor(x0 * P), px1 = Math.ceil(x1 * P), py0 = Math.floor(y0 * P), py1 = Math.ceil(y1 * P);
+    const NA = this.noise.a, NC = this.noise.cols, NR = this.noise.rows;
+    const shift = Math.round(t * 1.7 * P), shift2 = Math.round(t * 0.9 * P) + (R === ROWS.st ? 300 : 0);
+    for (let y = py0; y < py1; y++) {
+      const v = (y + 0.5) / P;
+      if (v < y0 || v > y1) continue;
+      const ny = Math.min(NR - 1, y - py0);
+      const vy = (v - y0) / hgt, cyl = Math.sin(vy * Math.PI);
+      const ao = 0.62 + 0.38 * sstep(0, 0.2, vy);                              // kehyksen varjo yläreunassa
+      const gl = Math.max(0, 1 - Math.abs(vy - 0.2) / 0.11) * 0.34 + (vy < 0.32 ? (0.32 - vy) / 0.32 * 0.12 : 0);   // lasin kiiltoviiru
+      const bot = vy > 0.78 ? 1 - (vy - 0.78) * 1.7 : 1;
+      for (let x = px0; x < px1; x++) {
+        const u = (x + 0.5) / P;
+        if (u < x0 || u > x1) continue;
+        let r, g, b;
+        if (u < xe) {
+          const wave = Math.sin(u * 0.55 - t * 2.4) * 0.03 + NA[ny * NC + (((x - shift) % NC) + NC) % NC] * 0.24 + NA[ny * NC + (((x + shift2) % NC) + NC) % NC] * 0.08;
+          let k = clamp(0.12 + cyl * 0.5 + (1 - vy) * 0.22 + wave + flash * 0.25, 0, 0.999) * n;
+          const i = k | 0; k -= i;
+          const A = ramp[i], B = ramp[i + 1];
+          r = A[0] + (B[0] - A[0]) * k; g = A[1] + (B[1] - A[1]) * k; b = A[2] + (B[2] - A[2]) * k;
+          let m = 0;
+          const sh = ((u - x0 - t * 22) % 60 + 60) % 60;                       // hidas kiiltoaalto
+          if (sh < 4 && vy < 0.7) m = 0.3 * (1 - Math.abs(sh - 2) / 2);
+          m = Math.max(m, 0.55 * sstep(xe - 1.1, xe, u));                       // meniski
+          for (let j = 0; j < bub.length; j++) {
+            const q = bub[j], bd = Math.hypot(u - q[0], v - q[1]);
+            if (bd < q[2]) m = Math.max(m, bd < q[2] * 0.55 ? 0.15 : 0.55);
+          }
+          r += (top[0] - r) * m; g += (top[1] - g) * m; b += (top[2] - b) * m;
+        } else if (u < xl) { r = 214 + 32 * (1 - vy); g = 128 + 78 * (1 - vy); b = 108 + 78 * (1 - vy); }
+        else { const q = cyl * 0.6; r = 14 + 22 * q; g = 9 + 15 * q; b = 7 + 11 * q; }
+        const end = (0.7 + 0.3 * sstep(x0, x0 + 1.4, u)) * (0.8 + 0.2 * sstep(x1, x1 - 1, u)) * ao * bot;
+        r *= end; g *= end; b *= end;
+        r += (255 - r) * gl; g += (250 - g) * gl; b += (240 - b) * gl;
+        const o = (y * W + x) * 4;
+        d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
+      }
+    }
   }
 
-  // pikavalikko: items = [{ key, count }] tai null
+  // pikavalikko: items = [{ key, count }] tai null. Tarkoituksella yksinkertainen, jotta esineet erottuvat:
+  // tasainen läpikuultava pohja, ohut tumma puureuna; valittu ruutu pronssireunainen ja lämpimästi hehkuva.
   hotbarUpdate(items, sel) {
     this.lastItems = items;
-    const key = JSON.stringify(items) + sel + this.K;
+    const key = JSON.stringify(items) + sel + this.P;
     if (key === this.hbKey) return;
     if (sel !== this.sel || !this.hbKey) this.showName(items[sel]);
     this.hbKey = key; this.sel = sel;
-    const p = this.hb, K = this.K;
+    const p = this.hb, P = this.P, S = SLOT;
     p.d.fill(0);
-    const S = 22, B = 1.2;   // ruudun koko ja reunan paksuus
-    const rope = (ax, ay, bx, by, r) => (u, v, e) => {   // kierretty naru: putki, jossa vinot säikeet
-      const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy), tt = clamp(((u - ax) * dx + (v - ay) * dy) / (len * len));
-      const px = ax + dx * tt, py = ay + dy * tt, nxv = -dy / len, nyv = dx / len;
-      const off = (u - px) * nxv + (v - py) * nyv, d = Math.hypot(u - px, v - py);
-      if (d > r + e) return null;
-      const q = clamp(off / r, -1, 1), nz = Math.sqrt(1 - q * q), along = tt * len;
-      const strand = 0.6 + 0.4 * Math.abs(Math.sin((along * 1.9 + q * 1.4) * Math.PI));
-      const c = shade([192, 160, 108].map((x) => x * strand), nxv * q, nyv * q, nz, 0.12, 10, 0.45);
-      return [...c, clamp((r - d) / e + 0.5)];
-    };
     for (let i = 0; i < HOTBAR_N; i++) {
-      const x0 = 1.5 + i * 25, y0 = 2.5, x1 = x0 + S, y1 = y0 + S, on = i === sel;
-      // läpikuultava pohja: reunoilta tummempi
-      p.paint(K, x0, y0, x1, y1, (u, v) => {
-        const dIn = Math.min(u - x0, x1 - u, v - y0, y1 - v);
-        if (dIn < 0) return null;
-        const vig = clamp(1 - dIn / 6);
-        return on ? [56, 36, 18, 0.5 + vig * 0.15] : [12, 9, 6, 0.3 + vig * 0.18];
-      });
-      // ohut puureuna (valittu: pronssi)
-      p.paint(K, x0 - 0.5, y0 - 0.5, x1 + 0.5, y1 + 0.5, (u, v, e) => {
+      const x0 = 1.5 + i * SLOT_STEP, y0 = 2.5, x1 = x0 + S, y1 = y0 + S, on = i === sel, B = on ? 1.1 : 0.85;
+      p.paint(P, x0 - 0.5, y0 - 0.5, x1 + 0.5, y1 + 0.5, (u, v, e) => {
         const dOut = Math.min(u - x0, x1 - u, v - y0, y1 - v);
-        if (dOut < -e || dOut > B) return null;
+        if (dOut < -e) return null;
+        const a = clamp(dOut / e + 0.5);
+        if (dOut > B) {   // pohja: lähes tasainen, hieman tummempi reunoilta
+          const dIn = dOut - B, vig = clamp(1 - dIn / 4);
+          if (on) { const glow = clamp(1 - dIn / 3.5); return [mix(46, 150, glow * 0.35), mix(30, 104, glow * 0.35), mix(16, 50, glow * 0.35), 0.48 + vig * 0.1]; }
+          return [10, 8, 6, 0.36 + vig * 0.1];
+        }
+        // reuna: pyöristetty profiili, valo ylhäältä vasemmalta
         const t = clamp((dOut / B) * 2 - 1, -1, 1), side = Math.min(u - x0, x1 - u) < Math.min(v - y0, y1 - v);
         const nx = side ? (u - x0 < x1 - u ? -t : t) : 0, ny = side ? 0 : (v - y0 < y1 - v ? -t : t);
         const nz = Math.sqrt(Math.max(0.05, 1 - t * t));
-        const c = on ? shade(bronzeCol(u, v, 0.6), nx, ny, nz, 0.7, 30) : shade(woodCol(side ? v * 3 : u, side ? u : v, 5), nx, ny, nz, 0.1, 10, 0.5);
-        return [...c, clamp(dOut / e + 0.5) * (on ? 1 : 0.9)];
+        const c = on ? shade(bronzeCol(u, v, 0.6), nx, ny, nz, 0.7, 30) : shade([92, 64, 40], nx, ny, nz, 0.08, 10, 0.5);
+        return [...c, a * (on ? 1 : 0.85)];
       });
-      // narusidokset kulmissa (ristiin)
-      for (const [cx, cy, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
-        // kolme kierrosta naru kulmaliitoksen yli, poikittain lävistäjään nähden
-        for (const k of [0.9, 1.9, 2.9]) p.paint(K, cx - 1, cy - 1, cx + 4 * sx, cy + 4 * sy, rope(cx + (k - 0.9) * sx - 0.3 * sx, cy + (k + 0.9) * sy, cx + (k + 0.9) * sx, cy + (k - 0.9) * sy - 0.3 * sy, 0.42));
-      }
-      // naru seuraavaan ruutuun
-      if (i < HOTBAR_N - 1) p.paint(K, x1, y0 + S / 2 - 1.5, x1 + 3, y0 + S / 2 + 1.5, rope(x1 + 0.6, y0 + S / 2, x1 + 2.4, y0 + S / 2 + 0.25, 0.48));
     }
     p.flush();
     const g = p.g;
     g.lineJoin = 'round';
     for (let i = 0; i < HOTBAR_N; i++) {
-      const x0 = 1.5 + i * 25, y0 = 2.5, on = i === sel, it = items[i];
+      const x0 = 1.5 + i * SLOT_STEP, y0 = 2.5, on = i === sel, it = items[i];
       if (it && this.icons[it.key]) {
-        g.globalAlpha = it.count > 0 ? 1 : 0.22;
-        g.drawImage(this.icons[it.key].c, Math.round((x0 + 3) * K), Math.round((y0 + 3) * K));
-        g.globalAlpha = 1;
+        g.save();
+        g.globalAlpha = it.count > 0 ? 1 : 0.25;
+        g.shadowColor = 'rgba(0,0,0,.65)'; g.shadowBlur = 1.6 * P; g.shadowOffsetY = 0.5 * P;
+        const o = (S - ICON) / 2;
+        g.drawImage(this.icons[it.key].c, Math.round((x0 + o) * P), Math.round((y0 + o) * P));
+        g.restore();
       }
       g.textBaseline = 'top'; g.textAlign = 'left';
-      g.font = `600 ${Math.round(4.6 * K)}px Cinzel, Georgia, serif`;
-      g.fillStyle = on ? 'rgba(250,214,140,.95)' : 'rgba(226,210,180,.55)';
-      g.fillText(String(i + 1), (x0 + 3.6) * K, (y0 + 2.2) * K);
+      g.font = `600 ${Math.round(4.4 * P)}px Cinzel, Georgia, serif`;
+      g.fillStyle = on ? 'rgba(250,214,140,.9)' : 'rgba(226,210,180,.45)';
+      g.fillText(String(i + 1), (x0 + 2) * P, (y0 + 1.6) * P);
       if (it && it.count > 0) {
-        g.font = `700 ${Math.round(6 * K)}px Cinzel, Georgia, serif`; g.textAlign = 'right'; g.textBaseline = 'alphabetic';
-        g.lineWidth = Math.max(2, K * 1.2); g.strokeStyle = 'rgba(16,8,4,.9)';
-        g.strokeText(String(it.count), (x0 + S - 1.4) * K, (y0 + S - 1.4) * K);
-        g.fillStyle = '#f6e9cf'; g.fillText(String(it.count), (x0 + S - 1.4) * K, (y0 + S - 1.4) * K);
+        g.font = `700 ${Math.round(6 * P)}px Cinzel, Georgia, serif`; g.textAlign = 'right'; g.textBaseline = 'alphabetic';
+        g.lineWidth = Math.max(2, P * 1.2); g.strokeStyle = 'rgba(16,8,4,.9)';
+        g.strokeText(String(it.count), (x0 + S - 1.4) * P, (y0 + S - 1.4) * P);
+        g.fillStyle = '#f6e9cf'; g.fillText(String(it.count), (x0 + S - 1.4) * P, (y0 + S - 1.4) * P);
       }
     }
   }
@@ -471,7 +502,7 @@ export class PixelHud {
   slotAt(clientX, clientY) {
     const r = this.hb.c.getBoundingClientRect();
     if (clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) return null;
-    const i = Math.floor((clientX - r.left) / this.K / 25);
+    const i = Math.floor((clientX - r.left) / this.K / SLOT_STEP);
     return i >= 0 && i < HOTBAR_N ? i : null;
   }
 }

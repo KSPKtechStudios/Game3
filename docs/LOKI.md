@@ -1758,3 +1758,21 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   käsittelijässä (`hud.slotAt`). Testattu: napautus ruutuun 5 valitsi indeksin 4.
 - Tarkistettu kuvakaappauksin työpöydällä (1280×720), mobiilissa (844×390) sekä osuman ja matalan
   elinvoiman tilassa. Konsolissa ei ollut virheitä.
+
+## 2026-12-14 — HUD:n hionta (v0.32.1, ohje 120)
+- Kestävyysrivi sai saman geometrian kuin elinvoimarivi (r 11, x 20–140, korkeus 15). Kierukkanauha
+  siirtyi sen alle.
+- Tarkkuus: erotettiin CSS-koko K ja piirtotarkkuus P = K · min(2, devicePixelRatio), enintään 4. Kun
+  devicePixelRatio on 1, kuva on ennallaan. Tarkalla näytöllä yksityiskohdat ovat todellisia laitepikseleitä.
+- Neste piirretään nyt suoraan pikselipuskuriin ilman funktiokutsua per pikseli.
+  - Pinnan kohina luetaan valmiiksi lasketusta, x-suunnassa jaksollisesta fbm-taulukosta (`pfbm`).
+    Taulukko on 48 yksikköä leveä, ja sitä vieritetään kahdella nopeudella.
+  - Ensimmäinen yritys korvasi kohinan siniaalloilla, mutta niistä tuli toistuva palmikkokuvio, joten
+    palattiin kohinaan.
+  - Täytön piirto vie nyt noin 0,3 ms (ennen 0,75 ms).
+- Pikavalikko:
+  - Narut poistettiin. Ruutujen pohja on läpikuultava (alfa noin 0,36–0,46), ja reunan paksuus on 0,85
+    yksikköä (valittu: pronssi, 1,1).
+  - Ikonit ovat 18 yksikköä 22 yksikön ruudussa, ja niissä on canvas-varjo.
+- Tarkistettu kuvakaappauksin, kun devicePixelRatio on 1 ja 2 (1280×720) sekä mobiilissa 3 (844×390).
+  Kosketusvalinta toimii yhä, eikä konsolissa ollut virheitä.

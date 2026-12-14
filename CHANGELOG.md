@@ -2,6 +2,20 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.32.1] — 2026-12-14
+### Muutettu
+- Elinvoima- ja kestävyyspalkki ovat nyt samankokoiset.
+- Palkkien viimeistelyä:
+  - Kehyksen pystypaloissa puun syyt kulkevat pystysuoraan, ja kulmissa on jiiriliitokset.
+  - Nesteen pinta liikkuu luonnollisemmin, ja lasissa on kiiltoviiru.
+  - Kehys luo varjon putken yläreunaan, ja soljet luovat pehmeän varjon kehyksen päälle.
+  - Lautanauhapäädyssä näkyy kudos.
+- Tarkan näytön laitteilla (esim. puhelimet ja Retina-näytöt) HUD piirretään laitteen omalla pikselitarkkuudella, enintään kaksinkertaisena.
+- Pikavalikko on selkeämpi, jotta esineet erottuvat:
+  - Narusidokset ja ruutujen väliset narut poistettiin. Pohja on tasainen ja reuna ohut.
+  - Ikonit ovat suuremmat ja saavat varjon.
+  - Valittu ruutu on pronssireunainen ja hehkuu lämpimästi.
+
 ## [0.32.0] — 2026-12-14
 ### Muutettu
 - Uusi käyttöliittymä: elinvoima- ja kestävyyspalkit vasemmalla alhaalla ja pikavalikko (8 ruutua) alhaalla keskellä. Kaikki on piirretty "realistisena" pikselitaiteena näytön tarkkuudella: valaistu metalli, puun syyt ja kiiltävä neste.

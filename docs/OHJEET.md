@@ -291,3 +291,6 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      Ensimmäisen version jälkeen: suunta on oikea ja näyttää siistiltä, mutta pikselitaide on liian
      matalaresoluutioista. Kaivataan Valheim-tyyppistä "realistista" pikselitaidetta, laadukkaampaa ja silmiä
      hivelevämpää. Uusi inventaario tulee seuraavaksi.
+120. Elinvoima- ja kestävyyspalkki ovat siistejä ja saavat jäädä tuollaisiksi, mutta niiden pitäisi olla
+     samankokoiset ja vielä hieman laadukkaammat. Hotbariin vähemmän yksityiskohtia, koska pelkään, etteivät
+     työkalut ja esineet muuten erotu kunnolla. Onko siinä liikaa "kaaosta"?
