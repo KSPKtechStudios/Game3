@@ -1940,3 +1940,20 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
     klikkauksen huippu on noin −16 dBFS.
   - Repun leijutus- ja painallusäänet ovat `naps` ja `klikkaus` päävalikon voimakkuuksilla. `naps` soi
     enintään 90 ms välein, ja vain jos ruudussa on esine.
+
+## 2026-12-14 — Näppäinvihjeet tilanteen mukaan, tiedotteet pois (v0.36.1, ohjeet 134–136)
+
+- Ohjetta 131 ("pientä tekstiä palkin takana") tulkittiin väärin elinvoiman numeroksi. Käyttäjä tarkoitti
+  palkkien yläpuolelle tulleita tiedotteita (`#toasts`) ja tilariviä (`#status`). Numero palautettiin
+  (fontti vähintään 10 px pienemmissä palkeissa). Tiedotteet ja tilarivi piilotetaan CSS:llä, mutta
+  `ui.toast()` jää paikalleen, jotta kutsujia ei tarvitse muuttaa.
+- Kokeilin ensin tiedotteiden siirtämistä ylös keskelle. Käyttäjä sanoi, ettei niitä tarvita, joten
+  siirto peruttiin.
+- Näppäinvihjeet (`ui.keyHints`):
+  - `main.js` kokoaa joka ruutu listan `[toiminto, näppäin]` tilanteen mukaan (kohde, hiiviminen, uinti,
+    marjat, nuotion aineet, laulu). DOM päivitetään vain, kun lista muuttuu, ja uusi rivi saa
+    `khIn`-animaation.
+  - Hiiren vasen on pieni SVG-hiiri, jonka vasen puoli on täytetty.
+  - Hiiren oikealla ei ole pelissä toimintoa (se kääntää kameraa vapaalla osoittimella), joten
+    "Torju"-riviä ei tehty.
+  - Kosketusnäytöllä vihjeet ovat piilossa kuten ennenkin: siellä ovat napit.

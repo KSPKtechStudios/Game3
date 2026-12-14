@@ -599,6 +599,16 @@ class Game {
     if (p.swimming) st.push(this.blessed.has('ahti') ? '🌊 Ahti kantaa' : '🌊 Uit — kestävyys kuluu');
     if (this.blessed.has('vainamoinen')) st.push(this.songCd > 0 ? `Laulu ${Math.ceil(this.songCd)} s` : 'Laulu valmis [Q]');
     this.ui.status(st.join('<br>'));
+    // Näppäinvihjeet oikeassa alakulmassa: vain tilanteeseen sopivat toiminnot
+    const K = [];
+    K.push([focus?.kind === 'chop' ? 'Kaada' : focus?.kind === 'mine' ? 'Louhi' : 'Lyö', 'LMB']);
+    if (!p.swimming) K.push([p.sneak ? 'Nouse' : 'Hiivi', 'Ctrl']);
+    if (!p.swimming && !p.sneak) K.push(['Juokse', 'Shift']);
+    if (p.hp < p.maxHp && (this.inv.count('mustikka') || this.inv.count('lakka'))) K.push(['Syö', 'F']);
+    if (!warm && this.inv.count('puu') >= 5 && this.inv.count('kivi') >= 3) K.push(['Nuotio', 'B']);
+    if (this.blessed.has('vainamoinen') && this.songCd <= 0) K.push(['Laulu', 'Q']);
+    K.push(['Reppu', 'Tab']);
+    this.ui.keyHints(K);
     this.songCd = Math.max(0, this.songCd - dt);
 
     // Ukon salama

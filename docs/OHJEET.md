@@ -341,3 +341,10 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 132. Kun repussa viedään hiiri asioiden päälle ja painetaan asioita, samat äänet kuin menussa.
 133. (Ääni liitteenä.) Kun inventaario avautuu, kuuluu äänen ensimmäinen, hiljaisempi rapina, ja kun se
      suljetaan, jälkimmäinen, kovempi vetoketjuääni. Ei liian kovalle.
+134. Miksei elinvoiman määrä yhtäkkiä enää lue palkissa? Tekstillä tarkoitin niitä ilmoituksia, jotka
+     tulivat palkkien taakse.
+135. Ohjeet tehdään uusiksi: alhaalta pois kaikki, missä lukee yhdellä kertaa koko pelin kontrollit.
+     Sen sijaan oikeassa alanurkassa lukee pienellä vain tarpeelliset ja tilanteen mukaan, esim. "Lyö
+     (hiiren vasen), hiivi (Ctrl/C)". Näppäin korostetaan tummalla laatikolla, jotta sen näkee heti
+     eikä tarvitse miettiä.
+136. Tiedotteita ei tarvita.

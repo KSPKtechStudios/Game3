@@ -2,6 +2,21 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.36.1] — 2026-12-14
+### Korjattu
+- Elinvoiman määrä (esim. 74 / 100) näkyy taas palkissa. Se poistettiin v0.36.0:ssa väärinkäsityksen takia.
+### Muutettu
+- Tiedotteet (esim. "+3 Puu", "Reppu on täynnä") ja palkkien yläpuolen tilarivi on poistettu. Tila jää tuleville tilavaikutuksille.
+- Näppäinohjeet uusittiin:
+  - Alalaidan koko pelin näppäinlista on poistettu.
+  - Oikeassa alakulmassa näkyvät vain tilanteeseen sopivat toiminnot, ja näppäin on tummassa pronssireunaisessa laatikossa:
+    - aina: Lyö (hiiren vasen), Hiivi tai Nouse (Ctrl), Juokse (Shift) ja Reppu (Tab)
+    - puun tai kiven luona Lyö vaihtuu sanoiksi Kaada tai Louhi
+    - Syö (F), kun elinvoima ei ole täynnä ja repussa on marjoja
+    - Nuotio (B), kun aineet riittävät eikä lähellä ole tulta
+    - Laulu (Q), kun Väinämöisen laulu on valmis.
+  - Uusi rivi liukuu esiin.
+
 ## [0.36.0] — 2026-12-14
 ### Lisätty
 - Kun reppu on auki, maailman äänet sumenevat kuin seinän takaa (alipäästö ja hiljaisemmat), ja ne palaavat, kun reppu suljetaan. Sama tapahtuu tulevaisuudessa muissakin käyttöliittymissä (arkku, työpöytä…). Käyttöliittymän omat äänet kuuluvat sumentamattomina.

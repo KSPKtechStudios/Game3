@@ -319,6 +319,7 @@ export class PixelHud {
     this.hotbar = document.getElementById('hotbar');
     this.nameEl = document.getElementById('hb-name');
     this.v = new Canvas(); this.vitals.appendChild(this.v.c);
+    this.hpEl = document.createElement('span'); this.hpEl.className = 'hpnum'; this.vitals.appendChild(this.hpEl);
     this.hb = new Canvas(); this.hotbar.appendChild(this.hb.c);
     this.lag = 1; this.lagT = 0; this.prevHp = 1; this.t = 0; this.acc = 1; this.vKey = ''; this.sel = 0; this.hbKey = '';
     this.scale();
@@ -339,6 +340,8 @@ export class PixelHud {
     // palkit 20 % pienempinä kuin muu HUD (kosketusnäytöllä 15 %)
     this.PV = K * (touch ? 0.66 : 0.6);   // pienet palkit: tilaa tuleville tilavaikutuksille
     fit(this.v, VW, VH, this.PV, this.PV);
+    { const R = ROWS.hp, P = this.PV;
+      Object.assign(this.hpEl.style, { right: (VW - (R.x1 - CAP - 2.4)) * P + 'px', top: ((R.y0 + R.y1) / 2 + 0.2) * P + 'px', fontSize: Math.max(10, 7.4 * P).toFixed(1) + 'px' }); }
     this.buildBase();
     // nesteen kohinataulukko: NPER yksikköä leveä, jaksollinen, rivit putken korkeudelta
     const PV = this.PV, hgt = ROWS.hp.y1 - ROWS.hp.y0 - 2 * FR, cols = Math.round(NPER * PV), rows = Math.ceil(hgt * PV) + 2;
@@ -469,6 +472,9 @@ export class PixelHud {
     for (const R of [ROWS.hp, ROWS.st]) pixelize(p.d, p.w, Math.floor((R.x0 + FR) * this.PV), Math.floor((R.y0 + FR) * this.PV), Math.ceil((R.x1 - CAP) * this.PV), Math.ceil((R.y1 - FR) * this.PV), false);
     p.flush();
     const g = p.g, P = this.PV, R = ROWS.hp;
+    // elinvoima numeroina DOM-tekstinä (terävä fontti myös tarkoilla näytöillä)
+    const txt = `${Math.ceil(Math.max(0, hp))} / ${maxHp}`;
+    if (this.hpEl.textContent !== txt) this.hpEl.textContent = txt;
     if (low) { // tursaansydän hehkuu sykkien
       g.globalCompositeOperation = 'lighter';
       const gr = g.createRadialGradient(MED_X * P, R.cy * P, 0, MED_X * P, R.cy * P, R.r * P);

@@ -100,6 +100,18 @@ export class UI {
     el.style.display = text ? '' : 'none';
   }
   info(text) { this.set(this.$('info'), 'textContent', text); }
+  // Näppäinvihjeet: [[toiminto, näppäin]]. Uudet rivit ponnahtavat esiin; DOM päivitetään vain muuttuessa.
+  keyHints(list) {
+    const key = list.map((r) => r.join(':')).join('|');
+    if (key === this.hintKey) return;
+    const before = new Set((this.hintKey || '').split('|')), first = this.hintKey == null;
+    this.hintKey = key;
+    const kbd = (k) => k === 'LMB'
+      ? '<kbd class="mouse" title="Hiiren vasen"><svg viewBox="0 0 10 14" width="10" height="14"><rect x=".7" y=".7" width="8.6" height="12.6" rx="4.3" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5 .7v5.6H.7V5A4.3 4.3 0 0 1 5 .7z" fill="currentColor"/></svg></kbd>'
+      : `<kbd>${k}</kbd>`;
+    this.$('help').innerHTML = list.map((r) => `<div class="kh${first || before.has(r.join(':')) ? '' : ' new'}"><span>${r[0]}</span>${kbd(r[1])}</div>`).join('');
+  }
+
   status(text) { this.set(this.$('status'), 'innerHTML', text); }
 
   toast(text, cls = '') {
