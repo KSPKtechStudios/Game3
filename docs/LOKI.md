@@ -2045,3 +2045,4 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - Naputus: `player.js` ~rivit 1070–1077, amplitudit pienennetty.
 - Mitattu: lehtoa noin 4 % maasta (15 m ruudukko, 1500 m säde); lehto näkyi ja toimi kuvassa.
 - v0.39.1: `ohutkoivu` ohittaa puiden shakkilautasäännön (world.js ~490) ja TABLE-todennäköisyys 0.72 -> tiheä nuori koivikko.
+- v0.39.2: uinti: speed 1.6 (player.js ~557), swimPh-nopeus 0.16+hs*0.14, potku ph*2. Animaatiota ei katsottu liikkeessä (vain luvut muutettu).

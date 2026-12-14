@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.39.2] — 2026-12-14
+### Muutettu
+- Uinti on hitaampaa: nopeus 2,8 → 1,6 m/s (Ahdin siunauksella 6 → 4). Uinti-animaatio on noin puolet hitaampi: käsivedot 1,1 → 0,4 kierrosta/s ja potku 6 → 4 lyöntiä/kierros.
+
 ## [0.39.1] — 2026-12-14
 ### Muutettu
 - Koivulehdon ohuet koivut kasvavat tiheämmin: ne eivät enää noudata muiden puiden shakkilautaruudukkoa (väli noin 2–3 m), arvontatodennäköisyys 0,5 → 0,72.

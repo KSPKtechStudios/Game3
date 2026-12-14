@@ -385,3 +385,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      vaikeakulkuinen, maa saniaisia ja putkia (villivadelma); rannassa pajupuskia ja tervaleppää; päivällä kirkas, värikäs ja lämmin
      seesteinen vihreä kesätunnelma.
 148. Koivulehdon metsikön pitäisi olla tiheämpää (vertailukuvat: ohuita koivuja tiheässä).
+149. Pelaaja ui aivan liian nopeasti, ja uinti-animaatio on karmea ja liian nopea.
