@@ -7,11 +7,13 @@ import asetusWav from '../assets/audio/asetus.wav';   // lesiakower / Pixabay, "
 import saavutusMp3 from '../assets/audio/saavutus.mp3';   // käyttäjän antama saavutusääni
 import musiikkiMp3 from '../assets/audio/valikko_musiikki.mp3';
 import reppuAukiMp3 from '../assets/audio/reppu_auki.mp3';     // käyttäjän antama pussiääni: alun hiljainen rapina
-import reppuKiinniMp3 from '../assets/audio/reppu_kiinni.mp3'; // ja lopun vetoketju (leikattu kahtia, v0.36.0)
+import reppuKiinniMp3 from '../assets/audio/reppu_kiinni.mp3';
+import valmRasahdusMp3 from '../assets/audio/valmistus_rasahdus.mp3';   // käyttäjän antamat valmistusäänet (2 s), soivat päällekkäin
+import valmSahaMp3 from '../assets/audio/valmistus_saha.mp3'; // ja lopun vetoketju (leikattu kahtia, v0.36.0)
 
 // Valikon äänitasot (master 0.5 päälle). Musiikki noin -35 dBFS RMS (huiput -25), painalluksen huippu noin -16 dBFS.
 // Hover on vieno (huippu noin -25 dBFS), koska se toistuu hiirtä liikutellessa. Ks. LOKI v0.30.15-16.
-export const MENU_VOL = { music: 0.35, hover: 0.07, press: 0.24, setting: 0.45, bagOpen: 0.67, bagClose: 0.42 };   // reppu: huiput n. -26 / -22 dBFS
+export const MENU_VOL = { music: 0.35, hover: 0.07, press: 0.24, setting: 0.45, bagOpen: 0.67, bagClose: 0.42, craft: 0.2 };   // valmistus: lähteiden huiput -10/-11 dBFS -> noin -24 dBFS   // reppu: huiput n. -26 / -22 dBFS
 export class Sfx {
   constructor() { this.ctx = null; this.muted = false; this.ACH_VOL = 0.45; }
 
@@ -32,7 +34,7 @@ export class Sfx {
       this.worldF.connect(this.worldG); this.worldG.connect(this.master);
       this.out = this.worldF; this.muffled = false;
       this.ui = {};
-      for (const [k, bin] of [['naps', napsWav], ['klikkaus', klikkausWav], ['asetus', asetusWav], ['saavutus', saavutusMp3], ['reppuAuki', reppuAukiMp3], ['reppuKiinni', reppuKiinniMp3]]) {
+      for (const [k, bin] of [['naps', napsWav], ['klikkaus', klikkausWav], ['asetus', asetusWav], ['saavutus', saavutusMp3], ['reppuAuki', reppuAukiMp3], ['reppuKiinni', reppuKiinniMp3], ['valmRasahdus', valmRasahdusMp3], ['valmSaha', valmSahaMp3]]) {
         this.ui[k] = this.ctx.decodeAudioData(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)).catch(() => null);
       }
     }

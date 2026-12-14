@@ -772,6 +772,7 @@ export class InvUI {
     const T = 2000, t0 = performance.now();
     this.making = { r, t0 };
     this.snd('klikkaus');
+    this.g.sfx.uiSound('valmRasahdus', MENU_VOL.craft); this.g.sfx.uiSound('valmSaha', MENU_VOL.craft);   // kaksi kerrosta päällekkäin
     this.render(true);
     const step = () => {
       if (!this.making) return;
@@ -792,8 +793,6 @@ export class InvUI {
     const at = inv.craft(r);
     if (at < 0) { this.g.ui.toast('Reppu on täynnä.', 'bad'); return; }
     this.pop(at);
-    this.snd('klikkaus');
-    this.g.sfx.asUi(() => this.g.sfx.chop());
     this.g.ui.toast(`Valmistit: ${ITEMS[r.out].name}${r.n > 1 ? ' ×' + r.n : ''}`, 'good');
     this.render(true);
   }

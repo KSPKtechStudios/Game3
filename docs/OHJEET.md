@@ -414,3 +414,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 160. Miksei ukko enää rapsuta kättä? Jostain syystä tulee vain se tylsistynyt animaatio; kumpaakin tarvitaan.
 161. Jänis (Sketchfab Rabbit Rigged, juoksuanimaatio valmiina) esim. lehtobiomiin: mallin huononnus ja pikselitaide.
 162. Kun koitit korjata aaltoja, nyt aaltoja ei ole enää ollenkaan. Vadelmia on vähän överisti: saa olla vähemmän, ja tee niistä enemmän vadelman näköisiä, ettei ole vain punaisia pyöreitä palloja.
+163. Valmistuspainikkeeseen kaksi ääntä (rasahdus ja sahaus) päällekkäin, mutta jonkin verran hiljemmalle, koska ne tulevat aika lujaa.

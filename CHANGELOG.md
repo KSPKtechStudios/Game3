@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.42.1] — 2026-12-14
+### Lisätty
+- Valmistus-painikkeessa kuuluu kaksi päällekkäistä ääntä (rasahdus ja sahaus, 2 s, sama kesto kuin valmistuksella), hiljennettyinä noin -24 dBFS:n huippuihin (lähteet -10/-11 dBFS). Vanha kirvesääni valmistuksen lopussa poistettu, jotta äänet eivät kasaannu.
+
 ## [0.42.0] — 2026-12-14
 ### Lisätty
 - Jänis koivulehdoissa (harvoin niityillä): Sketchfab "Rabbit Rigged" (FourthGreen, CC BY 4.0) yksinkertaistettuna (noin 700 kolmiota) ja pikselitekstuurilla (64 px, 12 sävyä; silmät ja nenä säilyvät tummina). Mallin oma juoksuanimaatio. Jänis istuu, nyhtää ja loikkii muutaman hypyn; pelaajan tullessa lähelle (juosten kauempaa, hiipien tuskin lainkaan) se jähmettyy hetkeksi ja pinkaisee siksakaten pakoon.
