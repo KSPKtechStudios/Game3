@@ -10,7 +10,7 @@ import { Particles } from './particles.js';
 import { Gore } from './gore.js';
 import { WaterFX, BogMap } from './waterfx.js';
 import { Campfires } from './campfires.js';
-import { Sfx } from './audio.js';
+import { Sfx, MENU_VOL } from './audio.js';
 import { UI } from './ui.js';
 import { Input } from './input.js';
 import { TouchControls, isTouchDevice } from './touch.js';
@@ -57,6 +57,7 @@ class Game {
     this.post.setGfx(this.gfx);
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 800);
     this.sfx = new Sfx();
+    this.openUis = new Set();
     this.ui = new UI(this);
     this.ach = new Achievements(this);
     this.trampleMap = trampleMap;   // testejä ja kehitystyökaluja varten
@@ -198,10 +199,15 @@ class Game {
     if (!this.input.noLock) this.input.requestLock();
   }
 
+  // Onko jokin pelin käyttöliittymä auki (reppu; tulevat arkku, työpöytä yms. lisäävät itsensä openUis-joukkoon).
+  // Silloin maailman äänet sumenevat.
+  isUiOpen() { return this.invOpen || this.openUis.size > 0; }
+
   // inventaario auki/kiinni (Tab). Työpöydällä osoitin vapautetaan; peli ei pysähdy.
   toggleInventory(v) {
     const open = v ?? !this.invOpen;
     if (open && (this.state !== 'play' || this.paused)) return;
+    if (open !== this.invOpen) this.sfx.uiSound(open ? 'reppuAuki' : 'reppuKiinni', open ? MENU_VOL.bagOpen : MENU_VOL.bagClose);
     this.invOpen = open;
     this.ui.invui.show(open);
     document.body.classList.toggle('inv-open', open);
@@ -766,6 +772,7 @@ class Game {
         this.setQuality(false);
       }
     } else { this.renderer.render(this.scene, this.camera); this.renderStats = this.renderer.info.render.triangles; }
+    this.sfx.setMuffle(this.isUiOpen());
     if (this.invOpen) { this.ui.invui.frame(dt); this.renderPreview(); }
     else if (this.state === 'play' && !this.invWarm) { this.invWarm = true; setTimeout(() => this.ui.invui.warm(), 1200); }
     inp.endFrame();

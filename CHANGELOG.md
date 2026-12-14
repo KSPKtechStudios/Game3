@@ -2,6 +2,21 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.36.0] — 2026-12-14
+### Lisätty
+- Kun reppu on auki, maailman äänet sumenevat kuin seinän takaa (alipäästö ja hiljaisemmat), ja ne palaavat, kun reppu suljetaan. Sama tapahtuu tulevaisuudessa muissakin käyttöliittymissä (arkku, työpöytä…). Käyttöliittymän omat äänet kuuluvat sumentamattomina.
+- Repun äänet:
+  - Avatessa kuuluu hiljainen pussin rapina, sulkiessa vetoketju (käyttäjän antama ääni, hillityllä voimakkuudella).
+  - Hiiren vienti esineen, välilehden, reseptin tai Valmista-napin päälle naksahtaa ja painallus klikkaa samoilla äänillä kuin päävalikossa.
+- Repun paneeleissa on kudotun villakankaan tekstuuri (toimikassidos), ja alareunassa on haaleat raanuraidat punamullan ja okran sävyissä.
+### Muutettu
+- Elinvoima- ja kestävyyspalkit ovat noin 25 % pienemmät. Nesteen liikkuva kiiltoaalto ja voimakas lasin kiilto on poistettu, joten hehkua ei enää ole. Numerot (100 / 100) palkin perästä on poistettu; tila jää tuleville tilavaikutuksille.
+- Esineen valinnan ja raahauksen efektit ovat hillitympiä:
+  - ponnahdus 0,95 → 1,04 (ennen 0,78 → 1,14)
+  - välkkyminen kirkkaus 1,1 ja jakso 1,8 s (ennen 1,3 ja 1,1 s)
+  - raahattava esine suurenee vain 4 %
+  - valitun ruudun reuna on himmeämpi.
+
 ## [0.35.2] — 2026-12-14
 ### Lisätty
 - Repun paneeleissa on nyt hillittyä kalevalaista pikselitaidetta:

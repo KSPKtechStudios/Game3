@@ -331,3 +331,13 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 130. Palkit ja inventaarion käyttöliittymä ovat nyt aika hyvät, mutta vielä hieman liian simppelit, kun
      on pelkkää savulasia. Niihin vielä ihan pikkuisen kalevalaista pikselitaidetta, ei liikaa ettei mene
      pilalle, vaan hyvän maun rajoissa. Lisäksi nurkan ruksi, josta poistutaan, on mahdottoman pieni.
+131. Elinvoima- ja kestävyyspalkki tuntuvat vieläkin turhan suurilta, eikä niiden ihme hehkumisefekti
+     miellytä. Palkin takana oleva pieni teksti pois, sinne tulee myöhemmin efektejä tms. Inventaario on
+     savulasina ja pienellä pikselitaiteella ihan mukava, mutta kaipaa vähän enemmän tekstuuria, jotta
+     tulisi kotoisa olo. Kun inventaario tai tulevaisuudessa mikä tahansa käyttöliittymä (arkku,
+     työpöytä yms.) on auki, taustan äänet sumenevat vähän. Esineitä raahatessa välkkymis- ja
+     pomppuefekti on turhan erottuva ja räikeä: niiden pitää olla aika pieniä, juuri sen verran, että
+     ymmärtää liikuttavansa esinettä.
+132. Kun repussa viedään hiiri asioiden päälle ja painetaan asioita, samat äänet kuin menussa.
+133. (Ääni liitteenä.) Kun inventaario avautuu, kuuluu äänen ensimmäinen, hiljaisempi rapina, ja kun se
+     suljetaan, jälkimmäinen, kovempi vetoketjuääni. Ei liian kovalle.

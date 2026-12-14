@@ -1910,3 +1910,33 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
     läpinäkyvä 22 × 18 yksikön osuma-alue. Vanha ×-merkki oli Cinzel-fontin glyfi, joka oli
     otsikkokoossakin vain muutaman pikselin kokoinen.
 - Tarkistus mobiilikuvasta: iso merkki osui ensin VALMISTUS-otsikon alareunaan. Pieni versio korjasi tämän.
+
+## 2026-12-14 — Pienemmät palkit, kudottu tekstuuri ja repun äänet (v0.36.0, ohjeet 131–133)
+
+- Palkit:
+  - `PV = K·0.6` (kosketusnäytöllä 0,66), ennen 0,8 / 0,85. Mitattu leveys: tietokone 227 → 170 px,
+    puhelin 181 → 141 px.
+  - Hehkun lähteet poistettiin: liikkuva kiiltoaalto (`sh`-raita) ja lasin kiiltoviiru (0,34 + 0,12 →
+    0,08). Lisäksi nesteen sylinterivalaistus on hieman tummempi ja meniski hennompi.
+  - DOM-numero `span.hpnum` poistettiin.
+- Kudottu tekstuuri:
+  - Toimikassidos: `(X + Y) mod 4`, lanka 1 tai 2 px. Jokaisella loimi- ja kudelangalla on oma sävynsä
+    (`hash`).
+  - Sävyero lisätään eikä kerrota, koska tumma pohja (arvot 10–31) hukkui Bayer-rasterointiin, kun ero
+    oli kerroin.
+  - Raanuraidat ovat 7–14 lankariviä alareunasta: punamulta ja okra, sekoitus 0,6.
+- Äänet:
+  - Maailman äänille tehtiin väylä `worldF` (alipäästösuodin) → `worldG` → master. `tone`- ja
+    `noise`-äänet menevät `this.out`-väylään. Käyttöliittymä soittaa `asUi(fn)`:llä ohi suotimen.
+  - `setMuffle(on)` liu'uttaa suotimen 20 kHz ↔ 520 Hz ja vahvistuksen 1 ↔ 0,55 (aikavakio 0,09 s / 0,18 s).
+  - `main.isUiOpen()` = reppu auki tai `openUis`-joukossa jotain. Tulevat arkku ja työpöytä lisäävät
+    itsensä joukkoon.
+  - Testi: repun ollessa auki suotimen taajuus on 520 Hz, ja suljettaessa se palaa 20 kHz:iin.
+- Repun äänitiedostot:
+  - Käyttäjän ääni leikattiin kahtia `ffmpeg`:llä: rapina 0,10–0,82 s → `reppu_auki.mp3` (huippu
+    −16,5 dBFS) ja vetoketju 0,84–1,45 s → `reppu_kiinni.mp3` (huippu −8,4 dBFS). Molemmat ovat monoja,
+    96 kbit/s, ja päissä on lyhyet häivytykset.
+  - Voimakkuudet 0,67 / 0,42 masterin 0,5 kanssa antavat huipuiksi noin −26 / −22 dBFS. Valikon
+    klikkauksen huippu on noin −16 dBFS.
+  - Repun leijutus- ja painallusäänet ovat `naps` ja `klikkaus` päävalikon voimakkuuksilla. `naps` soi
+    enintään 90 ms välein, ja vain jos ruudussa on esine.

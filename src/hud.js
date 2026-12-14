@@ -319,7 +319,6 @@ export class PixelHud {
     this.hotbar = document.getElementById('hotbar');
     this.nameEl = document.getElementById('hb-name');
     this.v = new Canvas(); this.vitals.appendChild(this.v.c);
-    this.hpEl = document.createElement('span'); this.hpEl.className = 'hpnum'; this.vitals.appendChild(this.hpEl);
     this.hb = new Canvas(); this.hotbar.appendChild(this.hb.c);
     this.lag = 1; this.lagT = 0; this.prevHp = 1; this.t = 0; this.acc = 1; this.vKey = ''; this.sel = 0; this.hbKey = '';
     this.scale();
@@ -338,10 +337,8 @@ export class PixelHud {
     // palkit: tarkoituksella pikselitaidetta, yksi taidepikseli = yksi CSS-pikseli myös tarkoilla näytöillä
     // (selain suurentaa ne teräväreunaisina); pikavalikko piirretään laitteen tarkkuudella
     // palkit 20 % pienempinä kuin muu HUD (kosketusnäytöllä 15 %)
-    this.PV = K * (touch ? 0.85 : 0.8);
+    this.PV = K * (touch ? 0.66 : 0.6);   // pienet palkit: tilaa tuleville tilavaikutuksille
     fit(this.v, VW, VH, this.PV, this.PV);
-    { const R = ROWS.hp, P = this.PV;
-      Object.assign(this.hpEl.style, { right: (VW - (R.x1 - CAP - 2.4)) * P + 'px', top: ((R.y0 + R.y1) / 2 + 0.2) * P + 'px', fontSize: Math.max(11, 7.4 * P).toFixed(1) + 'px' }); }
     this.buildBase();
     // nesteen kohinataulukko: NPER yksikköä leveä, jaksollinen, rivit putken korkeudelta
     const PV = this.PV, hgt = ROWS.hp.y1 - ROWS.hp.y0 - 2 * FR, cols = Math.round(NPER * PV), rows = Math.ceil(hgt * PV) + 2;
@@ -471,11 +468,7 @@ export class PixelHud {
     this.fill(ROWS.st, fs, fs, [[78, 40, 6], [150, 86, 14], [214, 144, 36], [246, 202, 92], [255, 240, 196]], 0, true);
     for (const R of [ROWS.hp, ROWS.st]) pixelize(p.d, p.w, Math.floor((R.x0 + FR) * this.PV), Math.floor((R.y0 + FR) * this.PV), Math.ceil((R.x1 - CAP) * this.PV), Math.ceil((R.y1 - FR) * this.PV), false);
     p.flush();
-    // elinvoima numeroina
     const g = p.g, P = this.PV, R = ROWS.hp;
-    // numerot DOM-tekstinä (terävä fontti myös tarkoilla näytöillä; palkin pohja on tarkoituksella pikselitaidetta)
-    const txt = `${Math.ceil(Math.max(0, hp))} / ${maxHp}`;
-    if (this.hpEl.textContent !== txt) this.hpEl.textContent = txt;
     if (low) { // tursaansydän hehkuu sykkien
       g.globalCompositeOperation = 'lighter';
       const gr = g.createRadialGradient(MED_X * P, R.cy * P, 0, MED_X * P, R.cy * P, R.r * P);
@@ -503,7 +496,7 @@ export class PixelHud {
       const ny = Math.min(NR - 1, y - py0);
       const vy = (v - y0) / hgt, cyl = Math.sin(vy * Math.PI);
       const ao = 0.62 + 0.38 * sstep(0, 0.2, vy);                              // kehyksen varjo yläreunassa
-      const gl = Math.max(0, 1 - Math.abs(vy - 0.2) / 0.11) * 0.34 + (vy < 0.32 ? (0.32 - vy) / 0.32 * 0.12 : 0);   // lasin kiiltoviiru
+      const gl = Math.max(0, 1 - Math.abs(vy - 0.2) / 0.11) * 0.08;   // hento lasin heijastus (ei hehkua)
       const bot = vy > 0.78 ? 1 - (vy - 0.78) * 1.7 : 1;
       for (let x = px0; x < px1; x++) {
         const u = (x + 0.5) / P;
@@ -511,14 +504,11 @@ export class PixelHud {
         let r, g, b;
         if (u < xe) {
           const wave = Math.sin(u * 0.55 - t * 2.4) * 0.03 + NA[ny * NC + (((x - shift) % NC) + NC) % NC] * 0.24 + NA[ny * NC + (((x + shift2) % NC) + NC) % NC] * 0.08;
-          let k = clamp(0.12 + cyl * 0.5 + (1 - vy) * 0.22 + wave + flash * 0.25, 0, 0.999) * n;
+          let k = clamp(0.1 + cyl * 0.42 + (1 - vy) * 0.16 + wave + flash * 0.25, 0, 0.999) * n;
           const i = k | 0; k -= i;
           const A = ramp[i], B = ramp[i + 1];
           r = A[0] + (B[0] - A[0]) * k; g = A[1] + (B[1] - A[1]) * k; b = A[2] + (B[2] - A[2]) * k;
-          let m = 0;
-          const sh = ((u - x0 - t * 22) % 60 + 60) % 60;                       // hidas kiiltoaalto
-          if (sh < 4 && vy < 0.7) m = 0.3 * (1 - Math.abs(sh - 2) / 2);
-          m = Math.max(m, 0.55 * sstep(xe - 1.1, xe, u));                       // meniski
+          let m = 0.3 * sstep(xe - 1.1, xe, u);                                 // meniski
           for (let j = 0; j < bub.length; j++) {
             const q = bub[j], bd = Math.hypot(u - q[0], v - q[1]);
             if (bd < q[2]) m = Math.max(m, bd < q[2] * 0.55 ? 0.15 : 0.55);

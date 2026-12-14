@@ -155,8 +155,6 @@
   @keyframes al-pulse { 50% { filter:drop-shadow(0 0 5px rgba(255,120,60,.9)) drop-shadow(0 1px 2px #000); } }
   /* pikselitaide-HUD (hud.js): canvasit skaalataan kokonaisluvulla ilman pehmennystä */
   #vitals { position:absolute; left:16px; bottom:14px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
-  #vitals .hpnum { position:absolute; transform:translateY(-50%); font-family:'Cinzel','Trajan Pro',Georgia,serif; font-weight:700; color:#f6e9cf; line-height:1; pointer-events:none;
-    text-shadow:-1px 0 1px rgba(20,8,4,.9), 1px 0 1px rgba(20,8,4,.9), 0 -1px 1px rgba(20,8,4,.9), 0 1px 1px rgba(20,8,4,.9); }
   #vitals canvas, #hotbar canvas { display:block; image-rendering:pixelated; image-rendering:crisp-edges; }
   #hb-name { position:absolute; left:50%; bottom:76px; transform:translateX(-50%); font-family:'Cinzel','Trajan Pro',Georgia,serif; font-weight:600;
     font-size:14px; letter-spacing:.18em; text-transform:uppercase; color:#efe4c8; text-shadow:0 1px 2px #000, 0 0 6px rgba(0,0,0,.8); transition:opacity .5s; }
@@ -187,19 +185,19 @@
   #inv .slot::after { content:''; position:absolute; inset:0; pointer-events:none; }
   #inv .slot:hover::after { background:rgba(255,236,200,.06); }
   #inv .slot.active::after { box-shadow:inset 0 0 0 1px #b8823e; }
-  #inv .slot.sel::after { box-shadow:inset 0 0 0 1px #f2d79c, inset 0 0 0 2px rgba(0,0,0,.7); }
+  #inv .slot.sel::after { box-shadow:inset 0 0 0 1px #d6b27a, inset 0 0 0 2px rgba(0,0,0,.6); }
   #inv canvas.ic { display:block; }
   #inv .slot canvas.ic, #inv .ghost canvas.ic, #inv .info canvas.ic { position:absolute; }
   #inv .slot canvas.ic, #inv .ghost canvas.ic { filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
-  #inv .slot.sel canvas.ic, #inv .ghost.on canvas.ic { animation:invFlick 1.1s ease-in-out infinite; }
-  #inv .slot.src canvas, #inv .slot.src .n { opacity:.3; }
-  #inv canvas.pop { animation:invPop .28s cubic-bezier(.3,1.7,.55,1); }
-  #inv .slot.sel canvas.pop { animation:invPop .28s cubic-bezier(.3,1.7,.55,1), invFlick 1.1s ease-in-out .28s infinite; }
-  @keyframes invPop { 0% { transform:scale(.78); } 55% { transform:scale(1.14); } 100% { transform:scale(1); } }
-  @keyframes invFlick { 0%,100% { filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) brightness(1); } 50% { filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) brightness(1.3); } }
+  #inv .slot.sel canvas.ic, #inv .ghost.on canvas.ic { animation:invFlick 1.8s ease-in-out infinite; }
+  #inv .slot.src canvas, #inv .slot.src .n { opacity:.45; }
+  #inv canvas.pop { animation:invPop .2s ease-out; }
+  #inv .slot.sel canvas.pop { animation:invPop .2s ease-out, invFlick 1.8s ease-in-out .2s infinite; }
+  @keyframes invPop { 0% { transform:scale(.95); } 60% { transform:scale(1.04); } 100% { transform:scale(1); } }
+  @keyframes invFlick { 0%,100% { filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) brightness(1); } 50% { filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) brightness(1.1); } }
   #inv .n, #inv .hk { position:absolute; pointer-events:none; line-height:1; }
   #inv .slot.active .hk { color:#e2b878 !important; }
-  #inv .ghost { position:fixed; left:-999px; top:0; pointer-events:none; display:none; transform:scale(1.12); z-index:31; }
+  #inv .ghost { position:fixed; left:-999px; top:0; pointer-events:none; display:none; transform:scale(1.04); opacity:.92; z-index:31; }
   #inv .ghost.on { display:block; }
   #inv .ghost canvas.ic { position:relative; }
   #inv .info { display:flex; flex-direction:column; gap:1px; pointer-events:none; overflow:hidden; }
@@ -371,7 +369,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.35.2</div>
+  <div class="ver">versio 0.36.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">

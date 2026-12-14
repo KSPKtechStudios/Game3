@@ -10,8 +10,9 @@
 // samaan pinoutuu, muuten vaihtaa paikkaa). Painike pohjassa raahaaminen siirtää vetämällä. Shift+napsautus on
 // pikasiirto pikavalikon ja repun välillä. Numeronäppäin kursorin ollessa ruudun päällä vie esineen pikavalikkoon.
 import { ITEMS, RECIPES, HOTBAR_N } from './inventory.js';
-import { clamp, mixc, sstep, fbm, shade, Canvas, pixelize, BAYER, bronzeCol, iconPainter } from './hud.js';
+import { clamp, mixc, sstep, fbm, hash, shade, Canvas, pixelize, BAYER, bronzeCol, iconPainter } from './hud.js';
 import { GODS } from './lore.js';
+import { MENU_VOL } from './audio.js';
 
 // ---------- mitat yksiköissä (koko näkymä W × H, keskitetään ruutuun) ----------
 const W = 480, H = 270;
@@ -92,8 +93,18 @@ function* panel(b, PV, P, orn = true, fill = true) {
     }
     if (!fill) { const k = 1 - sstep(3, 3 + 9 * PV, d); return k > 0.02 ? [0, 0, 0, 0.42 * k * k] : null; }
     const sm = fbm(u * 0.04, v * 0.055, 4), wisp = fbm(u * 0.09 + 7, v * 0.03, 3);
-    let c = mixc([9, 7, 6], [28, 21, 16], sm * 0.8 + wisp * 0.3);
+    let c = mixc([10, 7, 5], [31, 22, 15], sm * 0.8 + wisp * 0.3);
     c = c.map((x) => x * (0.9 + 0.25 * sstep(y0, y1, v)));
+    // kudottu villa (toimikas): langat kulkevat vinoina riveinä, jokaisella langalla oma sävynsä. Isolla
+    // näytöllä lanka on 2 px leveä. Hillitty kontrasti: savulasi säilyy, mutta pinta tuntuu kankaalta.
+    const tp = PV > 2.4 ? 2 : 1, X = Math.floor((u - x0) / e / tp), Y = Math.floor((v - y0) / e / tp), tw = ((X + Y) % 4 + 4) % 4;
+    let th = tw < 2 ? 0.84 + 0.3 * hash(Y, 17) : 0.84 + 0.3 * hash(X, 31);
+    if (tw === 0 || tw === 2) th *= 0.8;   // langan reuna painuu
+    c = c.map((x, i) => Math.max(0, x + (th - 0.98) * [42, 32, 22][i]));   // lisäävä: tummalla pohjalla kerroin hukkuisi rasteriin
+    if (orn) {   // raanun raidat alareunassa: punamulta ja okra, haaleina
+      const rb = Math.floor((y1 - v) / e / tp), st = rb === 7 || rb === 8 || rb === 13 || rb === 14 ? [74, 30, 18] : rb === 10 || rb === 11 ? [82, 62, 28] : null;
+      if (st) c = mixc(c, st.map((x) => x * th), 0.6);
+    }
     return [...c, 0.84];
   });
   dither(b, PV, x0 - 4 * e, y0 - 4 * e, x1 + 4 * e, y1 + 4 * e);
@@ -263,10 +274,12 @@ export class InvUI {
     this.cr = { el: $('.cr'), ttl: $('.cr .ttl'), recs: $('.cr .recs'), ic: $('.det canvas'), nm: $('.det .nm'), need: $('.det .need') };
     this.btn = $('button.mk');
     this.btn.addEventListener('click', () => this.craft());
+    this.tabEls.forEach((t) => this.hoverSnd(t));
+    this.hoverSnd(this.btn);
     this.tabEls.forEach((t, i) => t.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      if (t.classList.contains('close')) this.g.toggleInventory(false);
-      else if (i !== this.page) { this.setPage(i); this.g.sfx.tone?.(420, 0.05, 'triangle', 0.08); }
+      if (t.classList.contains('close')) this.g.toggleInventory(false);   // sulkemisessa soi vetoketju
+      else if (i !== this.page) { this.setPage(i); this.snd('klikkaus'); }
     }));
     root.addEventListener('contextmenu', (e) => e.preventDefault());
     root.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
@@ -462,7 +475,8 @@ export class InvUI {
       el.style.height = this.px(13);
       const cv = el.querySelector('canvas');
       this.iconCv(cv, 11);
-      el.addEventListener('pointerdown', (e) => { e.preventDefault(); this.recipe = i; this.render(true); this.g.sfx.tone?.(540, 0.04, 'triangle', 0.08); });
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); this.recipe = i; this.render(true); this.snd('klikkaus'); });
+      this.hoverSnd(el);
       this.cr.recs.appendChild(el);
       return { el, cv, nm: el.querySelector('.nm'), r };
     });
@@ -653,7 +667,17 @@ export class InvUI {
     if (!cv) return;
     cv.classList.remove('pop'); void cv.offsetWidth; cv.classList.add('pop');
   }
-  tick(up) { this.g.sfx.tone?.(up ? 620 : 480, 0.05, 'triangle', 0.1); }
+  tick() { this.snd('klikkaus'); }
+  // samat äänet kuin päävalikossa: osoitin kohteen päälle = naps (enintään 90 ms välein), painallus = klikkaus
+  snd(name) {
+    if (name === 'naps') {
+      const t = performance.now();
+      if (t - (this.lastNaps || 0) < 90) return;
+      this.lastNaps = t;
+    }
+    this.g.sfx.uiSound(name, name === 'naps' ? MENU_VOL.hover : MENU_VOL.press);
+  }
+  hoverSnd(el) { el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !this.drag) this.snd('naps'); }); }
 
   hitAt(x, y) {
     const el = document.elementFromPoint(x, y);
@@ -684,7 +708,10 @@ export class InvUI {
     if (!this.open) return;
     if (this.spin && e.pointerId === this.spin.id) { this.rot += (e.clientX - this.spin.x) * 0.012; this.spin.x = e.clientX; return; }
     const h = this.hitAt(e.clientX, e.clientY);
-    if (h !== this.hover) { this.hover = h; this.render(); }
+    if (h !== this.hover) {
+      this.hover = h; this.render();
+      if (e.pointerType === 'mouse' && (typeof h === 'number' ? this.inv.slots[h] : h != null)) this.snd('naps');
+    }
     if (this.press && !this.drag && e.pointerId === this.press.id && Math.hypot(e.clientX - this.press.x, e.clientY - this.press.y) > 5 && this.inv.slots[this.press.i]) {
       // raahaus alkaa: esine irtoaa ruudusta ja seuraa osoitinta
       const i = this.press.i, s = this.inv.slots[i];
@@ -745,7 +772,8 @@ export class InvUI {
     const at = inv.craft(r);
     if (at < 0) { this.g.ui.toast('Reppu on täynnä.', 'bad'); return; }
     this.pop(at);
-    this.g.sfx.chop?.();
+    this.snd('klikkaus');
+    this.g.sfx.asUi(() => this.g.sfx.chop());
     this.g.ui.toast(`Valmistit: ${ITEMS[r.out].name}${r.n > 1 ? ' ×' + r.n : ''}`, 'good');
     this.render(true);
   }
