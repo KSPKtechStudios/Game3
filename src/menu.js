@@ -6,6 +6,7 @@ import korvenNuotio from '../assets/menu/korven_nuotio.webp';
 import sammonRyosto from '../assets/menu/sammon_ryosto.webp';
 import kanteleenSoitto from '../assets/menu/kanteleen_soitto.webp';
 import ukkoYlijumala from '../assets/menu/ukko_ylijumala.webp';
+import vainamoisenLahto from '../assets/menu/vainamoisen_lahto.webp';
 import { MENU_VOL } from './audio.js';
 import { ACHIEVEMENTS } from './achievements.js';
 import cinzel600 from '../assets/fonts/cinzel-latin-600-normal.woff2';
@@ -157,18 +158,31 @@ const SLIDES = [
     fact: 'Kalevalan mukaan Väinämöinen teki ensimmäisen kanteleen suuren hauen leukaluusta. Kun hän soitti, kaikki metsän ja veden eläimet tulivat kuuntelemaan.' },
   { src: ukkoYlijumala, pos: '68% 40%', name: 'Ukko ylijumala',   // kasvot oikealla, salamat valikon takana
     fact: 'Ukko oli muinaisten suomalaisten ylijumala, ukkosen ja sateen haltija. Salaman uskottiin syntyvän, kun hän iski tulta kirveellään tai vasarallaan; ukonvaajoiksi kutsuttiin maasta löytyneitä kivikirveitä.' },
+  { src: vainamoisenLahto, pos: '90% 40%', name: 'Väinämöisen lähtö',   // tietäjä oikealla, järvi valikon takana
+    fact: 'Kalevalan lopussa Marjatan poika kruunataan Karjalan kuninkaaksi. Väinämöinen lähtee vaskiveneellä pois, mutta jättää kanteleensa ja laulunsa kansalle ja lupaa palata, kun häntä taas tarvitaan.' },
 ];
 
 const SHOW = 11;   // s / kuva
 const FADE = 1.8;  // ristihäivytys
 
 export class Menu {
+  // Kuvat sekoitetaan pakaksi: jokainen näytetään kerran ennen toistoa, ja uusi kierros ei ala samalla kuvalla
+  // kuin edellinen päättyi.
+  draw() {
+    if (!this.bag.length) {
+      const b = SLIDES.map((_, i) => i);
+      for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+      if (b.length > 1 && b[b.length - 1] === this.idx) [b[0], b[b.length - 1]] = [b[b.length - 1], b[0]];
+      this.bag = b;
+    }
+    return this.bag.pop();
+  }
   constructor(game) {
     this.g = game;
     this.$ = (id) => document.getElementById(id);
     this.root = this.$('menu');
     this.layers = [...this.root.querySelectorAll('#mbg .slide')];
-    this.idx = Math.random() < 0.5 ? 0 : 1;
+    this.bag = []; this.idx = this.draw();   // satunnainen järjestys: ensimmäistäkään kuvaa ei tiedä etukäteen
     this.top = 0; this.n = 0; this.timer = null; this.active = false;
     for (const s of SLIDES) { const im = new Image(); im.src = s.src; }   // esilataus
     this.list = 'mmain';
@@ -329,7 +343,7 @@ export class Menu {
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: (first ? 2.2 : FADE) * 1000, easing: 'ease-in-out', fill: 'forwards' });
     if (!first) prev.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE * 1000, delay: FADE * 600, easing: 'ease-in', fill: 'forwards' });
     this.caption(s.name, s.fact);
-    this.top = 1 - this.top; this.idx = (this.idx + 1) % SLIDES.length; this.n++;
+    this.top = 1 - this.top; this.idx = this.draw(); this.n++;
     this.timer = setTimeout(() => this.next(), SHOW * 1000);
   }
 }

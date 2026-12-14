@@ -1593,3 +1593,41 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Uusi neljäs dia on "Ukko ylijumala". Nippelitieto: ukkosen ja sateen haltija; ukonvaajat ovat maasta
     löytyneitä kivikirveitä.
 
+
+## v0.30.27 — Ragdollin sätkintä ja pään venyminen korjattu, polviseisonta, jalkaterät, satunnaiset valikkokuvat
+- **Ragdollin sätkintä (ohje 113).** Mittaus: luiden kääntymä ruutua kohden 25 m pudotuksessa.
+  - Ennen keskiarvo oli 0,61 rad/ruutu ja piikit lähes π: rinnan kehys kääntyili maassa 2–3 ruudun välein
+    1,7–2,1 rad.
+  - Syy 1: rintakehän ryhmä (rintaranka, kaula, olkapäät) on lähes litteä ja olkapäät melkein suoralla, joten
+    etäisyysrajoitteet eivät estäneet kaulaa kiertymästä hartialinjan ympäri.
+  - Syy 2: kehyksen akselit (olkapää−kaula ja olkapää−rintaranka) olivat lähes vastakkaiset (pistetulo −0,99),
+    joten pienikin värähdys käänsi kehyksen.
+  - Korjaus: muodon sovitus (Müller ym.). Ryhmän kierto lepoasennosta haetaan iteratiivisesti kaikista
+    pisteistä edellisen ruudun arviosta, eikä se voi kääntyä peilikuvaksi. Pisteet vedetään jäykkään muotoon, ja
+    lantion ja rinnan kehykset sekä luut saadaan tästä kierrosta.
+  - Raajojen kierto oman akselinsa ympäri seuraa edellisestä ruudusta pienimmällä käännöllä. Ennen se laskettiin
+    lyhimmällä kaarella vanhemmasta, mikä hyppäsi esimerkiksi käsien ollessa pään yli. Kierto vanhempaan nähden
+    vaimenee kohti nollaa (enintään ±1,2 rad).
+  - Jälkeen: keskiarvo 0,105 rad/ruutu. Maassa nukke rauhoittuu noin 0,5 s:ssa (pisteiden liike noin 1 mm/ruutu).
+- **Pään venyminen (ohje 113).** Irtopään kopiossa muut luut kutistetaan pään sisään, mutta niiden juuren paikka
+  laskettiin kopion juuren koordinaatistossa eikä armatuurin, jonka mittakaava on 0,01. Piste osui jopa 100×
+  väärään paikkaan, ja pään verkko venyi sinne.
+- **Jalkaterät (ohje 113).** Mittaus: nilkan kulma säären ja jalkaterän välillä (neutraali 66°).
+  - Juoksun heilahduksessa kulma oli 112–118°, koska jalkaterän kulma oli määritelty maahan nähden. Kun sääri
+    on vaakana takana, varpaat vääntyivät kohti säärtä.
+  - Juoksu käyttää nyt nilkkataulukkoa (RUN_ANKLE) säären suhteen, ja hypyn, loikan, uinnin ja putoamisen
+    asennot laskettiin uudelleen. Juoksussa kulma on nyt 38–97°.
+- **Polviseisonta (ohje 113, kuva 34).**
+  - Kun hiipiessä seisoo paikallaan 0,25 s, ukko laskeutuu polvelle.
+  - Takareisi on lähes pystyssä, ja polvi on noin 8 cm maasta. Sääri nousee taakse 18°, ja varpaat ovat
+    koukussa maata vasten (päkiä 4 cm maasta).
+  - Etujalka on käänteiskinematiikalla 44 cm edessä jalkaterä maassa.
+  - Vartalo nousee lähes pystyyn (kallistus 0,42 → 0,12), etukäsi on polven päällä ja kaulan kompensaatio
+    pienenee.
+  - Liikkeelle lähtiessä ukko nousee nopeasti (painon muutos ×9/s).
+  - Huomio: jalkaterän luussa (nilkka → päkiä) on valmiiksi noin 23° kallistus alaspäin.
+- **Valikko (ohje 114).**
+  - Uusi dia "Väinämöisen lähtö". Nippelitieto: Kalevalan loppu, jossa Väinämöinen lähtee vaskiveneellä ja
+    jättää kanteleensa kansalle.
+  - Diat sekoitetaan pakaksi (Fisher–Yates). Ensimmäinen kuva on satunnainen, ja jokainen nähdään kerran
+    kierroksessa. Uusi kierros ei ala samalla kuvalla, johon edellinen päättyi.

@@ -2,6 +2,17 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.30.27] — 2026-12-13
+### Lisätty
+- Hiipiessä paikallaan ukko laskeutuu toisen polven varaan: takapolvi maassa varpaat koukussa, etujalka edessä jalkaterä maassa, kyynärvarsi etupolven päällä ja katse eteen. Liikkeelle lähtiessä hän nousee nopeasti takaisin vaanimaan.
+- Valikkoon viides kuva: Väinämöisen lähtö.
+### Muutettu
+- Valikon kuvat näytetään satunnaisessa järjestyksessä, joten ensimmäistä kuvaa ei voi tietää etukäteen. Jokainen kuva näytetään kerran ennen kuin mikään toistuu.
+### Korjattu
+- Ragdoll sätki: rintakehän pisteet olivat lähes samassa tasossa, joten kaula kääntyili hartialinjan ympäri, ja vartalon asento hyppi 2–3 ruudun välein jopa 120°. Lantio ja rintakehä pidetään nyt jäykkinä muodon sovituksella, ja raajojen kierto seuraa edellistä ruutua.
+- Irronnut pää venyi joskus valtavaksi, koska pään kopion piilotettujen luiden paikka laskettiin väärässä koordinaatistossa.
+- Juoksussa ja hypyissä jalkaterät vääntyivät: nilkka taipui heilahduksessa noin 50° yli luonnollisen liikealueen. Jalkaterän kulma lasketaan nyt nilkasta sääreen nähden (myös uinnissa ja putoamisessa).
+
 ## [0.30.26] — 2026-12-13
 ### Lisätty
 - Tappava pudotus (noin 27 m): raajat vääntyvät myttyyn, veri räjähtää ja roiskuu maahan, ruumiin alle leviää lammikko, suolenpätkiä ja lihanpaloja lentää ympäriinsä, ja ukko punertuu. Noin joka kolmannella kerralla pää irtoaa ja lentää omille teilleen, ja kaulasta suihkuaa verta.

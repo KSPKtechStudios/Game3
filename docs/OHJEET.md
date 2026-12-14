@@ -261,3 +261,10 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 111. Ja jotain suolia lentäisi siihen maahan, ja se veri räjähtäisi. Tee niin graafinen kuin pystyt, tämä on ihan
      vain huumoria, aka läppäjuttu.
 112. Pääkin voi silloin tällöin irrota.
+113. Se sätkii vieläkin ilmassa, ja joskus pudotessa pää tai jokin muu on bugissa ja venyy valtavasti.
+     Hiiviskely menee nyt, mutta paikallaan kyykyn pitäisi olla sellainen asento, jossa toinen polvi on maassa.
+     (Liitteenä kuvat: nainen polvi maassa ja käsi etupolven päällä, sekä mies syvässä kyykyssä.) Lisäksi
+     juoksuhypyssä jalkapohjat vääntyvät oudosti.
+114. (Liitteenä kuva: Väinämöinen kallion laella katsomassa taivaalle loistavaa ristiä järven yllä.) Menuun.
+     Vielä yksi juttu: päävalikon kuvat saisivat mennä aina satunnaisessa järjestyksessä, niin ettei koskaan
+     tiedä, mikä on tällä kertaa ensimmäisenä.

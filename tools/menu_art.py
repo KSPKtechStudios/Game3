@@ -20,7 +20,8 @@ OUT = os.path.join(ROOT, 'assets', 'menu')
 # v0.30.8: käyttäjän mukaan terävöinti pilasi kuvat -> molemmat käytetään alkuperäisinä.
 JOBS = [('korven_nuotio_lahde.webp', 'korven_nuotio.webp', 0), ('sammon_ryosto_lahde.webp', 'sammon_ryosto.webp', 0),
         ('kanteleen_soitto_lahde.webp', 'kanteleen_soitto.webp', 0),
-        ('ukko_ylijumala_lahde.webp', 'ukko_ylijumala.webp', 0)]
+        ('ukko_ylijumala_lahde.webp', 'ukko_ylijumala.webp', 0),
+        ('vainamoisen_lahto_lahde.webp', 'vainamoisen_lahto.webp', 0)]
 
 
 def phase(gray, p, axis):

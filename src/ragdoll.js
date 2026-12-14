@@ -38,7 +38,9 @@ const GRAV = 25, H = 1 / 60, ITER = 10, JOINT_DAMP = 0.9;
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
 const _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3(), _e3 = new THREE.Vector3(), _e4 = new THREE.Vector3(), _e5 = new THREE.Vector3();
 const _h1 = new THREE.Vector3(), _h2 = new THREE.Vector3(), _h3 = new THREE.Vector3(), _h4 = new THREE.Vector3(), _h5 = new THREE.Vector3();
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
+const _sc = new THREE.Vector3(), _so = new THREE.Vector3(), _sr = new THREE.Vector3(), _sd = new THREE.Vector3(), _sq = new THREE.Quaternion();
+const TWIST_MAX = 1.2;   // raajan suurin kierto oman akselinsa ympäri vanhempaan nähden
 
 // ryhmän (vähintään 3 pistettä) asentokanta: x = 1.->2., y = 0.->3. kohtisuoraksi, z = x × y
 function frameQ(P, g, out) {
@@ -83,6 +85,12 @@ export class Ragdoll {
     this.groups = GROUPS.slice(0, 2).map((g) => g.map(I));
     // ryhmien ja luiden alkuasennot
     this.F0 = this.groups.map((g) => frameQ(this.x, g, new THREE.Quaternion()));
+    // Jäykät osat (lantio, rintakehä) pidetään muodossaan muodon sovituksella: ryhmän kierto lepoasennosta
+    // haetaan kaikista pisteistä ja seurataan edellisestä kuvasta (ei voi kääntyä peilikuvaksi), ja pisteet
+    // vedetään takaisin lepomuotoon. Pelkät etäisyydet eivät riitä: rintakehän pisteet ovat lähes samassa
+    // tasossa (olkapäät ja rintaranka melkein suoralla), jolloin kaula pääsi kääntyilemään hartialinjan ympäri.
+    this.gq = this.groups.map(() => new THREE.Quaternion());
+    this.gr = this.groups.map((g) => { const c = new THREE.Vector3(); g.forEach((i) => c.add(this.x[i])); c.multiplyScalar(1 / g.length); return g.map((i) => this.x[i].clone().sub(c)); });
     const fw = opts.forward.clone().normalize();
     this.fwLocal = this.F0.map((F) => fw.clone().applyQuaternion(F.clone().invert()));
     this.drive = DRIVE.filter((d) => bones[d[0]]).map((d) => {
@@ -174,7 +182,8 @@ export class Ragdoll {
     for (let it = 0; it < ITER; it++) {
       this.lengths();
       // vartalon kannat tämän kierroksen asennosta
-      const Fp = frameQ(X, this.groups[0], _qa), Fc = frameQ(X, this.groups[1], _qb);
+      this.match(0); this.match(1);
+      const Fp = this.frame(0, _qa), Fc = this.frame(1, _qb);
       const upP = _e1.subVectors(X[I.spine_03], X[I.hip]).normalize(), fP = _e2.copy(this.fwLocal[0]).applyQuaternion(Fp);
       fP.addScaledVector(upP, -fP.dot(upP)).normalize();
       const upC = _e3.subVectors(X[I.neck], X[I.spine_03]).normalize(), fC = _e4.copy(this.fwLocal[1]).applyQuaternion(Fc);
@@ -226,6 +235,25 @@ export class Ragdoll {
     if (contact) { if (!this.groundT) this.hitV = Math.min(this.hitV, hitV); this.groundT += H; }
     this.restT = maxV < 0.35 && contact ? this.restT + H : 0;
     this.maxV = maxV;
+  }
+  // ryhmän asentokanta = kierto lepoasennosta * lepokanta
+  frame(g, out) { return out.copy(this.gq[g]).multiply(this.F0[g]); }
+  // muodon sovitus (Müller ym. 2016: kierto iteratiivisesti edellisestä arviosta) ja pisteet jäykkään muotoon
+  match(g) {
+    const X = this.x, G = this.groups[g], R0 = this.gr[g], q = this.gq[g], c = _sc.set(0, 0, 0);
+    for (const i of G) c.add(X[i]);
+    c.multiplyScalar(1 / G.length);
+    for (let it = 0; it < 4; it++) {
+      const om = _so.set(0, 0, 0); let den = 0;
+      for (let k = 0; k < G.length; k++) {
+        const r = _sr.copy(R0[k]).applyQuaternion(q), d = _sd.subVectors(X[G[k]], c);
+        om.add(r.cross(d)); den += _sr.copy(R0[k]).applyQuaternion(q).dot(d);
+      }
+      om.multiplyScalar(1 / (Math.abs(den) + 1e-9));
+      const a = om.length(); if (a < 1e-6) break;
+      q.premultiply(_sq.setFromAxisAngle(om.multiplyScalar(1 / a), Math.min(a, 1))).normalize();
+    }
+    for (let k = 0; k < G.length; k++) X[G[k]].copy(R0[k]).applyQuaternion(q).add(c);
   }
   lengths() {
     const X = this.x;
@@ -292,14 +320,26 @@ export class Ragdoll {
     const X = this.x;
     for (const e of this.drive) {
       if (e.g !== undefined) {
-        frameQ(X, this.groups[e.g], _q).multiply(_q2.copy(this.F0[e.g]).invert());
+        _q.copy(this.gq[e.g]);
         e.D.copy(_q); e.T.copy(_q).multiply(e.Q0);
       } else {
+        // Luun suunta tulee hiukkasista, mutta kierto oman akselin ympäri ei. Ennen kierto laskettiin joka kuva
+        // lyhimmällä kaarella vanhemmasta, mikä hyppää jopa ~180° kun raaja osoittaa lähes lepoasentoa vastaan
+        // (esim. käsi pään yli) -> raajat "sätkivät". Nyt kierto seurataan edellisestä kuvasta pienimmällä
+        // kääntöllä, ja oma kierto vanhempaan nähden vedetään hitaasti kohti nollaa (rajattuna ±1,2 rad).
         const par = this.byName[e.par];
-        const D = par ? par.D : _q.identity();
-        const d0 = _v.copy(e.d0).applyQuaternion(D), d = _w.subVectors(X[e.b], X[e.a]).normalize();
-        _q2.setFromUnitVectors(d0, d);
-        e.D.copy(_q2).multiply(D); e.T.copy(e.D).multiply(e.Q0);
+        const D = par ? par.D : _q.identity(), d = _w.subVectors(X[e.b], X[e.a]).normalize();
+        if (!e.init) { e.init = true; e.D.copy(_q2.setFromUnitVectors(_v.copy(e.d0).applyQuaternion(D), d)).multiply(D); }
+        else {
+          e.D.premultiply(_q2.setFromUnitVectors(_v.copy(e.d0).applyQuaternion(e.D), d)).normalize();
+          const r = _q3.copy(D).invert().multiply(e.D), a = e.d0, vd = r.x * a.x + r.y * a.y + r.z * a.z;
+          if (Math.hypot(r.w, vd) > 0.25) {   // kierron erottelu on epävakaa, kun raaja on lähes lepoasennon vastainen
+            let th = 2 * Math.atan2(vd, r.w); if (th > Math.PI) th -= 2 * Math.PI; else if (th < -Math.PI) th += 2 * Math.PI;
+            const tgt = Math.max(-TWIST_MAX, Math.min(TWIST_MAX, th * 0.92));
+            e.D.multiply(_q3.setFromAxisAngle(a, tgt - th));
+          }
+        }
+        e.T.copy(e.D).multiply(e.Q0);
       }
       const b = e.bone;
       b.parent.updateWorldMatrix(true, false);
@@ -311,7 +351,7 @@ export class Ragdoll {
   }
   // vartalon suunta (vaakatasossa) ylösnousua varten
   facing() {
-    const f = this.fwLocal[0].clone().applyQuaternion(frameQ(this.x, this.groups[0], new THREE.Quaternion()));
+    const f = this.fwLocal[0].clone().applyQuaternion(this.frame(0, new THREE.Quaternion()));
     return Math.atan2(f.x, f.z);
   }
 }
