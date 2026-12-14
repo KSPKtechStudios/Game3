@@ -2044,3 +2044,4 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - Uusi esine `vadelma`; punainen marjamateriaali `berryRed`; ruokaravinto 18.
 - Naputus: `player.js` ~rivit 1070–1077, amplitudit pienennetty.
 - Mitattu: lehtoa noin 4 % maasta (15 m ruudukko, 1500 m säde); lehto näkyi ja toimi kuvassa.
+- v0.39.1: `ohutkoivu` ohittaa puiden shakkilautasäännön (world.js ~490) ja TABLE-todennäköisyys 0.72 -> tiheä nuori koivikko.

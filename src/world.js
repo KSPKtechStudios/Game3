@@ -78,7 +78,7 @@ const TABLE = {
   [BIOME.RANTA]: [['manty', 0.02], ['kivi', 0.03], ['risu', 0.01], ['pikkukivi', 0.05]],
   [BIOME.TUNTURI]: [['kivi', 0.05], ['koivu', 0.015], ['risu', 0.004], ['pikkukivi', 0.03]],
   [BIOME.MERI]: [],
-  [BIOME.LEHTO]: [['ohutkoivu', 0.5], ['koivu', 0.035], ['vadelma', 0.22], ['pensas', 0.03], ['risu', 0.02], ['pikkukivi', 0.01], ['mustikka', 0.01], ['kanto', 0.008], ['sieni', 0.012], ['kataja', 0.004]],
+  [BIOME.LEHTO]: [['ohutkoivu', 0.72], ['koivu', 0.05], ['vadelma', 0.12], ['pensas', 0.02], ['risu', 0.02], ['pikkukivi', 0.01], ['sieni', 0.01], ['kanto', 0.006]],
   [BIOME.JARVI]: [],
 };
 
@@ -487,7 +487,7 @@ export class World {
       // Maapuu: 7 m pitkä runko -> sijoitetaan myöhemmin, kun puut ja kivet tiedetään (ei päällekkäin eikä jyrkänteille)
       if (def.log) { if (!this.removed.has(gx + ':' + gz)) pendingLogs.push({ gx, gz, x, z, h }); continue; }
       // Puut vain joka toiseen ruutuun (shakkilauta) ja irti jättipuista -> ei päällekkäisiä runkoja
-      if (def.tree && (((gx + gz) & 1) !== 0 || this.nearGiant(x, z, 3.5))) continue;
+      if (def.tree && ((type !== 'ohutkoivu' && ((gx + gz) & 1) !== 0) || this.nearGiant(x, z, 3.5))) continue;   // lehdon ohuet koivut tiheästi, muut shakkilaudalle
       const id = gx + ':' + gz;
       if (this.removed.has(id)) continue;
       let s = 0.8 + hash2(gx, gz, seed + 3) * 0.5;

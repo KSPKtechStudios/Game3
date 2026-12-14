@@ -384,3 +384,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 147. Uusi biomi koivulehto: pieni, järvien lähellä; ohutta ja nuorta koivua, siellä täällä vanhoja; paljon valoa maahan, joten
      vaikeakulkuinen, maa saniaisia ja putkia (villivadelma); rannassa pajupuskia ja tervaleppää; päivällä kirkas, värikäs ja lämmin
      seesteinen vihreä kesätunnelma.
+148. Koivulehdon metsikön pitäisi olla tiheämpää (vertailukuvat: ohuita koivuja tiheässä).

@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.39.1] — 2026-12-14
+### Muutettu
+- Koivulehdon ohuet koivut kasvavat tiheämmin: ne eivät enää noudata muiden puiden shakkilautaruudukkoa (väli noin 2–3 m), arvontatodennäköisyys 0,5 → 0,72.
+
 ## [0.39.0] — 2026-12-14
 ### Lisätty
 - Uusi biomi **Koivulehto** (`BIOME.LEHTO`): pieniä (50–150 m) laikkuja järvien ja lampien painanteiden tuntumassa.
