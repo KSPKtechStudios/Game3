@@ -278,3 +278,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 116. Koivut kaipaisivat vähän laadukkaampia malleja ja tekstuureja, samoin kannot. (Kannot ja kaatuneet puut
      muuten tarvitsevat hitboxin, ja niiden yli pitää päästä hyppimään.) Rannoilla voisi olla pieniä kivikoita,
      etenkin matalilla rannoilla: rantakivikko.
+117. Ja toinen juttu: nyt tuo typerä kirves pois ukon kädestä, koska työkalut tehdään pian aivan uusiksi, samoin
+     tuo käyttöliittymä. Seuraavassa promptauksessa näiden jälkeen tuleekin uusi inventaario ja healthbarit.

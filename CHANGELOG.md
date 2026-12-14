@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.31.2] — 2026-12-14
+### Poistettu
+- Kirves poistettiin ukon kädestä, koska työkalut tehdään uudelleen omana järjestelmänään. Lyönti (puiden kaato ja kivien louhinta) toimii toistaiseksi tyhjällä kädellä.
+
 ## [0.31.1] — 2026-12-14
 ### Lisätty
 - Rantakivikot: veden pyöristämiä pieniä kiviä tiiviinä ryhminä vesirajan molemmin puolin, eniten loivilla ja matalilla rannoilla, ei ruovikoissa. Joukossa on isompia rantakiviä, joiden päälle voi astua ja jotka voi louhia.

@@ -51,13 +51,7 @@ function buildModel() {
     M(cap(0.068, 0.2), mats.leather, 0, -0.4, 0, a);
     M(new THREE.SphereGeometry(0.07, 8, 6), mats.skin, 0, -0.58, 0, a);
   }
-  // Kirves oikeassa kädessä
-  const axe = new THREE.Group();
-  axe.position.set(0, -0.6, 0.03);
-  armR.add(axe);
-  M(new THREE.CylinderGeometry(0.025, 0.03, 0.78, 6), mats.wood, 0, 0, 0.25, axe).rotation.x = Math.PI / 2;
-  M(new THREE.BoxGeometry(0.04, 0.22, 0.14), mats.iron, 0, 0.08, 0.6, axe);
-  M(new THREE.BoxGeometry(0.045, 0.06, 0.1), mats.iron, 0, -0.04, 0.62, axe);
+  // (Kirves poistettu: työkalut tehdään uudelleen omana järjestelmänään)
   const legL = pivot(-0.12, -0.08, 0), legR = pivot(0.12, -0.08, 0);
   for (const l of [legL, legR]) {
     M(cap(0.095, 0.44), mats.pants, 0, -0.33, 0, l);
@@ -162,16 +156,7 @@ function buildRPModel() {
   const runBones = ['_upperleg_l', '_lowerleg_l', '_foot_l', '_upperleg_r', '_lowerleg_r', '_foot_r',
     '_upperarm_l', '_lowerarm_l', '_upperarm_r', '_lowerarm_r', '_spine_03'].map(bone);
   const runBase = runBones.map((bb) => { const li = legs.indexOf(bb); return li >= 0 ? legBind[li].clone() : idleQ[all.indexOf(bb)].clone(); });
-  // Kirves oikeaan käteen: asetetaan maailmaan lepoasennossa ja liitetään käden luuhun
-  const hand = bone('_hand_r');
-  const axe = new THREE.Group();
-  const wood = new THREE.MeshLambertMaterial({ color: 0x6a4a2c }), iron = new THREE.MeshLambertMaterial({ color: 0xa6acb4 });
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.78, 6), wood);
-  handle.rotation.x = Math.PI / 2; handle.position.z = 0.22; axe.add(handle);
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.16), iron);
-  head.position.set(0, 0.06, 0.58); axe.add(head);
-  for (const m of axe.children) m.castShadow = true;
-  if (hand) { hand.getWorldPosition(a); axe.position.copy(a).add(new THREE.Vector3(0, -0.04, 0.02)); model.add(axe); model.updateMatrixWorld(true); hand.attach(axe); }
+  // (Kirves poistettu kädestä: työkalut tehdään uudelleen omana järjestelmänään)
   const root = new THREE.Group();
   const inner = new THREE.Group();
   inner.position.y = 0.9;

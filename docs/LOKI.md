@@ -1719,3 +1719,9 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
     sen materiaalissa ei ole sammalta.
   - Huomio: verteksivärit ovat lineaarisia, joten tummat heksasävyt (#9a…) tummensivat kivet lähes mustiksi
     tekstuuriin kerrottuna. Sävyt nostettiin #d8d4cc-tasolle.
+
+## 2026-12-14 — Kirves pois (v0.31.2, ohje 117)
+- Kirves poistettiin kummastakin hahmomallista (`player.js`: fotoskannattu hahmo ja palikkavaramalli).
+  Iskuanimaatio ja lyönnin toiminta säilyivät ennallaan. Tarkistettu kuvakaappauksella levossa ja iskussa,
+  eikä konsolissa ollut virheitä.
+- Käyttöliittymään ei koskettu, koska uusi inventaario ja elinvoimapalkit tulevat seuraavaksi (ohje 117).
