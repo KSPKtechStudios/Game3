@@ -2063,3 +2063,13 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - Veteen hyppy: `dive` 0,5 s, jos veteen tullaan vel.y < -2; nopeus ja putoaminen hidastuvat.
 - Vesi: aaltojen amplitudi 0.45+2.4w -> 0.3+1.4w, nopeus 0.55 -> 0.3, suuntahajonta 1.3 -> 0.8, heijastuksen vääristymä 0.32 -> 0.2.
 - Latausmerkki: SVG piirretään 64 px:n canvasiin 8 kulmassa, värit lukitaan 5 sävyyn, `image-rendering: pixelated`.
+
+## 2026-12-14 — Veden väreilyn perussyy, eläinten käytös, lehdon kasvit (v0.41.0)
+- Vesi: `waveDir` on kiinteä uniform (post.js); ennen aaltojen suunta = tuulen suunta (`W.angle` kääntyy jatkuvasti ja puuskissa ±0,4 rad).
+  Vaiheen muutosnopeus = |p| * k * dθ/dt, esim. 670 m * 11 * 0,03 rad/s ≈ 220 rad/s -> väreily. Vaahto/levä: `foamOff`/`algaeOff` kertyvät CPU:lla.
+- Tallaus: `trampleMap.move` (pelaajan pehmennetty nopeus 0..1) kertoo sway-only- ja ravistusheilahduksen; paikallaan seistessä tyyntyy.
+- Säikähdys `startle`-tila (animals.js), loikka `a.leap` (peuralla `S.bound`), `S.stride`/`S.lift` askelpituuteen ja jalan nostoon.
+  Testattu tilasiirtymät: startle -> flee noin 0,8 s. Loikkaa ja hirven ravia ei nähty kuvana (testiselain liian hidas).
+- Syöminen: `pickTarget` valitsee 60 %:lla ruokakohteen (EAT-tyypit) 16 m säteeltä, `eatAt` kääntää kohti; animaatiossa bite/chew-jaksot.
+  Peuran mukana tullutta syömisanimaatiota ei voi käyttää suoraan (eri luuranko), joten liike tehtiin vastaavana proseduraalisesti.
+- Lehto: `lehtoMask` laaja kohina (0,0042) ja järvikokoisten painanteiden kohina (ei lampien pientä kohinaa), h < 12. Mitattu 13 % maasta.

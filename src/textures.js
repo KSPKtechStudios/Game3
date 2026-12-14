@@ -444,6 +444,74 @@ export function birchLeafCardTexture() {
   });
 }
 
+// Tervalepän lehtimöykky: tummanvihreät, kiiltävät, pyöreät lehdet (kärki lovinen), tiheä möykky ilman riippuvia
+// varpuja; sävyt kylmemmät ja tummemmat kuin koivulla.
+export function alderLeafCardTexture() {
+  // Koivun lehtimöykky (2 muunnelmaa, kumpikin 128x128 kortin puolikkaassa): pyöreä möykky pieniä kolmiomaisia
+  // lehtiä, joiden välistä näkyy oksia ja taivasta; alareunasta riippuu rauduskoivun varpuja. Valo tulee
+  // ylhäältä: yläreunan lehdet vaaleita ja kellertäviä, alaosa ja sisus tummempia.
+  const P = ['#122612', '#1a3318', '#22411d', '#2c5223', '#38632a', '#477533', '#5a8a3e', '#79a452'].map(hex);
+  const TW = ['#3b2f26', '#56463a'].map(hex);
+  const r = rng(281);
+  return pixelArt(256, 128, (put, line) => {
+    for (let v = 0; v < 2; v++) {
+      const ox = v * 128;
+      // möykyn muoto: ympyröiden unioni
+      const blobs = [[64, 52, 38]];
+      for (let k = 0; k < 6; k++) { const a = r() * Math.PI * 2, d = 14 + r() * 18; blobs.push([64 + Math.cos(a) * d * 1.15, 50 + Math.sin(a) * d * 0.8, 15 + r() * 12]); }
+      const inside = (x, y) => { let m = -1; for (const [bx, by, br] of blobs) m = Math.max(m, 1 - Math.hypot(x - bx, y - by) / br); return m; };
+      // oksat möykyn sisällä
+      for (let k = 0; k < 5; k++) {
+        let x = 64 + (r() - 0.5) * 30, y = 30 + r() * 30; const a = (r() - 0.5) * 2.4 + Math.PI / 2;
+        for (let i = 0; i < 26; i++) { x += Math.cos(a) * 1.2 + (r() - 0.5) * 0.6; y += Math.sin(a) * 0.9; put(ox + x, y, TW[i % 5 ? 0 : 1]); }
+      }
+      const leaves = [];
+      const leafAt = (x, y, depth) => {
+        // valaistus: ylhäältä vaalea, alhaalta ja sisältä tumma
+        let l = 4.2 - (y - 14) / 22 + depth * 1.6 + (r() - 0.5) * 2.2;
+        leaves.push([x, y, Math.max(0, Math.min(7, Math.round(l))), r() < 0.5 ? 1 : -1]);
+      };
+      for (let k = 0; k < 900; k++) {
+        const x = 8 + r() * 112, y = 4 + r() * 96, m = inside(x, y);
+        if (m <= 0) continue;
+        if (r() > 0.25 + m * 1.6) continue;                      // reunat harvempia (aukkoja)
+        leafAt(x, y, Math.min(1, (1 - m) * 1.2) - 0.4);
+      }
+      leaves.sort((a, b) => a[2] - b[2]);                          // tummat (takana) ensin, vaaleat päälle
+      for (const [x, y, ci, dir] of leaves) {
+        // lepän lehti: pyöreä 5x4, yläreunassa lovi, kiiltävä vaalea kohta valon puolella
+        const c = P[ci], cd = P[Math.max(0, ci - 1)], cl2 = P[Math.min(7, ci + 1)], cl3 = P[Math.min(7, ci + 2)];
+        put(ox + x - 1, y - 1, c); put(ox + x + 1, y - 1, c);
+        put(ox + x - 2, y, c); put(ox + x - 1, y, cl3); put(ox + x, y, cl2); put(ox + x + 1, y, c); put(ox + x + 2, y, cd);
+        put(ox + x - 2, y + 1, c); put(ox + x - 1, y + 1, cl2); put(ox + x, y + 1, c); put(ox + x + 1, y + 1, c); put(ox + x + 2, y + 1, cd);
+        put(ox + x - 1, y + 2, cd); put(ox + x, y + 2, cd); put(ox + x + 1, y + 2, cd);
+      }
+    }
+  });
+}
+
+// Tervalepän runko (sama asettelu kuin koivulla: vasen puolikas runko, oikea oksat): tumman harmaanruskea, nuorena
+// sileähkö ja pienin vaalein huokosin, tyvellä syvät pystyuurteet ja laattamainen kaarna.
+export function alderTrunkTexture() {
+  const W = 32, H = 256, TW2 = 64;
+  const r = rng(77), n1 = pnoise(W, H, 8, 78), n2 = pnoise(W, H, 4, 79);
+  const C = ['#1e1a17', '#2b2622', '#3a342e', '#4a433b', '#5d554b', '#726a5e'].map(hex);
+  return pixelArt(TW2, H, (put) => {
+    for (let yy = 0; yy < H; yy++) for (let x = 0; x < W; x++) {
+      const v = yy / H, y = H - 1 - yy;
+      const rough = Math.max(0, 1 - v / 0.45);                  // tyveltä ylös: uurteet madaltuvat
+      const ridge = Math.sin(x * 1.1 + n2(x, yy) * 5 + Math.sin(yy * 0.07) * 1.2);
+      let l = 3.1 + (n1(x, yy) - 0.5) * 1.6 + (r() - 0.5) * 0.6;
+      l += rough * (ridge > 0.3 ? 0.9 : ridge < -0.4 ? -1.9 : -0.3);
+      if (rough > 0.2 && ((yy + (x * 5) % 13) % 17 === 0)) l -= 1.5;          // laattojen poikkiraot
+      if (rough < 0.3 && r() < 0.025) { put(x, y, C[5]); continue; }        // huokoset (vaaleat pilkut)
+      put(x, y, C[Math.max(0, Math.min(5, Math.round(l)))]);
+      const lb = 3 + (n1(x + 7, yy) - 0.5) * 1.8 + (r() - 0.5) * 0.7;          // oksat: sileä tumma harmaa
+      put(W + x, y, C[Math.max(1, Math.min(5, Math.round(lb)))]);
+    }
+  });
+}
+
 // Rauduskoivun runko (32x256): v = 0 tyvi, 1 latva (koko rungon matka). Tyvellä 1–1,5 m tummaa, syvään
 // uurteista kaarnaa, joka nousee repaleisina kielinä valkoiseen tuoheen. Tuohessa vaakasuoria
 // pienireikiä (lentisellit), mustia "silmiä" oksankohdissa ja vaaleanpunertavia kuoriutuvia suikaleita.

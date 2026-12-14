@@ -346,6 +346,7 @@ const SW_EL = [[0, 0], [0.2, 0], [0.4, 0.15], [0.55, 0.45], [0.62, 0.4], [0.78, 
 const SW_IN = [[0, 0], [0.2, 0], [0.4, 0.3], [0.55, 1.8], [0.62, 1.9], [0.78, 0.1], [1, 0]];       // kyynärvarret kääntyvät leuan alle
 const SW_TH = [[0, 0.1], [0.5, 0.1], [0.68, -0.45], [0.74, -0.45], [0.86, 0.2], [1, 0.1]];
 const SW_KN = [[0, 0.08], [0.5, 0.08], [0.68, 1.9], [0.74, 1.9], [0.86, 0.1], [1, 0.08]];
+const SW_SURGE = [[0, 1.55], [0.2, 1.05], [0.38, 0.6], [0.55, 1.25], [0.66, 0.35], [0.76, 0.3], [0.88, 1.85], [1, 1.55]];
 const SW_RISE = [[0, 0], [0.35, 0], [0.55, 1], [0.65, 1], [0.85, -0.3], [1, 0]];
 const SW_SP = [[0, 0], [0.35, 0], [0.5, -0.2], [0.62, -0.2], [0.78, 0], [1, 0]];   // rinta ja pää nousevat sisävedossa
 function swimPose(ph, pitch) {
@@ -564,7 +565,9 @@ export class Player {
     if (this.swimming && this.sneak) this.setSneak(false);
     if (this.sneak) speed = 1.2;                  // hiipiessä hiljaa ja hitaasti
     if (this.swimming) {
-      speed = ahti ? 5 : 2.3;
+      // Rintauinnin vauhti sykkii vedon mukana: potkun jälkeen nopein liuku, joka hidastuu; käsien sisäveto antaa
+      // toisen työnnön; jalkojen palautuksessa (polvet koukkuun) vauhti melkein pysähtyy. Ei tasaista liukumista.
+      speed = (ahti ? 5 : 2.3) * keyAt(SW_SURGE, this.model?.rp?.swimPh || 0);
       if (!ahti && len > 0) { this.stamina -= 6 * dt; this.stDelay = 1; }
     }
     speed *= analog * (this.bogSlow ?? 1);   // suolla rimmessä kahlataan hitaasti
@@ -573,7 +576,7 @@ export class Player {
     const dev = game.dev;
     if (dev) speed *= dev.speed * (dev.fly ? 2 : 1);
 
-    const accel = this.onGround || this.swimming || dev?.fly ? 10 : 2.5;
+    const accel = this.swimming ? 3.5 : this.onGround || dev?.fly ? 10 : 2.5;   // vedessä vauhti hiipuu pehmeästi (vastus)
     const k = Math.min(1, accel * dt);
     vel.x += (mx * speed - vel.x) * k;
     vel.z += (mz * speed - vel.z) * k;
@@ -746,10 +749,11 @@ export class Player {
       this.stamina += regen * dt;
     }
     this.stamina = Math.min(this.maxSt, Math.max(0, this.stamina));
+    // Hukkuminen: elinvoimaa lähtee tasaisin iskuin (5 pistettä sekunnin välein), ei jatkuvasti valuen
     if (this.swimming && this.stamina <= 0) {
-      this.hp -= 8 * dt;
-      if (Math.random() < dt * 2) game.ui.hurt();
-    }
+      this.drownT = (this.drownT ?? 0.6) + dt;
+      if (this.drownT >= 1) { this.drownT = 0; this.damage(5, game); }
+    } else this.drownT = 0.6;
     if (this.lastHurt > 6) this.hp += 0.8 * dt;
     this.hp = Math.min(this.maxHp, this.hp);
 
@@ -837,7 +841,8 @@ export class Player {
     // Juoksusykli: kaksi askelta 3,8 m:llä (6,2 m/s -> noin 3,3 askelta/s)
     if (moving && grounded) rp.runPhase = (rp.runPhase + dt * hs / 3.8) % 1;
     if (grounded && hs > 0.1) rp.sneakPh = ((rp.sneakPh || 0) + dt * hs / SNEAK_CYCLE) % 1;
-    rp.swimPh = ((rp.swimPh || 0) + dt * (this.swimming ? 0.2 + hs * 0.1 : 0)) % 1;
+    rp.swimHs = (rp.swimHs || 0) + (Math.min(hs, 2.6) - (rp.swimHs || 0)) * Math.min(1, dt * 1.2);   // vedon tahti keskinopeudesta (ei sykkivästä)
+    rp.swimPh = ((rp.swimPh || 0) + dt * (this.swimming ? 0.2 + rp.swimHs * 0.1 : 0)) % 1;
     rp.idleW += ((moving ? 0 : 1) - rp.idleW) * Math.min(1, dt * 3.5);
     const iw = rp.idleW * rp.idleW * (3 - 2 * rp.idleW);
     this.idleTime = moving || this.swingT >= 0 || !this.onGround ? 0 : (this.idleTime || 0) + dt;
@@ -989,9 +994,14 @@ export class Player {
       }
       rp.actCd = (rp.actCd ?? 7 + Math.random() * 5) - dt;
       if (!rp.act && rp.actCd <= 0 && this.idleTime > 5) {
-        const r = Math.random();
-        rp.act = r < 0.36 ? { type: 'look', t: 0, dur: 4.4, side: Math.random() < 0.5 ? 1 : -1 }
-          : r < 0.66 ? { type: 'scratch', t: 0, dur: 3.8 } : { type: 'bored', t: 0, dur: 10.5, side: Math.random() < 0.5 ? 1 : -1 };
+        // vuorottelu: sama liike ei toistu peräkkäin, ja rapsutus tulee vähintään joka toisella kerralla
+        // (ennen puhdas arpa: pitkä tympääntyminen saattoi toistua monesti ja rapsutus jäädä näkemättä)
+        const prev = rp.lastAct;
+        const opts = prev === 'scratch' ? ['look', 'bored'] : ['scratch'];
+        const type = opts[(Math.random() * opts.length) | 0];
+        rp.lastAct = type;
+        const side = Math.random() < 0.5 ? 1 : -1;
+        rp.act = type === 'look' ? { type, t: 0, dur: 4.4, side } : type === 'scratch' ? { type, t: 0, dur: 5.2 } : { type, t: 0, dur: 10.5, side };
         rp.actCd = 10 + Math.random() * 10;
       }
     } else { L.ty = 0; L.tp = 0; L.next = 0.6 + Math.random(); rp.act = null; rp.actCd = null; }
@@ -1067,7 +1077,7 @@ export class Player {
     if (rp.loR && this.swingT < 0) rotateBoneAboutSide(rp.loR, m.root, elb);
     // rapsutus: vasen kyynärvarsi vatsan eteen, oikea käsi hieroo sitä
     if (scr > 0.001) {
-      const rub = Math.sin(rp.act.t * 17) * sstep01((rp.act.t - 0.6) / 0.3) * sstep01((rp.act.dur - 0.9 - rp.act.t) / 0.3);
+      const rub = Math.sin(rp.act.t * 15) * 1.6 * sstep01((rp.act.t - 0.6) / 0.3) * sstep01((rp.act.dur - 0.9 - rp.act.t) / 0.3);   // selvä hierova liike
       if (rp.upL) { rotateBoneAboutSide(rp.upL, m.root, -0.18 * scr); rotateBoneAboutSide(rp.upL, m.root, -0.12 * scr, 0, 1, 0); }
       if (rp.loL) { rotateBoneAboutSide(rp.loL, m.root, -1.35 * scr); rotateBoneAboutSide(rp.loL, m.root, -0.35 * scr, 0, 1, 0); }
       if (rp.upR) { rotateBoneAboutSide(rp.upR, m.root, (-0.42 + rub * 0.06) * scr); rotateBoneAboutSide(rp.upR, m.root, (0.45 + rub * 0.1) * scr, 0, 1, 0); }

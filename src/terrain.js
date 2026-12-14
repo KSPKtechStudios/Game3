@@ -265,9 +265,9 @@ export class Terrain {
 
   // Koivulehto: pieniä (50-150 m) laikkuja järvien ja lampien painanteiden tuntumassa, matalalla maalla
   lehtoMask(x, z) {
-    const n = this.nPocket(x * 0.0072 + 90, z * 0.0072 - 40) * 0.65 + this.nPocket(x * 0.019 - 20, z * 0.019 + 7) * 0.35;
-    if (n < 0.22) return 0;
-    const m = smooth(0.22, 0.4, n) * smooth(0.5, 2.2, this.depression(x, z)) * (1 - this.startArea(x, z));
+    const n = this.nPocket(x * 0.0042 + 90, z * 0.0042 - 40) * 0.78 + this.nPocket(x * 0.011 - 20, z * 0.011 + 7) * 0.22;
+    if (n < 0.02) return 0;
+    const m = smooth(0.02, 0.16, n) * Math.max(smooth(-0.25, 0.25, this.nLake(x * 0.0045 + 30, z * 0.0045 - 11)), this.lakeMask(x, z)) * (1 - this.startArea(x, z));   // järvikokoisten painanteiden seutu (laaja kohina, ei lampien pientä kohinaa -> yhtenäiset lehdot)
     return m;
   }
 
@@ -279,7 +279,7 @@ export class Terrain {
     if (h < 1.4 && this.river(x, z).near < 0.3 && this.isBeach(x, z)) return BIOME.RANTA;    // muut rannat ruohoa/metsää
     const mnt = this.mountainMask(x, z);
     if (mnt > 0.5 && h > 18) return BIOME.TUNTURI;
-    if (h < 9 && mnt < 0.2 && this.lehtoMask(x, z) > 0.5) return BIOME.LEHTO;
+    if (h < 12 && mnt < 0.2 && this.lehtoMask(x, z) > 0.5) return BIOME.LEHTO;
     const main = this.regions(x, z).a.biome;
     if (main === BIOME.NIITTY) return BIOME.NIITTY;
     if (main === BIOME.AARNI) return h < 40 && Math.hypot(x, z) > 70 ? BIOME.AARNI : BIOME.HAVU;

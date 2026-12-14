@@ -193,10 +193,13 @@
   #inv .slot canvas.ic, #inv .ghost canvas.ic { filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
   #inv .slot.sel canvas.ic, #inv .ghost.on canvas.ic { animation:invFlick 1.8s ease-in-out infinite; }
   #inv .slot.src canvas, #inv .slot.src .n { opacity:.45; }
-  #inv canvas.pop { animation:invPop .2s ease-out; }
-  #inv .slot.sel canvas.pop { animation:invPop .2s ease-out, invFlick 1.8s ease-in-out .2s infinite; }
-  @keyframes invPop { 0% { transform:scale(.95); } 60% { transform:scale(1.04); } 100% { transform:scale(1); } }
-  @keyframes invFlick { 0%,100% { filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) brightness(1); } 50% { filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) brightness(1.1); } }
+  #inv canvas.pop { animation:invPop .32s ease-out; }
+  #inv .slot.sel canvas.pop { animation:invPop .32s ease-out, invFlick 1.4s ease-in-out .32s infinite; }
+  /* siirretty esine: selvä ponnahdus ja kultainen välähdys (ennen tuskin näkyi) */
+  @keyframes invPop { 0% { transform:scale(.78); filter:brightness(1.9) drop-shadow(0 0 6px rgba(255,214,140,.95)); }
+    45% { transform:scale(1.16); filter:brightness(1.35) drop-shadow(0 0 4px rgba(255,214,140,.7)); }
+    75% { transform:scale(.97); } 100% { transform:scale(1); filter:none; } }
+  @keyframes invFlick { 0%,100% { filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) brightness(1); } 50% { filter:drop-shadow(0 0 4px rgba(255,210,130,.75)) brightness(1.28); } }
   #inv .n, #inv .hk { position:absolute; pointer-events:none; line-height:1; }
   #inv .slot.active .hk { color:#e2b878 !important; }
   #inv .ghost { position:fixed; left:-999px; top:0; pointer-events:none; display:none; transform:scale(1.04); opacity:.92; z-index:31; }
@@ -230,6 +233,8 @@
   #inv button.mk:hover:not(:disabled) { background:rgba(255,236,200,.1); }
   #inv button.mk:active:not(:disabled) { padding-top:2px; }
   #inv button.mk:disabled { background:rgba(16,9,4,.35); cursor:default; }
+  #inv button.mk { position:relative; }
+  #inv button.mk::before { content:''; position:absolute; left:0; top:0; bottom:0; width:calc(var(--p, 0) * 100%); background:rgba(214,170,96,.35); pointer-events:none; }
   #inv .tx { pointer-events:none; }
   #inv .tx.r { text-align:right; }
   #inv .row { display:flex; align-items:center; gap:8px; }
@@ -352,7 +357,7 @@
 <canvas id="game"></canvas>
 <div id="introvid" class="hidden"><video playsinline muted preload="auto"></video><div class="skip"></div></div>
 <div id="loadscr"><div class="lsin"><div class="lsbg"></div><div class="lslogo"></div><div class="lstip"></div>
-<canvas class="lsspin" width="64" height="64"></canvas></div></div>
+<canvas class="lsspin" width="34" height="34"></canvas></div></div>
 <div id="errbox" class="hidden"><b>Virhe – kerro tästä kehittäjälle (G = kevyt grafiikka):</b></div>
 
 <div id="hud" class="hidden">
@@ -397,7 +402,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.40.0</div>
+  <div class="ver">versio 0.41.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">

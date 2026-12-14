@@ -2,6 +2,27 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.41.0] — 2026-12-14
+### Lisätty
+- Maitohorsma (Blender-malli) ja villivadelma koivulehdon omana aluskasvikerroksenaan (ei vie paikkaa puilta); horsma heilahtaa läpi kuljettaessa.
+- Esineen valmistus kestää 2 s (napissa edistymispalkki); repun sulkeminen keskeyttää.
+- Peura ja hirvi syövät: kävelevät usein pensaan, varvikon, horsman tai puun juurelle, kääntyvät sitä kohti ja nyppivät pää maassa (nykäyksiä ja kiskaisuja), välillä pää nousee ja ne märehtivät.
+- Säikähdys: eläin nostaa ensin pään pystyyn ja jähmettyy hetkeksi (peura 0,5–1 s, hirvi 0,8–1,4 s), sitten pakenee. Peura loikkaa paetessaan välillä korkealle (etujalat alle, takajalat taakse).
+### Muutettu
+- Veden väreily korjattu perussyystä: aaltojen suunta seurasi tuulen suuntaa, joka kääntyy jatkuvasti (ja puuskissa hypäten). Koska aallon vaihe lasketaan maailman koordinaateista (satoja metrejä), pienikin suunnan muutos siirsi aaltoja satoja kierroksia sekunnissa. Nyt aaltojen suunta on kiinteä ja tuuli muuttaa vain voimakkuutta; vaahdon ja levän ajelehtiminen kertyy tasaisesti.
+- Kasvit eivät enää heilu, kun pelaaja seisoo paikallaan niiden keskellä: heilahtelu vain liikkuessa ja tyyntyy pysähtyessä.
+- Isot pensaat (vadelma, pajupuska) eivät taitu eivätkä heilahtele läpi kuljettaessa, vain tuulessa.
+- Pensaiden oksat ja lehdet huojuvat tuulessa yhdessä (ennen lehtien huojunta oli 55-kertainen oksiin nähden).
+- Rintauinnin vauhti sykkii vedon mukana (potkun jälkeen nopea liuku, joka hiipuu; sisäveto työntää; jalkojen palautuksessa lähes pysähtyy), vedessä vastus hidastaa pehmeästi.
+- Tyvisammal: vain osassa puista (kuusi 20 %, mänty 15 %, koivu 12 %) ja silloinkin 1–3 pyöreänä, pikselöitynä rykelmänä juurella. Risuissa ei sammalta.
+- Latausmerkki karkeampaa pikselitaidetta (34 px).
+- Hukkuminen vie elinvoimaa tasaisin iskuin (5 pistettä sekunnin välein) eikä luku valu jatkuvasti.
+- Hirvi suurempi (koko 1,25–1,42) ja raskaampi: hitaampi käynti pitkin askelin, pakoon raskas ravi jalat korkealla. Peura hitaampi (käynti 0,9, pako 8,4 m/s) pidemmin askelin.
+- Koivulehtoja enemmän ja isompina (noin 13 % maasta, laikut jopa 100–150 m), saniaiset tiheämpiä ja isompia, vadelmissa enemmän ja kirkkaampia marjoja.
+- Tervalepällä oma tumma, pohjalta uurteinen kaarna ja tummat pyöreät lehdet.
+- Repussa siirretyn esineen ponnahdus ja kultainen välähdys selvästi näkyvämpiä.
+- Joutilaat liikkeet vuorottelevat: rapsutus tulee vähintään joka toisella kerralla, sama liike ei toistu peräkkäin; rapsutus pidempi ja selvempi.
+
 ## [0.40.0] — 2026-12-14
 ### Muutettu
 - Peuralla ja hirvellä on uudet mallit valmiista malleista (peura: Sketchfab "Deer (Non-Commercial)", CC BY-NC 4.0; hirvi: low poly -hirvi). Molemmat on tarkoituksella yksinkertaistettu (peura 34 000 → noin 1 150 kolmiota, hirvi noin 2 000 → 1 100) ja tekstuuri on tehty pikselitaiteeksi (128 px, rajattu paletti), jotta ne sopivat pelin tyyliin. Peuralle on tehty sarvet, ja hirven vihaiset silmät on maalattu tummiksi eläimen silmiksi. Luuranko on tehty uudelleen pelin oman eläinanimaation mukaiseksi (käynti, ravi, laukka, laidunnus, katse).

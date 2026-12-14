@@ -558,9 +558,9 @@ export class InvUI {
         this.drawIcon(this.cr.ic, r.out);
         this.txt(this.cr.nm, ITEMS[r.out].name + (r.n > 1 ? ' ×' + r.n : ''), 'b', C.text);
         this.renderNeed(this.cr.need, r);
-        const can = inv.canCraft(r);
+        const can = inv.canCraft(r) && !this.making;
         this.btn.disabled = !can;
-        this.txt(this.btn, 'Valmista', 't', can ? '#f0d8a8' : '#7a6a58');
+        this.txt(this.btn, this.making ? 'Valmistetaan…' : 'Valmista', 't', can || this.making ? '#f0d8a8' : '#7a6a58');
       } else {
         this.drawIcon(this.cr.ic, null);
         this.txt(this.cr.nm, '', 'n');
@@ -764,10 +764,31 @@ export class InvUI {
     this.sel = null; this.tick(false); this.render();
   }
 
+  // Valmistus kestää hetken (2 s, napissa edistymispalkki), joten esineitä ei voi tehdä kerralla valtavia määriä
   craft() {
     const r = RECIPES[this.recipe], inv = this.inv;
-    if (!inv.knows(r)) return;
+    if (!inv.knows(r) || this.making) return;
     if (!inv.hasAll(r.need)) { this.g.ui.toast('Aineet eivät riitä.', 'bad'); return; }
+    const T = 2000, t0 = performance.now();
+    this.making = { r, t0 };
+    this.snd('klikkaus');
+    this.render(true);
+    const step = () => {
+      if (!this.making) return;
+      if (!this.open) { this.making = null; this.btn.style.removeProperty('--p'); return; }   // reppu suljettiin: keskeytyy
+      const p = Math.min(1, (performance.now() - t0) / T);
+      this.btn.style.setProperty('--p', p.toFixed(3));
+      if (p < 1) { requestAnimationFrame(step); return; }
+      this.making = null;
+      this.btn.style.removeProperty('--p');
+      this.finishCraft(r);
+    };
+    requestAnimationFrame(step);
+  }
+
+  finishCraft(r) {
+    const inv = this.inv;
+    if (!inv.hasAll(r.need)) { this.g.ui.toast('Aineet eivät riitä.', 'bad'); this.render(true); return; }
     const at = inv.craft(r);
     if (at < 0) { this.g.ui.toast('Reppu on täynnä.', 'bad'); return; }
     this.pop(at);

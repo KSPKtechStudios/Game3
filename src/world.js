@@ -24,9 +24,10 @@ export const TYPES = {
   haarakoivu: { geo: 'birchK', lod: 'birchKLod', mats: ['birchBark', 'birchLeaves'], r: 0.36, hp: 4, drop: ['puu', 3], tree: true, top: 9, birch: true },
   // Koivulehto: ohut nuori koivu, tervaleppä ja pajupuska rannoilla, villivadelma aluskasvina
   ohutkoivu: { geo: 'ohutkoivu', lod: 'ohutkoivuLod', mats: ['birchBark', 'birchLeaves'], r: 0.14, hp: 2, drop: ['puu', 1], tree: true, top: 8, birch: true },
-  tervaleppa: { geo: 'tervaleppa', lod: 'tervaleppaLod', mats: ['bark', 'birchLeaves'], r: 0.3, hp: 3, drop: ['puu', 2], tree: true, top: 8, dark: true },
-  pajupuska: { geo: 'pajupuska', mats: ['shrubBirchBark', 'bushLeaves'], r: 0 },
-  vadelma: { geo: 'vadelma', mats: ['shrubBark', 'bushLeaves', 'berryRed'], r: 0, pick: ['vadelma', 3] },
+  tervaleppa: { geo: 'tervaleppa', lod: 'tervaleppaLod', mats: ['alderBark', 'alderLeaves'], r: 0.3, hp: 3, drop: ['puu', 2], tree: true, top: 8, dark: true },
+  horsma: { geo: 'horsma', mats: ['horsmaStem', 'horsmaLeaf', 'horsmaFlower'], r: 0, sink: 0 },   // maitohorsma: heilahtaa läpi kuljettaessa
+  pajupuska: { geo: 'pajupuska', mats: ['bigShrubBirchBark', 'bigBushLeaves'], r: 0 },
+  vadelma: { geo: 'vadelma', mats: ['bigShrubBark', 'bigBushLeaves', 'berryRed'], r: 0, pick: ['vadelma', 3] },
   manty: { geo: 'pine', lod: 'pineLod', mats: ['pineBark', 'pineTufts'], r: 0.36, hp: 4, drop: ['puu', 3], tree: true, top: 11 },
   honka: { geo: 'honka', lod: 'honkaLod', mats: ['pineBark', 'pineTufts'], r: 0.55, hp: 6, drop: ['puu', 5], tree: true, top: 28 },
   aarnikuusi: { geo: 'bigSpruce', lod: 'bigSpruceLod', mats: ['bark', 'spruceCards', 'naava'], r: 0.6, hp: 6, drop: ['puu', 5], tree: true, top: 26 },
@@ -34,7 +35,7 @@ export const TYPES = {
   kivi: { geo: 'rock', mats: ['rock'], r: 0.85, hp: 4, drop: ['kivi', 2], rock: true },
   mustikka: { geo: 'bush', mats: ['berryBlue', 'blueberryLeaves'], r: 0, pick: ['mustikka', 3] },
   // Maasta poimittavat: risut ja pikkukivet (pelin alku: niistä ensimmäinen kirves ja vasara)
-  risu: { geo: 'risu', mats: ['bark'], r: 0, sink: 0.005, pick: ['puu', 1] },
+  risu: { geo: 'risu', mats: ['twigBark'], r: 0, sink: 0.005, pick: ['puu', 1] },
   kelorisu: { geo: 'risu', mats: ['keloBark'], r: 0, sink: 0.005, pick: ['puu', 1] },   // kuivunut harmaa oksa
   pikkukivi: { geo: 'pebble', mats: ['shoreRock'], r: 0, sink: 0.02, pick: ['kivi', 1] },
   lakka: { geo: 'lakka', mats: ['cloudberryStem', 'cloudberryLeaves', 'berryOrange'], r: 0, pick: ['lakka', 2] },
@@ -78,7 +79,7 @@ const TABLE = {
   [BIOME.RANTA]: [['manty', 0.02], ['kivi', 0.03], ['risu', 0.01], ['pikkukivi', 0.05]],
   [BIOME.TUNTURI]: [['kivi', 0.05], ['koivu', 0.015], ['risu', 0.004], ['pikkukivi', 0.03]],
   [BIOME.MERI]: [],
-  [BIOME.LEHTO]: [['ohutkoivu', 0.72], ['koivu', 0.05], ['vadelma', 0.12], ['pensas', 0.02], ['risu', 0.02], ['pikkukivi', 0.01], ['sieni', 0.01], ['kanto', 0.006]],
+  [BIOME.LEHTO]: [['ohutkoivu', 0.72], ['koivu', 0.05], ['vadelma', 0.06], ['pensas', 0.02], ['risu', 0.02], ['pikkukivi', 0.01], ['sieni', 0.01], ['kanto', 0.006]],
   [BIOME.JARVI]: [],
 };
 
@@ -146,7 +147,7 @@ export class World {
       birchH: M.treeModels.hieskoivu || M.makeBirch(), birchHLod: M.treeModels.hieskoivu_lod || M.makeBirch(),
       ohutkoivu: M.treeModels.ohutkoivu || M.makeBirch(), ohutkoivuLod: M.treeModels.ohutkoivu_lod || M.makeBirch(),
       tervaleppa: M.treeModels.tervaleppa || M.makeBirch(), tervaleppaLod: M.treeModels.tervaleppa_lod || M.makeBirch(),
-      vadelma: M.treeModels.vadelma || M.makeBush(0x3a5a2a), pajupuska: M.treeModels.pajupuska || M.makeBush(0x4a6a3a),
+      vadelma: M.treeModels.vadelma || M.makeBush(0x3a5a2a), horsma: M.treeModels.horsma || M.makeBush(0xc0508a), pajupuska: M.treeModels.pajupuska || M.makeBush(0x4a6a3a),
       birchK: M.treeModels.haarakoivu || M.makeBirch(), birchKLod: M.treeModels.haarakoivu_lod || M.makeBirch(), pine: M.treeModels.manty || M.makePine(), rock: M.makeRock(), lilypads: M.makeLilyPads(),
       bush: M.treeModels.mustikka || M.makeBush(0x2a3a9a), lakka: M.treeModels.lakka || M.makeBush(0xf09a2a),
       shoreStones: M.makeShoreStones(3), kelo: M.treeModels.kelo || M.makeLog(), log: M.treeModels.lahopuu || M.makeLog(), stump: M.treeModels.kanto || M.makeLog(), rootplate: M.treeModels.juurakko || M.makeRock(),
@@ -383,6 +384,24 @@ export class World {
       if (h < -1.35) continue;
       const b = T.biome(x, z, h);
       let acc = 0, type = null;
+      // Koivulehdon aluskasvillisuus omana kerroksenaan (ei vie paikkaa puilta): horsmaa ja villivadelmaa tiheästi
+      if (b === BIOME.LEHTO && h > 0.5) {
+        const ru = hash2(gx, gz, seed + 71);
+        const ut = ru < 0.3 ? 'horsma' : ru < 0.48 ? 'vadelma' : null;
+        const uid = gx + ':' + gz + ':u';
+        if (ut && !this.removed.has(uid)) {
+          const ux = gx * CELL + hash2(gx, gz, seed + 72) * CELL, uz = gz * CELL + hash2(gx, gz, seed + 73) * CELL, uh = T.height(ux, uz);
+          if (uh > 0.5 && T.normal(ux, uz).y > 0.85) {
+            const us = ut === 'horsma' ? 0.8 + hash2(gx, gz, seed + 74) * 0.5 : 0.9 + hash2(gx, gz, seed + 74) * 0.7;
+            q.setFromAxisAngle(up, hash2(gx, gz, seed + 75) * Math.PI * 2);
+            m4.compose(p3.set(ux, uh - 0.05, uz), q, s3.set(us, us * (0.85 + hash2(gx, gz, seed + 76) * 0.3), us));
+            const tt = 0.88 + hash2(gx, gz, seed + 77) * 0.24;
+            const uit = { type: ut, x: ux, y: uh, z: uz, r: 0, hp: 1, id: uid, alive: true };
+            (lists[ut] ||= []).push({ m: m4.clone(), c: new THREE.Color(tt, tt, tt * 0.95), item: uit });
+            items.push(uit);
+          }
+        }
+      }
       // Rantakasvillisuus järvien, lampien ja jokien rantavedessä VYÖHYKKEINÄ: laaja kohina valitsee kohdat, joissa
       // kasvusto on (matalat, loivat poukamat), ja niissä kimppuja on tiheästi (jopa 4 / ruutu). Toinen kohina päättää,
       // onko vyöhyke ruovikkoa vai osmankäämikköä; välissä sekakasvustoa. Lumpeet omina lauttoinaan syvemmällä.
@@ -507,7 +526,7 @@ export class World {
       if (type === 'lakka') { s = 1.9 + hash2(gx, gz, seed + 3) * 0.5; sy = s; }
       if (type === 'matas') { s = 0.8 + hash2(gx, gz, seed + 3) * 1.0; sy = s * 0.8; }
       if (type === 'ohutkoivu') { s = 0.8 + hash2(gx, gz, seed + 3) * 0.55; sy = s * (0.92 + hash2(gx, gz, seed + 5) * 0.2); }
-      if (type === 'tervaleppa') { s = 0.8 + hash2(gx, gz, seed + 3) * 0.5; sy = s; tint.multiply(new THREE.Color(0.62, 0.78, 0.62)); }
+      if (type === 'tervaleppa') { s = 0.8 + hash2(gx, gz, seed + 3) * 0.5; sy = s; }
       if (type === 'pajupuska') { s = 0.8 + hash2(gx, gz, seed + 3) * 0.7; sy = s * (0.85 + hash2(gx, gz, seed + 5) * 0.3); tint.multiply(new THREE.Color(0.95, 1.08, 0.9)); }
       if (type === 'vadelma') { s = 0.9 + hash2(gx, gz, seed + 3) * 0.7; sy = s * (0.85 + hash2(gx, gz, seed + 5) * 0.3); }
       if (b === BIOME.LEHTO && type === 'koivu' || b === BIOME.LEHTO && (type === 'hieskoivu' || type === 'haarakoivu')) { s *= 1.12; sy = s; }   // lehdon harvat vanhat koivut isompia

@@ -255,9 +255,9 @@ class Game {
         <path d="${arm}" stroke="#2a1a0c" stroke-width="5.4" fill="none"/><path d="${arm}" stroke="#e8c27a" stroke-width="2" fill="none"/>
         <path d="M-9-47Q0-43 9-47" stroke="#120c07" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M-9-47Q0-43 9-47" stroke="#d8ac62" stroke-width="3.4" fill="none" stroke-linecap="round"/>
         <path d="M0-45V-33M-5-38H5" stroke="#120c07" stroke-width="6.5"/><path d="M0-45V-33M-5-38H5" stroke="#d8ac62" stroke-width="3.6"/></g>`).join('');
-      // pikselitaidetta: solmu piirretään pieneksi (64 px) kahdeksassa kiertokulmassa (4-kertainen symmetria -> 90° riittää),
+      // pikselitaidetta: solmu piirretään pieneksi (34 px) kahdeksassa kiertokulmassa (4-kertainen symmetria -> 90° riittää),
       // värit lukitaan viiteen sävyyn ja reunat terävöitetään; kuvat vaihtuvat porrastetusti (ei sumeaa pyöritystä)
-      const sp = el.querySelector('.lsspin'), N = 64, FR = 8;
+      const sp = el.querySelector('.lsspin'), N = 34, FR = 8;
       const PAL = [[18, 12, 7], [216, 172, 98], [42, 26, 12], [232, 194, 122], [224, 180, 106]];
       const frames = [];
       const mk = (i) => new Promise((res) => {

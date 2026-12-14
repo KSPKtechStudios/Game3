@@ -45,6 +45,7 @@ import tervaleppaGlb from '../assets/models/tervaleppa.glb';
 import tervaleppaLod from '../assets/models/tervaleppa_lod.glb';
 import vadelmaGlb from '../assets/models/vadelma.glb';
 import pajupuskaGlb from '../assets/models/pajupuska.glb';
+import horsmaGlb from '../assets/models/horsma.glb';
 import pelaajaGlb from '../assets/models/pelaaja.glb';
 import pelaajaRpGlb from '../assets/models/pelaaja_rp.glb';
 
@@ -53,7 +54,7 @@ export const treeModels = {};
 const GLBS = {
   kuusi: [kuusiGlb, 'spruce'], aarnikuusi: [aarnikuusiGlb, 'spruce'], manty: [mantyGlb, 'pine'], honka: [hankaGlb, 'pine'],
   koivu: [koivuGlb, 'pine'], koivu_lod: [koivuLod, 'pine'], hieskoivu: [hieskoivuGlb, 'pine'], hieskoivu_lod: [hieskoivuLod, 'pine'], haarakoivu: [haarakoivuGlb, 'pine'], haarakoivu_lod: [haarakoivuLod, 'pine'],
-  ohutkoivu: [ohutkoivuGlb, 'pine'], ohutkoivu_lod: [ohutkoivuLod, 'pine'], tervaleppa: [tervaleppaGlb, 'pine'], tervaleppa_lod: [tervaleppaLod, 'pine'], vadelma: [vadelmaGlb, 'pine'], pajupuska: [pajupuskaGlb, 'pine'],
+  ohutkoivu: [ohutkoivuGlb, 'pine'], ohutkoivu_lod: [ohutkoivuLod, 'pine'], tervaleppa: [tervaleppaGlb, 'pine'], tervaleppa_lod: [tervaleppaLod, 'pine'], vadelma: [vadelmaGlb, 'pine'], pajupuska: [pajupuskaGlb, 'pine'], horsma: [horsmaGlb, 'pine'],
   mustikka: [mustikkaGlb, 'pine'], lakka: [lakkaGlb, 'pine'],
   kelo: [keloGlb, 'solid'], kanto: [kantoGlb, 'solid'], lahopuu: [lahopuuGlb, 'solid'], juurakko: [juurakkoGlb, 'solid'], keko: [kekoGlb, 'solid'],
   sienet: [sienetGlb, 'solid'], matas: [matasGlb, 'solid'], kataja: [katajaGlb, 'pine'], pensas: [pensasGlb, 'pine'],

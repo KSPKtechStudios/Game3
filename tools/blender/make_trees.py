@@ -965,12 +965,43 @@ def vadelma(name, seed):
         for f in (0.35, 0.5, 0.65, 0.8, 0.92, 1.0):
             p = base.lerp(mid, min(1, f / 0.55)) if f < 0.55 else mid.lerp(tip, (f - 0.55) / 0.45)
             clump(fb, p + Vector((math.cos(a), math.sin(a), 0)) * 0.08, rng.uniform(0.34, 0.5), rng, 2)
-            if f in (0.65, 0.92) and rng.random() < 0.7:
-                sphere_at(bb, p + Vector((math.cos(a) * 0.1, math.sin(a) * 0.1, -0.1)), 0.028, rng, 6, 4)
+            # marjatertut: useita isoja marjoja lehtien ulkopuolella (erottuvat pensaasta)
+            if f >= 0.5 and rng.random() < 0.85:
+                side = Vector((math.cos(a + 1.4), math.sin(a + 1.4), 0)) * rng.choice([-1, 1])
+                for q in range(rng.randint(2, 3)):
+                    off = Vector((math.cos(a), math.sin(a), 0)) * rng.uniform(0.16, 0.26) + side * rng.uniform(0.0, 0.14) - UP * rng.uniform(0.02, 0.16)
+                    sphere_at(bb, p + off, rng.uniform(0.036, 0.046), rng, 4, 3)
     tb.finish('trunk', 'bark')
     fb.finish('foliage', 'leaves')
     bb.finish('extra', 'berry')
     export(name, tb.tris + fb.tris + bb.tris, False)
+
+
+def horsma(name, seed):
+    """Maitohorsma (~1,4 m): 7 pystyä vartta, kapeat lehdet kortteina varren ympärillä, latvassa vaaleanpunainen
+    kukkatähkä (alhaalta auenneita kukkia, kärki nupuilla)."""
+    rng = random.Random(seed)
+    reset()
+    tb, fb, kb = Builder(), Builder(), Builder()
+    for k in range(7):
+        a = rng.uniform(0, math.tau); r = rng.uniform(0.0, 0.32)
+        base = Vector((math.cos(a) * r, math.sin(a) * r, 0))
+        H = rng.uniform(1.0, 1.55)
+        lean = Vector((rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08), 0))
+        top = base + UP * H + lean
+        tube(tb, [base, base.lerp(top, 0.5), top], [0.012, 0.009, 0.005], 4, v_scale=0.5, u_repeat=0.5)
+        for j in range(7):   # lehdet: kapeat, vinosti ylös
+            t = 0.12 + 0.62 * j / 6
+            c = base.lerp(top, t)
+            cross_card(fb, c, rng.uniform(0.16, 0.24) * (1.1 - t * 0.5), rng.uniform(0.22, 0.32) * (1.1 - t * 0.5), rng.uniform(0, math.pi), rng.uniform(0.5, 0.9))
+        for j in range(12):  # kukkatähkä
+            t = j / 11
+            c = top - UP * (0.42 * (1 - t)) + Vector((math.cos(j * 2.4), math.sin(j * 2.4), 0)) * 0.05 * (1 - t * 0.7)
+            sphere_at(kb, c, 0.032 * (1 - t * 0.55), rng, 5, 3)
+    tb.finish('trunk', 'bark')
+    fb.finish('foliage', 'leaves')
+    kb.finish('extra', 'berry')
+    export(name, tb.tris + fb.tris + kb.tris, False)
 
 
 def pajupuska(name, seed):
@@ -1174,6 +1205,6 @@ if __name__ == '__main__':
     for n, f, sd in [('mustikka', mustikka, 41), ('lakka', lakka, 42), ('kanto', kanto, 52), ('lahopuu', maapuu, 63),
                      ('juurakko', juurakko, 53), ('keko', keko, 54), ('sienet', sienet, 55), ('matas', matas, 56), ('kataja', kataja, 57),
                      ('pensas', pensas, 58), ('tupas', tupas, 59), ('varpu', varpu, 60), ('osmankaami', osmankaami, 61), ('ruoko', ruoko, 62), ('risu', risu, 64),
-                     ('vadelma', vadelma, 65), ('pajupuska', pajupuska, 66)]:
+                     ('vadelma', vadelma, 65), ('pajupuska', pajupuska, 66), ('horsma', horsma, 67)]:
         if want(n): f(n, sd)
     if want('kelo'): kelo('kelo', 13, 51)

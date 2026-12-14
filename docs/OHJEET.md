@@ -395,3 +395,21 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      "huonontaa" low poly -muotoon ja tehdä sille hyvä pikselitaide.
 153. Hirvi (low poly -hirvi): tätäkin mallia pitää vähän tahallaan huonontaa ja tehdä pikselitaide, lisäksi ottaa pois
      ne ihan erikoiset vihaiset silmät.
+154. Kasvit jäävät koko ajan heilumaan, kun pelaaja on niiden päällä. Rintauinti ei edelleenkään ole oikeanlainen: hahmo
+     ikään kuin liukuu eteenpäin. Aallot väreilevät edelleen, aaltofysiikassa täytyy olla jokin perustavanlaatuinen ongelma.
+     Isojen vadelma- ja pajupuskien ei tarvitse taittua eikä heilua, kun niiden läpi tallotaan. Puiden vihreä sammal on
+     huonolaatuista, eikä sitä tarvita noin paljon: vain satunnaisesti puun juurelle ryppäinä. Latausnäytön neliösymboli on
+     vieläkin liian tarkkaa pikselitaidetta. Kun pelaaja kuolee tai hukkuu, elinvoiman luku ei saa valua silmissä alas, vaan
+     esimerkiksi hukkuessa ja vihollisten lyödessä lähtee aina tietty määrä kerralla, esim. 5 pistettä. Hirvien
+     kävelyanimaatio on huono ja liian nopea; hirvi on suuri ja massiivinen, sen poisjuoksu on raskasta jolkotusta ja jalat
+     nousevat korkealle. Hirvet ovat liian pieniä. Peuratkin ovat turhan vikkeliä; peurat juoksevat ja välillä loikkivat pois,
+     ja säikähtäessään ne nostavat ensin pään pystyyn ja jähmettyvät hetkeksi.
+155. Esineiden valmistus kestää hetken, pari sekuntia, ettei niitä voi spämmiä valtavia määriä.
+156. Koivulehtoja on maailmassa liian vähän ja ne ovat liian pieniä. Saniaisia ja horsmia ei ole tarpeeksi, vadelmat eivät
+     erotu pensaasta tarpeeksi eikä niitä ole tarpeeksi.
+157. Tervaleppä kaipaa paremmat tekstuurit. Jos peurassa tuli mukana syömisanimaatio, hyödynnä sitä: ne syövät usein maata,
+     puskia tai puunjuuria.
+158. Tuulessa pensaille käy niin, että oksat jäävät pystyyn mutta lehdet taipuvat, ei hyvä.
+159. Kun esineitä vetää repussa, pientä välkettä ja ponnahdusta ei oikeastaan näe; efektit saavat olla voimakkaammat.
+160. Miksei ukko enää rapsuta kättä? Jostain syystä tulee vain se tylsistynyt animaatio; kumpaakin tarvitaan.
+161. Jänis (Sketchfab Rabbit Rigged, juoksuanimaatio valmiina) esim. lehtobiomiin: mallin huononnus ja pikselitaide.

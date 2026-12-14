@@ -118,7 +118,7 @@ const COMP_FS = COMMON + `
   uniform mat4 viewProj; uniform float time; uniform float aoStrength; uniform float ssr;
   uniform sampler2D tRefl; uniform sampler2D tReflDepth; uniform mat4 reflViewProj; uniform mat4 reflProjInv; uniform mat4 reflCamWorld; uniform vec3 reflCamPos; uniform float planar;
   uniform vec3 fogColor; uniform vec3 fogSun; uniform float fogDensity; uniform float mist; uniform float bog; uniform float heat;
-  uniform sampler2D waveTex; uniform vec2 waveOrigin; uniform float waveSize; uniform float waveActive; uniform float windAmt; uniform vec2 windDir;
+  uniform sampler2D waveTex; uniform vec2 waveOrigin; uniform float waveSize; uniform float waveActive; uniform float windAmt; uniform vec2 windDir; uniform vec2 waveDir; uniform vec2 foamOff; uniform vec2 algaeOff;
   uniform sampler2D bogTex; uniform vec2 bogOrigin; uniform float bogSize;
   float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
   float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -152,7 +152,9 @@ const COMP_FS = COMMON + `
   // Tuulen nostamat aallot: komponentit tuulen suunnan ympärillä, syvän veden dispersio w = sqrt(g k)
   // (pitkät aallot kulkevat nopeammin). Voimakkuus tuulen mukaan; lyhyet väreet häivytetään kaukana.
   vec2 waveGrad(vec2 p, float foot, float dist){
-    vec2 wd = normalize(windDir + vec2(1e-4, 0.0));
+    // Aaltojen suunta on kiinteä: jos suunta seuraisi tuulta, vaihe dot(d, p) * k muuttuisi kaukana origosta (p satoja
+    // metrejä) satoja radiaaneja sekunnissa tuulen kääntyessä -> pinta väreili levottomasti. Tuuli muuttaa vain voimakkuutta.
+    vec2 wd = waveDir;
     float amp = 0.3 + windAmt * 1.4;                                     // tyynellä väreitä, myrskyllä kunnon aallokko
     vec2 g = vec2(0.0);
     // järven tuuliaallokko on lyhyttä (lyhyt pyyhkäisymatka): pisin aalto ~5 m, ei meren 15 m mainingit
@@ -315,7 +317,7 @@ const COMP_FS = COMMON + `
       float shore = (1.0 - smoothstep(0.0, 0.16, under)) * (0.45 + 0.35 * sin(P.x * 0.9 + time * 0.7) * sin(P.z * 0.8 - time * 0.5));
       // Vaahtopäät (Valheimin tapaan): tuulella aaltojen mukana kulkevia pehmeitä, laikukkaita vaahtolauttoja,
       // reunoilta hienosti pikselöityjä; myrskyllä paljon, tyynellä ei lainkaan
-      vec2 wcp = P.xz - windDir * time * 0.45;
+      vec2 wcp = P.xz - foamOff;   // ajelehtiminen kertyy CPU:lla (time * windDir hyppisi tuulen kääntyessä)
       float wcN = vnoise(wcp * 0.22) * 0.55 + vnoise(wcp * 0.8 + 13.0) * 0.3 + vnoise(wcp * 2.6 - 5.0) * 0.15;
       float crest = smoothstep(0.74 - windAmt * 0.35, 0.92, wcN) * smoothstep(0.12, 0.5, windAmt) * smoothstep(0.6, 3.0, under) * (1.0 - bw) * 0.7;
       float famt = clamp(max(max(fm * 1.15, shore * windAmt * 0.8 * (1.0 - bw)), crest), 0.0, 1.0);   // tyynellä eikä suolla rantavaahtoa
@@ -324,7 +326,7 @@ const COMP_FS = COMMON + `
       col = mix(col, foamCol * mix(1.0, 1.25, fm), px * mix(0.35, 0.9, famt));   // pelaajan kuohu vahvempana ja kirkkaampana
       // suoveden pinnalla levää ja limaskaa pikselilauttoina (ajelehtii hitaasti tuulen mukana)
       if (bw > 0.01) {
-        vec2 ap = P.xz + windDir * time * 0.02;
+        vec2 ap = P.xz + algaeOff;
         float scumN = vnoise(ap * 0.3) * 0.6 + vnoise(ap * 1.1 + 7.0) * 0.4;
         float scum = smoothstep(0.55, 0.8, scumN) * bw;
         float apx = mix(step(1.0 - scum * 0.8, hash12(floor(ap * 28.0) + 5.0)), scum * 0.8, smoothstep(10.0, 28.0, tw));
@@ -432,7 +434,7 @@ export class Post {
       viewProj: { value: new THREE.Matrix4() }, time: { value: 0 }, aoStrength: { value: 0.35 }, ssr: { value: 1 },
       tRefl: { value: this.rtRefl.texture }, tReflDepth: { value: this.rtRefl.depthTexture }, reflViewProj: { value: new THREE.Matrix4() }, reflProjInv: { value: new THREE.Matrix4() }, reflCamWorld: { value: new THREE.Matrix4() }, reflCamPos: { value: new THREE.Vector3() }, planar: { value: 0 },
       fogColor: { value: new THREE.Color() }, fogSun: { value: new THREE.Color() }, fogDensity: { value: 0.005 }, mist: { value: 0.2 }, bog: { value: 0 }, heat: { value: 0 }, bogTex: { value: null }, bogOrigin: { value: new THREE.Vector2(1e9, 1e9) }, bogSize: { value: 384 },
-      windAmt: { value: 0 }, windDir: { value: new THREE.Vector2(1, 0) }, waveTex: { value: null }, waveOrigin: { value: new THREE.Vector2(1e9, 1e9) }, waveSize: { value: 25.6 }, waveActive: { value: 0 },
+      windAmt: { value: 0 }, windDir: { value: new THREE.Vector2(1, 0) }, waveDir: { value: new THREE.Vector2(0.94, 0.34) }, foamOff: { value: new THREE.Vector2() }, algaeOff: { value: new THREE.Vector2() }, waveTex: { value: null }, waveOrigin: { value: new THREE.Vector2(1e9, 1e9) }, waveSize: { value: 25.6 }, waveActive: { value: 0 },
       lightDir: { value: new THREE.Vector3() }, lightColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() }, sunSpread: { value: 5 },
       halfRes: { value: new THREE.Vector2(hw, hh) }, near: { value: 0.1 }, far: { value: 800 },
     });
@@ -567,6 +569,9 @@ export class Post {
     cu.fogDensity.value = sky.fogDensity; cu.mist.value = sky.mist; cu.bog.value = sky.bog || 0; cu.heat.value = sky.heat || 0;
     const wv = this.waves;
     cu.windAmt.value = windState.value.z; cu.windDir.value.set(windState.value.x, windState.value.y);
+    const fdt = Math.min(0.1, Math.max(0, sky.elapsed - (this._fT ?? sky.elapsed))); this._fT = sky.elapsed;
+    cu.foamOff.value.x = (cu.foamOff.value.x + windState.value.x * 0.45 * fdt) % 1000; cu.foamOff.value.y = (cu.foamOff.value.y + windState.value.y * 0.45 * fdt) % 1000;
+    cu.algaeOff.value.x = (cu.algaeOff.value.x + windState.value.x * 0.02 * fdt) % 1000; cu.algaeOff.value.y = (cu.algaeOff.value.y + windState.value.y * 0.02 * fdt) % 1000;
     if (this.bogMap) { cu.bogTex.value = this.bogMap.tex; cu.bogOrigin.value.copy(this.bogMap.origin); cu.bogSize.value = this.bogMap.size; }
     if (wv) { cu.waveTex.value = wv.tex; cu.waveOrigin.value.copy(wv.origin); cu.waveSize.value = wv.size; cu.waveActive.value = wv.active; }
     cu.lightDir.value.copy(lightDir); cu.lightColor.value.copy(lightCol);

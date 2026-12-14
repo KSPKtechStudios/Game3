@@ -32,7 +32,8 @@ const tpP = new Float32Array(TP_N * TP_N), tpA = new Float32Array(TP_N * TP_N), 
 const tpData = new Uint8Array(TP_N * TP_N * 4);
 const trampleTex = new THREE.DataTexture(tpData, TP_N, TP_N, THREE.RGBAFormat);
 trampleTex.magFilter = trampleTex.minFilter = THREE.LinearFilter; trampleTex.needsUpdate = true;
-export const trampleMap = { tex: { value: trampleTex }, origin: { value: new THREE.Vector2(-1e5, -1e5) }, size: { value: TP_SIZE } };
+export const trampleMap = { tex: { value: trampleTex }, origin: { value: new THREE.Vector2(-1e5, -1e5) }, size: { value: TP_SIZE }, move: { value: 0 } };
+let mvLast = null;
 let tpLast = null, tpDirX = 0, tpDirZ = 1, tpWrite = 0;
 export function updateTrample(x, z, dt, onGround) {
   const o = trampleMap.origin.value;
@@ -51,6 +52,13 @@ export function updateTrample(x, z, dt, onGround) {
       }
     }
     o.set(nx, nz);
+  }
+  // pelaajan liike (0..1, pehmennetty): heiluminen vain kun kuljetaan kasvien läpi, paikallaan seistessä tyyntyy
+  if (dt > 0) {
+    const sp = mvLast ? Math.hypot(x - mvLast[0], z - mvLast[1]) / dt : 0;
+    mvLast = [x, z];
+    const tgt = Math.min(1, Math.max(0, (sp - 0.3) / 1.7));
+    trampleMap.move.value += (tgt - trampleMap.move.value) * Math.min(1, dt * (tgt > trampleMap.move.value ? 6 : 1.6));
   }
   // hiipuminen
   const k = dt / TP_FADE, ka = dt / BP_FADE;
@@ -132,8 +140,8 @@ export function bushTrampleGLSL(maxAng, shake, maxS = 0, swayOnly = false) {
             vec2 dir = l > 0.05 ? d / l : normalize(vec2(fract(bw.x * 7.31) - 0.5, fract(bw.z * 5.17) - 0.5) + 1e-4);
             ${swayOnly
               // jäykät korret (järviruoko, osmankäämi): ei kallistu jalan alle, vaan heilahtelee läpi kuljettaessa ja tyyntyy
-              ? 'float ang = sin(uTime * 6.0 + bw.x * 3.0 + bw.z * 2.0) * pr * 0.16 + sin(uTime * 10.0 + bw.z * 4.0) * pr * 0.05;'
-              : `float ang = pr * ${maxAng.toFixed(3)} + sin(uTime * 9.0 + bw.x * 3.0 + bw.z * 2.0) * pr * (1.0 - pr) * ${(shake * 2).toFixed(3)};`}
+              ? 'float ang = (sin(uTime * 6.0 + bw.x * 3.0 + bw.z * 2.0) * pr * 0.16 + sin(uTime * 10.0 + bw.z * 4.0) * pr * 0.05) * uTrampleMove;'
+              : `float ang = pr * ${maxAng.toFixed(3)} + sin(uTime * 9.0 + bw.x * 3.0 + bw.z * 2.0) * pr * (1.0 - pr) * ${(shake * 2).toFixed(3)} * uTrampleMove;`}
             vec3 k = vec3(dir.y, 0.0, -dir.x);
             vec4 wv = tm * vec4(transformed, 1.0);
             vec3 v = wv.xyz - bw;
@@ -203,7 +211,7 @@ export function grassTrampleGLSL(maxAng) {
         }
       }`;
 }
-export const TRAMPLE_UNIFORMS = 'uniform sampler2D uTrampleTex;\nuniform vec2 uTrampleOrigin;\nuniform float uTrampleSize;\n';
+export const TRAMPLE_UNIFORMS = 'uniform sampler2D uTrampleTex;\nuniform vec2 uTrampleOrigin;\nuniform float uTrampleSize;\nuniform float uTrampleMove;\n';
 
 const TREE_SWAY = 0.0009; // 27 m hongan latva huojuu noin 0,7 m
 
@@ -226,7 +234,7 @@ function windify(mat, sway, flutter, key, bush = 0, bend = null) {
     sh.uniforms.uTime = wind;
     sh.uniforms.uWind = windState;
     sh.uniforms.uTrail = trail;
-    sh.uniforms.uTrampleTex = trampleMap.tex; sh.uniforms.uTrampleOrigin = trampleMap.origin; sh.uniforms.uTrampleSize = trampleMap.size;
+    sh.uniforms.uTrampleTex = trampleMap.tex; sh.uniforms.uTrampleOrigin = trampleMap.origin; sh.uniforms.uTrampleSize = trampleMap.size; sh.uniforms.uTrampleMove = trampleMap.move;
     sh.vertexShader = 'uniform float uTime;\nuniform vec4 uWind;\nuniform vec4 uTrail[' + TRAIL_N + '];\n' + TRAMPLE_UNIFORMS + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>${WIND_LOCAL}
       #ifdef USE_INSTANCING
         vec3 ip = instanceMatrix[3].xyz;
@@ -294,17 +302,30 @@ function baseMoss(mat, share) {
     sh.fragmentShader = 'varying vec3 vBmP;\nvarying vec3 vBmO;\nvarying vec3 vBmN;\nfloat bmHash(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n' +
       sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       {
-        float ih = bmHash(floor(vec3(vBmO.x * 3.1, 1.0, vBmO.z * 2.7)));
+        // Sammal vain osassa puista ja silloinkin 1-3 pyöreänä rykelmänä juurella (ei tasaista vyötä rungon ympäri)
+        vec3 tid = floor(vec3(vBmO.x * 3.1, 1.0, vBmO.z * 2.7));
+        float ih = bmHash(tid);
         if (ih < ${share.toFixed(2)}) {
-          float reach = 0.5 + (ih / ${share.toFixed(2)}) * 1.1;
-          float hgt = vBmP.y - vBmO.y;
-          vec3 mp = floor(vBmP * 12.0);
-          float n = bmHash(mp) * 0.35 + bmHash(floor(vBmP * 2.5)) * 0.65;
-          vec2 hn = vBmN.xz; float side = length(hn) > 0.01 ? dot(normalize(hn), vec2(0.6, 0.8)) : 0.0;
-          float m = 1.0 - smoothstep(reach * 0.45, reach, hgt + (n - 0.5) * 0.55 - side * 0.3);
+          vec2 dxz = vBmP.xz - vBmO.xz;
+          float ang = atan(dxz.y, dxz.x), hgt = vBmP.y - vBmO.y;
+          vec3 mp = floor(vBmP * 14.0);                       // pikselikoko ~7 cm
+          float edgeN = bmHash(mp) - 0.5;
+          float m = 0.0, core = 0.0;
+          for (int k = 0; k < 3; k++) {
+            float fk = float(k);
+            if (k > 0 && bmHash(tid + fk * 5.3) > 0.55) continue;
+            float ca = bmHash(tid + fk * 1.7 + 0.3) * 6.2832;
+            float aw = 0.45 + bmHash(tid + fk * 2.9) * 0.6;              // kulmaleveys (rad)
+            float ch = 0.18 + bmHash(tid + fk * 4.1) * 0.42;             // korkeus (m)
+            float da = abs(mod(ang - ca + 3.1416, 6.2832) - 3.1416) / aw;
+            float e = length(vec2(da, max(hgt, 0.0) / ch)) + edgeN * 0.45;
+            m = max(m, 1.0 - step(1.0, e));
+            core = max(core, 1.0 - step(0.55, e));
+          }
           float tone = bmHash(mp + 7.0);
-          vec3 mossCol = tone < 0.35 ? vec3(0.12, 0.22, 0.06) : (tone < 0.8 ? vec3(0.19, 0.32, 0.09) : vec3(0.3, 0.43, 0.14));
-          diffuseColor.rgb = mix(diffuseColor.rgb, mossCol, step(0.5, m) * 0.9);
+          vec3 mossCol = core > 0.5 ? (tone < 0.5 ? vec3(0.13, 0.24, 0.07) : vec3(0.18, 0.31, 0.09))
+                                    : (tone < 0.5 ? vec3(0.22, 0.36, 0.1) : vec3(0.3, 0.42, 0.14));
+          diffuseColor.rgb = mix(diffuseColor.rgb, mossCol, m * 0.92);
         }
       }`);
   };
@@ -321,16 +342,16 @@ export function makeVegetationMaterials() {
   const rockTex = TX.terrainRockTexture();
   const pineBarkTex = TX.pineBarkTexture(), spruceCardTex = TX.spruceBranchTexture(), pineTuftTex = TX.pineTuftTexture();
   return {
-    bark: baseMoss(windify(lam({ map: spruceBarkTex }), TREE_SWAY, 0, 'bark'), 0.35),
+    bark: baseMoss(windify(lam({ map: spruceBarkTex }), TREE_SWAY, 0, 'bark'), 0.2),
     // pensaiden rungot kallistuvat yhdessä lehvästön kanssa (kataja, pihlajan/pajun vesat): ei irtoavia oksia
     shrubBark: windify(lam({ map: spruceBarkTex }), TREE_SWAY, 0, 'sbark', 0.9),
-    pineBark: baseMoss(windify(lam({ map: pineBarkTex }), TREE_SWAY, 0, 'pbark'), 0.3),
+    pineBark: baseMoss(windify(lam({ map: pineBarkTex }), TREE_SWAY, 0, 'pbark'), 0.15),
     // Suon pienet kitumännyt taittuvat pelaajan alta (eivät törmää): omat materiaalit, joissa tallaus.
     // Vain pienet (pystyskaala < 0,45 eli alle ~2,5 m) taipuvat, isommat pysyvät jäykkinä.
     bogPineBark: windify(lam({ map: pineBarkTex }), TREE_SWAY, 0, 'bpbark', 1, { ang: 0.8, maxS: 0.45 }),
     bogPineTufts: windify(lam({ map: pineTuftTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'bptuft', 1, { ang: 0.8, maxS: 0.45 }),
-    birchBark: baseMoss(windify(lam({ map: TX.birchTrunkTexture() }), TREE_SWAY * 1.6, 0, 'bbark'), 0.25),   // koivun runko: v koko korkeudelta
-    shrubBirchBark: windify(lam({ map: birchBarkTex }), TREE_SWAY * 1.6, 0, 'sbbark', 1.1),
+    birchBark: baseMoss(windify(lam({ map: TX.birchTrunkTexture() }), TREE_SWAY * 1.6, 0, 'bbark'), 0.12),   // koivun runko: v koko korkeudelta
+    shrubBirchBark: windify(lam({ map: birchBarkTex }), 0.08, 0, 'sbbark', 1.1),   // sama huojunta kuin lehdillä (bushLeaves): vesat ja lehdet liikkuvat yhdessä
     mossBark: mossify(lam({ map: TX.mossyBarkTexture() }), 1.0, 'bark'),
     needles: windify(lam({ map: needleTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.025, 'needle', 0.9),
     spruceCards: windify(lam({ map: spruceCardTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'sprcard'),
@@ -352,7 +373,18 @@ export function makeVegetationMaterials() {
     cattailLeaf: windify(lam({ map: TX.cattailLeafTexture(), side: THREE.DoubleSide }), 0.12, 0.012, 'cattaill', 1.0, { swayOnly: true }),
     // marjat kallistuvat samoin kuin varpujen lehdet (muuten marjat jäävät leijumaan, kun varpu väistää)
     berryBlue: windify(lam({ color: 0x2c3c9a }), 0.12, 0, 'berryb', 0.6),
-    berryRed: windify(lam({ color: 0xc4263c }), 0.12, 0, 'berryr', 0.6),
+    berryRed: windify(lam({ color: 0xe02a40 }), TREE_SWAY * 1.6, 0, 'berryr'),   // sama huojunta kuin vadelman varsilla ja lehdillä   // kirkas vadelmanpunainen: erottuu lehdistä
+    // maitohorsma: vihreä varsi, kapeat lehdet, vaaleanpunainen kukkatähkä; heilahtaa läpi kuljettaessa (ei taitu)
+    horsmaStem: windify(lam({ color: 0x5c7c36 }), 0.1, 0, 'hstem', 1, { swayOnly: true }),
+    horsmaLeaf: windify(lam({ map: TX.leafTexture([86, 132, 58], 74), alphaTest: 0.5, side: THREE.DoubleSide }), 0.1, 0.03, 'hleaf', 1, { swayOnly: true }),
+    horsmaFlower: windify(lam({ color: 0xd2508e }), 0.1, 0, 'hflower', 1, { swayOnly: true }),
+    // isot pensaat (vadelma, pajupuska): ei tallausta eikä heilahtelua läpi kuljettaessa, vain tuulessa
+    alderBark: baseMoss(windify(lam({ map: TX.alderTrunkTexture() }), TREE_SWAY * 1.6, 0, 'abark'), 0.18),   // tervaleppä: tumma kaarna
+    alderLeaves: windify(lam({ map: TX.alderLeafCardTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY * 1.6, 0.04, 'alder'),
+    twigBark: lam({ map: spruceBarkTex }),   // risut: ei tyvisammalta (makaavat maassa)
+    bigShrubBark: windify(lam({ map: spruceBarkTex }), TREE_SWAY, 0, 'bsbark'),
+    bigShrubBirchBark: windify(lam({ map: birchBarkTex }), TREE_SWAY * 1.6, 0, 'bsbbark'),
+    bigBushLeaves: windify(lam({ map: bushLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY * 1.6, 0.02, 'bigbush'),
     berryOrange: windify(lam({ map: TX.cloudberryTexture() }), 0.05, 0, 'berryo'),
     cloudberryStem: windify(lam({ color: 0x6a6a34 }), 0.05, 0, 'cloudbs'),   // sama huojunta kuin marjalla
     keloBark: lam({ map: TX.keloBarkTexture() }),

@@ -11,7 +11,7 @@ import { surface } from './world.js';
 const PATCH = 16, CELL = 0.8;
 const smooth01 = (v, a, b) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const DENSITY = { [BIOME.NIITTY]: 0.9, [BIOME.HAVU]: 0.13, [BIOME.SUO]: 0.9, [BIOME.RANTA]: 0.22, [BIOME.TUNTURI]: 0.25, [BIOME.MERI]: 0, [BIOME.AARNI]: 0.3, [BIOME.LEHTO]: 0.6 };   // metsässä harvaa (ei nurmikkoa)
-const FERNS = { [BIOME.HAVU]: 0.03, [BIOME.AARNI]: 0.07, [BIOME.LEHTO]: 0.4 };   // lehdossa saniaiset tiheässä
+const FERNS = { [BIOME.HAVU]: 0.03, [BIOME.AARNI]: 0.07, [BIOME.LEHTO]: 0.6 };   // lehdossa saniaiset tiheässä
 
 // Saniainen: 9 eripituista lehteä säteittäin. Lehti nousee tyvestä kaarena, levittäytyy ulospäin ja taipuu kärjestä
 // alas; lehden pinta on vaakatasossa (lehdykät näkyvät sivuille, ei pystysuoria levyjä).
@@ -45,7 +45,7 @@ function cardMaterial(tex, key, sway, flat = 0.92) {
     sh.uniforms.uTime = wind;
     sh.uniforms.uWind = windState;
     sh.uniforms.uPhase = grassPhase;
-    sh.uniforms.uTrampleTex = trampleMap.tex; sh.uniforms.uTrampleOrigin = trampleMap.origin; sh.uniforms.uTrampleSize = trampleMap.size;
+    sh.uniforms.uTrampleTex = trampleMap.tex; sh.uniforms.uTrampleOrigin = trampleMap.origin; sh.uniforms.uTrampleSize = trampleMap.size; sh.uniforms.uTrampleMove = trampleMap.move;
     sh.vertexShader = 'uniform float uTime;\nuniform vec4 uWind;\nuniform float uPhase;\n' + TRAMPLE_UNIFORMS + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 ip = instanceMatrix[3].xyz;
       vec3 wLocal = normalize(transpose(mat3(instanceMatrix)) * vec3(uWind.x, 0.0, uWind.y));
@@ -138,7 +138,7 @@ export class Grass {
       if (nrm.y < 0.78) continue;
       // Saniaiset arvotaan ruohosta riippumatta (metsän harva ruoho ei harvenna saniaisia)
       if (FERNS[b] && hash2(gx, gz, seed + 9) < FERNS[b]) {
-        const fs = 0.85 + hash2(gx, gz, seed + 10) * 0.6;
+        const fs = (0.85 + hash2(gx, gz, seed + 10) * 0.6) * (b === BIOME.LEHTO ? 1.45 : 1);   // lehdossa rehevät, isot saniaiset
         q.setFromAxisAngle(up, hash2(gx, gz, seed + 11) * 6.28);
         m4.compose(pos.set(x, h - 0.05, z), q, scl.set(fs, fs, fs));
         fmats.push(m4.clone());
