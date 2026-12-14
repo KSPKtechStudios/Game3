@@ -352,6 +352,7 @@ export function makeVegetationMaterials() {
     cattailLeaf: windify(lam({ map: TX.cattailLeafTexture(), side: THREE.DoubleSide }), 0.12, 0.012, 'cattaill', 1.0, { swayOnly: true }),
     // marjat kallistuvat samoin kuin varpujen lehdet (muuten marjat jäävät leijumaan, kun varpu väistää)
     berryBlue: windify(lam({ color: 0x2c3c9a }), 0.12, 0, 'berryb', 0.6),
+    berryRed: windify(lam({ color: 0xc4263c }), 0.12, 0, 'berryr', 0.6),
     berryOrange: windify(lam({ map: TX.cloudberryTexture() }), 0.05, 0, 'berryo'),
     cloudberryStem: windify(lam({ color: 0x6a6a34 }), 0.05, 0, 'cloudbs'),   // sama huojunta kuin marjalla
     keloBark: lam({ map: TX.keloBarkTexture() }),

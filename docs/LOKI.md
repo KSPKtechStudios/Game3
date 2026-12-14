@@ -2034,3 +2034,13 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Instanssin paikasta lasketaan hajautusarvo, joka valitsee noin 25–35 % puista.
   - Sammal peittää rungon tyven puukohtaiseen korkeuteen asti. Rajaa rikkoo pikselöity kohina, ja varjoisalla puolella sammal ulottuu korkeammalle.
 
+
+## 2026-12-14 — Koivulehto ja hillitympi naputus (v0.39.0)
+- `BIOME.LEHTO` = 8. `terrain.lehtoMask`: `nPocket`-kohina (laikut ~100 m) kertaa `depression`-pehmeä porras (painanteet = järvien tuntuma); vain h < 9 ja ei tunturia.
+  Biomi tunnistetaan `biome()`:ssa suon, rannan ja tunturin jälkeen.
+- Uudet Blender-mallit (`make_trees.py`): `ohutkoivu` (birch style 'nuori': ohut runko, oksat vain latvassa), `tervaleppa` (style 'hies', tumma kuori), `vadelma`, `pajupuska`.
+  `pensas`-rakentaja kutsuu puuttuvaa `leaf_cluster`-funktiota, joten sitä ei voi ajaa uudelleen ennen korjausta (käytä `clump`ia).
+- Koivulehdossa h < 1.9: 75 % ohutkoivuista, vadelmista ja pensaista vaihtuu tervaleppään (40 %) tai pajupuskaan (60 %).
+- Uusi esine `vadelma`; punainen marjamateriaali `berryRed`; ruokaravinto 18.
+- Naputus: `player.js` ~rivit 1070–1077, amplitudit pienennetty.
+- Mitattu: lehtoa noin 4 % maasta (15 m ruudukko, 1500 m säde); lehto näkyi ja toimi kuvassa.

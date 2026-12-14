@@ -31,7 +31,7 @@ const LOAD_TIPS = [
   'Syö marjoja (F), kun elinvoima on vähissä.',
   'Aarnimetsän jättiläiset ovat seisseet satoja vuosia. Niiden kaatamiseen tarvitaan sitkeyttä.',
 ];
-const FOOD = { mustikka: [12, 'mustikan'], lakka: [35, 'lakan'] };
+const FOOD = { mustikka: [12, 'mustikan'], vadelma: [18, 'vadelman'], lakka: [35, 'lakan'] };
 import { Post, DEFAULT_GFX } from './post.js';
 import { Grass } from './grass.js';
 import { wind, windState, grassPhase, updateTrail, trail, updateTrample, trampleMap } from './materials.js';
@@ -575,7 +575,7 @@ class Game {
     const mult = this.blessed.has('mielikki') ? 2 : 1;
     // valittu marja syödään ensin, muuten lakka ennen mustikkaa
     const si = this.ui.sel, s = this.inv.slots[si];
-    const k = s && FOOD[s.k] ? s.k : this.inv.count('lakka') ? 'lakka' : this.inv.count('mustikka') ? 'mustikka' : null;
+    const k = s && FOOD[s.k] ? s.k : this.inv.count('lakka') ? 'lakka' : this.inv.count('vadelma') ? 'vadelma' : this.inv.count('mustikka') ? 'mustikka' : null;
     if (!k) { this.ui.toast('Sinulla ei ole marjoja. Etsi mustikoita metsästä tai lakkoja suolta.', 'bad'); return; }
     if (s && s.k === k) this.inv.takeAt(si); else this.inv.remove(k, 1);
     const [hp, name] = FOOD[k];
@@ -646,7 +646,7 @@ class Game {
       p.pos.set(this.respawn.x, T.height(this.respawn.x, this.respawn.z) + 0.5, this.respawn.z);
       p.vel.set(0, 0, 0);
       p.hp = p.maxHp * 0.6; p.stamina = p.maxSt; p.alive = true;
-      for (const k of ['mustikka', 'lakka']) { const c = this.inv.count(k); this.inv.remove(k, c - Math.floor(c / 2)); }
+      for (const k of ['mustikka', 'vadelma', 'lakka']) { const c = this.inv.count(k); this.inv.remove(k, c - Math.floor(c / 2)); }
       this.hiisi.clearAll();
       this.ui.showDeath(false);
       this.state = 'play';
@@ -678,7 +678,7 @@ class Game {
 
     let prompt = '';
     if (focus?.kind === 'seita') prompt = focus.target.awake ? `<b>[E]</b> Kuuntele: ${focus.target.god.name}` : `<b>[E]</b> Herätä seita: <span style="color:${hex(focus.target.god.color)}">${focus.target.god.name}</span>`;
-    else if (focus?.kind === 'pick') prompt = `<b>[E]</b> Poimi ${{ lakka: 'lakat', mustikka: 'mustikat', risu: 'risu', kelorisu: 'risu', pikkukivi: 'kivi' }[focus.target.type]}`;
+    else if (focus?.kind === 'pick') prompt = `<b>[E]</b> Poimi ${{ lakka: 'lakat', mustikka: 'mustikat', vadelma: 'vadelmat', risu: 'risu', kelorisu: 'risu', pikkukivi: 'kivi' }[focus.target.type]}`;
     else if (focus?.kind === 'chop') prompt = '<b>[Hiiri]</b> Kaada puu';
     else if (focus?.kind === 'mine') prompt = '<b>[Hiiri]</b> Louhi kiveä';
     this.ui.prompt(prompt);
@@ -697,7 +697,7 @@ class Game {
     K.push([focus?.kind === 'chop' ? 'Kaada' : focus?.kind === 'mine' ? 'Louhi' : 'Lyö', 'LMB']);
     if (!p.swimming) K.push([p.sneak ? 'Nouse' : 'Hiivi', 'Ctrl']);
     if (!p.swimming && !p.sneak) K.push(['Juokse', 'Shift']);
-    if (p.hp < p.maxHp && (this.inv.count('mustikka') || this.inv.count('lakka'))) K.push(['Syö', 'F']);
+    if (p.hp < p.maxHp && (this.inv.count('mustikka') || this.inv.count('lakka') || this.inv.count('vadelma'))) K.push(['Syö', 'F']);
     if (!warm && this.inv.count('puu') >= 5 && this.inv.count('kivi') >= 3) K.push(['Nuotio', 'B']);
     if (this.blessed.has('vainamoinen') && this.songCd <= 0) K.push(['Laulu', 'Q']);
     K.push(['Reppu', 'Tab']);
@@ -740,14 +740,16 @@ class Game {
     this.forestT = (this.forestT || 0) - dt;
     if (this.forestT <= 0) {
       this.forestT = 0.25;
-      let f = 0, deep = 0, bog = 0;
+      let f = 0, deep = 0, bog = 0, leh = 0;
       const c = this.camera.position;
       for (const [ox, oz] of [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14], [10, 10], [-10, -10]]) {
         const b = T.biome(c.x + ox, c.z + oz);
         f += b === BIOME.AARNI ? 1 : b === BIOME.HAVU ? 0.35 : 0;
         deep += b === BIOME.AARNI ? 1 : 0;
         bog += b === BIOME.SUO ? 1 : 0;
+        leh += b === BIOME.LEHTO ? 1 : 0;
       }
+      this.lehtoTarget = leh / 7;
       this.forestTarget = f / 7;
       this.deepTarget = deep / 7;
       this.bogTarget = bog / 7;
@@ -756,6 +758,7 @@ class Game {
     // Aarnimetsään astuessa näkymä hämärtyy pehmeästi parin sekunnin aikana
     this.sky.deep += ((this.deepTarget || 0) - this.sky.deep) * Math.min(1, dt * 0.45);
     this.sky.bog += ((this.bogTarget || 0) - this.sky.bog) * Math.min(1, dt * 0.5);
+    this.sky.lehto += ((this.lehtoTarget || 0) - this.sky.lehto) * Math.min(1, dt * 0.5);
     // Helle avosuolla: kirkas, aurinkoinen päivä ja ympärillä puuton neva -> väreilevä, paahtava tunnelma
     {
       const sy = this.sky.sunDir.y, wc = this.weather ? this.weather.cur : { cloud: 0, rain: 0 };
@@ -763,7 +766,7 @@ class Game {
       const target = (this.bogTarget || 0) * (1 - (this.forestTarget || 0)) * sun * clear * (1 - Math.min(1, wc.rain * 3));
       this.sky.heat = (this.sky.heat || 0) + (target - (this.sky.heat || 0)) * Math.min(1, dt * 0.3);
     }
-    this.renderer.toneMappingExposure = 1.05 - this.sky.deep * 0.34 * (1 - this.sky.night);
+    this.renderer.toneMappingExposure = 1.05 - this.sky.deep * 0.34 * (1 - this.sky.night) + this.sky.lehto * 0.1 * (1 - this.sky.night);
     if (this.biome !== this.lastBiome) {
       if (this.biome === BIOME.AARNI && !this.aarniSeen) {
         this.aarniSeen = true;

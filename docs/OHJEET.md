@@ -380,3 +380,7 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      Kivenlohkareiden tekstuureja voisi vielä parannella, ne ovat jotenkin niin omituisia. Joissakin
      puissa voi satunnaisesti olla rungossa lähellä juurta vihreää sammalta, ei kaikissa.
 145. Katajapensaasta ei pääse kävelemään läpi, korjaa se.
+146. Jalan naputus tylsyysanimaatiossa on edelleen liian agressiivinen: liikkeen saa olla pieni, eikä jalanpään tarvitse nousta niin korkealle.
+147. Uusi biomi koivulehto: pieni, järvien lähellä; ohutta ja nuorta koivua, siellä täällä vanhoja; paljon valoa maahan, joten
+     vaikeakulkuinen, maa saniaisia ja putkia (villivadelma); rannassa pajupuskia ja tervaleppää; päivällä kirkas, värikäs ja lämmin
+     seesteinen vihreä kesätunnelma.

@@ -2,6 +2,17 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.39.0] — 2026-12-14
+### Lisätty
+- Uusi biomi **Koivulehto** (`BIOME.LEHTO`): pieniä (50–150 m) laikkuja järvien ja lampien painanteiden tuntumassa.
+  - ohut nuori koivu (uusi malli), joukossa harvakseltaan vanhoja koivuja
+  - tiheä saniaismatto ja kirkas, rehevä ruoho; aluskasvina villivadelma (marjat poimittavissa, 18 elinvoimaa)
+  - rantavyöhykkeellä tervaleppää (uusi malli) ja pajupuskia (uusi malli)
+  - päivällä kirkkaampi, lämpimämpi ja värikkäämpi valo (`sky.lehto`: aurinko, hemisfääri, sumun väri, kylläisyys)
+  - biomi löytyy kehittäjätyökalun teleporttivalikosta
+### Muutettu
+- Tylsyysanimaation jalan naputus on paljon pienempi ja hitaampi (jalkaterän nousu noin kolmasosa).
+
 ## [0.38.0] — 2026-12-14
 ### Lisätty
 - Koivuille kaksi uutta muunnelmaa (Blender), jotka jakautuvat satunnaisesti rauduskoivun kanssa:

@@ -168,6 +168,26 @@ function iconPainter(key) {
     const c = shade(base, n[0], n[1], n[2], 0.12, 14);
     return [...c, edge((d - 1) * 4.6, e)];
   };
+  if (key === 'vadelma') return (u, v, e) => {
+    const dr = [[8, 6.6], [6, 7.8], [10, 7.8], [5, 10], [7.2, 9.6], [9.4, 9.8], [11.2, 10.2], [6.2, 12.4], [8.4, 12.2], [10.4, 12.4], [8, 14.2]];
+    let best = null, bz = -1;
+    for (const [bx, by] of dr) {
+      const br = 2.1, dx = (u - bx) / br, dy = (v - by) / br, d2 = dx * dx + dy * dy, dd = Math.sqrt(d2);
+      if (dd >= 1 + e / br) continue;
+      const nz = Math.sqrt(Math.max(0, 1 - d2));
+      if (nz + by * 0.05 < bz) continue;
+      bz = nz + by * 0.05;
+      const c = shade(mixc([150, 20, 44], [226, 84, 96], clamp(0.5 - dy * 0.25 + (fbm(u * 1.6, v * 1.6, 2) - 0.5) * 0.4)), dx, dy, nz, 0.3, 26);
+      best = [...c, edge((dd - 1) * br, e)];
+    }
+    if (best) return best;
+    for (const [lx, ly, ang] of [[11.5, 3.6, -0.5], [5.6, 3.4, 0.7]]) {
+      const ca = Math.cos(ang), sa = Math.sin(ang), x = (u - lx) * ca - (v - ly) * sa, y = (u - lx) * sa + (v - ly) * ca;
+      const d = Math.hypot(x / 2.8, y / 1.3);
+      if (d < 1 + e) { let c = shade(mixc([40, 96, 36], [100, 160, 62], 0.5 - y * 0.25), 0, -0.3, 0.95, 0.15); if (Math.abs(y) < 0.14) c = c.map((q) => q * 0.7); return [...c, edge((d - 1) * 1.3, e)]; }
+    }
+    return null;
+  };
   if (key === 'mustikka') return (u, v, e) => {
     const berries = [[8.6, 6.6, 2.7], [5.4, 10.2, 3.1], [10.7, 10.8, 3.0]];
     let best = null;

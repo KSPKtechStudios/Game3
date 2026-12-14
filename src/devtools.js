@@ -3,7 +3,7 @@
 import { BIOME } from './terrain.js';
 import { PRESETS } from './weather.js';
 
-const BIOMES = [['Niitty', BIOME.NIITTY], ['Havumetsä', BIOME.HAVU], ['Aarnimetsä', BIOME.AARNI], ['Suo', BIOME.SUO], ['Tunturi', BIOME.TUNTURI], ['Ranta', BIOME.RANTA]];
+const BIOMES = [['Niitty', BIOME.NIITTY], ['Havumetsä', BIOME.HAVU], ['Aarnimetsä', BIOME.AARNI], ['Suo', BIOME.SUO], ['Tunturi', BIOME.TUNTURI], ['Ranta', BIOME.RANTA], ['Koivulehto', BIOME.LEHTO]];
 
 export class DevTools {
   constructor(game) {

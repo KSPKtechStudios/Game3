@@ -22,6 +22,11 @@ export const TYPES = {
   // koivun muunnelmat: hieskoivu (oksat ylöspäin, tiheä latvus) ja kaksirunkoinen koivu
   hieskoivu: { geo: 'birchH', lod: 'birchHLod', mats: ['birchBark', 'birchLeaves'], r: 0.26, hp: 3, drop: ['puu', 2], tree: true, top: 8, birch: true },
   haarakoivu: { geo: 'birchK', lod: 'birchKLod', mats: ['birchBark', 'birchLeaves'], r: 0.36, hp: 4, drop: ['puu', 3], tree: true, top: 9, birch: true },
+  // Koivulehto: ohut nuori koivu, tervaleppä ja pajupuska rannoilla, villivadelma aluskasvina
+  ohutkoivu: { geo: 'ohutkoivu', lod: 'ohutkoivuLod', mats: ['birchBark', 'birchLeaves'], r: 0.14, hp: 2, drop: ['puu', 1], tree: true, top: 8, birch: true },
+  tervaleppa: { geo: 'tervaleppa', lod: 'tervaleppaLod', mats: ['bark', 'birchLeaves'], r: 0.3, hp: 3, drop: ['puu', 2], tree: true, top: 8, dark: true },
+  pajupuska: { geo: 'pajupuska', mats: ['shrubBirchBark', 'bushLeaves'], r: 0 },
+  vadelma: { geo: 'vadelma', mats: ['shrubBark', 'bushLeaves', 'berryRed'], r: 0, pick: ['vadelma', 3] },
   manty: { geo: 'pine', lod: 'pineLod', mats: ['pineBark', 'pineTufts'], r: 0.36, hp: 4, drop: ['puu', 3], tree: true, top: 11 },
   honka: { geo: 'honka', lod: 'honkaLod', mats: ['pineBark', 'pineTufts'], r: 0.55, hp: 6, drop: ['puu', 5], tree: true, top: 28 },
   aarnikuusi: { geo: 'bigSpruce', lod: 'bigSpruceLod', mats: ['bark', 'spruceCards', 'naava'], r: 0.6, hp: 6, drop: ['puu', 5], tree: true, top: 26 },
@@ -73,13 +78,14 @@ const TABLE = {
   [BIOME.RANTA]: [['manty', 0.02], ['kivi', 0.03], ['risu', 0.01], ['pikkukivi', 0.05]],
   [BIOME.TUNTURI]: [['kivi', 0.05], ['koivu', 0.015], ['risu', 0.004], ['pikkukivi', 0.03]],
   [BIOME.MERI]: [],
+  [BIOME.LEHTO]: [['ohutkoivu', 0.5], ['koivu', 0.035], ['vadelma', 0.22], ['pensas', 0.03], ['risu', 0.02], ['pikkukivi', 0.01], ['mustikka', 0.01], ['kanto', 0.008], ['sieni', 0.012], ['kataja', 0.004]],
   [BIOME.JARVI]: [],
 };
 
 const C = (hex) => new THREE.Color(hex);
 const COL = {
   sand: C(0xcdb98a), wetsand: C(0x8a7c5c), grass: C(0x6a9636), grass2: C(0x93ab46), dry: C(0xa8a050),
-  forest: C(0x4c5a2c), needles: C(0x6e5a38), moss: C(0x6f8236), peat: C(0x5a4630),
+  forest: C(0x4c5a2c), lehto: C(0x6aa032), lehto2: C(0x88b040), needles: C(0x6e5a38), moss: C(0x6f8236), peat: C(0x5a4630),
   rock: C(0x8a8884), deepMoss: C(0x48662a), lichen: C(0x9a9670), snow: C(0xf0f4f8), under: C(0x5e5442),
   // suo: rahkasammalen vihreä, okra ja ruosteenpunainen, märkä tumma turve lampien reunoilla
   sphGreen: C(0x7a9234), sphOchre: C(0xa88e3e), sphRed: C(0x8e4428), wetPeat: C(0x3e3422), bogIsle: C(0x5a6a2e),
@@ -108,6 +114,8 @@ export function surface(T, x, z, h, ny, out) {
     else { out.copy(COL.lichen).lerp(COL.rock, n1); r = 0.55; g = 0.45; }
   } else if (b === BIOME.AARNI) {
     out.copy(COL.deepMoss).lerp(COL.needles, smooth(0.5, 0.8, n1) * 0.7).lerp(COL.moss, smooth(0.6, 0.9, n2) * 0.4); g = 0.55; s = 0.45;
+  } else if (b === BIOME.LEHTO) {
+    out.copy(COL.lehto).lerp(COL.lehto2, smooth(0.35, 0.8, n1) * 0.7).lerp(COL.grass2, smooth(0.65, 0.95, n2) * 0.25); g = 0.7; s = 0.3;
   } else if (b === BIOME.HAVU) {
     out.copy(COL.forest).lerp(COL.needles, smooth(0.35, 0.75, n1)); g = 0.35; s = 0.65;
   } else {
@@ -136,6 +144,9 @@ export class World {
     this.geos = {
       spruce: M.treeModels.kuusi || M.makeSpruce(), birch: M.treeModels.koivu || M.makeBirch(), birchLod: M.treeModels.koivu_lod || M.makeBirch(),
       birchH: M.treeModels.hieskoivu || M.makeBirch(), birchHLod: M.treeModels.hieskoivu_lod || M.makeBirch(),
+      ohutkoivu: M.treeModels.ohutkoivu || M.makeBirch(), ohutkoivuLod: M.treeModels.ohutkoivu_lod || M.makeBirch(),
+      tervaleppa: M.treeModels.tervaleppa || M.makeBirch(), tervaleppaLod: M.treeModels.tervaleppa_lod || M.makeBirch(),
+      vadelma: M.treeModels.vadelma || M.makeBush(0x3a5a2a), pajupuska: M.treeModels.pajupuska || M.makeBush(0x4a6a3a),
       birchK: M.treeModels.haarakoivu || M.makeBirch(), birchKLod: M.treeModels.haarakoivu_lod || M.makeBirch(), pine: M.treeModels.manty || M.makePine(), rock: M.makeRock(), lilypads: M.makeLilyPads(),
       bush: M.treeModels.mustikka || M.makeBush(0x2a3a9a), lakka: M.treeModels.lakka || M.makeBush(0xf09a2a),
       shoreStones: M.makeShoreStones(3), kelo: M.treeModels.kelo || M.makeLog(), log: M.treeModels.lahopuu || M.makeLog(), stump: M.treeModels.kanto || M.makeLog(), rootplate: M.treeModels.juurakko || M.makeRock(),
@@ -446,6 +457,8 @@ export class World {
       if (!type) continue;
       if (type === 'risu' && hash2(gx, gz, seed + 61) < 0.4) type = 'kelorisu';
       if (type === 'koivu') { const v = hash2(gx, gz, seed + 62); type = v < 0.45 ? 'koivu' : v < 0.78 ? 'hieskoivu' : 'haarakoivu'; }
+      // koivulehdon rantavyöhyke: tervaleppää ja pajupuskia (matala maa lähellä vesirajaa)
+      if (b === BIOME.LEHTO && h < 1.9 && (type === 'ohutkoivu' || type === 'vadelma' || type === 'pensas') && hash2(gx, gz, seed + 63) < 0.75) type = hash2(gx, gz, seed + 64) < 0.4 ? 'tervaleppa' : 'pajupuska';
       let def = TYPES[type];
       if (h < 0.3 && !def.wet && !def.float) continue;       // vedessä vain vesikasvit
       if (def.wet && h < (def.deep ? -0.85 : -0.45)) continue;   // tupaat ja käämit matalassa vedessä, ruoko syvemmälläkin
@@ -493,6 +506,11 @@ export class World {
       if (type === 'mustikka') { s = 1.3 + hash2(gx, gz, seed + 3) * 0.4; sy = s; }   // erottuu ruohosta
       if (type === 'lakka') { s = 1.9 + hash2(gx, gz, seed + 3) * 0.5; sy = s; }
       if (type === 'matas') { s = 0.8 + hash2(gx, gz, seed + 3) * 1.0; sy = s * 0.8; }
+      if (type === 'ohutkoivu') { s = 0.8 + hash2(gx, gz, seed + 3) * 0.55; sy = s * (0.92 + hash2(gx, gz, seed + 5) * 0.2); }
+      if (type === 'tervaleppa') { s = 0.8 + hash2(gx, gz, seed + 3) * 0.5; sy = s; tint.multiply(new THREE.Color(0.62, 0.78, 0.62)); }
+      if (type === 'pajupuska') { s = 0.8 + hash2(gx, gz, seed + 3) * 0.7; sy = s * (0.85 + hash2(gx, gz, seed + 5) * 0.3); tint.multiply(new THREE.Color(0.95, 1.08, 0.9)); }
+      if (type === 'vadelma') { s = 0.9 + hash2(gx, gz, seed + 3) * 0.7; sy = s * (0.85 + hash2(gx, gz, seed + 5) * 0.3); }
+      if (b === BIOME.LEHTO && type === 'koivu' || b === BIOME.LEHTO && (type === 'hieskoivu' || type === 'haarakoivu')) { s *= 1.12; sy = s; }   // lehdon harvat vanhat koivut isompia
       if (type === 'risu' || type === 'kelorisu') { s = 1.25 + hash2(gx, gz, seed + 3) * 0.45; sy = s; }   // kuiva harmaa oksa erottuu ruohosta
       if (type === 'pikkukivi') { s = 1.0 + hash2(gx, gz, seed + 3) * 0.6; sy = s * (0.8 + hash2(gx, gz, seed + 5) * 0.4); if (b === BIOME.AARNI || b === BIOME.HAVU) tint.multiply(new THREE.Color(0.72, 0.74, 0.68)); }
       if (type === 'keko') { s = 0.8 + hash2(gx, gz, seed + 3) * 0.4; sy = s * (0.85 + hash2(gx, gz, seed + 5) * 0.3); }   // 1–1,6 m leveä

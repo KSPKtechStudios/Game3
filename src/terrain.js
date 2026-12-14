@@ -3,8 +3,8 @@ import { makeRng, createNoise2D } from './noise.js';
 
 export const WORLD_RADIUS = 6000;   // 12 km halkaisija (Valheimin tapaan tutkittava)
 export const WATER_LEVEL = 0;
-export const BIOME = { RANTA: 0, NIITTY: 1, HAVU: 2, SUO: 3, TUNTURI: 4, MERI: 5, AARNI: 6, JARVI: 7 };
-export const BIOME_NAMES = ['Ranta', 'Niitty', 'Havumetsä', 'Suo', 'Tunturi', 'Meri', 'Aarnimetsä', 'Järvi'];
+export const BIOME = { RANTA: 0, NIITTY: 1, HAVU: 2, SUO: 3, TUNTURI: 4, MERI: 5, AARNI: 6, JARVI: 7, LEHTO: 8 };
+export const BIOME_NAMES = ['Ranta', 'Niitty', 'Havumetsä', 'Suo', 'Tunturi', 'Meri', 'Aarnimetsä', 'Järvi', 'Koivulehto'];
 
 // Biomialueet: keskimäärin noin 850 m kokoisia (vaihtelevat), rajat mutkittelevat
 const REGION = 460;   // biomisolujen väli: tyypillinen biomi ~300-500 m (kävellen ~2 min), painojen ansiosta 150 m ... 1 km
@@ -263,6 +263,14 @@ export class Terrain {
     return { x: nx / l, y: ny / l, z: nz / l };
   }
 
+  // Koivulehto: pieniä (50-150 m) laikkuja järvien ja lampien painanteiden tuntumassa, matalalla maalla
+  lehtoMask(x, z) {
+    const n = this.nPocket(x * 0.0072 + 90, z * 0.0072 - 40) * 0.65 + this.nPocket(x * 0.019 - 20, z * 0.019 + 7) * 0.35;
+    if (n < 0.22) return 0;
+    const m = smooth(0.22, 0.4, n) * smooth(0.5, 2.2, this.depression(x, z)) * (1 - this.startArea(x, z));
+    return m;
+  }
+
   biome(x, z, h = this.height(x, z)) {
     if (h < -1.5) return Math.hypot(x, z) < WORLD_RADIUS * 0.8 ? BIOME.JARVI : BIOME.MERI;
     if (h > 62) return BIOME.TUNTURI;
@@ -271,6 +279,7 @@ export class Terrain {
     if (h < 1.4 && this.river(x, z).near < 0.3 && this.isBeach(x, z)) return BIOME.RANTA;    // muut rannat ruohoa/metsää
     const mnt = this.mountainMask(x, z);
     if (mnt > 0.5 && h > 18) return BIOME.TUNTURI;
+    if (h < 9 && mnt < 0.2 && this.lehtoMask(x, z) > 0.5) return BIOME.LEHTO;
     const main = this.regions(x, z).a.biome;
     if (main === BIOME.NIITTY) return BIOME.NIITTY;
     if (main === BIOME.AARNI) return h < 40 && Math.hypot(x, z) > 70 ? BIOME.AARNI : BIOME.HAVU;

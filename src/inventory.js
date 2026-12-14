@@ -8,6 +8,7 @@ export const ITEMS = {
   puu: { kind: 'Materiaali', name: 'Puu', stack: 50, desc: 'Kaadetuista puista. Rakennus- ja polttoainetta.' },
   kivi: { kind: 'Materiaali', name: 'Kivi', stack: 50, desc: 'Louhittua kiveä työkalujen teriin ja nuotiokehään.' },
   mustikka: { kind: 'Ruoka', name: 'Mustikka', stack: 30, desc: 'Syötävä. Palauttaa 12 elinvoimaa.' },
+  vadelma: { kind: 'Ruoka', name: 'Vadelma', stack: 30, desc: 'Villivadelma. Palauttaa 18 elinvoimaa.' },
   lakka: { kind: 'Ruoka', name: 'Lakka', stack: 30, desc: 'Syötävä. Palauttaa 35 elinvoimaa.' },
   kivikirves: { kind: 'Työkalu', name: 'Kivikirves', stack: 1, desc: 'Puuvartinen kirves, jonka terä on hiottu kivestä.' },
   nuija: { kind: 'Ase', name: 'Nuija', stack: 1, desc: 'Raskas puinen nuija, veistetty juurakosta.' },

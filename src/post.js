@@ -368,7 +368,7 @@ const DOF_FS = `
   }`;
 
 const GRADE_FS = `
-  uniform sampler2D tDiffuse; uniform float night; uniform float forest; uniform float time; uniform float grain; uniform float ca;
+  uniform sampler2D tDiffuse; uniform float night; uniform float forest; uniform float lehto; uniform float time; uniform float grain; uniform float ca;
   varying vec2 vUv;
   void main(){
     vec2 dc = vUv - 0.5;
@@ -377,7 +377,7 @@ const GRADE_FS = `
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c = mix(c, c * vec3(0.84, 0.98, 1.1), (1.0 - smoothstep(0.0, 0.35, l)) * 0.22);
     c = mix(c, c * vec3(1.1, 1.0, 0.86), smoothstep(0.35, 1.4, l) * 0.16 * (1.0 - night));
-    c = mix(vec3(l), c, 1.06 - night * 0.18 - forest * 0.1);
+    c = mix(vec3(l), c, 1.06 - night * 0.18 - forest * 0.1 + lehto * 0.16);
     c = mix(c, c * vec3(0.92, 1.0, 0.97), forest * 0.4);
     c *= 1.0 - 0.22 * pow(length(dc * vec2(1.1, 1.3)), 2.4);
     float n = fract(sin(dot(vUv * 1000.0 + time, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
@@ -442,7 +442,7 @@ export class Post {
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new FramePass(this));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.07, 0.35, 1.8);
-    this.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, night: { value: 0 }, forest: { value: 0 }, time: { value: 0 }, grain: { value: 1 }, ca: { value: 1 } }, vertexShader: VS, fragmentShader: GRADE_FS });
+    this.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, night: { value: 0 }, forest: { value: 0 }, lehto: { value: 0 }, time: { value: 0 }, grain: { value: 1 }, ca: { value: 1 } }, vertexShader: VS, fragmentShader: GRADE_FS });
     this.smaa = new SMAAPass(W, H);
     this.composer.addPass(this.bloom);
     this.composer.addPass(this.grade);
@@ -577,7 +577,7 @@ export class Post {
     this.dofMat.uniforms.focus.value = this.focus;
     this.dofMat.uniforms.maxR.value = 2.5 * this.renderer.getPixelRatio();
     const gr = this.grade.uniforms;
-    gr.night.value = sky.night; gr.forest.value = sky.forest; gr.time.value = sky.elapsed % 100;
+    gr.night.value = sky.night; gr.forest.value = sky.forest; gr.lehto.value = sky.lehto || 0; gr.time.value = sky.elapsed % 100;
     gr.grain.value = this.gfx.grain ? 1 : 0; gr.ca.value = this.gfx.grain ? 1 : 0;
 
     this.renderer.setRenderTarget(this.rtScene);

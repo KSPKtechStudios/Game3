@@ -1067,14 +1067,14 @@ export class Player {
       const at = rp.act.t;
       const sigh = keyAt([[0, 0], [5.6, 0], [6.2, 1], [6.5, 1], [7.3, -0.25], [7.8, 0]], at) * bor;
       const burst = sstep01((at - 1.3) / 0.4) * sstep01((4.2 - at) / 0.4) + sstep01((at - 7.2) / 0.4) * sstep01((9.6 - at) / 0.4);
-      const tap = Math.pow(Math.max(0, Math.sin(at * 2 * Math.PI * 2.1)), 0.8) * burst * bor;
+      const tap = Math.pow(Math.max(0, Math.sin(at * 2 * Math.PI * 1.7)), 0.8) * burst * bor;
       const [thR, shnR, ftR] = [rp.runBones[3], rp.runBones[4], rp.runBones[5]];
       // rento oikea jalka: polvi hieman koukussa ja eteen, kantapää maassa
-      if (thR) { rotateBoneAboutSide(thR, m.root, (-0.12 - 0.035 * tap) * bor); rotateBoneAboutSide(thR, m.root, -0.05 * bor, 0, 0, 1); thR.updateMatrixWorld(true); }
-      if (shnR) { rotateBoneAboutSide(shnR, m.root, (0.2 + 0.03 * tap) * bor); shnR.updateMatrixWorld(true); }
-      if (ftR) rotateBoneAboutSide(ftR, m.root, -0.08 * bor - 0.55 * tap);
+      if (thR) { rotateBoneAboutSide(thR, m.root, (-0.12 - 0.008 * tap) * bor); rotateBoneAboutSide(thR, m.root, -0.05 * bor, 0, 0, 1); thR.updateMatrixWorld(true); }
+      if (shnR) { rotateBoneAboutSide(shnR, m.root, (0.2 + 0.008 * tap) * bor); shnR.updateMatrixWorld(true); }
+      if (ftR) rotateBoneAboutSide(ftR, m.root, -0.08 * bor - 0.17 * tap);
       m.inner.rotation.z += 0.022 * bor;                          // paino vasemmalle jalalle
-      m.inner.position.y -= 0.006 * bor + 0.004 * tap;            // painon laskeutuminen ja hytkyntä
+      m.inner.position.y -= 0.006 * bor + 0.0015 * tap;            // painon laskeutuminen ja hytkyntä
       if (rp.sp2) { rotateBoneAboutSide(rp.sp2, m.root, (-0.045 + 0.006 * tap) * bor, 0, 0, 1); rotateBoneAboutSide(rp.sp2, m.root, -0.02 * sigh); rp.sp2.updateMatrixWorld(true); }
       if (rp.sp3) { rotateBoneAboutSide(rp.sp3, m.root, -0.04 * sigh); rp.sp3.updateMatrixWorld(true); }
       if (rp.shL) { rotateBoneAboutSide(rp.shL, m.root, 0.13 * sigh, 0, 0, 1); rp.shL.updateMatrixWorld(true); }
