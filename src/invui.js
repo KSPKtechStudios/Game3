@@ -21,7 +21,7 @@ const BAG = { x0: 348, y0: 30, x1: 468, y1: 236 };        // reppupaneeli
 const GX = BAG.x0 + 5, GY = 52;                           // repun ruudukko 6 × 4
 const HB = { x0: 157, y0: 240, x1: 323, y1: 264 };        // pikavalikon pohja
 const HBX = 165, HBY = 243.5;
-const VIEW = { x0: 150, y0: 24, x1: 330, y1: 228 };       // hahmon alue (ei piirretä mitään: WebGL näkyy)
+const VIEW = { x0: 156, y0: 30, x1: 324, y1: 236 };       // hahmon alue: ohut pronssikehys, sisus läpinäkyvä (WebGL näkyy)
 const BTN = { x0: 24, y0: 214, x1: 120, y1: 229 };
 const BIG = { x0: 40, y0: 30, x1: 440, y1: 240 };         // muiden sivujen paneeli
 const TABS = ['Reppu', 'Taidot', 'Löydöt', 'Seidat'];
@@ -55,10 +55,18 @@ function* bands(b, PV, x0, y0, x1, y1, fn) {
 const bronze = (u, v, k = 1) => bronzeCol(u, v, 0.6).map((x) => x * k);
 
 // paneeli: savuinen tumma pohja (läpikuultava), pronssireuna ja kulmissa korumaiset pronssikoristeet
-function* panel(b, PV, P, orn = true) {
+function* panel(b, PV, P, orn = true, fill = true) {
   const e = 1 / PV, { x0, y0, x1, y1 } = P, L = 10;
   yield* bands(b, PV, x0 - 4 * e, y0 - 4 * e, x1 + 4 * e, y1 + 4 * e, (u, v) => {
     const dx = Math.min(u - x0, x1 - u) / e, dy = Math.min(v - y0, y1 - v) / e, d = Math.min(dx, dy);
+    if (!fill) {   // ylä- ja alareunan keskellä pieni vinoneliö (kuin tursaansydämen keskus)
+      const m = Math.abs(u - (x0 + x1) / 2) / e + Math.abs(dy - 1.5);
+      if (dy < 6) {
+        if (m < 1.6) return [8, 5, 3, 1];
+        if (m < 4.6) return [...bronze(u, v, m < 2.6 ? 1.2 : 0.85), 1];
+        if (m < 5.6 && dy > 2.5) return [6, 4, 3, 1];
+      }
+    }
     if (d < 0) return d > -3 && Math.min(dx, dy) > -3 ? [0, 0, 0, 0.3 * (1 + d / 3)] : null;
     if (d < 1) return [5, 3, 2, 1];
     if (d < 2) return [...bronze(u, v, (dy === d ? v - y0 < y1 - v : u - x0 < x1 - u) ? 1.15 : 0.7), 1];
@@ -72,6 +80,7 @@ function* panel(b, PV, P, orn = true) {
       if (arm(pu, pv) || arm(pv, pu)) return [...bronze(u, v, 0.95), 1];
       if (Math.abs(pu - Lp - 1.5) + Math.abs(pv - 6.2) < 2.3 || Math.abs(pv - Lp - 1.5) + Math.abs(pu - 6.2) < 2.3) return [...bronze(u, v, 1.05), 1];
     }
+    if (!fill) { const k = 1 - sstep(3, 3 + 9 * PV, d); return k > 0.02 ? [0, 0, 0, 0.42 * k * k] : null; }
     const sm = fbm(u * 0.04, v * 0.055, 4), wisp = fbm(u * 0.09 + 7, v * 0.03, 3);
     let c = mixc([9, 7, 6], [28, 21, 16], sm * 0.8 + wisp * 0.3);
     c = c.map((x) => x * (0.9 + 0.25 * sstep(y0, y1, v)));
@@ -248,10 +257,11 @@ export class InvUI {
     this.place(this.cr.el, CRP.x0 + 6, CRP.y0 + 3, CRP.x1 - CRP.x0 - 12, BTN.y0 - CRP.y0 - 6);
     this.iconCv(this.cr.ic, 22);
     this.place(this.btn, BTN.x0, BTN.y0, BTN.x1 - BTN.x0, BTN.y1 - BTN.y0);
-    this.place(this.stats, VIEW.x0, VIEW.y1 + 1, VIEW.x1 - VIEW.x0, 10);
+    this.place(this.stats, VIEW.x0, VIEW.y1 - 12, VIEW.x1 - VIEW.x0, 10);
     this.place(this.hint, CRP.x0, HB.y0 + 1, HB.x0 - CRP.x0 - 6, 26);
     this.buildRecs();
     this.buildPages();
+    if (this.open) this.bg.g.putImageData(this.paintPage(this.page), 0, 0);   // koon muutos tyhjentää canvasin
   }
 
   place(el, x, y, w, h) {
@@ -306,7 +316,7 @@ export class InvUI {
     yield* rule(b, PV, 60, 420, RULE_Y);
     yield* rule(b, PV, TAB_CX(p) - 26, TAB_CX(p) + 26, RULE_Y, 1);
     if (p === 0) {
-      yield* panel(b, PV, CRP); yield* panel(b, PV, BAG); yield* panel(b, PV, HB, false);
+      yield* panel(b, PV, CRP); yield* panel(b, PV, BAG); yield* panel(b, PV, HB, false); yield* panel(b, PV, VIEW, true, false);
       yield* rule(b, PV, CRP.x0 + 8, CRP.x1 - 8, CRP.y0 + 15);
       yield* rule(b, PV, BAG.x0 + 8, BAG.x1 - 8, BAG.y0 + 15);
       yield* rule(b, PV, BAG.x0 + 8, BAG.x1 - 8, GY + 4 * STEP + 7);

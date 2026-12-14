@@ -1882,3 +1882,14 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
     ovat nyt 9–11,5 px, ja seitakortit ovat 180 yksikköä korkeita.
   - Kun `.panel`-vuoto korjattiin, selvisi, että shaderin himmennys oli liian heikko (keskellä alfa noin
     0,3). Mitattu ruudun keskikirkkaus: ilman himmennystä 79, nyt 34.
+
+## 2026-12-14 — Kehys hahmolle (v0.35.1, ohje 129)
+
+- `panel()` sai `fill`-parametrin. Ilman täyttöä piirretään vain reuna ja kulmakoristeet. Ylä- ja
+  alareunan keskellä on pieni vinoneliö, ja sisäreunalla on alfavarjo (0,42 → 0 noin 9 yksikössä), joten
+  sisus jää läpinäkyväksi.
+- Näkymän alue `VIEW` on nyt {156, 30, 324, 236}, samalla korkeudella kuin sivupaneelit. Hahmo
+  piirretään tämän suorakulmion sisään.
+- Testissä löytyi vika: `layout()` muuttaa canvasin kokoa, mikä tyhjentää sen, mutta pohjaa ei maalattu
+  uudelleen, joten ikkunan koon muutos repun ollessa auki pyyhki pohjan. Korjattu: `layout()` maalaa
+  nykyisen sivun, kun reppu on auki.

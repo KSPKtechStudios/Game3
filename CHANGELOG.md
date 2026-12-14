@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.35.1] — 2026-12-14
+### Lisätty
+- Repun hahmolla on nyt ohut pronssikehys: kulmissa samat korumaiset koristeet kuin paneeleissa, ylä- ja alareunan keskellä pieni vinoneliö ja reunoilla hento sisävarjo. Sisus on läpinäkyvä, joten hahmo näkyy yhä vapaana maailman edessä.
+- Elinvoima ja kestävyys näkyvät kehyksen alareunassa.
+### Korjattu
+- Jos ikkunan koko muuttui repun ollessa auki (esim. puhelinta käännettäessä), repun pohja katosi. Nyt se maalataan uudelleen.
+
 ## [0.35.0] — 2026-12-14
 ### Muutettu
 - Inventaario on uusittu kokonaan (Gladiator-tyyli, tumma + pronssi):

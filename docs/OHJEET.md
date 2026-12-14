@@ -327,3 +327,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      ikkunakehystä, välilehdet tekstirivinä pronssiviivalla, hahmo vapaana keskellä, valmistus
      vasemmalla, reppu oikealla, pikavalikko alhaalla) ja tumma + pronssi (lähes musta savuinen pohja,
      ohut pronssireuna, pienet korumaiset pronssikulmat). Fontit pysyvät oikeina fontteina.
+129. Hahmon ympärillä voisi kyllä olla joku pieni kehys.
