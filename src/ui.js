@@ -121,6 +121,9 @@ export class UI {
     if (el._k === key) return;
     el._k = key;
     el.innerHTML = list.map((e) => `<div class="fx" title="${e.tip || ''}"><img src="${fxIcon(e.icon)}"><span>${e.name}${e.t ? ` <i>${Math.floor(e.t / 60)}:${String(Math.ceil(e.t) % 60).padStart(2, '0')}</i>` : ''}</span></div>`).join('');
+    // siunausten luettelo (samassa oikeassa yläkulmassa) siirtyy vaikutusten alle
+    const bl = this.$('blessings');
+    if (bl) bl.style.top = list.length ? (16 + el.offsetHeight + 8) + 'px' : '';
   }
 
   toast(text, cls = '') {

@@ -425,3 +425,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
         pelaajalle tulee nopeammin kylmä ja olo on epämukavampi, mikä heikentää staminaa aivan vähän.
      8) Märkänä hahmosta valuu vesipisaroita ja se on hieman kiiltävämpi.
      9) Vedestä noustessa märkänä hahmo heilauttaa päätä nopeasti (vedet tukasta) ja pyyhkäisee kasvojaan.
+165. Polvelle laskeutuminen satunnaisesti vasemmalle tai oikealle. Märkyysefekti näkyy vasemmassa yläreunassa, vaikka pitäisi olla oikeassa. Uinti on vieläkin ihmeen liukumista eikä aktiivista uimista. Vedestä noustessa pään heilutus on liian nopea. Sen jälkeen: vasaraa pystyy käyttämään ja siitä aukeaa rakennusvalikko, joka on tyylitelty samalla lailla kuin reppu; siellä näkyvät kaikki rakennuspalat.

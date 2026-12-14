@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.43.1] — 2026-12-14
+### Muutettu
+- Kyykyssä polvi arvotaan joka kerta (vasen tai oikea).
+- Tilavaikutukset (Märkä, Tulen lämpö) oikeassa ylänurkassa; siunaukset siirtyvät niiden alle.
+- Uinti aktiivisemmaksi: vedot seuraavat toisiaan noin 0,8 kertaa sekunnissa, liuku on lyhyt (noin 0,4 s) ja vauhti sykkii vahvemmin (potkun ja vedon työntö, palautuksessa hidastus); hartiat nousevat sisävedossa enemmän.
+- Vedestä noustessa pään pudistus rauhallisempi (noin 3 heilautusta sekunnissa, ennen 7).
+
 ## [0.43.0] — 2026-12-14
 ### Lisätty
 - Märkyys: vedessä (uiden tai syvällä kahlaten) pelaaja kastuu 3 minuutiksi. Vasempaan ylänurkkaan tulee tilavaikutus "Märkä" pikselitaiteisella sinisellä pisaralla ja jäljellä olevalla ajalla (myös nuotion lämpö näkyy siellä liekkikuvakkeella). Märkänä kestävyys palautuu 15 % hitaammin, nuotiolla kuivuu viisi kertaa nopeammin. Hahmosta valuu pisaroita (tiheämmin heti vedestä noustua) ja iho ja vaatteet kiiltävät (kiilto hiipuu kuivuessa).
