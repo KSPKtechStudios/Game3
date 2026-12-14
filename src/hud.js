@@ -54,6 +54,17 @@ const sdSeg = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t 
 function inPoly(x, y, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
 function sdPoly(x, y, P) { let d = Infinity; for (let i = 0, j = P.length - 1; i < P.length; j = i++) d = Math.min(d, sdSeg(x, y, P[j][0], P[j][1], P[i][0], P[i][1])); return inPoly(x, y, P) ? -d : d; }
 
+// pikselitaiteen viimeistely: 4×4 Bayer-rasteroitu värien porrastus ja kovat reunat
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((b) => (b + 0.5) / 16);
+const QSTEP = 22;   // värisävyn porras (0–255)
+function pixelize(d, w, x0, y0, x1, y1, alpha) {
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const i = (y * w + x) * 4, b = BAYER[(y & 3) * 4 + (x & 3)];
+    if (alpha) { if (d[i + 3] < 128) { d[i + 3] = 0; continue; } d[i + 3] = 255; }
+    for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, Math.floor(d[i + j] / QSTEP + b) * QSTEP);
+  }
+}
+
 class Canvas {
   constructor() { this.c = document.createElement('canvas'); this.g = this.c.getContext('2d'); }
   size(w, h) { this.c.width = this.w = w; this.c.height = this.h = h; this.img = this.g.createImageData(w, h); this.d = this.img.data; }
@@ -239,26 +250,29 @@ export class PixelHud {
     const P = Math.min(4, K * Math.min(2, Math.max(1, devicePixelRatio || 1)));
     if (K === this.K && P === this.P) return;
     this.K = K; this.P = P;
-    const fit = (cv, w, h) => { cv.size(Math.round(w * P), Math.round(h * P)); cv.c.style.width = w * K + 'px'; cv.c.style.height = h * K + 'px'; };
-    fit(this.v, VW, VH);
+    const fit = (cv, w, h, q) => { cv.size(Math.round(w * q), Math.round(h * q)); cv.c.style.width = w * K + 'px'; cv.c.style.height = h * K + 'px'; };
+    // palkit: tarkoituksella pikselitaidetta, yksi taidepikseli = yksi CSS-pikseli myös tarkoilla näytöillä
+    // (selain suurentaa ne teräväreunaisina); pikavalikko piirretään laitteen tarkkuudella
+    this.PV = K;
+    fit(this.v, VW, VH, this.PV);
     this.buildBase();
     // nesteen kohinataulukko: NPER yksikköä leveä, jaksollinen, rivit putken korkeudelta
-    const hgt = ROWS.hp.y1 - ROWS.hp.y0 - 2 * FR, cols = Math.round(NPER * P), rows = Math.ceil(hgt * P) + 2;
+    const PV = this.PV, hgt = ROWS.hp.y1 - ROWS.hp.y0 - 2 * FR, cols = Math.round(NPER * PV), rows = Math.ceil(hgt * PV) + 2;
     this.noise = { cols, rows, a: new Float32Array(cols * rows) };
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) this.noise.a[y * cols + x] = pfbm(x / cols * 16, (y / P) * 0.9, 16, 3) - 0.5;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) this.noise.a[y * cols + x] = pfbm(x / cols * 16, (y / PV) * 0.9, 16, 3) - 0.5;
     this.icons = {};
     const ip = P * ICON / 16;
     for (const k of Object.keys(ITEM_NAMES)) {
       const c = new Canvas(); c.size(Math.round(16 * ip), Math.round(16 * ip)); c.paint(ip, 0, 0, 16, 16, iconPainter(k)); c.flush(); this.icons[k] = c;
     }
-    fit(this.hb, HOTBAR_N * SLOT_STEP + 1, 27);
+    fit(this.hb, HOTBAR_N * SLOT_STEP + 1, 27, P);
     this.hbKey = ''; this.vKey = '';
     if (this.lastItems) this.hotbarUpdate(this.lastItems, this.sel);
   }
 
   // staattinen pohja: kierukkanauha, puukehykset, lautanauhapäädyt, soljet
   buildBase() {
-    const P = this.P, b = new Canvas();
+    const P = this.PV, b = new Canvas();
     b.size(this.v.w, this.v.h);
     // pronssikierukkanauha kestävyyspalkin alla (kierteinen putki)
     const yc = ROWS.st.y1 + 2.3, rr = 1.4;
@@ -274,12 +288,13 @@ export class PixelHud {
       this.frame(b, R, key === 'hp' ? 3 : 11);
       this.medallion(b, MED_X, R.cy, R.r, key);
     }
+    pixelize(b.d, b.w, 0, 0, b.w, b.h, true);
     b.flush();
     this.base = b;
   }
 
   frame(b, R, seed) {
-    const P = this.P, ix0 = R.x0 + FR, ix1 = R.x1 - CAP, iy0 = R.y0 + FR, iy1 = R.y1 - FR;
+    const P = this.PV, ix0 = R.x0 + FR, ix1 = R.x1 - CAP, iy0 = R.y0 + FR, iy1 = R.y1 - FR;
     // puukehys: pyöristetty listaprofiili ulkoreunalta sisäreunalle
     const prof = (u, v) => {
       const dOut = Math.min(u - R.x0, R.x1 - u, v - R.y0, R.y1 - v);
@@ -319,11 +334,11 @@ export class PixelHud {
   }
 
   medallion(b, cx, cy, R, key) {
-    const P = this.P, s = R / 11;
+    const P = this.PV, s = R / 11;
     // pehmeä varjo kehyksen päälle
     b.paint(P, cx - R, cy - R, cx + R + 2, cy + R + 2, (u, v) => {
-      const d = Math.hypot(u - cx - 0.5, v - cy - 0.9);
-      return d < R + 1.2 ? [0, 0, 0, 0.55 * sstep(R + 1.2, R - 0.6, d)] : null;
+      const d = Math.hypot(u - cx - 0.5, v - cy - 0.9), a = sstep(R + 1.2, R - 0.6, d);
+      return a > BAYER[((Math.floor(v * P) & 3) * 4) + (Math.floor(u * P) & 3)] ? [0, 0, 0, 0.6] : null;   // rasteroitu varjo
     });
     const symH = key === 'hp'
       ? (dx, dy) => { const d = tursasSDF(dx / s, dy / s, 2.0, 1.75) - 0.75; return d < 0 ? 0.32 + clamp(-d * 0.6) * 0.15 : 0; }
@@ -367,9 +382,10 @@ export class PixelHud {
     const low = fh < 0.25 && fh > 0 ? 0.5 + 0.5 * Math.sin(this.t * 7) : 0;
     this.fill(ROWS.hp, fh, this.lag, [[60, 6, 12], [120, 16, 24], [176, 30, 38], [226, 84, 80], [255, 200, 190]], low, false);
     this.fill(ROWS.st, fs, fs, [[78, 40, 6], [150, 86, 14], [214, 144, 36], [246, 202, 92], [255, 240, 196]], 0, true);
+    for (const R of [ROWS.hp, ROWS.st]) pixelize(p.d, p.w, Math.floor((R.x0 + FR) * this.PV), Math.floor((R.y0 + FR) * this.PV), Math.ceil((R.x1 - CAP) * this.PV), Math.ceil((R.y1 - FR) * this.PV), false);
     p.flush();
     // elinvoima numeroina
-    const g = p.g, P = this.P, R = ROWS.hp;
+    const g = p.g, P = this.PV, R = ROWS.hp;
     g.font = `700 ${Math.round(6.4 * P)}px Cinzel, "Trajan Pro", Georgia, serif`;
     g.textAlign = 'right'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     const txt = `${Math.ceil(Math.max(0, hp))} / ${maxHp}`, tx = (R.x1 - CAP - 2.4) * P, ty = ((R.y0 + R.y1) / 2 + 0.3) * P;
@@ -389,7 +405,7 @@ export class PixelHud {
   // liikkuva kiiltoaalto, meniski, kuplat sekä kehyksen varjo putken reunoilla.
   // Kirjoitetaan suoraan pikseleihin (piirretään joka ruutu, joten ei funktiokutsuja per pikseli).
   fill(R, f, lag, ramp, flash, bubbles) {
-    const P = this.P, d = this.v.d, W = this.v.w;
+    const P = this.PV, d = this.v.d, W = this.v.w;
     const x0 = R.x0 + FR, x1 = R.x1 - CAP, y0 = R.y0 + FR, y1 = R.y1 - FR, w = x1 - x0, hgt = y1 - y0;
     const xe = x0 + w * f, xl = x0 + w * lag, t = this.t, n = ramp.length - 1, top = ramp[n];
     const bub = [];

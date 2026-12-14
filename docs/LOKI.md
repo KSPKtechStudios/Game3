@@ -1776,3 +1776,17 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Ikonit ovat 18 yksikköä 22 yksikön ruudussa, ja niissä on canvas-varjo.
 - Tarkistettu kuvakaappauksin, kun devicePixelRatio on 1 ja 2 (1280×720) sekä mobiilissa 3 (844×390).
   Kosketusvalinta toimii yhä, eikä konsolissa ollut virheitä.
+
+## 2026-12-14 — Palkkeihin lisää pikselitaidetta (v0.32.2, ohje 121)
+- Palkeille oma piirtotarkkuus `PV = K` (taidepikseli = CSS-pikseli). Pikavalikko käyttää yhä tarkkuutta
+  `P = K · dpr`.
+- Uusi `pixelize()`:
+  - Porrastaa värit 22 sävyn välein 4×4-Bayer-rasterilla.
+  - Kovat reunat: alfa < 128 → 0, muuten 255.
+  - Ajetaan pohjalle kerran ja täyttöalueille joka piirrolla. Lisäkustannus on mitätön (täyttö yhteensä
+    noin 0,37 ms).
+  - Soljen varjo rasteroidaan suoraan Bayer-kynnyksellä, joten se ei muutu kovareunaiseksi mustaksi
+    läikäksi.
+- Kokeiltiin myös kaksinkertaista taidepikseliä (`PV = K/2`). Teksti "64 / 100" hajosi ja soljen symbolit
+  menettivät muotonsa (sama ongelma kuin ohjeessa 119), joten se hylättiin.
+- Tarkistettu kuvakaappauksin, kun devicePixelRatio on 1 ja 2 sekä mobiilissa 3. Konsolissa ei ollut virheitä.

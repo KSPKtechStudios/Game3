@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.32.2] — 2026-12-14
+### Muutettu
+- Elinvoima- ja kestävyyspalkit ovat taas selvemmin pikselitaidetta. Sävyt porrastuvat 4×4-rasteroinnilla, reunat ovat kovat ja soljen varjo on rasteroitu. Tarkoilla näytöillä palkkeja ei enää piirretä laitteen tarkkuudella, vaan yksi taidepikseli on yksi CSS-pikseli, jonka selain suurentaa teräväreunaisena. Pikavalikko piirretään yhä täydellä tarkkuudella, jotta esineet erottuvat.
+
 ## [0.32.1] — 2026-12-14
 ### Muutettu
 - Elinvoima- ja kestävyyspalkki ovat nyt samankokoiset.

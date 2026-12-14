@@ -294,3 +294,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 120. Elinvoima- ja kestävyyspalkki ovat siistejä ja saavat jäädä tuollaisiksi, mutta niiden pitäisi olla
      samankokoiset ja vielä hieman laadukkaammat. Hotbariin vähemmän yksityiskohtia, koska pelkään, etteivät
      työkalut ja esineet muuten erotu kunnolla. Onko siinä liikaa "kaaosta"?
+121. Okei, ehkä palkeissa voisi silti olla vähän enemmän pikseleitä sittenkin.
