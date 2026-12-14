@@ -386,3 +386,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      seesteinen vihreä kesätunnelma.
 148. Koivulehdon metsikön pitäisi olla tiheämpää (vertailukuvat: ohuita koivuja tiheässä).
 149. Pelaaja ui aivan liian nopeasti, ja uinti-animaatio on karmea ja liian nopea.
+150. Uinti on nyt aivan liian hidas, ja koko kroolausanimaatio on luonnoton ja erikoinen: kädet taipuvat miten sattuu.

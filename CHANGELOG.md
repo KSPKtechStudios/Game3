@@ -2,6 +2,11 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.39.3] — 2026-12-14
+### Muutettu
+- Uinti on rintauintia (korvaa luonnottomalta näyttäneen kroolauksen): kädet ojennetaan eteen, vedetään sivuille ja rintaa vasten kyynärpäät koukussa ja työnnetään takaisin; jalat vetävät polvet koukkuun ja potkaisevat. Molemmat kädet liikkuvat symmetrisesti.
+- Uintinopeus 1,6 → 2,3 m/s (Ahdin siunauksella 5), käsivetojen tahti noin 0,4 sykliä/s.
+
 ## [0.39.2] — 2026-12-14
 ### Muutettu
 - Uinti on hitaampaa: nopeus 2,8 → 1,6 m/s (Ahdin siunauksella 6 → 4). Uinti-animaatio on noin puolet hitaampi: käsivedot 1,1 → 0,4 kierrosta/s ja potku 6 → 4 lyöntiä/kierros.

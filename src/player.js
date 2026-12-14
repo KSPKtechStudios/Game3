@@ -335,19 +335,19 @@ function kneelPose(L, lean) {
     arm: [[0.1, -0.8, -0.6], [0.14, -0.25, -0.55]], spine: 0.1,
   };
 }
-// Kroolaus (vartalo vaakatasossa): käsi kiertää täyden kierroksen. Veto veden alla pään yli -> reiteen
-// (koukistuva kyynärpää), palautus ilmassa sivun kautta korkealla kyynärpäällä. Jalat potkivat nopeaa
-// kuuden lyönnin potkua nilkat ojennettuina. Loitonnus vartalon rintakehän suuntaisen akselin ympäri.
+// Rintauinti (vartalo vaakatasossa): kädet ojennettuina eteen, vedetään kaarella sivuille ja rintaa vasten (kyynärpäät
+// koukussa) ja työnnetään takaisin eteen; jalat vetävät polvet koukkuun ja potkaisevat suoriksi. Molemmat puolet
+// symmetrisesti, eli ei oudosti taipuvia kierroksia. Vaihe 0..1 = yksi vetosykli.
+const SW_FW = [[0, -3.0], [0.22, -3.0], [0.42, -2.3], [0.6, -1.35], [0.74, -1.6], [0.9, -2.7], [1, -3.0]];
+const SW_AB = [[0, 0.08], [0.22, 0.12], [0.42, 0.8], [0.6, 0.4], [0.74, 0.18], [1, 0.08]];
+const SW_EL = [[0, -0.08], [0.22, -0.08], [0.42, -0.6], [0.6, -1.8], [0.74, -1.5], [0.9, -0.4], [1, -0.08]];
+const SW_TH = [[0, 0.15], [0.35, 0.15], [0.55, -0.45], [0.75, 0.25], [1, 0.15]];
+const SW_KN = [[0, 0.12], [0.35, 0.12], [0.55, 1.5], [0.75, 0.15], [1, 0.12]];
 function swimPose(ph, pitch) {
-  const arm = [0, 1].map((sd) => {
-    const a = (ph + sd * 0.5) % 1;
-    if (a < 0.6) { const u = a / 0.6; return [0.12, -3.0 + 3.0 * u, -0.25 - 0.6 * Math.sin(Math.PI * u)]; }
-    const u = (a - 0.6) / 0.4, sn = Math.sin(Math.PI * u);
-    return [0.2 + 0.9 * sn, (2 * Math.PI - 3.0) * u, -0.3 - 1.3 * sn];
-  });
+  const arm = [0, 1].map(() => [keyAt(SW_AB, ph), keyAt(SW_FW, ph), keyAt(SW_EL, ph)]);
   const leg = [0, 1].map((sd) => {
-    const a = 2 * Math.PI * (ph * 2 + sd * 0.5), th = 0.3 * Math.sin(a), kn = 0.25 + 0.3 * Math.max(0, Math.sin(a + 1.2));
-    return [th, kn, th + kn + 0.75];   // nilkat ojennettuina (varpaat taakse)
+    const p = (ph + sd * 0.03) % 1, th = keyAt(SW_TH, p) + sd * 0.05, kn = keyAt(SW_KN, p);
+    return [th, kn, th + kn + 0.75 - 0.45 * sstep01((kn - 0.5) * 2)];   // nilkka ojennettuna, potkussa koukussa
   });
   return { leg, arm, spine: 0, abAxis: [0, -Math.sin(pitch), Math.cos(pitch)] };
 }
@@ -554,7 +554,7 @@ export class Player {
     if (this.swimming && this.sneak) this.setSneak(false);
     if (this.sneak) speed = 1.2;                  // hiipiessä hiljaa ja hitaasti
     if (this.swimming) {
-      speed = ahti ? 4 : 1.6;
+      speed = ahti ? 5 : 2.3;
       if (!ahti && len > 0) { this.stamina -= 6 * dt; this.stDelay = 1; }
     }
     speed *= analog * (this.bogSlow ?? 1);   // suolla rimmessä kahlataan hitaasti
@@ -825,7 +825,7 @@ export class Player {
     // Juoksusykli: kaksi askelta 3,8 m:llä (6,2 m/s -> noin 3,3 askelta/s)
     if (moving && grounded) rp.runPhase = (rp.runPhase + dt * hs / 3.8) % 1;
     if (grounded && hs > 0.1) rp.sneakPh = ((rp.sneakPh || 0) + dt * hs / SNEAK_CYCLE) % 1;
-    rp.swimPh = ((rp.swimPh || 0) + dt * (this.swimming ? 0.16 + hs * 0.14 : 0)) % 1;
+    rp.swimPh = ((rp.swimPh || 0) + dt * (this.swimming ? 0.2 + hs * 0.1 : 0)) % 1;
     rp.idleW += ((moving ? 0 : 1) - rp.idleW) * Math.min(1, dt * 3.5);
     const iw = rp.idleW * rp.idleW * (3 - 2 * rp.idleW);
     this.idleTime = moving || this.swingT >= 0 || !this.onGround ? 0 : (this.idleTime || 0) + dt;
