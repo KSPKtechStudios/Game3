@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.42.0] — 2026-12-14
+### Lisätty
+- Jänis koivulehdoissa (harvoin niityillä): Sketchfab "Rabbit Rigged" (FourthGreen, CC BY 4.0) yksinkertaistettuna (noin 700 kolmiota) ja pikselitekstuurilla (64 px, 12 sävyä; silmät ja nenä säilyvät tummina). Mallin oma juoksuanimaatio. Jänis istuu, nyhtää ja loikkii muutaman hypyn; pelaajan tullessa lähelle (juosten kauempaa, hiipien tuskin lainkaan) se jähmettyy hetkeksi ja pinkaisee siksakaten pakoon.
+### Muutettu
+- Aallot palautettu entiselle voimakkuudelle (v0.40:n hillintä ja kiinteä suunta yhdessä tekivät pinnasta lähes peilityynen). Väreilyn perussyyn korjaus (kiinteä aaltojen suunta) pysyy.
+- Vadelmia vähemmän (aluskasvikerroksessa 18 % -> 8 % ruuduista) ja marjat vadelman näköisiä: jokainen marja on rypäs pieniä nystyjä (luumarjat) kartion muodossa, ei sileä pallo.
+
 ## [0.41.0] — 2026-12-14
 ### Lisätty
 - Maitohorsma (Blender-malli) ja villivadelma koivulehdon omana aluskasvikerroksenaan (ei vie paikkaa puilta); horsma heilahtaa läpi kuljettaessa.

@@ -2073,3 +2073,9 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - Syöminen: `pickTarget` valitsee 60 %:lla ruokakohteen (EAT-tyypit) 16 m säteeltä, `eatAt` kääntää kohti; animaatiossa bite/chew-jaksot.
   Peuran mukana tullutta syömisanimaatiota ei voi käyttää suoraan (eri luuranko), joten liike tehtiin vastaavana proseduraalisesti.
 - Lehto: `lehtoMask` laaja kohina (0,0042) ja järvikokoisten painanteiden kohina (ei lampien pientä kohinaa), h < 12. Mitattu 13 % maasta.
+
+## 2026-12-14 — Jänis, aallot takaisin, vadelmat (v0.42.0)
+- `src/hares.js` (HareManager): enintään 5 jänistä 30–60 m päähän lehtoon (niitylle 15 %), poisto yli 110 m. Tilat sit/nibble/hop/freeze/flee.
+  Paikallaan animaatio pysäytetään alkuasentoon (kyyristynyt), nyhtäessä aika heiluu 0–0,08 s. Malli: `node`-vapaa Blender-muunnos `tools/blender/convert_rabbit.py`.
+- Aallot: amplitudi 0.45+2.4w, nopeus 0.55, hajonta 1.3, heijastuksen vääristymä 0.32 (kuten ennen v0.40), suunta `waveDir` kiinteä.
+- Vadelma: marjat 11 pientä palloa per marja, 70 % todennäköisyys kahdessa kohdassa vesaa; 3 212 kolmiota.

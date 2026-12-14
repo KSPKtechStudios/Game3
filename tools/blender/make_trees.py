@@ -965,12 +965,18 @@ def vadelma(name, seed):
         for f in (0.35, 0.5, 0.65, 0.8, 0.92, 1.0):
             p = base.lerp(mid, min(1, f / 0.55)) if f < 0.55 else mid.lerp(tip, (f - 0.55) / 0.45)
             clump(fb, p + Vector((math.cos(a), math.sin(a), 0)) * 0.08, rng.uniform(0.34, 0.5), rng, 2)
-            # marjatertut: useita isoja marjoja lehtien ulkopuolella (erottuvat pensaasta)
-            if f >= 0.5 and rng.random() < 0.85:
-                side = Vector((math.cos(a + 1.4), math.sin(a + 1.4), 0)) * rng.choice([-1, 1])
-                for q in range(rng.randint(2, 3)):
-                    off = Vector((math.cos(a), math.sin(a), 0)) * rng.uniform(0.16, 0.26) + side * rng.uniform(0.0, 0.14) - UP * rng.uniform(0.02, 0.16)
-                    sphere_at(bb, p + off, rng.uniform(0.036, 0.046), rng, 4, 3)
+            # vadelmat: harvakseltaan, roikkuvat lehtien ulkopuolella; jokainen marja on rypäs pieniä nystyjä
+            # (luumarjat) pyöreän kartion muodossa, ei sileä pallo
+            if f in (0.65, 0.92) and rng.random() < 0.7:
+                for q in range(rng.randint(1, 2)):
+                    out = Vector((math.cos(a), math.sin(a), 0))
+                    c = p + out * rng.uniform(0.16, 0.24) + Vector((math.cos(a + 1.57), math.sin(a + 1.57), 0)) * rng.uniform(-0.1, 0.1) - UP * rng.uniform(0.05, 0.14)
+                    r0 = 0.016
+                    for ring, (zz, rr, n) in enumerate(((0.01, 0.019, 6), (-0.016, 0.014, 4))):
+                        for m in range(n):
+                            an = m / n * math.tau + ring * 0.6
+                            sphere_at(bb, c + Vector((math.cos(an) * rr, math.sin(an) * rr, zz)), r0, rng, 3, 2)
+                    sphere_at(bb, c - UP * 0.028, r0 * 0.9, rng, 3, 2)
     tb.finish('trunk', 'bark')
     fb.finish('foliage', 'leaves')
     bb.finish('extra', 'berry')

@@ -79,7 +79,7 @@ const TABLE = {
   [BIOME.RANTA]: [['manty', 0.02], ['kivi', 0.03], ['risu', 0.01], ['pikkukivi', 0.05]],
   [BIOME.TUNTURI]: [['kivi', 0.05], ['koivu', 0.015], ['risu', 0.004], ['pikkukivi', 0.03]],
   [BIOME.MERI]: [],
-  [BIOME.LEHTO]: [['ohutkoivu', 0.72], ['koivu', 0.05], ['vadelma', 0.06], ['pensas', 0.02], ['risu', 0.02], ['pikkukivi', 0.01], ['sieni', 0.01], ['kanto', 0.006]],
+  [BIOME.LEHTO]: [['ohutkoivu', 0.72], ['koivu', 0.05], ['vadelma', 0.03], ['pensas', 0.03], ['risu', 0.02], ['pikkukivi', 0.01], ['sieni', 0.01], ['kanto', 0.006]],
   [BIOME.JARVI]: [],
 };
 
@@ -387,7 +387,7 @@ export class World {
       // Koivulehdon aluskasvillisuus omana kerroksenaan (ei vie paikkaa puilta): horsmaa ja villivadelmaa tiheästi
       if (b === BIOME.LEHTO && h > 0.5) {
         const ru = hash2(gx, gz, seed + 71);
-        const ut = ru < 0.3 ? 'horsma' : ru < 0.48 ? 'vadelma' : null;
+        const ut = ru < 0.3 ? 'horsma' : ru < 0.38 ? 'vadelma' : null;
         const uid = gx + ':' + gz + ':u';
         if (ut && !this.removed.has(uid)) {
           const ux = gx * CELL + hash2(gx, gz, seed + 72) * CELL, uz = gz * CELL + hash2(gx, gz, seed + 73) * CELL, uh = T.height(ux, uz);

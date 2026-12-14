@@ -5,6 +5,7 @@ import { WATER_LEVEL, BIOME_NAMES, BIOME } from './terrain.js';
 import { Player } from './player.js';
 import { HiisiManager } from './hiisi.js';
 import { AnimalManager, loadAnimalModels } from './animals.js';
+import { HareManager, loadHareModel } from './hares.js';
 import { Sky } from './sky.js';
 import { Particles } from './particles.js';
 import { Gore } from './gore.js';
@@ -156,6 +157,7 @@ class Game {
     this.world.water.visible = !this.quality; // korkealla laadulla vesi piirretään jälkikäsittelyssä (SSR)
     this.hiisi = new HiisiManager(this.scene, this.world, this.particles, this.sfx);
     this.animals = new AnimalManager(this.scene, this.world);
+    this.hares = new HareManager(this.scene, this.world);
     this.campfires = new Campfires(this.scene, this.world, this.particles);
     this.inv = new Inventory();
     if (this.invOpen) this.toggleInventory(false);
@@ -688,6 +690,7 @@ class Game {
     p.update(dt, ci, this.camYaw, this);
     this.hiisi.update(dt, p, this.sky.isNight, this.campfires.list, this);
     this.animals.update(dt, p, this.camera, this);
+    this.hares.update(dt, p);
 
     const focus = open ? null : this.findFocus();
     if (open) {
@@ -932,5 +935,6 @@ console.error = (...a) => { origError(...a); reportError(a.map((x) => (x && x.me
 Promise.all([
   loadTreeModels().catch((e) => console.error('Puumallien lataus epäonnistui, käytetään varamalleja', e)),
   loadAnimalModels().catch((e) => console.error('Eläinmallien lataus epäonnistui', e)),
+  loadHareModel().catch((e) => console.error('Jäniksen lataus epäonnistui', e)),
 ])
   .finally(() => { window.__saraja = new Game(); });

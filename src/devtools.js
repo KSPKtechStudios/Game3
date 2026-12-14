@@ -89,7 +89,7 @@ export class DevTools {
     };
     $('dv-hirvi').onclick = () => animal('hirvi');
     $('dv-peura').onclick = () => animal('peura');
-    $('dv-noanim').onclick = () => game.animals.clear();
+    $('dv-noanim').onclick = () => { game.animals.clear(); game.hares?.clear(); };
     el.addEventListener('mousedown', (e) => e.stopPropagation());
   }
 
