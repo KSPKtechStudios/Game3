@@ -369,3 +369,14 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 142. Saraja-logo saa olla latauskuvassa paljon suurempi, nyt se on pieni kuin kärpäsen paska. Risusta saa
      muuten vain puuta; erillistä risu-esinettä ei tarvita.
 143. Vähän alemmaksi logoa (latausnäytössä).
+144. (Kuva liitteenä.) Latausikoni on aika kauhea. Se voisi olla ennemmin jokin pyörivä symboli, esim. liitetyn
+     kuvan kaltainen. Inventaarion sulkemisruksi pelkäksi ruksiksi ilman ihmeen reunoja. Staminapalkin
+     peuran tilalle jotain järkevämpää, mikä sopii oikeasti staminaan, esim. salaman tyyppinen. Suuret
+     kaislat ovat typeriä, kun ne taipuvat pelaajan alla: niiden ei tarvitse taipua ollenkaan, pelkkä
+     heilumisanimaatio riittää, kun niiden läpi kävellään. Koivuista muutama eri variantti, nyt jokainen
+     näyttää identtiseltä riippuvalta rauduskoivulta. Tylsyysanimaatio on tosi huono: jalka vain liikkuu,
+     vaikka mikään muu ei, kädet puuskassa menevät toistensa läpi ja ukko katsoo niin nopeasti ylös, että
+     sitä saa twiikata paremmaksi. Risut voivat olla myös puunvärisiä, osa saa olla kuihtuneita harmaita.
+     Kivenlohkareiden tekstuureja voisi vielä parannella, ne ovat jotenkin niin omituisia. Joissakin
+     puissa voi satunnaisesti olla rungossa lähellä juurta vihreää sammalta, ei kaikissa.
+145. Katajapensaasta ei pääse kävelemään läpi, korjaa se.

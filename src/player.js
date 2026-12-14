@@ -977,7 +977,7 @@ export class Player {
       if (!rp.act && rp.actCd <= 0 && this.idleTime > 5) {
         const r = Math.random();
         rp.act = r < 0.36 ? { type: 'look', t: 0, dur: 4.4, side: Math.random() < 0.5 ? 1 : -1 }
-          : r < 0.66 ? { type: 'scratch', t: 0, dur: 3.8 } : { type: 'bored', t: 0, dur: 7.6, side: Math.random() < 0.5 ? 1 : -1 };
+          : r < 0.66 ? { type: 'scratch', t: 0, dur: 3.8 } : { type: 'bored', t: 0, dur: 10.5, side: Math.random() < 0.5 ? 1 : -1 };
         rp.actCd = 10 + Math.random() * 10;
       }
     } else { L.ty = 0; L.tp = 0; L.next = 0.6 + Math.random(); rp.act = null; rp.actCd = null; }
@@ -996,10 +996,11 @@ export class Player {
         aY += k * e; aP += -0.07 * e * Math.abs(k); aR += keyAt([[0, 0], [2.2, 0], [2.7, 0.16], [3.3, 0.16], [3.9, 0]], A.t) * A.side * e;
         L.ty = 0; L.tp = 0;
       } else if (A.type === 'bored') {   // tympääntyminen: kädet puuskaan, jalka naputtaa, katse pälyilee taivaalle
-        bor = sstep01(A.t / 0.9) * sstep01((A.dur - A.t) / 0.9);
-        sky = keyAt([[0, 0], [1.5, 0], [2.0, -0.62], [3.2, -0.56], [3.7, -0.04], [4.9, -0.04], [5.3, -0.48], [5.9, -0.5], [6.3, 0]], A.t) * bor;
-        aP += sky; aR += sky * -0.12 * A.side;
-        aY += keyAt([[0, 0], [1.5, 0], [2.0, 0.22], [3.2, 0.3], [3.7, 0.06], [4.9, 0.06], [5.3, -0.2], [5.9, -0.24], [6.3, 0]], A.t) * A.side * bor;
+        bor = sstep01(A.t / 1.1) * sstep01((A.dur - A.t) / 1.0);
+        // katse nousee hitaasti taivaalle, viipyy, laskee; huokauksen jälkeen pää painuu hetkeksi; lopuksi lyhyt vilkaisu ylös
+        sky = keyAt([[0, 0], [2.6, 0], [4.0, -0.5], [5.0, -0.46], [6.0, 0], [6.3, 0.09], [7.2, 0.06], [7.7, 0], [8.7, -0.3], [9.1, -0.3], [9.9, 0]], A.t) * bor;
+        aP += sky; aR += sky * -0.16 * A.side + keyAt([[0, 0], [1.2, 0.05], [6.2, 0.05], [7.0, -0.07], [9.5, -0.04], [10.5, 0]], A.t) * A.side * bor;
+        aY += keyAt([[0, 0], [2.6, 0], [4.0, 0.18], [5.0, 0.26], [6.0, 0.04], [7.7, 0.02], [8.7, -0.22], [9.1, -0.25], [9.9, 0]], A.t) * A.side * bor;
         L.ty *= 1 - bor; L.tp *= 1 - bor;
       } else {   // käsivarren rapsutus: katse vasempaan kyynärvarteen
         scr = e; aY += 0.32 * e; aP += 0.38 * e; L.ty *= 1 - e; L.tp *= 1 - e;
@@ -1058,17 +1059,30 @@ export class Player {
       if (rp.upR) { rotateBoneAboutSide(rp.upR, m.root, (-0.42 + rub * 0.06) * scr); rotateBoneAboutSide(rp.upR, m.root, (0.45 + rub * 0.1) * scr, 0, 1, 0); }
       if (rp.loR) { rotateBoneAboutSide(rp.loR, m.root, -1.2 * scr); rotateBoneAboutSide(rp.loR, m.root, (1.2 + rub * 0.12) * scr, 0, 1, 0); }
     }
-    // puuska: kyynärvarret ristiin rinnan alle (oikea päällä); oikea jalka naputtaa päkiällä kahdessa jaksossa
+    // Tympääntyminen: kädet puuskassa (vasen kyynärvarsi alla, oikea päällä ja edempänä, kädet vastakkaisilla
+    // olkavarsilla), paino vasemmalla jalalla (lantio kallistuu, selkä kaartuu vastakkaiseen suuntaan), oikea jalka
+    // rennosti polvesta koukussa naputtaa päkiällä kahdessa jaksossa ja koko vartalo hytkyy tahdissa. Välissä huokaus.
     if (bor > 0.001) {
-      const P = [-0.32, 0, 0, -1.25, -1.28, -0.32, 0, 0, -1.4, 1.28, -0.62];
+      const P = [-0.3, 0.04, 0, -1.16, -1.2, -0.36, -0.04, 0, -1.22, 1.28];
+      const at = rp.act.t;
+      const sigh = keyAt([[0, 0], [5.6, 0], [6.2, 1], [6.5, 1], [7.3, -0.25], [7.8, 0]], at) * bor;
+      const burst = sstep01((at - 1.3) / 0.4) * sstep01((4.2 - at) / 0.4) + sstep01((at - 7.2) / 0.4) * sstep01((9.6 - at) / 0.4);
+      const tap = Math.pow(Math.max(0, Math.sin(at * 2 * Math.PI * 2.1)), 0.8) * burst * bor;
+      const [thR, shnR, ftR] = [rp.runBones[3], rp.runBones[4], rp.runBones[5]];
+      // rento oikea jalka: polvi hieman koukussa ja eteen, kantapää maassa
+      if (thR) { rotateBoneAboutSide(thR, m.root, (-0.12 - 0.035 * tap) * bor); rotateBoneAboutSide(thR, m.root, -0.05 * bor, 0, 0, 1); thR.updateMatrixWorld(true); }
+      if (shnR) { rotateBoneAboutSide(shnR, m.root, (0.2 + 0.03 * tap) * bor); shnR.updateMatrixWorld(true); }
+      if (ftR) rotateBoneAboutSide(ftR, m.root, -0.08 * bor - 0.55 * tap);
+      m.inner.rotation.z += 0.022 * bor;                          // paino vasemmalle jalalle
+      m.inner.position.y -= 0.006 * bor + 0.004 * tap;            // painon laskeutuminen ja hytkyntä
+      if (rp.sp2) { rotateBoneAboutSide(rp.sp2, m.root, (-0.045 + 0.006 * tap) * bor, 0, 0, 1); rotateBoneAboutSide(rp.sp2, m.root, -0.02 * sigh); rp.sp2.updateMatrixWorld(true); }
+      if (rp.sp3) { rotateBoneAboutSide(rp.sp3, m.root, -0.04 * sigh); rp.sp3.updateMatrixWorld(true); }
+      if (rp.shL) { rotateBoneAboutSide(rp.shL, m.root, 0.13 * sigh, 0, 0, 1); rp.shL.updateMatrixWorld(true); }
+      if (rp.shR) { rotateBoneAboutSide(rp.shR, m.root, -0.13 * sigh, 0, 0, 1); rp.shR.updateMatrixWorld(true); }
       if (rp.upL) { rotateBoneAboutSide(rp.upL, m.root, P[0] * bor); rotateBoneAboutSide(rp.upL, m.root, P[1] * bor, 0, 0, 1); rotateBoneAboutSide(rp.upL, m.root, P[2] * bor, 0, 1, 0); rp.upL.updateMatrixWorld(true); }
       if (rp.loL) { rotateBoneAboutSide(rp.loL, m.root, P[3] * bor); rotateBoneAboutSide(rp.loL, m.root, P[4] * bor, 0, 1, 0); }
       if (rp.upR) { rotateBoneAboutSide(rp.upR, m.root, P[5] * bor); rotateBoneAboutSide(rp.upR, m.root, P[6] * bor, 0, 0, 1); rotateBoneAboutSide(rp.upR, m.root, P[7] * bor, 0, 1, 0); rp.upR.updateMatrixWorld(true); }
       if (rp.loR) { rotateBoneAboutSide(rp.loR, m.root, P[8] * bor); rotateBoneAboutSide(rp.loR, m.root, P[9] * bor, 0, 1, 0); }
-      const at = rp.act.t, burst = sstep01((at - 1.0) / 0.3) * sstep01((3.1 - at) / 0.3) + sstep01((at - 4.4) / 0.3) * sstep01((6.5 - at) / 0.3);
-      const tap = Math.pow(Math.max(0, Math.sin(at * 2 * Math.PI * 2.3)), 0.7) * burst;
-      if (rp.footR) rotateBoneAboutSide(rp.footR, m.root, P[10] * tap * bor);
-      m.inner.rotation.z += 0.018 * bor;   // paino vasemmalle jalalle
     }
     // Lyöntiin kääntyessä ylävartalo ja pää johtavat: selkä ja kaula kiertyvät jäljellä olevaa käännöstä kohti
     rp.twist = (rp.twist || 0) + ((this.swingT >= 0 ? Math.max(-1.1, Math.min(1.1, this.swingTurn || 0)) : 0) - (rp.twist || 0)) * Math.min(1, dt * 22);

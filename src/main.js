@@ -247,11 +247,17 @@ class Game {
     if (!this.lsInit) {
       this.lsInit = true;
       el.querySelector('.lsbg').style.backgroundImage = `url(${latausKuva})`;
-      // pyörivä merkki: 12 pronssista pistettä kehällä, kirkkaus hiipuu kierroksen ympäri
-      el.querySelector('.lsspin').innerHTML = Array.from({ length: 12 }, (_, i) => {
-        const a = i / 12 * Math.PI * 2, x = Math.sin(a) * 7, y = -Math.cos(a) * 7;
-        return `<rect x="${(x - 1.3).toFixed(2)}" y="${(y - 1.3).toFixed(2)}" width="3" height="3" fill="#e0b46a" opacity="${(0.15 + 0.85 * i / 11).toFixed(2)}"/>`;
-      }).join('') + '<rect x="-1.6" y="-1.6" width="3.2" height="3.2" fill="#d8ac62" transform="rotate(45)" opacity=".8"/>';
+      // pyörivä merkki: kansanomainen solmusymboli (neljä toisiinsa kiertyvää silmukkanauhaa, keskellä risti,
+      // sivuilla ristit kaarineen). Nauha on kolmijuovainen: leveä pronssi, tumma väli, ohut pronssi keskellä.
+      const arm = 'M-13 31L-13-25A12 12 0 0 0-37-25A12 12 0 0 0-25-13L-22-13';
+      const knot = [0, 90, 180, 270].map((r) => `<g transform="rotate(${r})">
+        <path d="${arm}" stroke="#120c07" stroke-width="13" fill="none"/><path d="${arm}" stroke="#d8ac62" stroke-width="10" fill="none"/>
+        <path d="${arm}" stroke="#2a1a0c" stroke-width="5.4" fill="none"/><path d="${arm}" stroke="#e8c27a" stroke-width="2" fill="none"/>
+        <path d="M-9-47Q0-43 9-47" stroke="#120c07" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M-9-47Q0-43 9-47" stroke="#d8ac62" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+        <path d="M0-45V-33M-5-38H5" stroke="#120c07" stroke-width="6.5"/><path d="M0-45V-33M-5-38H5" stroke="#d8ac62" stroke-width="3.6"/></g>`).join('');
+      const sp = el.querySelector('.lsspin');
+      sp.setAttribute('viewBox', '-52 -52 104 104');
+      sp.innerHTML = knot + '<path d="M-6-6L6 6M6-6L-6 6" stroke="#120c07" stroke-width="7.5"/><path d="M-6-6L6 6M6-6L-6 6" stroke="#e0b46a" stroke-width="4.5"/>';
     }
     const lg = el.querySelector('.lslogo'); lg.innerHTML = ''; lg.append(makeLogo(0.62, 3.2));
     const tips = LOAD_TIPS.slice().sort(() => Math.random() - 0.5);
@@ -493,7 +499,7 @@ class Game {
       this.gain(k, amount);
       if (def.tree) {
         this.sfx.fell();
-        this.particles.emit(best.x, best.y + 4, best.z, 40, best.type === 'koivu' ? 0x74a03c : 0x24452a, { speed: 3, up: 2, spread: 3, life: 1.4, grav: -4 });
+        this.particles.emit(best.x, best.y + 4, best.z, 40, TYPES[best.type]?.birch ? 0x74a03c : 0x24452a, { speed: 3, up: 2, spread: 3, life: 1.4, grav: -4 });
       } else {
         this.particles.emit(best.x, best.y + 0.5, best.z, 25, 0x77756f, { speed: 4, up: 4, spread: 1 });
       }
@@ -672,7 +678,7 @@ class Game {
 
     let prompt = '';
     if (focus?.kind === 'seita') prompt = focus.target.awake ? `<b>[E]</b> Kuuntele: ${focus.target.god.name}` : `<b>[E]</b> Herätä seita: <span style="color:${hex(focus.target.god.color)}">${focus.target.god.name}</span>`;
-    else if (focus?.kind === 'pick') prompt = `<b>[E]</b> Poimi ${{ lakka: 'lakat', mustikka: 'mustikat', risu: 'risu', pikkukivi: 'kivi' }[focus.target.type]}`;
+    else if (focus?.kind === 'pick') prompt = `<b>[E]</b> Poimi ${{ lakka: 'lakat', mustikka: 'mustikat', risu: 'risu', kelorisu: 'risu', pikkukivi: 'kivi' }[focus.target.type]}`;
     else if (focus?.kind === 'chop') prompt = '<b>[Hiiri]</b> Kaada puu';
     else if (focus?.kind === 'mine') prompt = '<b>[Hiiri]</b> Louhi kiveä';
     this.ui.prompt(prompt);

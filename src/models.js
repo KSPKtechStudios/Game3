@@ -2,7 +2,7 @@
 // pehmeät (lehvästöillä pallomaiset) normaalit sekä verteksiväri sävyvaihtelua varten.
 // Puut koostuvat kahdesta ryhmästä: 0 = runko, 1 = lehvästö (eri materiaalit).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeVertices, mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash2 } from './noise.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import kuusiGlb from '../assets/models/kuusi.glb';
@@ -35,6 +35,10 @@ import varpuGlb from '../assets/models/varpu.glb';
 import osmankaamiGlb from '../assets/models/osmankaami.glb';
 import ruokoGlb from '../assets/models/ruoko.glb';
 import risuGlb from '../assets/models/risu.glb';
+import hieskoivuGlb from '../assets/models/hieskoivu.glb';
+import hieskoivuLod from '../assets/models/hieskoivu_lod.glb';
+import haarakoivuGlb from '../assets/models/haarakoivu.glb';
+import haarakoivuLod from '../assets/models/haarakoivu_lod.glb';
 import pelaajaGlb from '../assets/models/pelaaja.glb';
 import pelaajaRpGlb from '../assets/models/pelaaja_rp.glb';
 
@@ -42,7 +46,7 @@ import pelaajaRpGlb from '../assets/models/pelaaja_rp.glb';
 export const treeModels = {};
 const GLBS = {
   kuusi: [kuusiGlb, 'spruce'], aarnikuusi: [aarnikuusiGlb, 'spruce'], manty: [mantyGlb, 'pine'], honka: [hankaGlb, 'pine'],
-  koivu: [koivuGlb, 'pine'], koivu_lod: [koivuLod, 'pine'],
+  koivu: [koivuGlb, 'pine'], koivu_lod: [koivuLod, 'pine'], hieskoivu: [hieskoivuGlb, 'pine'], hieskoivu_lod: [hieskoivuLod, 'pine'], haarakoivu: [haarakoivuGlb, 'pine'], haarakoivu_lod: [haarakoivuLod, 'pine'],
   mustikka: [mustikkaGlb, 'pine'], lakka: [lakkaGlb, 'pine'],
   kelo: [keloGlb, 'solid'], kanto: [kantoGlb, 'solid'], lahopuu: [lahopuuGlb, 'solid'], juurakko: [juurakkoGlb, 'solid'], keko: [kekoGlb, 'solid'],
   sienet: [sienetGlb, 'solid'], matas: [matasGlb, 'solid'], kataja: [katajaGlb, 'pine'], pensas: [pensasGlb, 'pine'],
@@ -171,7 +175,7 @@ export async function loadTreeModels() {
 function prep(geo, color, o = {}) {
   const {
     jitter = 0, vary = 0.06, seed = 1, tx = 0, ty = 0, tz = 0, sx = 1, sy = 1, sz = 1, ry = 0, rz = 0,
-    smooth = false, sphere = null, uvScale = null, planar = 0, jitterY = 0.6,
+    smooth = false, sphere = null, uvScale = null, planar = 0, jitterY = 0.6, boxuv = 0, round = false,
   } = o;
   let g = geo;
   g.scale(sx, sy, sz);
@@ -186,7 +190,10 @@ function prep(geo, color, o = {}) {
       p.setXYZ(i, x + (hash2(k, 1, seed) - 0.5) * jitter, y + (hash2(k, 2, seed) - 0.5) * jitter * jitterY, z + (hash2(k, 3, seed) - 0.5) * jitter);
     }
   }
-  if (smooth && g.index) { g.computeVertexNormals(); g = g.toNonIndexed(); }
+  if (round) {   // pyöristetyt kivet: yhteiset kärjet yhdistetään -> sileät normaalit, tahkot jäävät hennoiksi
+    for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
+    g = mergeVertices(g, 1e-4); g.computeVertexNormals(); g = g.toNonIndexed();
+  } else if (smooth && g.index) { g.computeVertexNormals(); g = g.toNonIndexed(); }
   else { if (g.index) g = g.toNonIndexed(); g.computeVertexNormals(); }
   p = g.attributes.position;
   const nrm = g.attributes.normal;
@@ -204,6 +211,21 @@ function prep(geo, color, o = {}) {
   const uv = g.attributes.uv;
   if (uvScale) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * uvScale[0], uv.getY(i) * uvScale[1]);
   if (planar) for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) * 0.7 + p.getZ(i) * 0.7) * planar, p.getY(i) * planar);
+  // laatikkoprojektio tahkoittain: jokainen kolmio saa tekstuurin suoraan omalta pääakseliltaan -> ei venyneitä viiruja
+  if (boxuv) {
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), cc = new THREE.Vector3();
+    for (let f = 0; f < p.count / 3; f++) {
+      a.fromBufferAttribute(p, f * 3); b.fromBufferAttribute(p, f * 3 + 1); cc.fromBufferAttribute(p, f * 3 + 2);
+      const n = b.clone().sub(a).cross(cc.clone().sub(a));
+      const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+      for (let k = 0; k < 3; k++) {
+        const i = f * 3 + k, x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        if (ay >= ax && ay >= az) uv.setXY(i, x * boxuv + 0.37, z * boxuv + 0.11);
+        else if (ax >= az) uv.setXY(i, z * boxuv + 0.71, y * boxuv);
+        else uv.setXY(i, x * boxuv, y * boxuv + 0.53);
+      }
+    }
+  }
   const c = new THREE.Color(color);
   const cols = new Float32Array(p.count * 3);
   for (let f = 0; f < p.count / 3; f++) {
@@ -305,7 +327,7 @@ export function makeLilyPads() {
 }
 
 export function makeRock() {
-  return prep(new THREE.IcosahedronGeometry(1, 1), 0xb0aea8, { sy: 0.7, ty: 0.3, jitter: 0.5, seed: 4, vary: 0.1, planar: 0.45 });
+  return prep(new THREE.IcosahedronGeometry(1, 2), 0xb0aea8, { sy: 0.7, ty: 0.3, jitter: 0.15, seed: 4, vary: 0.03, boxuv: 0.42, round: true });
 }
 
 // Rantakivikko: 10–16 veden pyöristämää pientä kiveä noin 1,4 m alueella. Isommat keskellä, pienet reunoilla
@@ -325,7 +347,7 @@ export function makeShoreStones(seed = 0) {
     const col = cols[Math.floor(hash2(i, seed, 506) * cols.length)];
     parts.push(prep(new THREE.IcosahedronGeometry(r, r > 0.12 ? 1 : 0), col, {
       tx: x, tz: z, ty: r * flat * 0.55, sy: flat, sx: 1 + hash2(i, seed, 507) * 0.35,
-      ry: hash2(i, seed, 508) * 3, jitter: r * 0.3, seed: 510 + i, vary: 0.07, planar: 2.2,
+      ry: hash2(i, seed, 508) * 3, jitter: r * 0.3, seed: 510 + i, vary: 0.05, boxuv: 2.2,
     }));
   }
   return mergeGeometries(parts);
@@ -333,7 +355,7 @@ export function makeShoreStones(seed = 0) {
 
 // Poimittava pikkukivi: yksi veden ja jään pyöristämä litteähkö kivi (noin 0,2 m), osin maahan painunut
 export function makePebble() {
-  return prep(new THREE.IcosahedronGeometry(0.1, 1), 0xd0ccc4, { ty: 0.035, sy: 0.6, sx: 1.3, jitter: 0.022, seed: 531, vary: 0.06, planar: 2.2 });
+  return prep(new THREE.IcosahedronGeometry(0.1, 1), 0xd0ccc4, { ty: 0.035, sy: 0.6, sx: 1.3, jitter: 0.022, seed: 531, vary: 0.04, boxuv: 2.2 });
 }
 
 // Varvikko: lehvästö (ryhmä 0) + marjat (ryhmä 1)

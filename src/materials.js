@@ -114,7 +114,7 @@ export function updateTrail(x, y, z, dt, onGround) {
 // joten kasvi ei veny eikä väänny). Painalluksen voimakkuus lasketaan kasvin tyven etäisyydestä jälkipisteisiin.
 // count = montako jälkipistettä (pensaat 1 = vain nykyinen paikka, ruoho koko polku), radius metreinä,
 // maxAng = suurin kallistus radiaaneina (ruoho lähes maahan, pensaat vähän), shake = hytkähdys läpi kuljettaessa.
-export function bushTrampleGLSL(maxAng, shake, maxS = 0) {
+export function bushTrampleGLSL(maxAng, shake, maxS = 0, swayOnly = false) {
   return `
       {
         #ifdef USE_INSTANCING
@@ -130,7 +130,10 @@ export function bushTrampleGLSL(maxAng, shake, maxS = 0) {
           if (pr > 0.002) {
             vec2 d = bw.xz - uTrail[0].xz; float l = length(d);
             vec2 dir = l > 0.05 ? d / l : normalize(vec2(fract(bw.x * 7.31) - 0.5, fract(bw.z * 5.17) - 0.5) + 1e-4);
-            float ang = pr * ${maxAng.toFixed(3)} + sin(uTime * 9.0 + bw.x * 3.0 + bw.z * 2.0) * pr * (1.0 - pr) * ${(shake * 2).toFixed(3)};
+            ${swayOnly
+              // jäykät korret (järviruoko, osmankäämi): ei kallistu jalan alle, vaan heilahtelee läpi kuljettaessa ja tyyntyy
+              ? 'float ang = sin(uTime * 6.0 + bw.x * 3.0 + bw.z * 2.0) * pr * 0.16 + sin(uTime * 10.0 + bw.z * 4.0) * pr * 0.05;'
+              : `float ang = pr * ${maxAng.toFixed(3)} + sin(uTime * 9.0 + bw.x * 3.0 + bw.z * 2.0) * pr * (1.0 - pr) * ${(shake * 2).toFixed(3)};`}
             vec3 k = vec3(dir.y, 0.0, -dir.x);
             vec4 wv = tm * vec4(transformed, 1.0);
             vec3 v = wv.xyz - bw;
@@ -242,7 +245,7 @@ function windify(mat, sway, flutter, key, bush = 0, bend = null) {
       transformed += wLocal * lean;
       transformed.y -= lean * lean / max(hgt, 1.0) * 0.5;
       transformed += normal * sin(uTime * 5.0 + position.x * 3.0 + position.z * 3.0 + ip.x) * ${flutter.toFixed(4)} * (0.45 + uWind.z);
-      ${bush ? bushTrampleGLSL(bend ? bend.ang : 0.45, 0.06, bend ? bend.maxS : 0) : ''}`);
+      ${bush ? bushTrampleGLSL(bend ? bend.ang || 0 : 0.45, 0.06, bend ? bend.maxS || 0 : 0, !!(bend && bend.swayOnly)) : ''}`);
     // Kaksipuolinen kortti: ei käännetä normaalia takapuolella, muuten takaa katsottu kasvi jää mustaksi
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
   };
@@ -274,6 +277,41 @@ function mossify(mat, amount, key) {
   return mat;
 }
 
+// Tyvisammal: osassa puista (instanssin paikasta laskettu satunnaisuus) rungon tyvellä vihreää sammalta,
+// eniten varjoisalla puolella; korkeus vaihtelee puittain 0,5–1,6 m. Ketjutetaan olemassa olevan muokkauksen perään.
+function baseMoss(mat, share) {
+  const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+  mat.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.vertexShader = 'varying vec3 vBmP;\nvarying vec3 vBmO;\nvarying vec3 vBmN;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+      {
+        mat4 bmM = modelMatrix;
+        #ifdef USE_INSTANCING
+          bmM = modelMatrix * instanceMatrix;
+        #endif
+        vBmP = (bmM * vec4(transformed, 1.0)).xyz; vBmO = bmM[3].xyz; vBmN = normalize(mat3(bmM) * objectNormal);
+      }`);
+    sh.fragmentShader = 'varying vec3 vBmP;\nvarying vec3 vBmO;\nvarying vec3 vBmN;\nfloat bmHash(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n' +
+      sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        float ih = bmHash(floor(vec3(vBmO.x * 3.1, 1.0, vBmO.z * 2.7)));
+        if (ih < ${share.toFixed(2)}) {
+          float reach = 0.5 + (ih / ${share.toFixed(2)}) * 1.1;
+          float hgt = vBmP.y - vBmO.y;
+          vec3 mp = floor(vBmP * 12.0);
+          float n = bmHash(mp) * 0.35 + bmHash(floor(vBmP * 2.5)) * 0.65;
+          vec2 hn = vBmN.xz; float side = length(hn) > 0.01 ? dot(normalize(hn), vec2(0.6, 0.8)) : 0.0;
+          float m = 1.0 - smoothstep(reach * 0.45, reach, hgt + (n - 0.5) * 0.55 - side * 0.3);
+          float tone = bmHash(mp + 7.0);
+          vec3 mossCol = tone < 0.35 ? vec3(0.12, 0.22, 0.06) : (tone < 0.8 ? vec3(0.19, 0.32, 0.09) : vec3(0.3, 0.43, 0.14));
+          diffuseColor.rgb = mix(diffuseColor.rgb, mossCol, step(0.5, m) * 0.9);
+        }
+      }`);
+  };
+  mat.customProgramCacheKey = () => prevKey + '-bmoss';
+  return mat;
+}
+
 export function makeVegetationMaterials() {
   const lam = (o) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
   const needleTex = TX.katajaTexture();   // katajan oksasuihku (läpikuultava, ei levymäinen)
@@ -283,15 +321,15 @@ export function makeVegetationMaterials() {
   const rockTex = TX.terrainRockTexture();
   const pineBarkTex = TX.pineBarkTexture(), spruceCardTex = TX.spruceBranchTexture(), pineTuftTex = TX.pineTuftTexture();
   return {
-    bark: windify(lam({ map: spruceBarkTex }), TREE_SWAY, 0, 'bark'),
+    bark: baseMoss(windify(lam({ map: spruceBarkTex }), TREE_SWAY, 0, 'bark'), 0.35),
     // pensaiden rungot kallistuvat yhdessä lehvästön kanssa (kataja, pihlajan/pajun vesat): ei irtoavia oksia
     shrubBark: windify(lam({ map: spruceBarkTex }), TREE_SWAY, 0, 'sbark', 0.9),
-    pineBark: windify(lam({ map: pineBarkTex }), TREE_SWAY, 0, 'pbark'),
+    pineBark: baseMoss(windify(lam({ map: pineBarkTex }), TREE_SWAY, 0, 'pbark'), 0.3),
     // Suon pienet kitumännyt taittuvat pelaajan alta (eivät törmää): omat materiaalit, joissa tallaus.
     // Vain pienet (pystyskaala < 0,45 eli alle ~2,5 m) taipuvat, isommat pysyvät jäykkinä.
     bogPineBark: windify(lam({ map: pineBarkTex }), TREE_SWAY, 0, 'bpbark', 1, { ang: 0.8, maxS: 0.45 }),
     bogPineTufts: windify(lam({ map: pineTuftTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'bptuft', 1, { ang: 0.8, maxS: 0.45 }),
-    birchBark: windify(lam({ map: TX.birchTrunkTexture() }), TREE_SWAY * 1.6, 0, 'bbark'),   // koivun runko: v koko korkeudelta
+    birchBark: baseMoss(windify(lam({ map: TX.birchTrunkTexture() }), TREE_SWAY * 1.6, 0, 'bbark'), 0.25),   // koivun runko: v koko korkeudelta
     shrubBirchBark: windify(lam({ map: birchBarkTex }), TREE_SWAY * 1.6, 0, 'sbbark', 1.1),
     mossBark: mossify(lam({ map: TX.mossyBarkTexture() }), 1.0, 'bark'),
     needles: windify(lam({ map: needleTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.025, 'needle', 0.9),
@@ -299,19 +337,19 @@ export function makeVegetationMaterials() {
     pineTufts: windify(lam({ map: pineTuftTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'pinetuft'),
     birchLeaves: windify(lam({ map: TX.birchLeafCardTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY * 1.6, 0.05, 'birch'),
     bushLeaves: windify(lam({ map: bushLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), 0.08, 0.02, 'bush', 1.1),
-    rock: mossify(lam({ map: TX.boulderTexture() }), 0.75, 'rock'),
+    rock: mossify(lam({ map: TX.boulderTexture() }), 0.6, 'rock'),
     shoreRock: lam({ map: TX.boulderTexture() }),   // rantakivet: veden huuhtomia, ei sammalta
     blueberryLeaves: windify(lam({ map: TX.blueberryTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.12, 0.01, 'blueb', 0.6),
     cloudberryLeaves: windify(lam({ map: TX.cloudberryLeafTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.05, 0.01, 'cloudb'),
     sedge: windify(lam({ map: TX.sedgeTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.16, 0.015, 'sedge', 0.8),
     bogShrub: windify(lam({ map: TX.bogShrubTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.06, 0.008, 'bogshrub', 0.7),
-    cattailHead: windify(lam({ color: 0x5c3a1e }), 0.12, 0, 'cattailh', 1.0),   // sama huojunta kuin varrella
-    reedStalk: windify(lam({ color: 0x9c9a5a }), 0.1, 0, 'reedstalk', 1.2),
-    reedLeaf: windify(lam({ color: 0x86964e, side: THREE.DoubleSide }), 0.1, 0.012, 'reedleaf', 1.2),
-    reedHead: windify(lam({ color: 0x8a6a62 }), 0.1, 0, 'reedhead', 1.2),
+    cattailHead: windify(lam({ color: 0x5c3a1e }), 0.12, 0, 'cattailh', 1.0, { swayOnly: true }),   // sama huojunta kuin varrella
+    reedStalk: windify(lam({ color: 0x9c9a5a }), 0.1, 0, 'reedstalk', 1.2, { swayOnly: true }),
+    reedLeaf: windify(lam({ color: 0x86964e, side: THREE.DoubleSide }), 0.1, 0.012, 'reedleaf', 1.2, { swayOnly: true }),
+    reedHead: windify(lam({ color: 0x8a6a62 }), 0.1, 0, 'reedhead', 1.2, { swayOnly: true }),
     lily: lam({ side: THREE.DoubleSide }),
-    cattailStalk: windify(lam({ color: 0x6e7c3a }), 0.12, 0, 'cattail', 1.0),
-    cattailLeaf: windify(lam({ map: TX.cattailLeafTexture(), side: THREE.DoubleSide }), 0.12, 0.012, 'cattaill', 1.0),
+    cattailStalk: windify(lam({ color: 0x6e7c3a }), 0.12, 0, 'cattail', 1.0, { swayOnly: true }),
+    cattailLeaf: windify(lam({ map: TX.cattailLeafTexture(), side: THREE.DoubleSide }), 0.12, 0.012, 'cattaill', 1.0, { swayOnly: true }),
     // marjat kallistuvat samoin kuin varpujen lehdet (muuten marjat jäävät leijumaan, kun varpu väistää)
     berryBlue: windify(lam({ color: 0x2c3c9a }), 0.12, 0, 'berryb', 0.6),
     berryOrange: windify(lam({ map: TX.cloudberryTexture() }), 0.05, 0, 'berryo'),

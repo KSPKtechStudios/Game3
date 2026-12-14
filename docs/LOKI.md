@@ -2007,3 +2007,30 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 ## 2026-12-14 — Latausnäytön logo alemmas (v0.37.2, ohje 143)
 
 - `#loadscr .lslogo` `top` 4vh → 11vh. Logo on nyt pilvien kohdalla, eikä se peitä puiden latvoja.
+
+## 2026-12-14 — Latausmerkki, salama, ruksi, kaislat, koivumuunnelmat, tympääntyminen, lohkareet, tyvisammal (v0.38.0, ohjeet 144–145)
+
+- Latausmerkki on SVG:
+  - Yksi käsivarsi on polku `M-13 31L-13-25A12 12 0 0 0-37-25A12 12 0 0 0-25-13`, kierrettynä neljästi 90°.
+  - Nauha piirretään neljällä vedolla (musta reuna 13, pronssi 10, tumma väli 5,4, vaalea keskiviiva 2), jolloin nauhaan tulee kolme juovaa.
+  - Pyörii 7 s:n kierroksella (`linear`), ei enää askelittain.
+- Kestävyyden merkki on `boltSDF` (7-kulmainen salama). Hirven polygoni poistettiin.
+- Repun `closeBtn` piirtää vain X:n, sen ääriviivan ja varjon. Kehys ja vinoneliö poistettiin.
+- `bushTrampleGLSL(..., swayOnly)`: kallistuskulma on vain värähtelyä `sin(t·6)·pr·0,16`, joten kasvi heiluu ja tyyntyy tallauskartan haalistuessa. Käytössä ruoko- ja osmankäämimateriaaleissa.
+- Katajan törmäyssäde r = 0. Kaato toimii edelleen, koska kohde haetaan läheisistä esineistä eikä törmäyksistä.
+- Koivut (`make_trees.py`):
+  - `birch(style)` jakaa rungon ja oksat funktioon `birch_stem`.
+  - `hies`: oksat `rise` 1,25 ja `droop` 0,12, latvus alkaa 24 %:sta, möykkyjä enemmän ja ne ovat isompia.
+  - `haara`: kaksi runkoa (0,82 h, kallistukset −0,10 ja +0,16).
+  - Rauduskoivun malli on tavuilleen ennallaan (sama rng-järjestys).
+  - Maailmassa `koivu` vaihtuu syntyessä: 45 % rauduskoivu, 33 % hieskoivu, 22 % kaksirunkoinen. Koivujen erikoissäännöt (tunturi, suo, lehtiroiske) käyttävät lippua `birch`.
+- Tympääntyminen: puuskan kulmat haettiin kuvakaappauksista. Kyynärvarret ovat eri korkeuksilla (vasen −1,16, oikea −1,22 ja olkavarsi −0,36), joten ne eivät leikkaa toisiaan.
+- Lohkare:
+  - `prep({ boxuv, round })`: `boxuv` antaa jokaiselle kolmiolle UV:n oman pääakselinsa tasolta.
+  - `round` yhdistää kärjet (`mergeVertices`) sileiksi normaaleiksi.
+  - Kivi on `Icosahedron(1, 2)`, jitter 0,15. Vanha vino tasoprojektio venytti tekstuurin viiruiksi pystyillä tahkoilla.
+  - Metsäkiven sävytys ja sammal ovat hillitymmät (0,75 → 0,6).
+- Tyvisammal (`baseMoss`): ketjutetaan `windify`n perään.
+  - Instanssin paikasta lasketaan hajautusarvo, joka valitsee noin 25–35 % puista.
+  - Sammal peittää rungon tyven puukohtaiseen korkeuteen asti. Rajaa rikkoo pikselöity kohina, ja varjoisalla puolella sammal ulottuu korkeammalle.
+

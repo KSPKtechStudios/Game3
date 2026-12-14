@@ -70,29 +70,28 @@ export function terrainGrassTexture() {
 // Kivi (siirtolohkare): graniitin rakeisuus (vaaleat maasälpä- ja tummat kiillepilkut), halkeamat ja jäkäläläiskät.
 // Sammal tulee pinnan suunnan mukaan varjostimessa (mossify), joten tekstuuri on puhdasta kiveä.
 export function boulderTexture() {
+  // graniittilohkare: pehmeät isot sävyvaihtelut (kulunut pinta), tasainen rae (maasälpä, kiille, kvartsi
+  // 1–2 px rakeina), harvat ohuet halkeamat ja pienet pyöreät jäkälälaikut
   const W = 128, H = 128;
-  const n1 = pnoise(W, H, 32, 81), n2 = pnoise(W, H, 16, 82), n3 = pnoise(W, H, 64, 83), n4 = pnoise(W, H, 7, 86), r = rng(84);
-  const lich = pnoise(W, H, 12, 85), grain = pnoise(W, H, 3, 87);
-  return genTex(W, H, (x, y) => {
-    // perussävy: isot vaaleammat ja tummemmat pinnat (lohkeamapinnat) + hieno rakeisuus
-    let l = 0.6 + n1(x, y) * 0.2 + n3(x, y) * 0.14 + (grain(x, y) - 0.5) * 0.1;
-    const facet = Math.floor(n3(x, y) * 4) / 4;                                // porrastetut lohkeamapinnat
-    l += (facet - 0.5) * 0.08;
-    const c = Math.abs(n2(x, y) - 0.5), cf = Math.abs(n4(x, y) - 0.5);
-    if (c < 0.018) l *= 0.5;                                                    // isot halkeamat
-    else if (c < 0.032) l *= 1.12;                                              // halkeaman valoreuna
-    else if (cf < 0.012 && n1(x, y) > 0.45) l *= 0.75;                          // hiushalkeamat
+  const n1 = pnoise(W, H, 32, 81), n2 = pnoise(W, H, 32, 82), n3 = pnoise(W, H, 64, 83), r = rng(84);
+  const lich = pnoise(W, H, 8, 85), grain = pnoise(W, H, 2, 87), warm = pnoise(W, H, 64, 88);
+  const pix = new Float32Array(W * H * 3);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let l = 0.64 + (n1(x, y) - 0.5) * 0.22 + (n3(x, y) - 0.5) * 0.18 + (grain(x, y) - 0.5) * 0.12;
+    const c = Math.abs(n2(x, y) - 0.5);
+    if (c < 0.012) l *= 0.6;                                                    // ohut halkeama
+    else if (c < 0.022) l *= 1.06;
+    const w = (warm(x, y) - 0.5) * 0.12;                                        // lämmin/kylmä vivahde
+    let col = [l * (232 + w * 160), l * (228 + w * 60), l * (222 - w * 90)];
     const q = r();
-    if (q < 0.05) return [cl(l * 285), cl(l * 262), cl(l * 246)];               // maasälpä (punertava vaalea)
-    if (q < 0.09) return [cl(l * 110), cl(l * 108), cl(l * 108)];               // kiille (tumma)
-    if (q < 0.11) return [cl(l * 300), cl(l * 300), cl(l * 296)];               // kvartsi (kirkas)
+    if (q < 0.07) col = col.map((v, i) => v * [1.12, 1.05, 1.0][i]);          // maasälpä: punertava
+    else if (q < 0.11) col = col.map((v) => v * 0.74);                         // kiille: tumma
+    else if (q < 0.14) col = col.map((v) => v * 1.15);                          // kvartsi: kirkas
     const lv = lich(x, y);
-    if (lv > 0.73) {                                                             // jäkäläruusukkeet: vaalea reuna, tummempi keskus
-      const k = lv > 0.79 ? 0.86 : 1.0;
-      return [cl(182 * k), cl(188 * k), cl(150 * k)];
-    }
-    return [cl(l * 238), cl(l * 234), cl(l * 224)];
-  });
+    if (lv > 0.76) col = lv > 0.82 ? [150, 158, 112] : [176, 184, 140];         // jäkälä
+    const i = (y * W + x) * 3; pix[i] = col[0]; pix[i + 1] = col[1]; pix[i + 2] = col[2];
+  }
+  return genTex(W, H, (x, y) => { const i = (y * W + x) * 3; return [cl(pix[i]), cl(pix[i + 1]), cl(pix[i + 2])]; });
 }
 
 export function terrainRockTexture() {

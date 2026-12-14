@@ -372,13 +372,26 @@ def clump(b, center, size, rng, cards=3, flat=0.35):
                [(u0, 0), (u0 + 0.5, 0), (u0 + 0.5, 1), (u0, 1)])
 
 
-def birch(name, h, seed, lod=False):
+def birch(name, h, seed, lod=False, style='raudus'):
+    """style: 'raudus' = riippuoksainen rauduskoivu, 'hies' = hieskoivu (oksat ylöspäin, tiheä soikea latvus, ei riippuvia
+    kärkiä), 'haara' = kaksirunkoinen koivu (toinen runko samasta tyvestä vinossa)."""
     rng = random.Random(seed)
     reset()
     tb, fb = Builder(), Builder()
+    stems = [(Vector((0, 0, 0)), 0.0, h)]
+    if style == 'haara':
+        stems = [(Vector((-0.12, 0, 0)), -0.1, h), (Vector((0.16, 0.05, 0)), 0.16, h * 0.82)]
+    for si, (base, lean, hh) in enumerate(stems):
+        birch_stem(tb, fb, hh, rng, lod, style, base, lean, 0.8 if si else 1.0)
+    tb.finish('trunk', 'bark')
+    fb.finish('foliage', 'needles')
+    export(name, tb.tris + fb.tris, lod)
+
+
+def birch_stem(tb, fb, h, rng, lod, style, base, lean, thick):
     segs = 12
-    path = trunk_path(h, segs, 0.32, rng)
-    r0 = 0.15 + h * 0.011
+    path = [p + base + Vector((lean * p.z, 0, 0)) for p in trunk_path(h, segs, 0.32, rng)]
+    r0 = (0.15 + h * 0.011) * thick
     radii = []
     for i in range(segs + 1):
         t = i / segs
@@ -410,15 +423,22 @@ def birch(name, h, seed, lod=False):
     tips = []
     for k in range(nb):
         t = k / (nb - 1)
-        z = h * (0.34 + 0.58 * t)
+        z = h * ((0.24 + 0.68 * t) if style == 'hies' else (0.34 + 0.58 * t))
         c = axis_at(path, z)
         a = k * 2.39996 + rng.uniform(-0.35, 0.35)
         L = h * (0.36 * (1 - t) ** 0.8 + 0.12) * rng.uniform(0.85, 1.15)
-        lp = birch_limb(c, a, L, rise=0.95 - 0.35 * t, droop=0.55 + 0.25 * (1 - t), rng=rng)
+        if style == 'hies':   # oksat nousevat jyrkästi ylös, kärjet eivät riipu
+            L *= 0.8
+            lp = birch_limb(c, a, L, rise=1.25 - 0.3 * t, droop=0.12, rng=rng)
+        elif style == 'haara':
+            L *= 0.75
+            lp = birch_limb(c, a + (0.0 if lean == 0 else (1.2 if lean > 0 else -1.2)) * 0, L, rise=1.0 - 0.3 * t, droop=0.35 + 0.2 * (1 - t), rng=rng)
+        else:
+            lp = birch_limb(c, a, L, rise=0.95 - 0.35 * t, droop=0.55 + 0.25 * (1 - t), rng=rng)
         rb = 0.07 * (1 - t * 0.55) + 0.02
         tube(tb, lp, [rb, rb * 0.8, rb * 0.6, rb * 0.45, rb * 0.3, 0.01], 4 if lod else 5, v_scale=0.12, u_repeat=0.5, v_off=rng.random(), u_off=BIRCH_BRANCH_U)
         # sivuhaarat ja lehtimöykyt oksan ulommalle puolelle; alimmilla oksilla möykyt riippuvat enemmän
-        n_cl = max(2, int(L / (0.95 if lod else 0.6)))
+        n_cl = max(2, int(L / ((0.95 if lod else 0.6) * (0.75 if style == 'hies' else 1.0))))
         for m in range(n_cl):
             f = 0.25 + 0.75 * (m + rng.uniform(0.2, 0.8)) / n_cl
             seg = min(len(lp) - 2, int(f * (len(lp) - 1)))
@@ -426,20 +446,17 @@ def birch(name, h, seed, lod=False):
             dirv = (lp[-1] - lp[0]).normalized()
             side = Vector((-dirv.y, dirv.x, 0)).normalized()
             off = side * rng.uniform(-0.55, 0.55) + UP * rng.uniform(-0.15, 0.35)
-            sz = rng.uniform(1.35, 1.85) * (1.2 if lod else 1.0) * (0.85 + 0.3 * (1 - t))
+            sz = rng.uniform(1.35, 1.85) * (1.2 if lod else 1.0) * (0.85 + 0.3 * (1 - t)) * (1.15 if style == 'hies' else 1.0)
             clump(fb, q + off - UP * sz * 0.12, sz, rng, 2 if lod else 3)
             if not lod and rng.random() < 0.65:
                 tube(tb, [q, q + off * 0.85], [0.018, 0.008], 3, v_scale=0.12, u_repeat=0.25, v_off=rng.random(), u_off=BIRCH_BRANCH_U)
         tips.append(lp[-1])
-        clump(fb, lp[-1] - UP * 0.25, rng.uniform(1.3, 1.6) * (1.2 if lod else 1.0), rng, 2 if lod else 3)
+        clump(fb, lp[-1] - UP * (0.0 if style == 'hies' else 0.25), rng.uniform(1.3, 1.6) * (1.2 if lod else 1.0), rng, 2 if lod else 3)
     # latva: kapea, kärkevä
     top = path[-1]
     for k in range(4 if lod else 6):
         off = Vector((rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), 0)) * (1 - k / 6)
         clump(fb, top + UP * (-0.6 + k * 0.42) + off, rng.uniform(1.1, 1.5) * (1 - k * 0.07), rng, 2 if lod else 3)
-    tb.finish('trunk', 'bark')
-    fb.finish('foliage', 'needles')
-    export(name, tb.tris + fb.tris, lod)
 
 
 # ---------------- Marjavarvut ----------------
@@ -1099,6 +1116,8 @@ if __name__ == '__main__':
         if want('manty'): pine('manty', h=11, crown_start=5.0, limbs=11, tuft_size=1.5, bend=0.35, seed=21, lod=lod)
         if want('honka'): pine('honka', h=27, crown_start=17.5, limbs=15, tuft_size=1.9, bend=0.7, seed=22, lod=lod)
         if want('koivu'): birch('koivu', h=10, seed=31, lod=lod)
+        if want('hieskoivu'): birch('hieskoivu', h=9, seed=33, lod=lod, style='hies')
+        if want('haarakoivu'): birch('haarakoivu', h=9.5, seed=35, lod=lod, style='haara')
         if want('suomanty'): suomanty('suomanty', 23, lod=lod)   # kitukasvuinen rämemänty (oma malli)
     for n, f, sd in [('mustikka', mustikka, 41), ('lakka', lakka, 42), ('kanto', kanto, 52), ('lahopuu', maapuu, 63),
                      ('juurakko', juurakko, 53), ('keko', keko, 54), ('sienet', sienet, 55), ('matas', matas, 56), ('kataja', kataja, 57),

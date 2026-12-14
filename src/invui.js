@@ -211,18 +211,17 @@ function* stone(b, PV, cx, cy, rx, ry, awake, seed) {
   });
   dither(b, PV, cx - rx - 2, cy - ry - 2, cx + rx + 2, cy + ry + 3);
 }
-// sulkemisnappi: pronssireunainen vinoneliö ja sen sisällä X
+// sulkemisnappi: pelkkä pronssinen X tummalla varjolla (ei kehystä)
 function* closeBtn(b, PV, cx, cy) {
-  const e = 1 / PV, R = Math.round(Math.max(9, 4 * PV)), a = Math.round(R * 0.42);
+  const e = 1 / PV, R = Math.round(Math.max(9, 4 * PV)), a = Math.round(R * 0.72);
+  const th = PV > 2.5 ? 1.9 : 1.4;
+  const onX = (pu, pv) => Math.abs(pu) < a + 0.5 && Math.abs(pv) < a + 0.5 && (Math.abs(pu - pv) < th || Math.abs(pu + pv) < th);
   yield* bands(b, PV, cx - (R + 3) * e, cy - (R + 3) * e, cx + (R + 3) * e, cy + (R + 4) * e, (u, v) => {
-    const pu = Math.floor((u - cx) / e) + 0.5, pv = Math.floor((v - cy) / e) + 0.5, m = Math.abs(pu) + Math.abs(pv);
-    if (m > R + 1) return m < R + 3 && pv > 0 ? [0, 0, 0, 0.4] : null;
-    if (m > R) return [5, 3, 2, 1];
-    if (m > R - 1.5) return [...bronze(u, v, pv < 0 ? 1.2 : 0.75), 1];
-    if (m > R - 2.5) return [5, 3, 2, 1];
-    const th = PV > 2.5 ? 1.6 : 1.1;
-    if (Math.abs(pu) < a + 0.5 && Math.abs(pv) < a + 0.5 && (Math.abs(pu - pv) < th || Math.abs(pu + pv) < th)) return [...bronze(u, v, 1.25 - 0.3 * (pv / a)), 1];
-    return [16, 11, 8, 0.85];
+    const pu = Math.floor((u - cx) / e) + 0.5, pv = Math.floor((v - cy) / e) + 0.5;
+    if (onX(pu, pv)) return [...bronze(u, v, 1.3 - 0.35 * (pv / a)), 1];
+    if (onX(pu, pv - 1) || onX(pu - 1, pv - 1)) return [4, 2, 1, 0.75];                     // varjo alaoikealle
+    if (onX(pu + 1, pv) || onX(pu - 1, pv) || onX(pu, pv + 1)) return [8, 5, 3, 0.6];      // tumma ääriviiva
+    return null;
   });
   dither(b, PV, cx - (R + 3) * e, cy - (R + 3) * e, cx + (R + 3) * e, cy + (R + 4) * e);
 }

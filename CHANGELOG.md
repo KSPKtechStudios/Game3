@@ -2,6 +2,31 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.38.0] — 2026-12-14
+### Lisätty
+- Koivuille kaksi uutta muunnelmaa (Blender), jotka jakautuvat satunnaisesti rauduskoivun kanssa:
+  - hieskoivu: oksat ylöspäin, tiheä pyöreä latvus, ei riippuvia oksankärkiä
+  - kaksirunkoinen koivu: toinen runko samasta tyvestä vinossa
+- Osassa kuusista, männyistä ja koivuista on tyvellä vihreää sammalta, eniten varjoisalla puolella. Sammaleen korkeus vaihtelee puittain (0,5–1,6 m).
+### Muutettu
+- Latausmerkki on nyt pronssinen kansanomainen solmusymboli (neljä toisiinsa kiertyvää silmukkanauhaa, keskellä risti, sivuilla ristit kaarineen), joka pyörii hitaasti ja tasaisesti.
+- Repun sulkemisnappi on pelkkä pronssinen X ilman kehystä. Se on myös hieman suurempi.
+- Kestävyyspalkin merkkinä on hirven sijaan salama.
+- Järviruoko ja osmankäämi eivät enää kallistu pelaajan alle. Ne vain heilahtelevat, kun niiden läpi kävelee, ja tyyntyvät.
+- Katajan läpi voi kävellä.
+- Tympääntymisanimaatio uusittiin:
+  - paino vasemmalla jalalla (lantio kallistuu, selkä kaartuu vastakkaiseen suuntaan)
+  - naputtava jalka rennosti polvesta koukussa, vartalo hytkyy naputuksen tahdissa
+  - välissä huokaus: hartiat nousevat ja laskevat, pää painuu hetkeksi
+  - Katse nousee taivaalle hitaasti (1,4 s), ja lopussa on lyhyt vilkaisu toiselle puolelle.
+  - Kädet puuskassa eivät enää mene toistensa läpi: vasen kyynärvarsi on alla, oikea päällä.
+  - Kesto 10,5 s.
+- Risuista noin 60 % on puunruskeita ja 40 % kuivuneita harmaita.
+- Kivenlohkareet:
+  - Tekstuuri ei enää veny viiruiksi, koska jokainen tahko saa oman projektionsa.
+  - Muoto on pyöreämpi ja tiheämpi, ja graniittitekstuuri on rauhallisempi (hienojakoinen rae, ohuet halkeamat, pienet jäkäläläikät).
+  - Metsäkivissä on vähemmän sammalta.
+
 ## [0.37.2] — 2026-12-14
 ### Muutettu
 - Latausnäytön logo on alempana (yläreunasta 11 % ruudun korkeudesta, ennen 4 %).

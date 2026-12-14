@@ -6,7 +6,7 @@
 //
 // Aiheet muinaissuomalaisesta esineistöstä (ei viikinkiaiheita):
 //  - pyöreä pronssisolki, reunassa nastarivi; keskellä emaliupotus: tursaansydän ⌘ (elinvoima) ja
-//    kalliomaalausten hirvi (kestävyys, Astuvansalmen tyyliin)
+//    salama (kestävyys)
 //  - pronssikierukkanauha: rautakautisten pukujen (Eura, Masku) reunoihin ommellut pronssispiraalit
 //  - tervattu mäntykehys ja päätypalassa lautanauhan vinoneliökuvio
 // Pikavalikko on kevyt: läpikuultavat ruudut, ohut puureuna, narusidokset kulmissa ja naru ruutujen välissä.
@@ -131,14 +131,9 @@ function tursasSDF(x, y, a, rr) {
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) d = Math.min(d, Math.abs(Math.hypot(x - sx * e, y - sy * e) - rr));
   return d;
 }
-const ELK = [[-5.0, -0.9], [-3.4, -1.5], [-1.0, -1.6], [0.8, -2.2], [2.0, -2.0], [2.8, -2.4], [3.4, -3.3], [4.3, -3.4], [5.4, -2.7], [6.0, -1.5], [6.0, -0.6],
-  [5.3, -0.7], [4.6, -1.4], [3.7, -1.2], [3.0, -0.2], [2.6, 0.8], [-3.8, 0.8], [-4.8, 0.3], [-5.6, -0.4]];
-const ELK_LEGS = [[2.2, 0.6, 2.6, 4.6], [1.2, 0.6, 1.0, 4.6], [-3.0, 0.6, -3.2, 4.6], [-3.9, 0.4, -4.5, 4.6], [3.3, -3.0, 3.0, -4.3]];
-function elkSDF(x, y) {
-  let d = sdPoly(x, y, ELK);
-  for (const [ax, ay, bx, by] of ELK_LEGS) d = Math.min(d, sdSeg(x, y, ax, ay, bx, by) - 0.38);
-  return d;
-}
+// kestävyyden salama: leveä yläosa, porras ja terävä kärki alas vasemmalle
+const BOLT = [[0.9, -6.0], [4.3, -6.0], [1.6, -1.5], [4.1, -1.5], [-2.4, 6.2], [-0.7, 0.7], [-3.5, 0.7]];
+function boltSDF(x, y) { return sdPoly(x, y, BOLT); }
 
 // ---------- ikonit (16 yksikköä) ----------
 function iconPainter(key) {
@@ -429,7 +424,7 @@ export class PixelHud {
     });
     const symH = key === 'hp'
       ? (dx, dy) => { const d = tursasSDF(dx / s, dy / s, 2.0, 1.75) - 0.75; return d < 0 ? 0.32 + clamp(-d * 0.6) * 0.15 : 0; }
-      : (dx, dy) => { const d = elkSDF(dx / s / 0.98 + 0.2, dy / s / 0.98 + 0.1); return d < 0 ? 0.3 + clamp(-d) * 0.1 : 0; };
+      : (dx, dy) => { const d = boltSDF(dx / s + 0.3, dy / s) - 0.15; return d < 0 ? 0.3 + clamp(-d) * 0.12 : 0; };
     const h = brooch(cx, cy, R, symH);
     const hc = (uu, vv) => Math.max(-0.4, h(uu, vv));
     b.paint(P, cx - R - 1, cy - R - 1, cx + R + 1, cy + R + 1, (u, v, e) => {
