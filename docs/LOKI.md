@@ -2101,3 +2101,11 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - Paistaminen `this.cook` (6 s) nuotiolla. Testattu: raaka liha -> paisti.
 - `src/map.js` (GameMap): 12 m solut, 1000 x 1000, sumu Uint8 (alfa = reunan häivytys), RLE + base64 localStorageen
   `saraja-kartta-<siemen>`; solun väri lasketaan paljastettaessa (korkeus, biomi, rinne). Merkit pelitallennukseen.
+
+## 2026-12-14 — Rakentaminen maailmaan, uudet materiaalit (v0.46.0)
+- `src/builds.js` (BuildSystem): BP-palat (make + törmäyslaatikot paikallisesti), `snap` ruudukkoon, `aim` (säde vs. laatikko + maasto 0,25 m askelin),
+  `collide` pelaajalle (päälle astuminen <= 0,55 m, seinästä ulos lyhintä tietä), ovi (`leaf`-laatikko vain suljettuna). Tallennus `builds`.
+  Testattu: asetus haamun kautta (puu 40 -> 38), lattia kantaa, seinä työntää 0,46 m, suljettu ovi työntää, avoin ei.
+- `input.js`: hiiren oikea -> `Attack2`. Pelaajan maapinta = max(maasto, kivet, rakennukset).
+- Tuohi/pihka `resolveSwing`ssa puun kaatuessa; sieni `TYPES.sieni.pick`; soihtu PointLight pelaajan kädessä.
+- Ei vielä: arkun säilytys, työpenkin valmistus, katon päällä kävely (katoilla ei törmäystä).

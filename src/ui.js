@@ -108,19 +108,20 @@ export class UI {
     if (el._k === key) return;
     el._k = key;
     const v = this.$('vitals');
-    if (v) el.style.bottom = (14 + v.offsetHeight + 4) + 'px';
+    if (v && document.body.classList.contains('touch')) { const r = v.getBoundingClientRect(); Object.assign(el.style, { top: (r.bottom + 4) + 'px', bottom: 'auto', left: (r.left + 4) + 'px' }); }
+    else if (v) el.style.bottom = (14 + v.offsetHeight + 4) + 'px';
     if (!el.children.length) el.innerHTML = Array.from({ length: 3 }, () => '<div class="fd"><canvas width="28" height="28"></canvas><i></i></div>').join('');
     [...el.children].forEach((d, j) => {
       const f = list[j], cv = d.querySelector('canvas'), g = cv.getContext('2d');
       if (cv._k !== (f?.k || '')) {
         cv._k = f?.k || '';
         g.clearRect(0, 0, 28, 28);
-        if (f) g.drawImage(this.invui.iconImg(f.k, 28), 0, 0);
+        if (f) g.drawImage(this.invui.iconImg(f.k, 28), 0, 0);   // piirretään 28 px, näytetään 22 px
       }
       const r = f ? f.t / f.dur : 0;
       d.classList.toggle('on', !!f);
       d.classList.toggle('low', !!f && r < 0.2);
-      d.querySelector('i').style.width = (r * 100).toFixed(1) + '%';
+      d.querySelector('i').style.setProperty('--p', (r * 100).toFixed(1));
       d.title = f ? `${f.k}: ${Math.ceil(f.t / 60)} min jäljellä` : 'Tyhjä ruokapaikka';
     });
   }

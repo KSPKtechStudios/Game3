@@ -2,6 +2,19 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.46.0] — 2026-12-14
+### Lisätty
+- **Rakentaminen maailmaan**: vasara kädessä ja pala valittuna haamu näkyy kameran keskisäteen osumakohdassa (vihreä = voi rakentaa, punainen = aineet eivät riitä tai paikalla on jo sama pala). Hiiren vasen rakentaa ja kuluttaa aineet, R kääntää 90°, X purkaa tähdätyn palan (aineet takaisin), hiiren oikea avaa rakennusvalikon. Kosketuksella vasara kädessä KÄÄNNÄ-, PURA- ja PALAT-painikkeet.
+  - Kohdistus 2 m:n ruudukkoon: lattiat, portaat ja katot ruutujen keskelle, seinät, ikkunat, ovet ja aidat ruutujen reunoille, pylväät kulmiin, kalusteet 0,5 m:n välein. Pala nousee lattian tai alemman seinän päälle (seinät pinoutuvat), katto asettuu seinien yläreunaan.
+  - Palojen päällä kävellään ja portaat nousevat; seinien läpi ei pääse. Ovi avautuu ja sulkeutuu E:llä. Makuulava (E) on herätyspaikka. Nuotio-pala sytyttää oikean nuotion.
+  - Pikselitekstuurit: lankut, hirret, kivi, turvekatto, olki ja villa. Rakennukset tallentuvat.
+- **Tuohi** koivuista ja **pihka** havupuista (kaadettaessa), **sienet** poimittavissa (E) ja syötävissä (+8/+8, 4 min).
+- **Soihtu** (puu, tuohi, pihka): kädessä lämmin lepattava valo ja kipinöitä.
+- Kuvakkeet: sieni, tuohi, pihka, soihtu.
+### Muutettu
+- Ruokapaikat ovat pyöreitä ja läpikuultavampia; jäljellä oleva aika näkyy kehänä ympärillä (punertaa loppuvaiheessa).
+- Vasaralla hiiren vasen avaa valikon vain, jos palaa ei ole valittu; muuten se rakentaa.
+
 ## [0.45.0] — 2026-12-14
 ### Lisätty
 - **Syöminen**: kolme ruokapaikkaa elinvoimapalkin yläpuolella (pikselikuvake ja hiipuva palkki, punertaa loppuvaiheessa). Ruoka nostaa enimmäiselinvoimaa ja -kestävyyttä määräajaksi: vaikutus on täysi puoleen väliin ja hiipuu sitten noin kolmannekseen. Samaa ruokaa saa syödä useaan paikkaan. Ilman ruokaa perustaso 40 elinvoimaa ja 60 kestävyyttä (Mielikin ja Tapion siunaukset +30). Täysi vatsa myös palauttaa elinvoimaa nopeammin. Syöminen: valitse ruoka pikavalikosta (numero tai napautus), hiiren oikea repussa tai F. Kun kaikki paikat ovat täynnä, syödä voi vasta, kun jokin ruoka on hiipunut alle 30 %:iin (se korvataan).

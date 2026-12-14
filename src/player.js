@@ -717,7 +717,8 @@ export class Player {
     // pienempiä töyssyjä kuin verkko piirtää, mikä nosti ja laski ukkoa koko ajan
     const R = 0.5, gx0 = Math.floor(pos.x / R) * R, gz0 = Math.floor(pos.z / R) * R, tx = (pos.x - gx0) / R, tz = (pos.z - gz0) / R;
     const h00 = T.height(gx0, gz0), h10 = T.height(gx0 + R, gz0), h01 = T.height(gx0, gz0 + R), h11 = T.height(gx0 + R, gz0 + R);
-    const g2 = Math.max((h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz, rock.top);
+    const btop = game.builds ? game.builds.collide(pos, Math.max(pos.y, py), 0.4) : -Infinity;   // rakennukset: lattiat, portaat, seinät
+    const g2 = Math.max((h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz, rock.top, btop);
     const wasGround = this.onGround;
     if (pos.y <= g2) {
       if (!wasGround && vel.y < -17) this.damage((-vel.y - 17) * 4, game);

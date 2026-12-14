@@ -26,7 +26,10 @@ const BUTTONS = [
   ['run', 'JUOKSU', 'ShiftLeft', 'toggle'],
   ['sneak', 'HIIVI', 'Sneak', ''],
   ['inv', 'REPPU', 'Tab', ''],
-  ['map', 'KARTTA', 'KeyM', ''],   // kytkin pelaajan puolella (body.sneaking korostaa)
+  ['map', 'KARTTA', 'KeyM', ''],
+  ['brot', 'KÄÄNNÄ', 'KeyR', 'bld'],
+  ['bdel', 'PURA', 'KeyX', 'bld'],
+  ['bmenu', 'PALAT', 'Attack2', 'bld'],   // kytkin pelaajan puolella (body.sneaking korostaa)
 ];
 
 export class TouchControls {

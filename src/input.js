@@ -27,7 +27,7 @@ export class Input {
         if (!this.locked && !this.noLock) this.requestLock();
         else this.pressed.add('Attack');
       }
-      if (e.button === 2) this.rmb = true;
+      if (e.button === 2) { this.rmb = true; if (game.state === 'play' && (this.locked || this.noLock)) this.pressed.add('Attack2'); }
     });
     addEventListener('mouseup', (e) => { if (e.button === 2) this.rmb = false; });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());

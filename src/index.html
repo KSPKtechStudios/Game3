@@ -164,11 +164,14 @@
   #info { position:absolute; top:16px; left:50%; transform:translateX(-50%); font-size:13px; letter-spacing:.12em; color:#d8d0b8; text-shadow:1px 1px 0 #000; }
   #status { display:none; }
   #food { position:absolute; left:20px; bottom:80px; display:flex; gap:6px; pointer-events:none; }
-  #food .fd { position:relative; width:30px; height:30px; background:rgba(14,10,7,.55); box-shadow:inset 0 0 0 1px #5a4026, 0 0 0 1px rgba(0,0,0,.7); }
-  #food .fd.on { background:rgba(30,22,14,.75); box-shadow:inset 0 0 0 1px #b8823e, 0 0 0 1px rgba(0,0,0,.8); }
-  #food .fd canvas { position:absolute; left:1px; top:1px; width:28px; height:28px; image-rendering:pixelated; filter:drop-shadow(0 1px 1px rgba(0,0,0,.7)); }
-  #food .fd i { position:absolute; left:2px; bottom:2px; height:3px; max-width:26px; background:#d8b46a; box-shadow:0 1px 0 rgba(0,0,0,.6); }
-  #food .fd.low i { background:#d86a4a; animation:invFlick 1s ease-in-out infinite; }
+  /* ruokapaikat: pyöreät, läpikuultavat; jäljellä oleva aika kehänä */
+  #food .fd { position:relative; width:32px; height:32px; border-radius:50%; background:rgba(14,10,7,.28); box-shadow:inset 0 0 0 1px rgba(120,90,56,.45); }
+  #food .fd.on { background:rgba(24,17,11,.4); }
+  #food .fd canvas { position:absolute; left:5px; top:5px; width:22px; height:22px; image-rendering:pixelated; filter:drop-shadow(0 1px 1px rgba(0,0,0,.7)); }
+  #food .fd i { position:absolute; inset:0; border-radius:50%; background:conic-gradient(rgba(222,186,110,.9) calc(var(--p, 0) * 1%), rgba(0,0,0,.25) 0);
+    -webkit-mask:radial-gradient(circle, transparent 13px, #000 13.5px); mask:radial-gradient(circle, transparent 13px, #000 13.5px); }
+  #food .fd:not(.on) i { display:none; }
+  #food .fd.low i { background:conic-gradient(rgba(222,110,80,.95) calc(var(--p, 0) * 1%), rgba(0,0,0,.25) 0); animation:invFlick 1s ease-in-out infinite; }
   body.inv-open #food { visibility:hidden; }
   #xhair { position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:rgba(255,240,210,.85); box-shadow:0 0 0 1px rgba(0,0,0,.7); display:none; pointer-events:none; }
   body.bow #xhair { display:block; }
@@ -369,6 +372,9 @@
   #t-sneak { right:140px; bottom:142px; font-size:9px; }
   body.sneaking #t-sneak { background:rgba(163,48,42,.7); border-color:var(--gold); }
   #t-inv { right:2px; bottom:196px; font-size:9px; }
+  #t-map { right:66px; bottom:212px; font-size:9px; }
+  .t-btn.bld { display:none; font-size:9px; } body.building .t-btn.bld { display:block; }
+  #t-brot { right:226px; bottom:12px; } #t-bdel { right:226px; bottom:76px; } #t-bmenu { right:226px; bottom:140px; }
   #t-pause { left:calc(12px + env(safe-area-inset-left)); top:calc(12px + env(safe-area-inset-top)); width:42px; height:42px; border-radius:6px; }
   #t-rotate { display:none; position:absolute; top:40%; left:50%; transform:translateX(-50%); padding:8px 12px; background:rgba(12,14,20,.8);
     border:2px solid var(--wood); font-size:13px; pointer-events:none; }
@@ -460,7 +466,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.45.0</div>
+  <div class="ver">versio 0.46.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">

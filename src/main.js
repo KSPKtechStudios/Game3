@@ -9,6 +9,7 @@ import { HareManager, loadHareModel } from './hares.js';
 import { BuildUI } from './buildui.js';
 import { Arrows } from './arrows.js';
 import { GameMap } from './map.js';
+import { BuildSystem } from './builds.js';
 import { FOODS, BASE_HP, BASE_ST, FOOD_SLOTS, foodFactor } from './food.js';
 import { Sky } from './sky.js';
 import { Particles } from './particles.js';
@@ -128,7 +129,7 @@ class Game {
       removed: [...this.world.removed], fires: this.campfires.list.map((f) => [f.x, f.z]),
       awake: this.world.seitas.filter((s) => s.awake).map((s) => s.god.id),
       t: this.sky.t, day: this.sky.day, respawn: this.respawn, won: this.won,
-      food: (p.food || []).map((f) => [f.k, Math.round(f.t)]), markers: this.map?.markers || [],
+      food: (p.food || []).map((f) => [f.k, Math.round(f.t)]), markers: this.map?.markers || [], builds: this.builds?.toJSON() || [],
     };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch { /* tallennustila täynnä */ }
   }
@@ -169,6 +170,7 @@ class Game {
     this.arrows?.clear(); this.arrows = new Arrows(this.scene, this.world);
     this.map ||= new GameMap(this);
     this.map.load(save?.markers);
+    this.builds?.clear(); this.builds = new BuildSystem(this); this.builds.load(save?.builds);
     this.campfires = new Campfires(this.scene, this.world, this.particles);
     this.inv = new Inventory();
     if (this.invOpen) this.toggleInventory(false);
@@ -576,6 +578,9 @@ class Game {
       const [k, n] = def.drop;
       const amount = n + (Math.random() < 0.5 ? 1 : 0);
       this.gain(k, amount);
+      // koivusta tuohta, havupuusta joskus pihkaa
+      if (def.birch) this.gain('tuohi', 1 + (Math.random() < 0.5 ? 1 : 0));
+      else if (def.tree && ['kuusi', 'manty', 'honka', 'aarnikuusi', 'suomanty'].includes(best.type) && Math.random() < 0.55) this.gain('pihka', 1);
       if (def.tree) {
         this.sfx.fell();
         this.particles.emit(best.x, best.y + 4, best.z, 40, TYPES[best.type]?.birch ? 0x74a03c : 0x24452a, { speed: 3, up: 2, spread: 3, life: 1.4, grav: -4 });
@@ -599,6 +604,8 @@ class Game {
       if (d < bd) { bd = d; best = { kind: 'pick', target: it }; }
     }
     if (best) return best;
+    const bo = this.builds?.focus(p.pos.x, p.pos.z);
+    if (bo) return { kind: 'build', target: bo };
     const car = this.animals.carcassNear(p.pos.x, p.pos.z) || this.hares.carcassNear(p.pos.x, p.pos.z);
     if (car) return { kind: 'carcass', target: car };
     const nf = this.campfires.nearest(p.pos.x, p.pos.z);
@@ -617,6 +624,8 @@ class Game {
       const s = focus.target;
       if (s.awake) { this.ui.rune(s.god); return; }
       this.awaken(s);
+    } else if (focus.kind === 'build') {
+      this.builds.use(focus.target);
     } else if (focus.kind === 'carcass') {
       const a = focus.target;
       a.looted = true;
@@ -817,7 +826,11 @@ class Game {
     this.map.update(dt, p.pos);
     if (this.mapOpen) this.map.draw();
     // vasara kädessä: lyönti avaa rakennusvalikon (ei heilautusta)
-    if (!this.invOpen && !this.buildOpen && !this.mapOpen && this.ui.selectedItem() === 'vasara' && inp.consume('Attack')) this.toggleBuild(true);
+    // vasara: oikea (tai valitsematta palaa vasen) avaa rakennusvalikon; pala valittuna vasen rakentaa
+    const hammer = !this.invOpen && !this.buildOpen && !this.mapOpen && this.ui.selectedItem() === 'vasara';
+    if (hammer && (inp.consume('Attack2') || (!this.buildSel && inp.consume('Attack')))) this.toggleBuild(true);
+    this.building = this.builds.update(dt, inp, hammer && !this.buildOpen && !p.swimming);
+    document.body.classList.toggle('building', !!hammer);
     if (!this.invOpen && !this.buildOpen && !this.mapOpen && this.ui.selectedItem() === 'jousi' && !p.swimming && inp.consume('Attack')) this.shoot();
     this.bowCd = Math.max(0, (this.bowCd || 0) - dt);
     document.body.classList.toggle('bow', this.ui.selectedItem() === 'jousi' && !this.invOpen && !this.buildOpen && !this.mapOpen);
@@ -841,13 +854,14 @@ class Game {
 
     let prompt = '';
     if (focus?.kind === 'seita') prompt = focus.target.awake ? `<b>[E]</b> Kuuntele: ${focus.target.god.name}` : `<b>[E]</b> Herätä seita: <span style="color:${hex(focus.target.god.color)}">${focus.target.god.name}</span>`;
-    else if (focus?.kind === 'pick') prompt = `<b>[E]</b> Poimi ${{ lakka: 'lakat', mustikka: 'mustikat', vadelma: 'vadelmat', risu: 'risu', kelorisu: 'risu', pikkukivi: 'kivi' }[focus.target.type]}`;
+    else if (focus?.kind === 'pick') prompt = `<b>[E]</b> Poimi ${{ lakka: 'lakat', mustikka: 'mustikat', vadelma: 'vadelmat', sieni: 'sienet', risu: 'risu', kelorisu: 'risu', pikkukivi: 'kivi' }[focus.target.type]}`;
+    else if (focus?.kind === 'build') prompt = `<b>[E]</b> ${this.builds.label(focus.target)}`;
     else if (focus?.kind === 'carcass') prompt = `<b>[E]</b> Nylje: ${focus.target.S ? focus.target.S.name.toLowerCase() : 'jänis'}`;
     else if (focus?.kind === 'cook') prompt = `<b>[E]</b> Paista liha (${this.inv.count('raakaliha')})`;
     else if (this.cook) prompt = `Liha paistuu… ${Math.ceil(this.cook.dur - this.cook.t)} s`;
     else if (focus?.kind === 'chop') prompt = '<b>[Hiiri]</b> Kaada puu';
     else if (focus?.kind === 'mine') prompt = '<b>[Hiiri]</b> Louhi kiveä';
-    this.ui.prompt(prompt);
+    if (!this.building) this.ui.prompt(prompt);
 
     // Nuotion lämpö
     const nf = this.campfires.nearest(p.pos.x, p.pos.z);
@@ -856,6 +870,16 @@ class Game {
     if (warm && p.wetT > 0) p.wetT = Math.max(0, p.wetT - 5 * dt);   // tuli kuivattaa nopeasti
     this.updateFood(dt);
     this.arrows.update(dt, this);
+    // soihtu kädessä: lämmin lepattava valo ja kipinöitä
+    const torch = this.ui.selectedItem() === 'soihtu' && !p.swimming && p.alive;
+    if (torch && !this.torchLight) { this.torchLight = new THREE.PointLight(0xffa24a, 0, 16, 1.4); this.scene.add(this.torchLight); }
+    if (this.torchLight) {
+      const fl = 0.85 + Math.sin(this.sky.elapsed * 13) * 0.08 + Math.sin(this.sky.elapsed * 31) * 0.05;
+      this.torchLight.intensity += ((torch ? 7 * fl : 0) - this.torchLight.intensity) * Math.min(1, dt * 8);
+      const hx = p.pos.x + Math.sin(p.facing + 0.6) * 0.45, hz = p.pos.z + Math.cos(p.facing + 0.6) * 0.45;
+      this.torchLight.position.set(hx, p.pos.y + 1.6, hz);
+      if (torch && Math.random() < dt * 14) this.particles.emit(hx, p.pos.y + 1.7, hz, 1, 0xffb050, { speed: 0.3, up: 1.4, grav: 0.4, life: 0.5, spread: 0.05, glow: 1 });
+    }
     if (this.cook) {
       this.cook.t += dt;
       if (Math.random() < dt * 6) this.particles.emit(this.cook.x, T.height(this.cook.x, this.cook.z) + 0.7, this.cook.z, 1, 0xd8d0c0, { speed: 0.2, up: 1.2, grav: 0.5, life: 1.2, glow: 0.3 });

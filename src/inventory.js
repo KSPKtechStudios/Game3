@@ -14,6 +14,10 @@ export const ITEMS = {
   raakaliha: { kind: 'Materiaali', name: 'Raaka liha', stack: 20, desc: 'Paista nuotiolla (E nuotion vieressä) ennen syömistä.' },
   nahka: { kind: 'Materiaali', name: 'Nahka', stack: 20, desc: 'Saaliseläimen nahka. Jousen jänteisiin ja vaatteisiin.' },
   luu: { kind: 'Materiaali', name: 'Luu', stack: 30, desc: 'Luusta tehdään kärkiä ja työkaluja.' },
+  sieni: { kind: 'Ruoka', name: 'Sieni', stack: 30, desc: 'Metsän sieniä. +8 elinvoimaa, +8 kestävyyttä, 4 min.' },
+  tuohi: { kind: 'Materiaali', name: 'Tuohi', stack: 40, desc: 'Koivun kuorta. Sytyke, katteet ja soihdut.' },
+  pihka: { kind: 'Materiaali', name: 'Pihka', stack: 30, desc: 'Havupuun pihkaa. Palaa kauan: soihtuihin ja liimaksi.' },
+  soihtu: { kind: 'Työkalu', name: 'Soihtu', stack: 1, desc: 'Tuohella ja pihkalla palava soihtu. Valaisee kädessä yön pimeyttä.' },
   keihas: { kind: 'Ase', name: 'Keihäs', stack: 1, desc: 'Pitkä varsi ja kivikärki. Ulottuu kauemmas ja puree syvemmälle kuin kirves.' },
   jousi: { kind: 'Ase', name: 'Jousi', stack: 1, desc: 'Ampuu puunuolia (hiiren vasen, tähtää kameralla). Metsästäjän ase.' },
   kivikirves: { kind: 'Työkalu', name: 'Kivikirves', stack: 1, desc: 'Puuvartinen kirves, jonka terä on hiottu kivestä.' },
@@ -30,6 +34,7 @@ export const RECIPES = [
   { out: 'puunuoli', n: 10, need: { puu: 2, kivi: 1 } },
   { out: 'keihas', n: 1, need: { puu: 3, kivi: 2 } },
   { out: 'jousi', n: 1, need: { puu: 6, nahka: 1 } },
+  { out: 'soihtu', n: 1, need: { puu: 1, tuohi: 1, pihka: 1 } },
 ];
 
 const ADD_ORDER = Array.from({ length: INV_N }, (_, i) => i);                 // pikavalikko ensin, sitten reppu

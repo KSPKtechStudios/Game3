@@ -17,15 +17,15 @@
 
 ## Pelistä puuttuu (arvio 14.12., v0.44.0) — ehdotettu järjestys
 1. **Syöminen** (ruokapaikat elinvoimapalkin päällä, 3 kpl)
-   - [ ] Ruoka täyttää paikan: lisää enimmäiselinvoimaa ja -kestävyyttä määräajaksi; vaikutus hiipuu loppua kohti; samaa tai eri ruokaa
+   - [x] Ruoka täyttää paikan: lisää enimmäiselinvoimaa ja -kestävyyttä määräajaksi; vaikutus hiipuu loppua kohti; samaa tai eri ruokaa
    - [ ] Ilman ruokaa pieni perustaso (esim. 40 elinvoimaa / 60 kestävyyttä), vatsa täynnä selvästi enemmän
    - [ ] Pikselikuvakkeet paikoissa + kehän muotoinen ajastin; syönti F:llä tai repusta
    - [ ] Ruokia: marjat (mustikka, vadelma, lakka), sienet, paistettu liha, pettuleipä, mesi; kypsennys nuotiolla
 2. **Metsästys ja saaliit** (ruoan ja materiaalien lähde)
-   - [ ] Eläimet kaadettavissa: jänis, peura, hirvi -> liha, nahka, luu, sarvi
-   - [ ] Keihäs ja jousi (nuolet ovat jo olemassa, jousta ei)
+   - [x] Eläimet kaadettavissa: jänis, peura, hirvi -> liha, nahka, luu, sarvi
+   - [x] Keihäs ja jousi (nuolet ovat jo olemassa, jousta ei)
 3. **Rakentaminen: palojen asettaminen**
-   - [ ] Haamukuva, kohdistus ruudukkoon ja toisiin paloihin, kääntö, aineiden kulutus, purku vasaralla
+   - [x] Haamukuva, kohdistus ruudukkoon ja toisiin paloihin, kääntö, aineiden kulutus, purku vasaralla (v0.46)
    - [ ] Työpenkki avaa uudet palat ja esineet, arkku säilytykseen, makuulava herätyspaikaksi
 4. **Esineet ja materiaalit**
    - [ ] Materiaalit: tuohi, pihka, nahka, luu, järvimalmi (suolta) -> rauta pajassa

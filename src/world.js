@@ -46,7 +46,7 @@ export const TYPES = {
   kanto: { geo: 'stump', mats: ['mossBark', 'stumpTop', 'moss'], r: 0.4, hp: 2, drop: ['puu', 1] },
   juurakko: { geo: 'rootplate', mats: ['mossBark', 'soil'], r: 1.1 },
   keko: { geo: 'anthill', mats: ['anthill', 'anthillTwig'], r: 0.6, sink: 0.04 },   // helma liukuu maahan
-  sieni: { geo: 'mushrooms', mats: ['mushStem', 'mushCap'], r: 0, sink: 0.01 },   // jalka näkyviin (ei upoteta maahan)
+  sieni: { geo: 'mushrooms', mats: ['mushStem', 'mushCap'], r: 0, sink: 0.01, pick: ['sieni', 2] },   // jalka näkyviin (ei upoteta maahan)
   matas: { geo: 'mound', mats: ['moss'], r: 0 },
   // Metsän aluskasvillisuus: kataja ja lehtipensas (pihlajan/pajun vesoja)
   kataja: { geo: 'kataja', mats: ['shrubBark', 'needles'], r: 0, hp: 2, drop: ['puu', 1] },

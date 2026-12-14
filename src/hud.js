@@ -323,6 +323,43 @@ function iconPainter(key) {
     }
     return [...shade(c, n[0], n[1], n[2], 0.22, 16), edge((d - w) * 4.2, e)];
   };
+  if (key === 'sieni') return (u, v, e) => {
+    // kaksi tattia: ruskea lakki, vaalea jalka
+    for (const [cx, cy, R, hgt] of [[6.2, 7.2, 4.2, 6.5], [11.6, 9.6, 2.9, 4.5]]) {
+      const dy = (v - cy) / (R * 0.62), dx = (u - cx) / R, d = Math.hypot(dx, Math.min(dy, 0) * 1.0 + Math.max(dy, 0) * 3.2);
+      if (d < 1 + e / R && v < cy + R * 0.3) { const c = shade(mixc([110, 64, 30], [168, 106, 54], fbm(u * 0.9, v * 0.9, 2)), dx * 0.8, dy * 0.6, 0.7, 0.25, 16); return [...c, edge((d - 1) * R, e)]; }
+      const sx = Math.abs(u - cx) - R * 0.32 * (1 + (v - cy) / hgt * 0.4);
+      if (v >= cy + R * 0.1 && v < cy + hgt && sx < e) return [...shade([226, 214, 186], (u - cx) / (R * 0.4), 0, 0.8, 0.15, 10), edge(sx, e)];
+    }
+    return null;
+  };
+  if (key === 'tuohi') return (u, v, e) => {
+    // kääröllä oleva tuohilevy: valkoinen, mustat huokosviirut, sisäpuoli ruskea
+    const x = u - 8, y = v - 8.5, d = Math.max(Math.abs(x) - 5.6, Math.abs(y) - 3.6);
+    const roll = Math.hypot(x + 5.2, y) - 3.0;
+    if (roll < e && x < -4) return [...shade([176, 120, 74], (x + 5.2) / 3, y / 3, 0.7, 0.2, 10), edge(roll, e)];
+    if (d < e) { let c = mixc([214, 208, 196], [244, 240, 230], fbm(u * 0.8, v * 2, 2)); if (Math.abs(Math.sin(v * 1.3 + Math.sin(u * 0.4))) < 0.18 && fbm(u * 1.5, v, 1) > 0.45) c = [36, 30, 26]; return [...shade(c, 0, -y / 6, 0.85, 0.1, 8), edge(d, e)]; }
+    return null;
+  };
+  if (key === 'pihka') return (u, v, e) => {
+    // pihkapisara: meripihkan värinen, kirkas kiilto
+    const x = u - 8, y = v - 9.4, d = Math.hypot(x / 4.4, y < 0 ? y / 6.2 : y / 4.2) - 1 + Math.max(0, -y - 2) * 0.06 * Math.abs(x);
+    if (d > e / 4) return null;
+    let c = mixc([150, 72, 12], [236, 164, 46], 0.5 - y * 0.06 + (fbm(u, v, 2) - 0.5) * 0.3);
+    if (Math.hypot(x + 1.6, y + 1.8) < 1.1) c = [255, 236, 170];
+    return [...c, edge(d * 4, e)];
+  };
+  if (key === 'soihtu') return (u, v, e) => {
+    // varsi vinottain, yläpäässä tuohikääre ja liekki
+    const A = [4.0, 15.0], B = [10.4, 6.2];
+    const fx = 11.2, fy = 4.2, fd = Math.hypot((u - fx) / 2.6, (v - fy) / 3.6);
+    if (fd < 1 + e && v < fy + 2.4) { const t = Math.min(1, fd); return [...mixc([255, 238, 150], [226, 92, 26], t), 1]; }
+    const W = tube(u, v, 9.0, 8.0, 10.8, 5.6, 1.15, 1.15);
+    if (W.d < e) return [...shade(mixc([200, 190, 170], [236, 230, 218], 0.5 + W.q * 0.3), W.nx * W.q, W.ny * W.q, 0.8, 0.1, 8), edge(W.d, e)];
+    const T = tube(u, v, ...A, ...B, 0.75, 0.7);
+    if (T.d < e) return [...handle(T), edge(T.d, e)];
+    return null;
+  };
   if (key === 'raakaliha') return meat(false);
   if (key === 'paisti') return meat(true);
   if (key === 'nahka') return (u, v, e) => {
