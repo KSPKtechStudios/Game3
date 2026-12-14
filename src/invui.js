@@ -797,3 +797,6 @@ export class InvUI {
     this.render(true);
   }
 }
+
+// rakennusvalikko (buildui.js) käyttää samoja pikselitaiteen piirtäjiä
+export { panel, rule, slot, closeBtn, button, C as UI_COLORS };

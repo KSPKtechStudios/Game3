@@ -1,0 +1,94 @@
+// Rakennuspalat (vasaran rakennusvalikko). Kuvakkeet ovat 16 x 16 pikselitaidetta samalla tekniikalla kuin
+// esineiden kuvakkeet (hud.js iconPainter): fn(u, v, e) -> [r, g, b, alfa] tai null.
+import { clamp, mixc, fbm, woodCol } from './hud.js';
+
+export const BUILD_CATS = ['Perustus', 'Seinät', 'Katto', 'Kalusteet', 'Pihalle'];
+export const PIECES = [
+  { id: 'lattia', cat: 0, name: 'Puulattia', cost: { puu: 2 }, desc: 'Lankkulattia 2 × 2 m. Pohja kaikelle muulle.' },
+  { id: 'kivilattia', cat: 0, name: 'Kivilattia', cost: { kivi: 3 }, desc: 'Kivetty lattia 2 × 2 m. Ei pala, kestää kosteutta.' },
+  { id: 'portaat', cat: 0, name: 'Portaat', cost: { puu: 3 }, desc: 'Puuportaat kerrokselta toiselle.' },
+  { id: 'pylvas', cat: 0, name: 'Tukipylväs', cost: { puu: 2 }, desc: 'Pystyhirsi, 2 m. Kantaa katon ja ylemmät kerrokset.' },
+  { id: 'palkki', cat: 0, name: 'Hirsipalkki', cost: { puu: 1 }, desc: 'Vaakahirsi, 2 m. Sitoo pylväät yhteen.' },
+  { id: 'seina', cat: 1, name: 'Hirsiseinä', cost: { puu: 2 }, desc: 'Seinä 2 × 2 m, hirret salvottu nurkista.' },
+  { id: 'ikkuna', cat: 1, name: 'Ikkunaseinä', cost: { puu: 2 }, desc: 'Seinä, jossa pieni luukullinen ikkuna.' },
+  { id: 'ovi', cat: 1, name: 'Puuovi', cost: { puu: 4 }, desc: 'Lankkuovi, joka avautuu ja sulkeutuu.' },
+  { id: 'kiviseina', cat: 1, name: 'Kiviseinä', cost: { kivi: 4 }, desc: 'Ladottu kiviseinä. Raskas ja kestävä.' },
+  { id: 'katto', cat: 2, name: 'Tuohikatto', cost: { puu: 2 }, desc: 'Viisto kattopala 2 × 2 m, tuohilla ja turpeella.' },
+  { id: 'harja', cat: 2, name: 'Kattoharja', cost: { puu: 2 }, desc: 'Katon harja kahden lappeen väliin.' },
+  { id: 'tyopenkki', cat: 3, name: 'Työpenkki', cost: { puu: 10 }, desc: 'Höyläpenkki: avaa uudet työkalut ja rakennuspalat.' },
+  { id: 'arkku', cat: 3, name: 'Arkku', cost: { puu: 10 }, desc: 'Puuarkku tavaroiden säilytykseen.' },
+  { id: 'vuode', cat: 3, name: 'Makuulava', cost: { puu: 8 }, desc: 'Olkipatja puulavalla: herätyspaikka kuoleman jälkeen.' },
+  { id: 'nuotio', cat: 4, name: 'Nuotio', cost: { puu: 5, kivi: 3 }, desc: 'Kivikehä ja tuli: lämpöä, valoa ja suoja hiisiltä.' },
+  { id: 'aita', cat: 4, name: 'Riukuaita', cost: { puu: 1 }, desc: 'Matala riukuaita pihan rajaksi.' },
+];
+
+const edge = (sd, e) => clamp(0.5 - sd / e);
+const plank = (u, v, vertical, seed = 1) => woodCol(vertical ? v * 4 : u * 4, vertical ? u * 1.2 : v * 1.2, seed).map((x) => x * 1.35);
+const stone = (u, v, seed = 0) => {
+  const c = mixc([92, 90, 84], [156, 150, 138], fbm(u * 0.9 + seed, v * 0.9, 3));
+  return fbm(u * 0.6 + 7 + seed, v * 0.6, 2) > 0.64 ? mixc(c, [120, 128, 92], 0.4) : c;
+};
+const dark = (c, k) => c.map((x) => x * k);
+
+// Kuvakkeiden piirtäjät: suorat muodot, 1 px tumma ääriviiva, valo ylävasemmalta
+export function pieceIcon(id) {
+  const box = (u, v, x0, y0, x1, y1) => u >= x0 && u < x1 && v >= y0 && v < y1;
+  const outline = (inside, u, v, e, fill) => {
+    if (inside(u, v)) return [...fill(u, v), 1];
+    for (const [dx, dy] of [[e, 0], [-e, 0], [0, e], [0, -e]]) if (inside(u + dx * 1.01, v + dy * 1.01)) return [16, 10, 6, 1];
+    return null;
+  };
+  switch (id) {
+    case 'lattia': return (u, v, e) => outline((x, y) => box(x, y, 1.5, 4, 14.5, 13), u, v, e, (x, y) => {
+      const row = Math.floor((y - 4) / 3); let c = plank(x + row * 3.7, y, false, row + 2);
+      if ((y - 4) % 3 < 0.6) c = dark(c, 0.45); if (y < 5) c = dark(c, 1.15); return c; });
+    case 'kivilattia': return (u, v, e) => outline((x, y) => box(x, y, 1.5, 4, 14.5, 13), u, v, e, (x, y) => {
+      const r = Math.floor((y - 4) / 3), cx = (x + (r % 2) * 2) % 4.4, ry = (y - 4) % 3; let c = stone(x, y, r);
+      if (cx < 0.6 || ry < 0.6) c = dark(c, 0.4); else if (ry < 1.2) c = dark(c, 1.15); return c; });
+    case 'portaat': return (u, v, e) => outline((x, y) => x > 1.5 && x < 14.5 && y < 14 && y > 14 - Math.ceil((x - 1.5) / 3.25) * 3, u, v, e, (x, y) => {
+      const step = Math.ceil((x - 1.5) / 3.25), top = 14 - step * 3; let c = plank(x, y, false, step);
+      if (y - top < 0.9) c = dark(c, 1.25); if ((x - 1.5) % 3.25 < 0.55) c = dark(c, 0.5); return c; });
+    case 'pylvas': return (u, v, e) => outline((x, y) => box(x, y, 5.5, 1.5, 10.5, 15), u, v, e, (x, y) => {
+      const q = (x - 8) / 2.5; let c = woodCol(y * 2, x * 2, 3).map((k) => k * (1.5 - 0.6 * q * q - 0.25 * q)); return y < 2.6 ? mixc(c, [196, 150, 98], 0.6) : c; });
+    case 'palkki': return (u, v, e) => outline((x, y) => box(x, y, 1, 5.5, 15, 10.5), u, v, e, (x, y) => {
+      const q = (y - 8) / 2.5; let c = woodCol(x * 2, y * 2, 4).map((k) => k * (1.5 - 0.6 * q * q - 0.25 * q)); return x > 13.6 ? mixc(c, [196, 150, 98], 0.6) : c; });
+    case 'seina': case 'ikkuna': return (u, v, e) => outline((x, y) => box(x, y, 1.5, 1.5, 14.5, 14.5) && !(id === 'ikkuna' && box(x, y, 5.5, 4.5, 10.5, 9.5)), u, v, e, (x, y) => {
+      const row = Math.floor((y - 1.5) / 2.6), ry = (y - 1.5) % 2.6, q = (ry / 2.6 - 0.5) * 2;
+      let c = woodCol(x * 3, y * 3, row).map((k) => k * (1.45 - 0.5 * q * q - 0.2 * q));
+      if (x < 2.6 || x > 13.4) c = mixc(c, [190, 144, 92], 0.5);   // hirrenpäät nurkissa
+      return c; });
+    case 'ovi': return (u, v, e) => outline((x, y) => box(x, y, 3.5, 1.5, 12.5, 15), u, v, e, (x, y) => {
+      let c = plank(x, y, true, Math.floor((x - 3.5) / 3)); if ((x - 3.5) % 3 < 0.55) c = dark(c, 0.5);
+      const z = Math.abs((y - 3.5) - (x - 3.5) * 1.1);
+      if (box(x, y, 3.5, 3, 12.5, 4.2) || box(x, y, 3.5, 11.6, 12.5, 12.8) || (y > 3.5 && y < 12 && z < 0.8)) c = dark(plank(y, x, false, 9), 0.85);
+      if (Math.hypot(x - 10.6, y - 8.4) < 0.8) c = [70, 66, 60]; return c; });
+    case 'kiviseina': return (u, v, e) => outline((x, y) => box(x, y, 1.5, 1.5, 14.5, 14.5), u, v, e, (x, y) => {
+      const r = Math.floor((y - 1.5) / 2.6), cx = (x + (r % 2) * 2.2) % 4.4, ry = (y - 1.5) % 2.6; let c = stone(x, y, r * 3);
+      if (cx < 0.55 || ry < 0.55) c = dark(c, 0.38); else if (ry < 1.1) c = dark(c, 1.18); return c; });
+    case 'katto': return (u, v, e) => outline((x, y) => y < 14 && y > 14 - (x - 1) * 0.85 && x > 1 && x < 15 && y > 2, u, v, e, (x, y) => {
+      const d = (x - 1) * 0.85 - (14 - y), row = Math.floor(d / 2.2);
+      let c = mixc([116, 86, 58], [164, 122, 78], fbm(x * 0.8, y * 0.8 + row, 2)); if (d % 2.2 < 0.5) c = dark(c, 0.5);
+      if (d < 1) c = mixc([70, 92, 44], [104, 128, 58], fbm(x, y, 2)); return c; });
+    case 'harja': return (u, v, e) => outline((x, y) => y < 13 && y > 3 + Math.abs(x - 8) * 1.1 && x > 1 && x < 15, u, v, e, (x, y) => {
+      let c = mixc([116, 86, 58], [164, 122, 78], fbm(x * 0.8, y * 0.8, 2)); const ridge = y - (3 + Math.abs(x - 8) * 1.1);
+      if (ridge < 1.6) c = woodCol(x * 3, y * 3, 6).map((k) => k * 1.4); else if (Math.floor(ridge / 2.2) % 2 === 0 && ridge % 2.2 < 0.5) c = dark(c, 0.5); return c; });
+    case 'tyopenkki': return (u, v, e) => outline((x, y) => box(x, y, 1, 5, 15, 7.5) || box(x, y, 2.5, 7.5, 4.5, 14.5) || box(x, y, 11.5, 7.5, 13.5, 14.5) || box(x, y, 2.5, 10.5, 13.5, 11.8) || box(x, y, 9, 2.5, 13, 5), u, v, e, (x, y) => {
+      if (y < 5) return box(x, y, 9, 2.5, 13, 3.4) ? [190, 192, 196] : [96, 74, 52];   // höylä
+      const c = plank(x, y, y > 7.5 && !(y > 10.5 && y < 11.8), 5); return y < 5.9 ? dark(c, 1.25) : c; });
+    case 'arkku': return (u, v, e) => outline((x, y) => box(x, y, 2, 4.5, 14, 14) || (y >= 2.6 && y < 4.5 && x > 2 + (4.5 - y) * 0.6 && x < 14 - (4.5 - y) * 0.6), u, v, e, (x, y) => {
+      let c = plank(x, y, false, Math.floor(y / 3)); if (y < 4.5) c = dark(c, 1.2);
+      if (box(x, y, 2, 5.6, 14, 6.6) || box(x, y, 4, 2.5, 5, 14) || box(x, y, 11, 2.5, 12, 14)) c = mixc([70, 68, 64], [128, 124, 116], fbm(x, y, 2));
+      if (box(x, y, 7.4, 6.6, 8.6, 8.4)) c = [168, 132, 62]; return c; });
+    case 'vuode': return (u, v, e) => outline((x, y) => box(x, y, 1, 8, 15, 12) || box(x, y, 1, 12, 2.5, 14.5) || box(x, y, 13.5, 12, 15, 14.5) || box(x, y, 1.5, 5.5, 14.5, 8) || box(x, y, 2, 4, 6, 5.5), u, v, e, (x, y) => {
+      if (y < 8) return y < 5.5 ? mixc([196, 186, 150], [230, 222, 192], fbm(x, y, 2)) : mixc([150, 112, 60], [208, 172, 96], fbm(x * 1.5, y * 3, 2));   // tyyny ja olkipatja
+      return plank(x, y, false, 7); });
+    case 'nuotio': return (u, v, e) => {
+      const ring = [[3, 12.5], [5.5, 13.6], [8, 14], [10.5, 13.6], [13, 12.5], [12, 11], [4, 11]];
+      for (const [cx, cy] of ring) { const d = Math.hypot((u - cx) / 1.7, (v - cy) / 1.2); if (d < 1) return [...stone(u, v, cx).map((k) => k * (1.2 - 0.4 * (v - cy + 1.2) / 2.4)), 1]; if (d < 1.25) return [16, 10, 6, 1]; }
+      const fl = (v - 3) / 9, w = Math.max(0, 3.2 * Math.sin(Math.PI * Math.min(1, Math.max(0, fl))) * (0.7 + 0.3 * Math.sin(v * 1.7)));
+      if (Math.abs(u - 8) < w && v > 3 && v < 12) { const t = Math.abs(u - 8) / Math.max(w, 0.1); return [...mixc([255, 236, 140], [220, 84, 24], clamp(t * 0.8 + (1 - fl) * 0.5)), 1]; }
+      return null; };
+    case 'aita': return (u, v, e) => outline((x, y) => box(x, y, 1, 6, 15, 7.4) || box(x, y, 1, 10, 15, 11.4) || [2.5, 7.5, 12.5].some((px) => box(x, y, px, 3.2 + Math.abs(x - px - 0.75) * 1.2, px + 1.5, 14.5)), u, v, e, (x, y) => woodCol(x * 3, y * 3, 2).map((k) => k * 1.3));
+    default: return () => null;
+  }
+}

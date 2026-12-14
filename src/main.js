@@ -6,6 +6,7 @@ import { Player } from './player.js';
 import { HiisiManager } from './hiisi.js';
 import { AnimalManager, loadAnimalModels } from './animals.js';
 import { HareManager, loadHareModel } from './hares.js';
+import { BuildUI } from './buildui.js';
 import { Sky } from './sky.js';
 import { Particles } from './particles.js';
 import { Gore } from './gore.js';
@@ -323,6 +324,20 @@ class Game {
   isUiOpen() { return this.invOpen || this.openUis.size > 0; }
 
   // inventaario auki/kiinni (Tab). Työpöydällä osoitin vapautetaan; peli ei pysähdy.
+  // Rakennusvalikko: vasara valittuna pikavalikossa ja hiiren vasen (tai B-näppäin vasara kädessä)
+  toggleBuild(v) {
+    const open = v ?? !this.buildOpen;
+    if (open && (this.state !== 'play' || this.paused || this.invOpen)) return;
+    this.buildUI ||= new BuildUI(this);
+    if (open !== this.buildOpen) this.sfx.uiSound(open ? 'reppuAuki' : 'reppuKiinni', (open ? MENU_VOL.bagOpen : MENU_VOL.bagClose) * 0.6);
+    this.buildOpen = open;
+    this.buildUI.show(open);
+    document.body.classList.toggle('inv-open', open);
+    document.body.classList.toggle('bld-open', open);
+    if (open) { if (document.pointerLockElement) document.exitPointerLock(); }
+    else if (this.state === 'play' && !this.paused && !this.input.noLock) this.input.requestLock();
+  }
+
   toggleInventory(v) {
     const open = v ?? !this.invOpen;
     if (open && (this.state !== 'play' || this.paused)) return;
@@ -685,8 +700,11 @@ class Game {
   // ---------- Silmukka ----------
   updateGame(dt) {
     const p = this.player, inp = this.input, T = this.world.terrain;
-    if (inp.consume('Tab') || (this.invOpen && inp.consume('Escape'))) this.toggleInventory();
-    const open = this.invOpen, ci = open ? NULL_INPUT : inp;
+    if (this.buildOpen && (inp.consume('Escape') || inp.consume('Tab'))) this.toggleBuild(false);
+    else if (inp.consume('Tab') || (this.invOpen && inp.consume('Escape'))) this.toggleInventory();
+    // vasara kädessä: lyönti avaa rakennusvalikon (ei heilautusta)
+    if (!this.invOpen && !this.buildOpen && this.ui.selectedItem() === 'vasara' && inp.consume('Attack')) this.toggleBuild(true);
+    const open = this.invOpen || this.buildOpen, ci = open ? NULL_INPUT : inp;
     p.update(dt, ci, this.camYaw, this);
     this.hiisi.update(dt, p, this.sky.isNight, this.campfires.list, this);
     this.animals.update(dt, p, this.camera, this);
@@ -885,6 +903,7 @@ class Game {
     if (this.player) updateTrample(this.player.pos.x, this.player.pos.z, this.paused ? 0 : dt, this.player.onGround || this.player.swimming);
     const playing = this.state === 'play' && !this.paused;
     if (this.invOpen && !playing) this.toggleInventory(false);   // kuolema tai tauko sulkee repun
+    if (this.buildOpen && !playing) this.toggleBuild(false);
     if (playing) this.updateGame(dt);
     else if (this.state === 'dead') { this.player.ragdollTick(dt, this); this.hiisi.update(dt, this.player, this.sky.isNight, this.campfires.list, this); this.animals.update(dt, this.player, this.camera, this); }
     this.sky.fogMul = this.dev.fogMul;

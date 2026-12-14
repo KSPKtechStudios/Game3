@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.44.0] — 2026-12-14
+### Lisätty
+- Rakennusvalikko: kun vasara on valittuna pikavalikossa, hiiren vasen (tai kosketuksella LYÖ) avaa rakennusvalikon lyönnin sijaan. Tyyli sama kuin repussa (savuinen pohja, pronssireunat, hannunvaakuna, Cinzel-otsikot). Vasemmalla kaikki rakennuspalat ryhmittäin pikselikuvakkeina: Perustus (puulattia, kivilattia, portaat, tukipylväs, hirsipalkki), Seinät (hirsiseinä, ikkunaseinä, puuovi, kiviseinä), Katto (tuohikatto, kattoharja), Kalusteet (työpenkki, arkku, makuulava) ja Pihalle (nuotio, riukuaita). Oikealla valitun palan kuva, kuvaus ja tarvittavat aineet (riittävät vihreällä, puuttuvat punaisella, oma määrä / tarve). Valitse-painike (tai kaksoisnapsautus) valitsee palan; Esc tai Tab sulkee. Palan asettaminen maailmaan tulee seuraavaksi.
+
 ## [0.43.1] — 2026-12-14
 ### Muutettu
 - Kyykyssä polvi arvotaan joka kerta (vasen tai oikea).

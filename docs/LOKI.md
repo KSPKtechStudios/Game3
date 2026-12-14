@@ -2086,3 +2086,9 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   Kylmyysjärjestelmää pelissä ei vielä ole: märkyys hidastaa vain kestävyyden palautumista (15 %).
 - Uinnin potku: `applyPose` jalalle 4. arvo = reiden loitonnus rintakehän akselin ympäri (SW_LAB), jalkaterän koukistus SW_FLEX.
 - Kyykky: `still` sietää onGround-värinää (airT < 0,25 ja hs < 0,3). Testi simuloidulla ajalla (player.update 1/60 s) -> kneelW 1, oikea polvi alas.
+
+## 2026-12-14 — Rakennusvalikko (v0.44.0)
+- `src/building.js`: PIECES (id, ryhmä, nimi, hinta, kuvaus) ja `pieceIcon(id)` 16 x 16 pikselikuvakkeet (hud.js:n woodCol ja muodot).
+- `src/buildui.js`: BuildUI käyttää invui.js:n piirtäjiä (panel, rule, slot, closeBtn, button; viety invui.js:n lopussa).
+  Avautuu `game.toggleBuild()`; vasara valittuna `Attack` kulutetaan ennen pelaajan päivitystä. Valinta talletetaan `game.buildSel`.
+- Seuraava vaihe: palan asettaminen (haamu, kohdistus ruudukkoon/liitoskohtiin, kustannus, purku).
