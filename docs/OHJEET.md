@@ -426,3 +426,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      8) Märkänä hahmosta valuu vesipisaroita ja se on hieman kiiltävämpi.
      9) Vedestä noustessa märkänä hahmo heilauttaa päätä nopeasti (vedet tukasta) ja pyyhkäisee kasvojaan.
 165. Polvelle laskeutuminen satunnaisesti vasemmalle tai oikealle. Märkyysefekti näkyy vasemmassa yläreunassa, vaikka pitäisi olla oikeassa. Uinti on vieläkin ihmeen liukumista eikä aktiivista uimista. Vedestä noustessa pään heilutus on liian nopea. Sen jälkeen: vasaraa pystyy käyttämään ja siitä aukeaa rakennusvalikko, joka on tyylitelty samalla lailla kuin reppu; siellä näkyvät kaikki rakennuspalat.
+166. Mieti, mitä pelistä nyt puuttuu: ainakin syömisjärjestelmä, esineet puuttuvat tyystin ja rakentaminen. Syöminen voisi toimia niin, että elinvoimapalkin päällä on 3 tai 4 paikkaa ruoalle, ja niihin saa syödä samaa tai eri ruokaa.

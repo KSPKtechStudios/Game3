@@ -15,6 +15,27 @@
 ## Valmis (v0.3.0)
 - [x] Aarnimetsä: korkeat hongat ja kuuset, lahopuut, saniaiset, usva, tuulessa huojuvat puut
 
+## Pelistä puuttuu (arvio 14.12., v0.44.0) — ehdotettu järjestys
+1. **Syöminen** (ruokapaikat elinvoimapalkin päällä, 3 kpl)
+   - [ ] Ruoka täyttää paikan: lisää enimmäiselinvoimaa ja -kestävyyttä määräajaksi; vaikutus hiipuu loppua kohti; samaa tai eri ruokaa
+   - [ ] Ilman ruokaa pieni perustaso (esim. 40 elinvoimaa / 60 kestävyyttä), vatsa täynnä selvästi enemmän
+   - [ ] Pikselikuvakkeet paikoissa + kehän muotoinen ajastin; syönti F:llä tai repusta
+   - [ ] Ruokia: marjat (mustikka, vadelma, lakka), sienet, paistettu liha, pettuleipä, mesi; kypsennys nuotiolla
+2. **Metsästys ja saaliit** (ruoan ja materiaalien lähde)
+   - [ ] Eläimet kaadettavissa: jänis, peura, hirvi -> liha, nahka, luu, sarvi
+   - [ ] Keihäs ja jousi (nuolet ovat jo olemassa, jousta ei)
+3. **Rakentaminen: palojen asettaminen**
+   - [ ] Haamukuva, kohdistus ruudukkoon ja toisiin paloihin, kääntö, aineiden kulutus, purku vasaralla
+   - [ ] Työpenkki avaa uudet palat ja esineet, arkku säilytykseen, makuulava herätyspaikaksi
+4. **Esineet ja materiaalit**
+   - [ ] Materiaalit: tuohi, pihka, nahka, luu, järvimalmi (suolta) -> rauta pajassa
+   - [ ] Työkalut ja aseet tasoittain: kivi -> luu/sarvi -> rauta (kirves, puukko, keihäs, jousi)
+   - [ ] Vaatteet: nahkavaatteet, turkki (kylmää vastaan), soihtu/päre valoksi
+5. **Kylmyys ja lepo**
+   - [ ] Lämpötila (yö, tunturi, märkyys) -> kylmä heikentää; nuotio, vaatteet ja suoja lämmittävät
+   - [ ] Savusauna lepopaikaksi (lepo-buffi)
+6. Muuta: kartta, kuolinpaikka tavaroineen, asetusvalikko, lisää saavutuksia, musiikki
+
 ## Seuraavaksi (ehdotus)
 - [ ] Pitkospuut aarnimetsän ja suon halki (käyttäjän referenssikuva)
 - [ ] Varjot huojuvista puista (oma depth-materiaali tuulelle)
