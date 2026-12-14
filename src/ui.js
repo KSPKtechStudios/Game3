@@ -1,16 +1,12 @@
 // HUD ja valikot (DOM-pohjainen käyttöliittymä).
 import { setLabel } from './menu.js';
 import { MENU_VOL } from './audio.js';
+import { PixelHud, HOTBAR_N } from './hud.js';
+
+// Pikavalikon kiinteät paikat nykyisille tavaroille (uusi inventaario korvaa myöhemmin)
+const HOTBAR_ITEMS = ['puu', 'kivi', 'mustikka', 'lakka'];
 const PI2 = Math.PI * 2;
 const wrap = (a) => { while (a > Math.PI) a -= PI2; while (a < -Math.PI) a += PI2; return a; };
-
-const ICONS = {
-  puu: ['................', '................', '......####......', '....##6666##....', '...#66555566#...', '...#65566556#...', '...#66555566#...', '...##666666##...', '...#4######4#...', '...#44444444#...', '...#4444444.#...', '...#44.44444#...', '...##444444##...', '....########....', '................', '................'],
-  kivi: ['................', '................', '................', '......####......', '....##7777##....', '...#77788777#...', '..#7788887777#..', '..#7777777887#..', '..#7887777777#..', '..#8888777778#..', '...#88888888#...', '....########....', '................', '................', '................', '................'],
-  mustikka: ['................', '.........22.....', '........2.......', '.......2........', '.....1111.......', '....1BBBB1......', '...1BBWBBB1.....', '...1BBBBBB1111..', '...1BBBBBB1BB1..', '....1BBBB1BBBB1.', '.....11111BBBB1.', '..........1BB1..', '...........11...', '................', '................', '................'],
-  lakka: ['................', '.......22.......', '......2..2......', '.....OOOOOO.....', '....OYOOOOYO....', '...OOOOYOOOOO...', '...OYOOOOOOYO...', '...OOOOYOOOOO...', '...OOYOOOOYOO...', '....OOOOYOOO....', '.....OOOOOO.....', '................', '................', '................', '................', '................'],
-};
-const PAL = { '#': '#1a120c', 4: '#8a5a32', 5: '#c99a5a', 6: '#a8763e', 7: '#8a8a86', 8: '#5e5c58', 1: '#101a40', B: '#3a4ab0', W: '#a8b8ff', 2: '#3d6a2a', O: '#f0962a', Y: '#ffd070' };
 
 export class UI {
   constructor(game) {
@@ -18,7 +14,9 @@ export class UI {
     this.$ = (id) => document.getElementById(id);
     this.last = {};
     this.toastBox = this.$('toasts');
-    this.buildHotbar();
+    this.hud = new PixelHud();
+    this.sel = 0;
+    this.lastT = performance.now();
     this.$('btn-continue').onclick = () => game.start(true);
     const btnNew = this.$('btn-new');
     btnNew.onclick = () => {
@@ -58,24 +56,6 @@ export class UI {
     if (prop === 'width') el.style.width = val; else el[prop] = val;
   }
 
-  buildHotbar() {
-    const bar = this.$('hotbar');
-    this.slots = {};
-    for (const [key, label] of [['puu', 'Puu'], ['kivi', 'Kivi'], ['mustikka', 'Mustikka'], ['lakka', 'Lakka']]) {
-      const slot = document.createElement('div');
-      slot.className = 'slot';
-      const c = document.createElement('canvas');
-      c.width = c.height = 16;
-      const g = c.getContext('2d');
-      ICONS[key].forEach((row, y) => [...row].forEach((ch, x) => { if (PAL[ch]) { g.fillStyle = PAL[ch]; g.fillRect(x, y, 1, 1); } }));
-      const n = document.createElement('span'); n.className = 'count'; n.id = 'inv-' + key; n.textContent = '0';
-      const l = document.createElement('span'); l.className = 'label'; l.textContent = label;
-      slot.append(c, n, l);
-      bar.append(slot);
-      this.slots[key] = n;
-    }
-  }
-
   showMenu(hasSave) {
     this.$('menu').classList.remove('hidden');
     this.$('hud').classList.add('hidden');
@@ -83,6 +63,7 @@ export class UI {
     this.g.menu?.setActive(true);
   }
   hideMenu() {
+    this.hud.scale();
     this.$('menu').classList.add('hidden');
     this.$('hud').classList.remove('hidden');
     this.g.menu?.setActive(false);
@@ -102,11 +83,16 @@ export class UI {
   showWin() { this.$('win').classList.remove('hidden'); }
 
   bars(p) {
-    this.set(this.$('hp-fill'), 'width', (Math.max(0, p.hp) / p.maxHp * 100).toFixed(1) + '%');
-    this.set(this.$('st-fill'), 'width', (p.stamina / p.maxSt * 100).toFixed(1) + '%');
-    this.set(this.$('hp-text'), 'textContent', `${Math.ceil(Math.max(0, p.hp))}/${p.maxHp}`);
+    const now = performance.now(), dt = Math.min(0.1, (now - this.lastT) / 1000);
+    this.lastT = now;
+    this.hud.vitalsUpdate(p.hp, p.maxHp, p.stamina, p.maxSt, dt);
   }
-  inv(inv) { for (const k in this.slots) this.set(this.slots[k], 'textContent', String(inv[k])); }
+  inv(inv) {
+    const items = Array.from({ length: HOTBAR_N }, (_, i) => (HOTBAR_ITEMS[i] ? { key: HOTBAR_ITEMS[i], count: inv[HOTBAR_ITEMS[i]] || 0 } : null));
+    this.hud.hotbarUpdate(items, this.sel);
+  }
+  selectSlot(i) { if (i >= 0 && i < HOTBAR_N) this.sel = i; }
+  selectedItem() { return HOTBAR_ITEMS[this.sel] || null; }
   prompt(text) {
     const el = this.$('prompt');
     this.set(el, 'innerHTML', text || '');

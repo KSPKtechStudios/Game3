@@ -2,6 +2,16 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.32.0] — 2026-12-14
+### Muutettu
+- Uusi käyttöliittymä: elinvoima- ja kestävyyspalkit vasemmalla alhaalla ja pikavalikko (8 ruutua) alhaalla keskellä. Kaikki on piirretty "realistisena" pikselitaiteena näytön tarkkuudella: valaistu metalli, puun syyt ja kiiltävä neste.
+  - Palkit ovat tervattua mäntykehystä. Päädyssä on lautanauhan vinoneliökuvio, ja putkessa on lasimainen nestetäyttö.
+  - Palkkien alussa on pronssisoljet emaliupotuksin: elinvoimalla tursaansydän ⌘, kestävyydellä kalliomaalausten hirvi. Kestävyyspalkin alla kulkee pronssikierukkanauha (rautakautisten pukujen koriste).
+  - Osuma jättää vaalean jäljen, joka hiipuu hetken viiveellä. Kun elinvoima on alle neljänneksen, tursaansydän hehkuu sykkien.
+  - Pikavalikko on kevyt: läpikuultavat ruudut, ohut puureuna, narusidokset kulmissa ja naru ruutujen välissä. Valittu ruutu on pronssireunainen, ja esineen nimi näkyy hetken valinnan jälkeen.
+### Lisätty
+- Pikavalikon ruudun voi valita näppäimillä 1–8 tai kosketusnäytöllä napauttamalla. Syö-toiminto syö ensin valitun marjan.
+
 ## [0.31.3] — 2026-12-14
 ### Muutettu
 - Lyödessä ukko kääntyy lyöntisuuntaan iskun nostovaiheen aikana sen sijaan, että suunta vaihtuisi hetkessä. Ylävartalo ja pää johtavat käännöstä, ja suunta on perillä täsmälleen osumahetkellä.

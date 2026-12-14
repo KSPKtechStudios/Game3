@@ -285,3 +285,9 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      Kun olet toteuttanut sen, sitten GUI, ja kysele minulta, millaisia tehdään. Sanon jo nyt, että hotbarin ja
      health barien pitää olla autenttisia pixelart- tai lowpoly-juttuja, mutta kuitenkin sopivasti
      yksityiskohtaisia ja hienoja.
+119. Vastaukset GUI-kysymyksiin: palkit tyyliin A (puukehys ja nestetäyttö), mutta vähemmän viikinkimäisiksi ja
+     enemmän muinaissuomalaisiksi. Hotbar yksinkertainen, ettei se vie näkyvyyttä: läpikuultava ja ohut puu- tai
+     naruviimeistely reunoissa, alas keskelle. Mittareiksi pelkät elinvoima ja kestävyys (ruoka ym. myöhemmin).
+     Ensimmäisen version jälkeen: suunta on oikea ja näyttää siistiltä, mutta pikselitaide on liian
+     matalaresoluutioista. Kaivataan Valheim-tyyppistä "realistista" pikselitaidetta, laadukkaampaa ja silmiä
+     hivelevämpää. Uusi inventaario tulee seuraavaksi.

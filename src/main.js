@@ -389,7 +389,9 @@ class Game {
     const p = this.player;
     if (p.hp >= p.maxHp) { this.ui.toast('Olet jo täysissä voimissa.'); return; }
     const mult = this.blessed.has('mielikki') ? 2 : 1;
-    if (this.inv.lakka > 0) { this.inv.lakka--; p.hp += 35 * mult; this.ui.toast(`Söit lakan. +${35 * mult} elinvoimaa`, 'good'); }
+    const sel = this.ui.selectedItem();   // valittu marja syödään ensin, muuten lakka ennen mustikkaa
+    if (sel === 'mustikka' && this.inv.mustikka > 0) { this.inv.mustikka--; p.hp += 12 * mult; this.ui.toast(`Söit mustikan. +${12 * mult} elinvoimaa`, 'good'); }
+    else if (this.inv.lakka > 0) { this.inv.lakka--; p.hp += 35 * mult; this.ui.toast(`Söit lakan. +${35 * mult} elinvoimaa`, 'good'); }
     else if (this.inv.mustikka > 0) { this.inv.mustikka--; p.hp += 12 * mult; this.ui.toast(`Söit mustikan. +${12 * mult} elinvoimaa`, 'good'); }
     else { this.ui.toast('Sinulla ei ole marjoja. Etsi mustikoita metsästä tai lakkoja suolta.', 'bad'); return; }
     p.hp = Math.min(p.hp, p.maxHp);
@@ -478,6 +480,7 @@ class Game {
     if (inp.consume('KeyE')) this.interact(focus);
     if (inp.consume('KeyB')) this.build();
     if (inp.consume('KeyF')) this.eat();
+    for (let i = 0; i < 8; i++) if (inp.consume('Digit' + (i + 1))) this.ui.selectSlot(i);   // pikavalikon paikka
     if (inp.consume('KeyQ')) this.song();
 
     let prompt = '';

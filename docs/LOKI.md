@@ -1735,3 +1735,26 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   enintään ±1,1 rad, joten ylävartalo ja pää johtavat liikettä.
 - Mittaus kiinteällä 1/60 s askeleella, 150°:n käännös: 0,32 → 0,95 → 1,58 → 2,13 → 2,39 → 2,51 → 2,60 rad.
   Käännös kestää noin 12 ruutua (0,2 s), eikä osumahetkellä ole näkyvää hyppäystä (0,06 rad).
+
+## 2026-12-14 — Uusi GUI (v0.32.0, ohjeet 118–119)
+- Uusi moduuli `src/hud.js` (`PixelHud`). Vanhat CSS-palkit ja hotbar poistettiin (`index.html`, `ui.js`).
+- Ensimmäinen versio piirsi 3×5-pikselifontilla ja 2× skaalauksella. Käyttäjän mielestä se oli liian
+  matalaresoluutioinen (ohje 119), joten renderöijä kirjoitettiin uudelleen:
+  - Kaikki piirretään proseduraalisesti pikseli kerrallaan näytön CSS-tarkkuudella. K on pikseliä per
+    suunnitteluyksikkö: työpöydällä 2, yli 2200 px leveällä näytöllä 3 ja kosketusnäytöllä 1,5–2.
+  - Pinnoille lasketaan korkeuskenttä, siitä normaali ja Lambert- ja Blinn-valaistus valolla vasemmalta ylhäältä.
+  - Materiaalit: pronssi (fbm-kulumaa ja patinaa painaumissa), tervattu mänty (syyt, lustot ja oksankohdat)
+    sekä lautanauha (säieteksti).
+  - Soljen symbolit ovat etäisyyskenttiä: tursaansydän janoista ja kulmasilmukoista, hirvi monikulmiosta
+    ja jalkakapseleista.
+  - Neste piirretään putkena, jossa on pyöreyden sävy, aaltoileva kohina, kiiltoaalto, meniski, kuplat
+    (kestävyys) ja lasin heijastus.
+  - Ikonit (puu, kivi, mustikka, lakka) ovat 16-yksikköisiä valaistuja muotoja.
+  - Tekstit (numerot ja määrät) piirretään Cinzel-fontilla ja tummalla ääriviivalla.
+- Staattinen pohja (kehykset, soljet ja kierukkanauha) piirretään vain kun skaala muuttuu. Täytöt piirretään
+  enintään 30 kertaa sekunnissa: noin 0,6–0,9 ms per piirto. Pikavalikko piirretään vain muutoksen sattuessa
+  (noin 2,5 ms).
+- Kosketus: `#touch`-kerros on HUDin päällä, joten pikavalikon napautus tarkistetaan sen `pointerdown`-
+  käsittelijässä (`hud.slotAt`). Testattu: napautus ruutuun 5 valitsi indeksin 4.
+- Tarkistettu kuvakaappauksin työpöydällä (1280×720), mobiilissa (844×390) sekä osuman ja matalan
+  elinvoiman tilassa. Konsolissa ei ollut virheitä.

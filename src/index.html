@@ -153,29 +153,24 @@
   #animal-label .al-half { fill:#3b2c1f; stroke:#1d140d; stroke-width:1.4; }
   #animal-label.seen .al-half { display:none; } #animal-label.seen .al-iris { fill:#e0682c; }
   @keyframes al-pulse { 50% { filter:drop-shadow(0 0 5px rgba(255,120,60,.9)) drop-shadow(0 1px 2px #000); } }
-  #bars { position:absolute; left:18px; bottom:18px; padding:10px 12px; width:260px; }
-  .bar { position:relative; height:16px; background:#1a1210; border:2px solid #050403; margin:5px 0; }
-  .bar > div { height:100%; }
-  #hp-fill { background: linear-gradient(#d0463a, #8a1f18); }
-  #st-fill { background: linear-gradient(#e8c050, #a07a18); }
-  .bar span { position:absolute; left:6px; top:-1px; font-size:11px; font-weight:bold; text-shadow:1px 1px 0 #000; }
-  #hp-text { left:auto !important; right:6px; }
+  /* pikselitaide-HUD (hud.js): canvasit skaalataan kokonaisluvulla ilman pehmennystä */
+  #vitals { position:absolute; left:16px; bottom:14px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+  #vitals canvas, #hotbar canvas { display:block; image-rendering:pixelated; image-rendering:crisp-edges; }
+  #hb-name { position:absolute; left:50%; bottom:76px; transform:translateX(-50%); font-family:'Cinzel','Trajan Pro',Georgia,serif; font-weight:600;
+    font-size:14px; letter-spacing:.18em; text-transform:uppercase; color:#efe4c8; text-shadow:0 1px 2px #000, 0 0 6px rgba(0,0,0,.8); transition:opacity .5s; }
+  #hb-name.fade { opacity:0; }
   #info { position:absolute; top:16px; left:50%; transform:translateX(-50%); font-size:13px; letter-spacing:.12em; color:#d8d0b8; text-shadow:1px 1px 0 #000; }
-  #status { position:absolute; left:18px; bottom:96px; font-size:12px; color:var(--gold); text-shadow:1px 1px 0 #000; }
-  #hotbar { position:absolute; bottom:18px; left:50%; transform:translateX(-50%); display:flex; gap:6px; padding:6px; }
-  .slot { position:relative; width:58px; height:58px; background:#16110c; border:2px solid #6b5236; display:flex; align-items:center; justify-content:center; }
-  .slot canvas { width:40px; height:40px; image-rendering:pixelated; }
-  .slot .count { position:absolute; right:4px; bottom:1px; font-weight:bold; font-size:14px; text-shadow:1px 1px 0 #000; }
-  .slot .label { position:absolute; left:3px; top:1px; font-size:9px; color:#a89878; }
+  #status { position:absolute; left:18px; bottom:112px; font-size:12px; color:var(--gold); text-shadow:1px 1px 0 #000; }
+  #hotbar { position:absolute; bottom:14px; left:50%; transform:translateX(-50%); filter:drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
   #blessings { position:absolute; right:18px; top:18px; display:flex; flex-direction:column; gap:4px; align-items:flex-end; }
   .chip { font-size:12px; font-weight:bold; padding:3px 8px; background:rgba(12,14,20,.8); border:2px solid; letter-spacing:.1em; }
   #prompt { position:absolute; left:50%; top:62%; transform:translateX(-50%); padding:7px 14px; font-size:14px; font-weight:bold; }
   #prompt b { color:var(--gold); }
-  #toasts { position:absolute; left:18px; bottom:128px; display:flex; flex-direction:column-reverse; gap:4px; }
+  #toasts { position:absolute; left:18px; bottom:138px; display:flex; flex-direction:column-reverse; gap:4px; }
   .toast { font-size:13px; padding:5px 10px; background:rgba(12,14,20,.78); border-left:4px solid #6b5236; transition:opacity .8s; max-width:420px; }
   .toast.good { border-left-color:#6ad06a; } .toast.bad { border-left-color:#d0463a; } .toast.myth { border-left-color:var(--gold); color:var(--gold); }
   .toast.fade { opacity:0; }
-  #help { position:absolute; right:18px; bottom:18px; font-size:11px; color:#8a8478; text-align:right; line-height:1.5; text-shadow:1px 1px 0 #000; }
+  #help { position:absolute; right:18px; bottom:72px; font-size:11px; color:#8a8478; text-align:right; line-height:1.5; text-shadow:1px 1px 0 #000; }
   #vignette { position:absolute; inset:0; pointer-events:none; opacity:0; box-shadow: inset 0 0 180px 40px rgba(200,20,10,.8); }
   #vignette.hit { animation: hit .5s ease-out; }
   @keyframes hit { from { opacity:1; } to { opacity:0; } }
@@ -237,18 +232,14 @@
     border:2px solid var(--wood); font-size:13px; pointer-events:none; }
   @media (orientation: portrait) { #t-rotate { display:block; } }
   body.touch #help { display:none; }
-  body.touch #bars { left:64px; top:10px; bottom:auto; width:200px; padding:6px 8px; }
-  body.touch .bar { height:12px; margin:3px 0; }
-  body.touch .bar span { font-size:9px; }
+  body.touch #vitals { left:calc(62px + env(safe-area-inset-left)); top:8px; bottom:auto; }
   body.touch #status { left:64px; top:72px; bottom:auto; }
   body.touch #toasts { left:12px; top:96px; bottom:auto; flex-direction:column; }
   body.touch .toast { font-size:11px; max-width:300px; }
   body.touch #info { font-size:10px; }
   body.touch #blessings { top:auto; bottom:250px; }
-  body.touch #hotbar { bottom:6px; gap:3px; padding:3px; }
-  body.touch .slot { width:42px; height:42px; }
-  body.touch .slot canvas { width:28px; height:28px; }
-  body.touch .slot .label { font-size:7px; }
+  body.touch #hotbar { bottom:6px; }
+  body.touch #hb-name { bottom:52px; font-size:11px; }
   body.touch #prompt { top:auto; bottom:64px; font-size:12px; }
   body.touch .controls { display:none; }
   #seed-input { font-family:var(--garamond); font-style:italic; font-size:16px; width:300px; max-width:80vw; margin:8px 0 4px 4px; padding:7px 10px; background:rgba(10,8,6,.62); color:#e6dcc4; border:0; border-bottom:1px solid rgba(214,164,83,.7); text-align:left; outline:none; }
@@ -268,11 +259,9 @@
   <div id="prompt" class="panel" style="display:none"></div>
   <div id="toasts"></div>
   <div id="status"></div>
-  <div id="bars" class="panel">
-    <div class="bar"><div id="hp-fill" style="width:100%"></div><span>ELINVOIMA</span><span id="hp-text"></span></div>
-    <div class="bar"><div id="st-fill" style="width:100%"></div><span>KESTÄVYYS</span></div>
-  </div>
-  <div id="hotbar" class="panel"></div>
+  <div id="vitals"></div>
+  <div id="hb-name" class="fade"></div>
+  <div id="hotbar"></div>
   <div id="help">WASD liiku · Shift juokse · Välilyönti hyppää · Ctrl hiivi<br>Hiiri isku · E toiminto · B nuotio · F syö<br>Q laulu · O asetukset · G kevyt tila · M äänet · F2 työkalut · Esc tauko</div>
   <div id="vignette"></div>
 </div>
@@ -306,7 +295,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.31.3</div>
+  <div class="ver">versio 0.32.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">

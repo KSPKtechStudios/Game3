@@ -59,6 +59,9 @@ export class TouchControls {
     root.addEventListener('pointerdown', (e) => {
       if (e.target.closest('.t-btn')) return;
       e.preventDefault();
+      // pikavalikon ruudun napautus valitsee sen (kosketuskerros on HUDin päällä)
+      const slot = game.ui?.hud?.slotAt(e.clientX, e.clientY);
+      if (slot != null) { game.ui.selectSlot(slot); return; }
       game.sfx.init();
       root.setPointerCapture?.(e.pointerId);
       if (!move && e.clientX < innerWidth * 0.42) {
