@@ -319,6 +319,7 @@ export class PixelHud {
     this.hotbar = document.getElementById('hotbar');
     this.nameEl = document.getElementById('hb-name');
     this.v = new Canvas(); this.vitals.appendChild(this.v.c);
+    this.hpEl = document.createElement('span'); this.hpEl.className = 'hpnum'; this.vitals.appendChild(this.hpEl);
     this.hb = new Canvas(); this.hotbar.appendChild(this.hb.c);
     this.lag = 1; this.lagT = 0; this.prevHp = 1; this.t = 0; this.acc = 1; this.vKey = ''; this.sel = 0; this.hbKey = '';
     this.scale();
@@ -339,6 +340,8 @@ export class PixelHud {
     // palkit 20 % pienempinä kuin muu HUD (kosketusnäytöllä 15 %)
     this.PV = K * (touch ? 0.85 : 0.8);
     fit(this.v, VW, VH, this.PV, this.PV);
+    { const R = ROWS.hp, P = this.PV;
+      Object.assign(this.hpEl.style, { right: (VW - (R.x1 - CAP - 2.4)) * P + 'px', top: ((R.y0 + R.y1) / 2 + 0.2) * P + 'px', fontSize: Math.max(11, 7.4 * P).toFixed(1) + 'px' }); }
     this.buildBase();
     // nesteen kohinataulukko: NPER yksikköä leveä, jaksollinen, rivit putken korkeudelta
     const PV = this.PV, hgt = ROWS.hp.y1 - ROWS.hp.y0 - 2 * FR, cols = Math.round(NPER * PV), rows = Math.ceil(hgt * PV) + 2;
@@ -470,12 +473,9 @@ export class PixelHud {
     p.flush();
     // elinvoima numeroina
     const g = p.g, P = this.PV, R = ROWS.hp;
-    g.font = `700 ${Math.max(9, Math.round(7.2 * P))}px Cinzel, "Trajan Pro", Georgia, serif`;
-    g.textAlign = 'right'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    const txt = `${Math.ceil(Math.max(0, hp))} / ${maxHp}`, tx = (R.x1 - CAP - 2.4) * P, ty = ((R.y0 + R.y1) / 2 + 0.3) * P;
-    g.lineWidth = Math.max(2, P * 1.3); g.strokeStyle = 'rgba(20,8,4,.85)';
-    g.strokeText(txt, tx, ty);
-    g.fillStyle = '#f6e9cf'; g.fillText(txt, tx, ty);
+    // numerot DOM-tekstinä (terävä fontti myös tarkoilla näytöillä; palkin pohja on tarkoituksella pikselitaidetta)
+    const txt = `${Math.ceil(Math.max(0, hp))} / ${maxHp}`;
+    if (this.hpEl.textContent !== txt) this.hpEl.textContent = txt;
     if (low) { // tursaansydän hehkuu sykkien
       g.globalCompositeOperation = 'lighter';
       const gr = g.createRadialGradient(MED_X * P, R.cy * P, 0, MED_X * P, R.cy * P, R.r * P);

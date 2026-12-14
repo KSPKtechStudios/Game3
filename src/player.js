@@ -165,7 +165,7 @@ function buildRPModel() {
   root.add(inner);
   return { root, inner, rp: { model, mixer, action, dur, idleT, upR: bone('_upperarm_r'), loR: bone('_lowerarm_r'), head: bone('_head'),
     upL: bone('_upperarm_l'), sp2: bone('_spine_02'), sp3: bone('_spine_03'), neck: bone('_neck'),
-    shL: bone('_shoulder_l'), shR: bone('_shoulder_r'), loL: bone('_lowerarm_l'), legs, legBind, legMean, legKind, arms, armMean,
+    shL: bone('_shoulder_l'), shR: bone('_shoulder_r'), eyeL: bone('_eye_l'), eyeR: bone('_eye_r'), lidL: bone('_eyelid_l'), lidR: bone('_eyelid_r'), loL: bone('_lowerarm_l'), legs, legBind, legMean, legKind, arms, armMean,
     hip, hipMean, leg: legDims, idleW: 1, runW: 0, all, idleQ, idleHip, runBones, runBase, runPhase: 0, walkRate: 0, bounce: 0, look: { yaw: 0, pitch: 0, ty: 0, tp: 0, next: 0 } } };
 }
 
@@ -191,6 +191,15 @@ const RUN_KNEE = [[0, 0.25], [0.15, 0.62], [0.35, 0.4], [0.5, 1.45], [0.65, 1.9]
 // Kantaisku lähes neutraali, tukivaiheessa jalkaterä maassa (sääri kallistuu yli), ponnistuksessa varpaat ojentuvat,
 // heilahduksessa rento ja ennen maahantuloa neutraali.
 const RUN_ANKLE = [[0, 0.1], [0.15, -0.5], [0.28, -0.35], [0.4, 0.45], [0.5, 0.35], [0.65, 0.15], [0.8, 0], [0.92, -0.05]];
+const clampA = (x, m) => (x < -m ? -m : x > m ? m : x);
+let EYELID = 0.6;   // luomen sulkeutumiskulma (rad)
+export const setEyelid = (v) => { EYELID = v; };
+const sstep01 = (x) => { const k = x < 0 ? 0 : x > 1 ? 1 : x; return k * k * (3 - 2 * k); };
+function keyAt(keys, t) {   // avainkohdat [aika, arvo], pehmeä siirtymä välillä
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) { const [t0, a] = keys[i - 1], [t1, b] = keys[i]; return a + (b - a) * sstep01((t - t0) / (t1 - t0)); }
+  return keys[keys.length - 1][1];
+}
 function cyc(keys, p) {   // jaksollinen Catmull-Rom: sulava liike ilman pysähdyksiä avainkohdissa
   const n = keys.length;
   let i = n - 1;
@@ -951,26 +960,72 @@ export class Player {
     if (rp.sp3) { rotateBoneAboutSide(rp.sp3, m.root, 0.07 + 0.1 * rw - 0.022 * breath * idle); rp.sp3.updateMatrixWorld(true); }
     if (rp.shL) { rotateBoneAboutSide(rp.shL, m.root, 0.03 * breath * idle, 0, 0, 1); rp.shL.updateMatrixWorld(true); }
     if (rp.shR) { rotateBoneAboutSide(rp.shR, m.root, -0.03 * breath * idle, 0, 0, 1); rp.shR.updateMatrixWorld(true); }
-    // Katselu: vasta noin 10 s paikallaan olon jälkeen, uusi suunta muutaman sekunnin välein
+    // Joutilaana: katse harhailee (pienet nopeat siirtymät ja hento pään keinunta), välillä hahmo vilkuilee
+    // kummastuneena ympärilleen tai rapsuttaa käsivarttaan. Mikä tahansa tekeminen keskeyttää.
     const L = rp.look;
-    if (this.idleTime > 10) {
+    const calm = this.idleTime > 1.5 && this.onGround && !this.swimming && (rp.sneakW || 0) < 0.1 && !this.getup && !(this.knockT > 0) && this.swingT < 0;
+    if (calm) {
       L.next -= dt;
       if (L.next <= 0) {
-        const r = Math.random();
-        L.ty = r < 0.3 ? 0 : (Math.random() * 2 - 1) * 0.75;
-        L.tp = Math.random() < 0.2 ? 0.25 : (Math.random() - 0.6) * 0.2;   // välillä vilkaisu maahan
-        L.next = 2.5 + Math.random() * 4;
+        const big = this.idleTime > 6 && Math.random() < 0.22;   // välillä pidempi vilkaisu sivulle tai maahan
+        L.ty = big ? (Math.random() * 2 - 1) * 0.7 : L.ty * 0.4 + (Math.random() - 0.5) * 0.36;
+        L.tp = big && Math.random() < 0.3 ? 0.25 : (Math.random() - 0.55) * 0.14;
+        L.fast = !big;
+        L.next = big ? 2.2 + Math.random() * 3 : 0.5 + Math.random() * 2.2;
       }
-    } else { L.ty = 0; L.tp = 0; L.next = 1 + Math.random() * 2; }
-    const le = Math.min(1, dt * 1.8);
+      rp.actCd = (rp.actCd ?? 7 + Math.random() * 5) - dt;
+      if (!rp.act && rp.actCd <= 0 && this.idleTime > 5) {
+        rp.act = Math.random() < 0.5 ? { type: 'look', t: 0, dur: 4.4, side: Math.random() < 0.5 ? 1 : -1 } : { type: 'scratch', t: 0, dur: 3.8 };
+        rp.actCd = 10 + Math.random() * 10;
+      }
+    } else { L.ty = 0; L.tp = 0; L.next = 0.6 + Math.random(); rp.act = null; rp.actCd = null; }
+    const le = Math.min(1, dt * (L.fast ? 7 : 2.2));
     L.yaw += (L.ty - L.yaw) * le; L.pitch += (L.tp - L.pitch) * le;
+    // pään hento keinunta ja toiminnot: [kierto, nyökkäys, kallistus]
+    rp.calmW = (rp.calmW || 0) + ((calm ? 1 : 0) - (rp.calmW || 0)) * Math.min(1, dt * 1.5);
+    let aY = (Math.sin(t * 0.37) * 0.035 + Math.sin(t * 0.83 + 1) * 0.015) * rp.calmW;
+    let aP = Math.sin(t * 0.29 + 2) * 0.02 * rp.calmW, aR = Math.sin(t * 0.21) * 0.03 * rp.calmW, scr = 0;
+    const A = rp.act;
+    if (A) {
+      A.t += dt;
+      const e = sstep01(A.t / 0.5) * sstep01((A.dur - A.t) / 0.7);
+      if (A.type === 'look') {   // kummastunut vilkuilu: sivulle, toiselle sivulle pää kallellaan, takaisin
+        const k = keyAt([[0, 0], [0.7, 0.8], [1.5, 0.8], [2.4, -0.85], [3.3, -0.85], [4.0, 0]], A.t) * A.side;
+        aY += k * e; aP += -0.07 * e * Math.abs(k); aR += keyAt([[0, 0], [2.2, 0], [2.7, 0.16], [3.3, 0.16], [3.9, 0]], A.t) * A.side * e;
+        L.ty = 0; L.tp = 0;
+      } else {   // käsivarren rapsutus: katse vasempaan kyynärvarteen
+        scr = e; aY += 0.32 * e; aP += 0.38 * e; L.ty *= 1 - e; L.tp *= 1 - e;
+      }
+      if (A.t >= A.dur) rp.act = null;
+    }
+    if (rp.sp3 && Math.abs(aY) > 0.05) { rotateBoneAboutSide(rp.sp3, m.root, aY * 0.18, 0, 1, 0); rp.sp3.updateMatrixWorld(true); }
     if (rp.neck) {
       rotateBoneAboutSide(rp.neck, m.root, -0.1 - 0.17 * rw + L.pitch * 0.4 - 0.75 * (rp.swimW || 0) - (0.3 - 0.22 * (rp.kneelW || 0)) * (rp.sneakW || 0));   // uidessa pää nousee, katse eteen
-      rotateBoneAboutSide(rp.neck, m.root, L.yaw * 0.4, 0, 1, 0); rp.neck.updateMatrixWorld(true);
+      rotateBoneAboutSide(rp.neck, m.root, (L.yaw + aY) * 0.4, 0, 1, 0);
+      rotateBoneAboutSide(rp.neck, m.root, aP * 0.4); rp.neck.updateMatrixWorld(true);
     }
     if (rp.head) {
       rotateBoneAboutSide(rp.head, m.root, -0.06 - 0.14 * rw + L.pitch * 0.6 + 0.012 * breath * idle - (0.12 - 0.08 * (rp.kneelW || 0)) * (rp.sneakW || 0));
-      rotateBoneAboutSide(rp.head, m.root, L.yaw * 0.6, 0, 1, 0);
+      rotateBoneAboutSide(rp.head, m.root, (L.yaw + aY) * 0.6, 0, 1, 0);
+      rotateBoneAboutSide(rp.head, m.root, aP * 0.6);
+      if (Math.abs(aR) > 1e-4) rotateBoneAboutSide(rp.head, m.root, aR, 0, 0, 1);
+    }
+    // silmät: nopeat katseen hypähdykset (katse johtaa, pää seuraa perässä) ja räpäytykset
+    const E = rp.eyes ||= { y: 0, p: 0, ty: 0, tp: 0, next: 0, blink: 3 };
+    E.next -= dt;
+    if (E.next <= 0) {
+      E.ty = clampA((Math.random() - 0.5) * 0.45 * rp.calmW + (L.ty - L.yaw) * 0.7, 0.4);
+      E.tp = clampA((Math.random() - 0.5) * 0.18 * rp.calmW + (L.tp - L.pitch) * 0.5 + (scr ? 0.25 : 0), 0.3);
+      E.next = 0.3 + Math.random() * 1.9;
+    }
+    const ek = Math.min(1, dt * 30);
+    E.y += (E.ty - E.y) * ek; E.p += (E.tp - E.p) * ek;
+    for (const eb of [rp.eyeL, rp.eyeR]) if (eb) { rotateBoneAboutSide(eb, m.root, E.y, 0, 1, 0); rotateBoneAboutSide(eb, m.root, E.p); }
+    E.blink -= dt;
+    if (E.blink < 0) {
+      const bl = Math.sin(Math.min(1, -E.blink / 0.17) * Math.PI);
+      for (const lb of [rp.lidL, rp.lidR]) if (lb) rotateBoneAboutSide(lb, m.root, bl * EYELID);
+      if (E.blink < -0.17) E.blink = 1.8 + Math.random() * 4.5 - (Math.random() < 0.15 ? 1.6 : 0);
     }
     // Kädet roikkuvat luonnollisesti; kävellessä hieman irti kyljistä. Paikallaan pieni hengityksen tahtinen liike.
     const abd = (0.02 + 0.05 * walkW) * (1 - run);       // juoksun kädet tulevat juoksusyklistä
@@ -987,6 +1042,14 @@ export class Player {
     const elb = -0.12 * walkW * (1 - run);
     if (rp.loL) rotateBoneAboutSide(rp.loL, m.root, elb);
     if (rp.loR && this.swingT < 0) rotateBoneAboutSide(rp.loR, m.root, elb);
+    // rapsutus: vasen kyynärvarsi vatsan eteen, oikea käsi hieroo sitä
+    if (scr > 0.001) {
+      const rub = Math.sin(rp.act.t * 17) * sstep01((rp.act.t - 0.6) / 0.3) * sstep01((rp.act.dur - 0.9 - rp.act.t) / 0.3);
+      if (rp.upL) { rotateBoneAboutSide(rp.upL, m.root, -0.18 * scr); rotateBoneAboutSide(rp.upL, m.root, -0.12 * scr, 0, 1, 0); }
+      if (rp.loL) { rotateBoneAboutSide(rp.loL, m.root, -1.35 * scr); rotateBoneAboutSide(rp.loL, m.root, -0.35 * scr, 0, 1, 0); }
+      if (rp.upR) { rotateBoneAboutSide(rp.upR, m.root, (-0.42 + rub * 0.06) * scr); rotateBoneAboutSide(rp.upR, m.root, (0.45 + rub * 0.1) * scr, 0, 1, 0); }
+      if (rp.loR) { rotateBoneAboutSide(rp.loR, m.root, -1.2 * scr); rotateBoneAboutSide(rp.loR, m.root, (1.2 + rub * 0.12) * scr, 0, 1, 0); }
+    }
     // Lyöntiin kääntyessä ylävartalo ja pää johtavat: selkä ja kaula kiertyvät jäljellä olevaa käännöstä kohti
     rp.twist = (rp.twist || 0) + ((this.swingT >= 0 ? Math.max(-1.1, Math.min(1.1, this.swingTurn || 0)) : 0) - (rp.twist || 0)) * Math.min(1, dt * 22);
     if (Math.abs(rp.twist) > 1e-3) {

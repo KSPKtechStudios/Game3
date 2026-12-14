@@ -1825,3 +1825,33 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Tab avaa ja sulkee ikkunan.
 - Testattu mobiilissa (844×390, devicePixelRatio 2): REPPU-nappi avaa, napautus ja napautus siirtää ja ✕ sulkee.
 - Konsolissa ei ollut virheitä.
+
+## 2026-12-14 — Iso inventaarioikkuna, hahmon esikatselu ja joutilaat liikkeet (v0.34.0, ohjeet 124–127)
+- Palaute: inventaario oli liian pieni ja siinä oli "AI slop" -henkeä. Itsekritiikkinä tunnistettiin
+  koristeet ilman tehtävää (ommel joka reunalla, metallikulmat), kultaliukuvärit ja hehkut, tasainen
+  marmorinahka sekä puuttuva hierarkia.
+- Ensimmäinen uusi rakenne oli vuota mäntykehyksessä. Siinä oli nahkanauhoitus ja tuohilaput sekä varustepaikat
+  siluetteineen hahmon ympärillä. Käyttäjän mielestä varustepaikat olivat liian Minecraft-kopio, eikä nahka
+  ja puu sopineet Kalevala-tyyliin (ohje 127).
+- Lopullinen ratkaisu on pelkkä tummunut puu: vaakalankut tapitettu kehykseen ja jiiratut kulmat. Ainoa
+  koriste on kolmiolovikoristelu kehyksessä. Se on muinaissuomalaisen puukäsityön tunnusmerkki: kolmiot
+  vuorottelevat, ja kullakin on kolme viistopintaa, joiden normaalit lasketaan lähimmästä reunasta.
+- Hahmo seisoo kaarisyvennyksessä. Aukko on kaaren SDF:llä maskattu läpinäkyvä alue canvasissa, ja
+  esikatselu piirretään sen suorakulmaiseen rajaukseen.
+- Ensimmäinen versio tehtiin omalla pikselifontilla ja 2 px:n taidepikseleillä. Käyttäjä koki sen liian
+  Minecraftiksi (ohje 126), joten pohja maalataan nyt näytön tarkkuudella ilman rasterointia ja tekstit
+  ovat DOM-tekstiä: otsikot Cinzel ja leipäteksti EB Garamond. `src/pixfont.js` jäi käyttämättä, joten se
+  poistettiin.
+- Esikatselu:
+  - Malli on kerroksilla 0 ja 5. Esikatselukameran kerros on 5, joten myös valot (kolme suunnattua ja
+    puolipallovalo) suodattuvat kerroksen mukaan, eikä aurinko tai varjokartta vaikuta.
+  - Sumu poistetaan piirron ajaksi.
+  - Aukon reunassa on pehmeä varjo, joka maalataan canvasin alfaan.
+- Joutilaat liikkeet (`player.js`):
+  - Riggauksessa on silmä- ja luomiluut. Silmät hyppäävät 0,3–2,2 s välein ja johtavat pään katsetta, ja
+    luomet räpsähtävät 2–6 s välein.
+  - Toiminnot alkavat 5 s joutilaisuuden jälkeen 10–20 s välein: kummastunut vilkuilu (avainkohdat:
+    sivulle, toiselle sivulle pää kallellaan, takaisin) tai rapsutus (vasen kyynärvarsi eteen, oikea
+    käsi hieroo).
+- Suorituskyky: täyden tarkkuuden pohja on noin 1,2 M pikseliä (swiftshaderilla noin 2 s). Siksi se
+  valmistellaan 6 ms:n paloissa pelin alussa.

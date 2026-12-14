@@ -5,14 +5,14 @@ export const HOTBAR_N = 8;
 export const INV_N = 32;
 
 export const ITEMS = {
-  puu: { name: 'Puu', stack: 50, desc: 'Kaadetuista puista. Rakennus- ja polttoainetta.' },
-  kivi: { name: 'Kivi', stack: 50, desc: 'Louhittua kiveä työkalujen teriin ja nuotiokehään.' },
-  mustikka: { name: 'Mustikka', stack: 30, desc: 'Syötävä. Palauttaa 12 elinvoimaa.' },
-  lakka: { name: 'Lakka', stack: 30, desc: 'Syötävä. Palauttaa 35 elinvoimaa.' },
-  kivikirves: { name: 'Kivikirves', stack: 1, desc: 'Puuvartinen kirves, jonka terä on hiottu kivestä.' },
-  nuija: { name: 'Nuija', stack: 1, desc: 'Raskas puinen nuija, veistetty juurakosta.' },
-  vasara: { name: 'Vasara', stack: 1, desc: 'Kivinen vasara rakentamiseen.' },
-  puunuoli: { name: 'Puunuoli', stack: 40, desc: 'Suora varsi ja kivikärki.' },
+  puu: { kind: 'Materiaali', name: 'Puu', stack: 50, desc: 'Kaadetuista puista. Rakennus- ja polttoainetta.' },
+  kivi: { kind: 'Materiaali', name: 'Kivi', stack: 50, desc: 'Louhittua kiveä työkalujen teriin ja nuotiokehään.' },
+  mustikka: { kind: 'Ruoka', name: 'Mustikka', stack: 30, desc: 'Syötävä. Palauttaa 12 elinvoimaa.' },
+  lakka: { kind: 'Ruoka', name: 'Lakka', stack: 30, desc: 'Syötävä. Palauttaa 35 elinvoimaa.' },
+  kivikirves: { kind: 'Työkalu', name: 'Kivikirves', stack: 1, desc: 'Puuvartinen kirves, jonka terä on hiottu kivestä.' },
+  nuija: { kind: 'Ase', name: 'Nuija', stack: 1, desc: 'Raskas puinen nuija, veistetty juurakosta.' },
+  vasara: { kind: 'Työkalu', name: 'Vasara', stack: 1, desc: 'Kivinen vasara rakentamiseen.' },
+  puunuoli: { kind: 'Ammus', name: 'Puunuoli', stack: 40, desc: 'Suora varsi ja kivikärki.' },
 };
 
 // Inventaarion oma pieni valmistus: vain yksinkertaisimmat esineet (työpöytä tulee erikseen)
@@ -29,6 +29,7 @@ const TAKE_ORDER = [...Array.from({ length: INV_N - HOTBAR_N }, (_, i) => INV_N 
 export class Inventory {
   constructor() {
     this.slots = new Array(INV_N).fill(null);
+    this.found = new Set();   // löydetyt materiaalit ja esineet (Löydöt-sivu, reseptien avautuminen)
     this.ver = 0;   // kasvaa jokaisesta muutoksesta (käyttöliittymä piirtää uudelleen)
   }
 
@@ -47,9 +48,12 @@ export class Inventory {
       if (n <= 0) break;
       if (!slots[i]) { const m = Math.min(n, max); slots[i] = { k, n: m }; n -= m; }
     }
-    if (slots === this.slots) this.changed();
+    if (slots === this.slots) { this.found.add(k); this.changed(); }
     return n;
   }
+
+  // resepti on tiedossa, kun kaikki sen aineet on joskus löydetty
+  knows(r) { return Object.keys(r.need).every((k) => this.found.has(k)); }
 
   // poistaa esineitä (repusta ensin, sitten pikavalikosta); palauttaa false jos ei ollut tarpeeksi
   remove(k, n, slots = this.slots) {
@@ -128,11 +132,12 @@ export class Inventory {
     return hit;
   }
 
-  toJSON() { return { slots: this.slots.map((s) => (s ? [s.k, s.n] : 0)) }; }
+  toJSON() { return { slots: this.slots.map((s) => (s ? [s.k, s.n] : 0)), found: [...this.found] }; }
   load(data) {
     this.slots.fill(null);
+    this.found = new Set((data && data.found) || []);
     if (data && Array.isArray(data.slots)) {
-      data.slots.forEach((s, i) => { if (s && ITEMS[s[0]] && i < INV_N) this.slots[i] = { k: s[0], n: s[1] }; });
+      data.slots.forEach((s, i) => { if (s && ITEMS[s[0]] && i < INV_N) { this.slots[i] = { k: s[0], n: s[1] }; this.found.add(s[0]); } });
     } else if (data) {
       // vanha tallennus: { puu: 12, kivi: 3, ... } -> pinotaan paikkoihin
       for (const k of ['puu', 'kivi', 'mustikka', 'lakka']) if (data[k] > 0) this.add(k, data[k]);

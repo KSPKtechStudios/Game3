@@ -307,3 +307,16 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      mukava pieni ja pehmeä ponnahdusanimaatio, ja esine välkkyy hennosti, kun se on valittuna tai sitä
      viedään, jotta pelaaja näkee sen olevan valittuna. Valmistetut esineet ovat toistaiseksi vain esineitä.
      Raaka-aineina vain nykyiset puu ja kivi. Peli jatkuu inventaarion ollessa auki, ja ukko pysähtyy.
+124. Minusta inventaario on liian pieni näytön kokoon nähden, ja siinä voisi olla enemmän asiaa. Samaan
+     ikkunaan voisi ylös tulevaisuutta ajatellen laittaa taitosivun, josta näkee pelihahmon taitojen tason, ja
+     vaikka löydetyt materiaalit ja avatut reseptit. Ulkoasun suunta on aika hyvä, mutta siinä on vielä
+     AI slop -henkeä, josta huomaa, että se on tehty tekoälyllä nopeasti. Vastaukset kysymyksiin: hahmo +
+     reppu + valmistus (noin 85 % ruudun korkeudesta, välilehdet ylhäällä), välilehdet Taidot, Löydöt sekä
+     Seidat ja siunaukset, Taidot toistaiseksi pelkkä sivupohja, tyyli hillitty ja käsityömäinen.
+125. Pelaajahahmoa voi pyöritellä hiirellä, jotta näkee varustetut haarniskat yms. Lisäksi hauskoja
+     idle-animaatioita: kun pelaajalle ei tee mitään, se tuijottelee, liikuttelee silmiä ja vienosti päätä,
+     ja välillä kummastuneena vähän tiirailee ympärilleen ja rapsuttaa vaikka kättään.
+126. Onko käyttöliittymä nyt taas liian pikselitaidetta? Tulee vähän liikaa Minecraft-fiilis. Fonttikin
+     saisi olla kunnon fontti eikä Minecraftin pikselikirjaimia. Menussa oli ihan hyvä fontti.
+127. Armorijuttu on nyt jotenkin liikaa Minecraft-kopio, eikä nahka + puu oikein säväytä. Joku pelkkä
+     tummahtava puu voisi olla. Tuo ei jotenkin sovi muinaissuomalaiseen Kalevala-tyyliin.

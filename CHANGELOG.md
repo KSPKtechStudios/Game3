@@ -2,6 +2,31 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.34.0] — 2026-12-14
+### Lisätty
+- Inventaarioikkuna on nyt iso (noin 85 % ruudun korkeudesta) ja siinä on välilehdet: Reppu, Taidot, Löydöt ja Seidat.
+  - Ulkoasu: tummunut, savustettu puu. Kenttä on vaakalankuista, jotka on tapitettu kehykseen. Jiiratussa kehyksessä kulkee kolmiolovikoristelu. Välilehdet ovat kehyksestä nousevia lautoja, ja valittu on edessä.
+  - Reppu-sivu:
+    - Vasemmalla pelaajahahmo 3D:nä kaarevassa, puuhun kaiverretussa syvennyksessä. Hahmoa voi pyörittää vetämällä hiirellä tai sormella, ja siitä näkee tulevat varusteet.
+    - Hahmon alla näkyvät elinvoima ja kestävyys.
+    - Keskellä reppu ja pikavalikko, alla valitun esineen iso kuvake, nimi, laji, määrä ja kuvaus.
+    - Oikealla valmistus: vain tunnetut reseptit. Valitun reseptin aineet näkyvät kuvakkeineen ja määrineen (repussa/tarvitaan), ja Valmista on korotettu lauta.
+  - Taidot: sivupohja kahdeksalle taidolle (puunkaato, louhinta, keräily, juoksu, uinti, hiipiminen, hyppääminen ja runonlaulu). Tasot tulevat myöhemmin.
+  - Löydöt: löydetyt esineet ja aineet (löytämättömät varjoina) sekä reseptit. Resepti avautuu, kun sen kaikki aineet on löydetty.
+  - Seidat: viisi seitaa ja niiden haltijat. Herätetyissä seitakivissä on punamultamaalaus, haltijan siunaus ja loitsun säkeet.
+- Hahmon joutilaat liikkeet:
+  - Silmät hyppivät katseesta toiseen ja räpsyvät, ja pää seuraa katsetta hennosti keinuen.
+  - Välillä hahmo vilkuilee kummastuneena ympärilleen pää kallellaan.
+  - Välillä hahmo rapsuttaa käsivarttaan.
+  - Kaikki keskeytyy heti, kun hahmo liikkuu tai lyö.
+### Muutettu
+- Inventaariossa ei enää ole pikselitaidetta eikä pikselifonttia. Pohja maalataan näytön tarkkuudella, otsikot ovat Cinzeliä kuten päävalikossa ja leipäteksti EB Garamondia (upotettu, SIL OFL).
+- Elinvoimapalkin numerot ovat nyt terävää tekstiä myös tarkoilla näytöillä. Palkkien pohja on ennallaan.
+- Tekniikka:
+  - Hahmon esikatselu: pelaajan malli piirretään pääkuvan jälkeen omalla kameralla ja omilla valoilla kerroksella 5 vuodan läpinäkyvään aukkoon (scissor/viewport).
+  - Ikkunan pohja valmistellaan taustalla pelin alussa pieninä paloina, jotta avaaminen ei nyki.
+  - Repun tallennus muistaa löydöt (`found`).
+
 ## [0.33.0] — 2026-12-14
 ### Lisätty
 - Inventaario eli reppu (Tab, mobiilissa REPPU-nappi).

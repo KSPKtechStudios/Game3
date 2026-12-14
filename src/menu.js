@@ -12,9 +12,12 @@ import { ACHIEVEMENTS } from './achievements.js';
 import cinzel600 from '../assets/fonts/cinzel-latin-600-normal.woff2';
 import cinzel700 from '../assets/fonts/cinzel-latin-700-normal.woff2';
 import garamondIt from '../assets/fonts/eb-garamond-latin-400-italic.woff2';
+import garamond400 from '../assets/fonts/eb-garamond-latin-400-normal.woff2';
+import garamond600 from '../assets/fonts/eb-garamond-latin-600-normal.woff2';
 
 // Fontit (SIL OFL 1.1, lisenssit assets/fonts/) upotetaan peliin, joten ne toimivat myös offline.
-const FONTS = [['Cinzel', cinzel600, { weight: '600' }], ['Cinzel', cinzel700, { weight: '700' }], ['EB Garamond', garamondIt, { style: 'italic' }]];
+const FONTS = [['Cinzel', cinzel600, { weight: '600' }], ['Cinzel', cinzel700, { weight: '700' }], ['EB Garamond', garamondIt, { style: 'italic' }],
+  ['EB Garamond', garamond400, { weight: '400' }], ['EB Garamond', garamond600, { weight: '600' }]];
 const fontsReady = Promise.all(FONTS.map(([n, u, d]) => {
   const f = new FontFace(n, `url(${u}) format("woff2")`, d); document.fonts.add(f); return f.load();
 })).catch(() => {});
