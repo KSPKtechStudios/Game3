@@ -1675,3 +1675,47 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Eläimet väistävät vettä ja jyrkänteitä, kiertävät kiviä ja tönivät pelaajaa.
 - **Kehittäjävalikko.** F2 → "Kutsu hirvi", "Kutsu peuroja" ja "Poista eläimet". Kutsutut eläimet ilmestyvät
   18 m pelaajan eteen biomista riippumatta.
+
+## 2026-12-14 — Koivu, kanto, maapuu ja rantakivikot (v0.31.1, ohje 116)
+- **Koivu (Blender, `make_trees.py` → `birch`).**
+  - Runko on 12-osainen ja 10-kulmainen, ja sen UV kattaa koko korkeuden (v 0..1, u 0..0,5).
+  - Uusi tekstuuri `birchTrunkTexture` (64×256):
+    - Vasen puolisko on runko: tyvellä 10–23 % korkeudesta tummaa uurteista kaarnaa (repaleinen raja kohinasta),
+      ja sen yllä valkoista tuohta, jossa on lentisellejä, mustia oksanarpikolmioita ja vaaleanpunertavia
+      kuoriutuvia suikaleita.
+    - Oikea puolisko on harmaampi oksakuori.
+  - 15 pääoksaa kultaisen kulman välein. Ne nousevat ensin jyrkästi (sin-kaari) ja painuvat sitten kärjestä
+    (−t²·²).
+  - Lehvästö on lehtimöykkyjä: kolme ristikkäistä korttia, joista yksi on loiva. Uusi `birchLeafCardTexture`
+    (256×128, kaksi muunnelmaa) koostuu ympyröiden unionista. Siinä on noin 900 lehtiehdokasta, jotka
+    harvenevat reunoja kohti, ja yhdeksän riippuvaa varpua. Lehdet piirretään valaistusjärjestyksessä:
+    tummat ensin, vaaleat päälle.
+  - Kolmioita on 1848, kaukomallissa 692.
+- **Kanto (`kanto`).** Yksi yhtenäinen pinta, jossa viisi juurenniskaa (gaussiset lohkot) sulautuu runkoon.
+  Katkaisupinta on vino (0,53–0,63 m) ja toisella reunalla on säleharja. Sammal on omana osanaan
+  (`moss`-materiaali). Uusi katkaisupintatekstuuri.
+- **Maapuu (`lahopuu`, uusi glb).** 7 m runko, tyvi +X ja latva −X, säde 0,36 → 0,27. Mallissa on yhdeksän
+  oksantynkää, yläpinnan sammalkaistale, tyven vuosirenkaat ja latvan repeytynyt murtuma. Aiemmin
+  maapuu oli lieriö (`makeLog`).
+- **Törmäykset (`world.js` `solidAt`, `rocksAt`).** Kiven kupolipinta yleistettiin kiinteiksi esineiksi:
+  - Kanto on pystylieriö (säde 0,33·s, yläpinta mallin mitoista). Sen päälle voi astua vain, jos se on alle
+    0,2 m jalkojen yläpuolella.
+  - Maapuu on kapseli tyvestä latvaan (kapenee 25 %). Kylki on seinä (kaltevuus > 1) ja yläpinta kävely-
+    pintaa. Hakusäteenä toimii `qr`, joka on rungon puolipituus.
+  - Seinää pitkin liu'utaan sen normaalin mukaan (maapuulla kohtisuoraan runkoa vastaan).
+  - Testit pelissä:
+    - Kantoa (yläpinta 0,40 m maasta) päin kävely pysähtyy 0,64 m:n päähän keskeltä. Hypyllä noustaan
+      päälle (0,41 m) ja kävellään toiselta puolelta alas.
+    - Maapuuta (yläpinta 0,66 m) päin kävely pysähtyy 0,64 m:n päähän keskilinjasta. Hyppy (1,04 m) vie
+      yli, ja yläpinnalle voi laskeutua.
+  - Eläimet kiertävät kannot ja astuvat maapuiden yli.
+- **Rantakivikko.**
+  - Rantavyöhykkeellä on oma kohina, joka valitsee kivikkokohdat. Kivikoita tulee vain sinne, missä ei ole
+    ruovikkoa (tiheys < 0,45), korkeudelle −0,45…+0,4 m. Todennäköisyys kasvaa rannan loivuuden mukaan
+    (normaali y 0,9 → 0,98).
+  - `rantakivikko` on koriste, jonka yli kävellään. Siinä on 26 tiiviisti ladottua kiveä hylkäysotannalla
+    1,15 m säteellä: isot keskellä, pienet väleissä, kahdeksan sävyä ja litteät muodot.
+  - Noin 16 % kohdista saa ison `rantakiven` (s 0,32–0,7). Se on kupolitörmäyksellinen ja louhittava, ja
+    sen materiaalissa ei ole sammalta.
+  - Huomio: verteksivärit ovat lineaarisia, joten tummat heksasävyt (#9a…) tummensivat kivet lähes mustiksi
+    tekstuuriin kerrottuna. Sävyt nostettiin #d8d4cc-tasolle.

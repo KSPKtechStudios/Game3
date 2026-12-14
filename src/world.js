@@ -12,6 +12,9 @@ const RES = 1.0;        // maastoverkon pisteväli kauempana (m)
 const RES_NEAR = 0.5;   // pelaajan lohkossa ja viereisissä: pehmeät muodot ja värisiirtymät läheltä
 const CELL = 3;
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+// Kannon ja maapuun mallien mitat (tools/blender/make_trees.py) törmäyksiä varten
+const STUMP = { R: 0.33, top: 0.6, step: 0.2 };                       // katkaisupinnan säde ja korkeus mallin tyvestä; askel kannolle
+const LOG = { half: 3.5, axisY: 0.3, rad: 0.36, taper: 0.25 };      // puolipituus, keskilinjan korkeus, tyven säde, kapeneminen latvaan
 
 export const TYPES = {
   kuusi: { geo: 'spruce', lod: 'spruceLod', mats: ['bark', 'spruceCards'], r: 0.42, hp: 4, drop: ['puu', 3], tree: true, top: 12 },
@@ -19,7 +22,7 @@ export const TYPES = {
   manty: { geo: 'pine', lod: 'pineLod', mats: ['pineBark', 'pineTufts'], r: 0.36, hp: 4, drop: ['puu', 3], tree: true, top: 11 },
   honka: { geo: 'honka', lod: 'honkaLod', mats: ['pineBark', 'pineTufts'], r: 0.55, hp: 6, drop: ['puu', 5], tree: true, top: 28 },
   aarnikuusi: { geo: 'bigSpruce', lod: 'bigSpruceLod', mats: ['bark', 'spruceCards', 'naava'], r: 0.6, hp: 6, drop: ['puu', 5], tree: true, top: 26 },
-  lahopuu: { geo: 'log', mats: ['mossBark'], r: 0, hp: 3, drop: ['puu', 2], log: true },
+  lahopuu: { geo: 'log', mats: ['mossBark', 'stumpTop', 'moss'], r: 0, hp: 3, drop: ['puu', 2], log: true },
   kivi: { geo: 'rock', mats: ['rock'], r: 0.85, hp: 4, drop: ['kivi', 2], rock: true },
   mustikka: { geo: 'bush', mats: ['berryBlue', 'blueberryLeaves'], r: 0, pick: ['mustikka', 3] },
   lakka: { geo: 'lakka', mats: ['berryOrange', 'cloudberryLeaves'], r: 0, pick: ['lakka', 2] },
@@ -27,7 +30,7 @@ export const TYPES = {
   taimi: { geo: 'taimi', lod: 'taimiLod', mats: ['bark', 'spruceCards'], r: 0.12, hp: 1, drop: ['puu', 1] },
   kelo: { geo: 'kelo', mats: ['keloBark'], r: 0.3, hp: 4, drop: ['puu', 4], tree: true, top: 13 },
   konkelo: { geo: 'kelo', mats: ['keloBark'], r: 0.3, hp: 3, drop: ['puu', 3], lean: true },
-  kanto: { geo: 'stump', mats: ['mossBark', 'stumpTop'], r: 0.4, hp: 2, drop: ['puu', 1] },
+  kanto: { geo: 'stump', mats: ['mossBark', 'stumpTop', 'moss'], r: 0.4, hp: 2, drop: ['puu', 1] },
   juurakko: { geo: 'rootplate', mats: ['mossBark', 'soil'], r: 1.1 },
   keko: { geo: 'anthill', mats: ['anthill'], r: 0.9 },
   sieni: { geo: 'mushrooms', mats: ['mushStem', 'mushCap'], r: 0, sink: 0.01 },   // jalka näkyviin (ei upoteta maahan)
@@ -43,6 +46,9 @@ export const TYPES = {
   osmankaami: { geo: 'osmankaami', mats: ['cattailHead', 'cattailLeaf', 'cattailStalk'], r: 0, wet: true, sink: 0 },
   ruoko: { geo: 'ruoko', mats: ['reedStalk', 'reedLeaf', 'reedHead'], r: 0, wet: true, deep: true, sink: 0 },   // järviruoko: rantavesi 0,8 m asti
   pokkelo: { geo: 'kelo', mats: ['keloBark'], r: 0.12, hp: 2, drop: ['puu', 1] },
+  // Rantakivikko: pikkukivien ryhmä rantaviivassa (koriste, yli kävellään) ja isommat rantakivet (kiinteät, louhittavat)
+  rantakivikko: { geo: 'shoreStones', mats: ['shoreRock'], r: 0, sink: 0.04 },
+  rantakivi: { geo: 'rock', mats: ['shoreRock'], r: 0.85, hp: 3, drop: ['kivi', 1], rock: true },
 };
 
 // Ruoho hoidetaan grass.js:ssä, joten taulukossa on vain esineet
@@ -123,7 +129,7 @@ export class World {
     this.geos = {
       spruce: M.treeModels.kuusi || M.makeSpruce(), birch: M.treeModels.koivu || M.makeBirch(), birchLod: M.treeModels.koivu_lod || M.makeBirch(), pine: M.treeModels.manty || M.makePine(), rock: M.makeRock(), lilypads: M.makeLilyPads(),
       bush: M.treeModels.mustikka || M.makeBush(0x2a3a9a), lakka: M.treeModels.lakka || M.makeBush(0xf09a2a),
-      kelo: M.treeModels.kelo || M.makeLog(), stump: M.treeModels.kanto || M.makeLog(), rootplate: M.treeModels.juurakko || M.makeRock(),
+      shoreStones: M.makeShoreStones(3), kelo: M.treeModels.kelo || M.makeLog(), log: M.treeModels.lahopuu || M.makeLog(), stump: M.treeModels.kanto || M.makeLog(), rootplate: M.treeModels.juurakko || M.makeRock(),
       anthill: M.treeModels.keko || M.makeRock(), mushrooms: M.treeModels.sienet || M.makeRock(), mound: M.treeModels.matas || M.makeRock(),
       kataja: M.treeModels.kataja || M.makeBush(0x2a3a2a), pensas: M.treeModels.pensas || M.makeBush(0x3a5a2a),
       suomanty: M.treeModels.suomanty || M.makePine(), suomantyLod: M.treeModels.suomanty_lod || M.treeModels.suomanty || M.makePine(),
@@ -131,7 +137,7 @@ export class World {
       tupas: M.treeModels.tupas || M.makeBush(0x4a6a2a), osmankaami: M.treeModels.osmankaami || M.makeBush(0x5c3a1e), ruoko: M.treeModels.ruoko || M.makeBush(0x8a8a50), varpu: M.treeModels.varpu || M.makeBush(0x7a3a2a),
       honka: M.treeModels.honka || M.makeHonka(27), honkaLod: M.treeModels.honka_lod || M.treeModels.honka || M.makeHonka(27),
       spruceLod: M.treeModels.kuusi_lod || M.makeSpruce(), pineLod: M.treeModels.manty_lod || M.makePine(),
-      bigSpruceLod: M.treeModels.aarnikuusi_lod || M.treeModels.aarnikuusi || M.makeSpruce({ h: 26, w: 3.2, tiers: 22, bare: 7, dead: 10 }), bigSpruce: M.treeModels.aarnikuusi || M.makeSpruce({ h: 26, w: 3.2, tiers: 22, bare: 7, dead: 10 }), log: M.makeLog(),
+      bigSpruceLod: M.treeModels.aarnikuusi_lod || M.treeModels.aarnikuusi || M.makeSpruce({ h: 26, w: 3.2, tiers: 22, bare: 7, dead: 10 }), bigSpruce: M.treeModels.aarnikuusi || M.makeSpruce({ h: 26, w: 3.2, tiers: 22, bare: 7, dead: 10 }),
     };
     this.makeWater();
     this.makeSeitas();
@@ -371,6 +377,28 @@ export class World {
           const sh = T.height(sx, sz);
           const rk = hash2(gx * 4 + k, gz * 4 - k, seed + 33);
           let t = null;
+          // Rantakivikko: omina vyöhykkeinään avoimilla rannoilla, eniten loivilla (matalilla) rannoilla,
+          // vesirajan molemmin puolin (-0,45 .. +0,4 m)
+          const stoneZ = T.nBog(x * 0.045 + 77, z * 0.045 - 19) * 0.7 + T.nBog(x * 0.16 - 3, z * 0.16 + 41) * 0.3;
+          if (sh > -0.45 && sh < 0.4 && dens < 0.45 && stoneZ > 0.38) {
+            const ny = T.normal(sx, sz).y, flatK = Math.min(1, Math.max(0, (ny - 0.9) / 0.08));
+            const pk = (stoneZ - 0.38) * 4.5 * (0.35 + 0.65 * flatK) * (1 - dens * 1.6);
+            const id = gx + ':' + gz + ':s' + k;
+            if (rk < pk && !this.removed.has(id) && ny > 0.8) {
+              const big = hash2(gx * 4 + k, gz, seed + 35) < 0.16;
+              const t2 = big ? 'rantakivi' : 'rantakivikko';
+              const sc = big ? 0.32 + hash2(gx + k, gz, seed + 36) * 0.38 : 0.85 + hash2(gx + k, gz, seed + 36) * 0.6;
+              const sy2 = big ? sc * (0.55 + hash2(gx, gz + k, seed + 37) * 0.35) : sc;
+              q.setFromAxisAngle(up, hash2(gx + k, gz, seed + 4) * Math.PI * 2);
+              m4.compose(p3.set(sx, sh - (big ? 0.15 : TYPES.rantakivikko.sink), sz), q, s3.set(sc, sy2, sc * (big ? 0.85 + hash2(gx, gz, seed + 38) * 0.3 : 1)));
+              const tt = 0.85 + hash2(gx + k, gz - k, seed + 6) * 0.3;
+              const item = { type: t2, x: sx, y: sh, z: sz, r: big ? TYPES.rantakivi.r * sc : 0, hp: big ? TYPES.rantakivi.hp : 1, id, alive: true };
+              if (big) { item.s = sc; item.sy = sy2; }
+              (lists[t2] ||= []).push({ m: m4.clone(), c: new THREE.Color(tt, tt * 0.98, tt * 0.95), item });
+              items.push(item);
+              continue;
+            }
+          }
           if (sh > -0.8 && sh < 0.12 && rk < dens * (sh < -0.05 && sh > -0.55 ? 1 : 0.55)) {
             const mix = hash2(gx + k, gz - k, seed + 34) * 0.4 - 0.2;
             t = kind + mix > 0 ? 'ruoko' : (sh > -0.4 ? 'osmankaami' : 'ruoko');
@@ -460,6 +488,7 @@ export class World {
       m4.compose(p3, q, s3);
       const item = { type, x, y: h, z, r: (def.r || 0) * s, hp: def.hp || 1, id, alive: true };
       if (def.rock) { item.s = s; item.sy = sy; }                    // kiven kupolipinta (rockSurface)
+      if (type === 'kanto') item.cyl = { R: STUMP.R * s, top: p3.y + STUMP.top * sy };   // kanto: kiinteä lieriö, päälle voi hypätä
       // suon aivan pienten kitumäntyjen (alle ~2,5 m) läpi kävellään ja ne taittuvat alta; kaataa ne silti voi.
       // Isot kuusentaimet (2-4 m) ovat kiinteitä.
       if (type === 'suomanty' && sy < 0.45) item.pass = true;
@@ -513,6 +542,10 @@ export class World {
       m4.compose(p3.set(x, mid - 0.18, z), q, s3.set(s, s * (0.9 + hash2(gx, gz, seed + 5) * 0.2), s));
       const t = 0.85 + hash2(gx, gz, seed + 6) * 0.3;
       const item = { type: 'lahopuu', x, y: mid, z, r: 0, hp: TYPES.lahopuu.hp, id: gx + ':' + gz, alive: true };
+      // törmäyskapseli: rungon keskilinja tyvestä (A, paksu) latvaan (B) mallin mitoista
+      const A = new THREE.Vector3(LOG.half, LOG.axisY, 0).applyMatrix4(m4), B = new THREE.Vector3(-LOG.half, LOG.axisY, 0).applyMatrix4(m4);
+      item.log = { ax: A.x, ay: A.y, az: A.z, bx: B.x, by: B.y, bz: B.z, rad: LOG.rad * s, taper: LOG.taper };
+      item.qr = LOG.half * s + LOG.rad * s;
       (lists.lahopuu ||= []).push({ m: m4.clone(), c: new THREE.Color(t, t, t), item });
       items.push(item);
     }
@@ -576,7 +609,7 @@ export class World {
       if (!ch) continue;
       for (const it of ch.items) {
         if (!it.alive) continue;
-        const dx = it.x - x, dz = it.z - z, rr = r + it.r;
+        const dx = it.x - x, dz = it.z - z, rr = r + (it.qr ?? it.r);   // qr: maapuun koko pituus haussa
         if (dx * dx + dz * dz < rr * rr) out.push(it);
       }
     }
@@ -597,31 +630,67 @@ export class World {
     return it.y - 0.15 + it.sy * (0.3 + 0.7 * Math.sqrt(1 - u * u));
   }
 
-  // Kivet pelaajan kohdalla: korkein pinta, jonka päälle jalat ylettyvät (top), ja tieto, onko jokin kivi
-  // seinänä (jalat pinnan alapuolella liian jyrkässä tai korkeassa kohdassa)
+  // Kiinteän esineen pinta pisteessä (x, z): kivi on kupoli, kanto pystylieriö ja maapuu makaava kapseli.
+  // Palauttaa { h: pinnan korkeus, nx/nz: vaakasuora ulospäin osoittava suunta, slope: kaltevuus, low: korkeus
+  // maasta, out: etäisyys keskilinjasta, jolla ollaan varmasti ulkona } tai null, jos piste ei osu esineeseen.
+  // Jalan säteen (foot) verran armoa, jotta reunalle voi astua.
+  solidAt(it, x, z, foot = 0.25) {
+    if (it.s) {
+      const h = this.rockSurface(it, x, z, foot);
+      if (h === -Infinity) return null;
+      const dx = x - it.x, dz = z - it.z, l = Math.hypot(dx, dz) || 1e-6;
+      const u = Math.min(0.999, Math.max(0, l - foot) / it.s);
+      return { h, nx: dx / l, nz: dz / l, l, slope: 0.7 * it.sy * u / (it.s * Math.sqrt(1 - u * u)), low: it.sy - 0.15, out: it.s + foot + 0.05 };
+    }
+    if (it.cyl) {
+      const dx = x - it.x, dz = z - it.z, l = Math.hypot(dx, dz) || 1e-6;
+      if (l - foot >= it.cyl.R) return null;
+      return { h: it.cyl.top, nx: dx / l, nz: dz / l, l, slope: 0, low: it.cyl.top - it.y, out: it.cyl.R + foot + 0.05, flat: true };
+    }
+    if (it.log) {
+      const L = it.log, ex = L.bx - L.ax, ez = L.bz - L.az, l2 = ex * ex + ez * ez || 1;
+      const t = Math.max(0, Math.min(1, ((x - L.ax) * ex + (z - L.az) * ez) / l2));
+      const cx = L.ax + ex * t, cz = L.az + ez * t, dx = x - cx, dz = z - cz, l = Math.hypot(dx, dz) || 1e-6;
+      const R = L.rad * (1 - t * L.taper), d = Math.max(0, l - foot);
+      if (d >= R) return null;
+      const u = Math.min(0.999, d / R), cy = L.ay + (L.by - L.ay) * t;
+      return { h: cy + R * Math.sqrt(1 - u * u), nx: dx / l, nz: dz / l, l, slope: u / Math.sqrt(1 - u * u), low: 9, out: R + foot + 0.05, log: true };
+    }
+    return null;
+  }
+
+  // Kiinteät esineet pelaajan kohdalla: korkein pinta, jonka päälle jalat ylettyvät (top), ja tieto, onko jokin
+  // esine seinänä (jalat pinnan alapuolella liian jyrkässä tai korkeassa kohdassa).
   // Askel ruutujen välillä on aina pieni, joten pelkkä korkeusraja päästäisi kävelemään minkä tahansa kiven yli.
   // Siksi päälle astutaan vain loivassa kohdassa (kaltevuus < step.slope) tai matalalle kivelle (koko korkeus < step.small).
+  // Kanto on pystyseinä: päälle pääsee hyppäämällä, tai astumalla, jos se on alle 0,2 m jalkojen yläpuolella.
+  // Maapuun kylki on seinä; yli hypätään tai sen päälle noustaan.
   rocksAt(x, z, feetY, step) {
     let top = -Infinity, wall = null;
     for (const it of this.nearbyItems(x, z, 0.4)) {
-      if (!it.s) continue;
-      const h = this.rockSurface(it, x, z);
-      if (h === -Infinity) continue;
+      if (!it.s && !it.cyl && !it.log) continue;
+      const S = this.solidAt(it, x, z);
+      if (!S) continue;
+      const h = S.h;
       let ok = feetY >= h - 0.03;                                      // jalat pinnan tasalla tai yläpuolella (hyppy, alas)
-      if (!ok && feetY >= h - step.up) {
-        const R = it.s, u = Math.min(0.999, Math.max(0, Math.hypot(x - it.x, z - it.z) - 0.25) / R);
-        const slope = 0.7 * it.sy * u / (R * Math.sqrt(1 - u * u));
-        ok = slope < step.slope || it.sy - 0.15 < step.small;
-      }
+      if (!ok && feetY >= h - step.up) ok = S.flat ? feetY >= h - STUMP.step : S.slope < step.slope || S.low < step.small;
       if (ok) top = Math.max(top, h);
-      else if (!wall || h > wall.h) wall = { it, h };
+      else if (!wall || h > wall.h) wall = { it, h, nx: S.nx, nz: S.nz, l: S.l, out: S.out };
     }
     return { top, wall };
   }
 
+  // Etäisyys esineeseen vaakatasossa (maapuulle etäisyys rungon keskilinjaan)
+  itemDist(it, x, z) {
+    if (!it.log) return Math.hypot(it.x - x, it.z - z);
+    const L = it.log, ex = L.bx - L.ax, ez = L.bz - L.az, l2 = ex * ex + ez * ez || 1;
+    const t = Math.max(0, Math.min(1, ((x - L.ax) * ex + (z - L.az) * ez) / l2));
+    return Math.hypot(L.ax + ex * t - x, L.az + ez * t - z);
+  }
+
   resolveCollisions(pos, radius) {
     for (const it of this.nearbyItems(pos.x, pos.z, radius)) {
-      if (!it.r || it.pass || it.s) continue;   // kivet käsitellään pelaajan liikkeessä (kupolipinta)
+      if (!it.r || it.pass || it.s || it.cyl || it.log) continue;   // kivet, kannot ja maapuut käsitellään pelaajan liikkeessä (pinnat)
       const dx = pos.x - it.x, dz = pos.z - it.z;
       const d = Math.hypot(dx, dz), min = radius + it.r;
       if (d < min && d > 1e-4) {

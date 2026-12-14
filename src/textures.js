@@ -391,28 +391,113 @@ export function pineBarkTexture() {
 // Koivun lehtivarpu (128 px): yläreunasta roikkuvat ohuet varvut, joissa pienet vuorottelevat
 // kolmiomaiset lehdet; valoisa puoli vaaleampi. v = 1 kiinnityskohta (yläreuna), v = 0 kärki.
 export function birchLeafCardTexture() {
-  const P = ['#2c4a1c', '#3a6024', '#4b772c', '#5f8f35', '#78a842', '#97c257'].map(hex);
-  const TW = hex('#4a3a2e');
+  // Koivun lehtimöykky (2 muunnelmaa, kumpikin 128x128 kortin puolikkaassa): pyöreä möykky pieniä kolmiomaisia
+  // lehtiä, joiden välistä näkyy oksia ja taivasta; alareunasta riippuu rauduskoivun varpuja. Valo tulee
+  // ylhäältä: yläreunan lehdet vaaleita ja kellertäviä, alaosa ja sisus tummempia.
+  const P = ['#1f3a17', '#2b4c1c', '#3a6224', '#4b772b', '#5f8d33', '#77a63e', '#93bd4c', '#b2d066'].map(hex);
+  const TW = ['#3b2f26', '#56463a'].map(hex);
   const r = rng(181);
-  return pixelArt(128, 128, (put, line) => {
-    const leaf = (x, y, s, ci) => {
-      // pieni kolmiomainen lehti, kärki alaspäin
-      for (let j = 0; j < s; j++) for (let i = -(s - j) >> 1; i <= (s - j) >> 1; i++) put(x + i, y + j, P[Math.min(5, ci + (i < 0 ? 1 : 0))]);
-      put(x, y + s, P[Math.max(0, ci - 2)]);
-    };
-    for (let k = 0; k < 18; k++) {
-      let x = 4 + k * 7 + (r() - 0.5) * 5, y = 2 + r() * 10;
-      const len = 70 + r() * 52, sway = (r() - 0.5) * 0.25;
-      const shade = 1 + Math.floor(r() * 3);
-      for (let s = 0; s < len; s++) {
-        const nx = x + sway * s * 0.3 + Math.sin(s * 0.08 + k) * 1.2;
-        put(nx, y + s, TW);
-        if (s > 3 && s % 3 === 0) {
-          const side = (s / 3) % 2 ? 1 : -1;
-          leaf(nx + side * 3, y + s - 1, 5 + Math.floor(r() * 3), Math.min(5, shade + Math.floor(r() * 2)));
-          if (r() < 0.7) leaf(nx - side * 3, y + s + 1, 4, Math.max(0, shade - 1));
+  return pixelArt(256, 128, (put, line) => {
+    for (let v = 0; v < 2; v++) {
+      const ox = v * 128;
+      // möykyn muoto: ympyröiden unioni
+      const blobs = [[64, 52, 38]];
+      for (let k = 0; k < 6; k++) { const a = r() * Math.PI * 2, d = 14 + r() * 18; blobs.push([64 + Math.cos(a) * d * 1.15, 50 + Math.sin(a) * d * 0.8, 15 + r() * 12]); }
+      const inside = (x, y) => { let m = -1; for (const [bx, by, br] of blobs) m = Math.max(m, 1 - Math.hypot(x - bx, y - by) / br); return m; };
+      // oksat möykyn sisällä
+      for (let k = 0; k < 5; k++) {
+        let x = 64 + (r() - 0.5) * 30, y = 30 + r() * 30; const a = (r() - 0.5) * 2.4 + Math.PI / 2;
+        for (let i = 0; i < 26; i++) { x += Math.cos(a) * 1.2 + (r() - 0.5) * 0.6; y += Math.sin(a) * 0.9; put(ox + x, y, TW[i % 5 ? 0 : 1]); }
+      }
+      const leaves = [];
+      const leafAt = (x, y, depth) => {
+        // valaistus: ylhäältä vaalea, alhaalta ja sisältä tumma
+        let l = 4.2 - (y - 14) / 22 + depth * 1.6 + (r() - 0.5) * 2.2;
+        leaves.push([x, y, Math.max(0, Math.min(7, Math.round(l))), r() < 0.5 ? 1 : -1]);
+      };
+      for (let k = 0; k < 900; k++) {
+        const x = 8 + r() * 112, y = 4 + r() * 96, m = inside(x, y);
+        if (m <= 0) continue;
+        if (r() > 0.25 + m * 1.6) continue;                      // reunat harvempia (aukkoja)
+        leafAt(x, y, Math.min(1, (1 - m) * 1.2) - 0.4);
+      }
+      // riippuvat varvut möykyn alareunasta
+      for (let k = 0; k < 9; k++) {
+        let x = 26 + r() * 76, y = 0; for (let yy = 100; yy > 20; yy--) if (inside(x, yy) > 0.05) { y = yy - 4; break; }
+        if (!y) continue;
+        const len = 18 + r() * 26, sway = (r() - 0.5) * 0.35;
+        for (let i = 0; i < len; i++) {
+          x += sway + Math.sin(i * 0.25 + k) * 0.25; y += 1;
+          if (y > 126) break;
+          put(ox + x, y, TW[0]);
+          if (i % 3 === 1) leaves.push([x + (i % 6 < 3 ? 2 : -2), y, Math.max(0, 3 - (i > len * 0.6 ? 1 : 0) + Math.round((r() - 0.5) * 2)), i % 6 < 3 ? 1 : -1]);
         }
       }
+      leaves.sort((a, b) => a[2] - b[2]);                          // tummat (takana) ensin, vaaleat päälle
+      for (const [x, y, ci, dir] of leaves) {
+        // rauduskoivun lehti: kolmiomainen, kärki alaspäin, 4-5 px; varjopuoli tummempi
+        const c = P[ci], cd = P[Math.max(0, ci - 1)], cl2 = P[Math.min(7, ci + 1)];
+        put(ox + x - 1, y, cl2); put(ox + x, y, c); put(ox + x + 1, y, c); if (dir > 0) put(ox + x + 2, y, cd); else put(ox + x - 2, y, cl2);
+        put(ox + x - 1, y + 1, c); put(ox + x, y + 1, c); put(ox + x + 1, y + 1, cd);
+        put(ox + x, y + 2, cd); put(ox + x + dir * 0.6, y + 3, P[Math.max(0, ci - 2)]);
+      }
+    }
+  });
+}
+
+// Rauduskoivun runko (32x256): v = 0 tyvi, 1 latva (koko rungon matka). Tyvellä 1–1,5 m tummaa, syvään
+// uurteista kaarnaa, joka nousee repaleisina kielinä valkoiseen tuoheen. Tuohessa vaakasuoria
+// pienireikiä (lentisellit), mustia "silmiä" oksankohdissa ja vaaleanpunertavia kuoriutuvia suikaleita.
+// Runko käyttää vasenta puolikasta (u 0..0.5), oksat oikeaa (harmaampi oksakuori).
+export function birchTrunkTexture() {
+  const W = 32, H = 256, TW2 = 64;
+  const r = rng(57), n1 = pnoise(W, H, 8, 58), n2 = pnoise(W, H, 4, 59), tongue = pnoise(W, 32, 4, 60);
+  const WH = ['#9d988e', '#bdb8ad', '#d6d1c5', '#e6e1d6', '#f1ede4'].map(hex);
+  const DK = ['#26221e', '#3a342e', '#504840', '#6a6157', '#8a8276'].map(hex);
+  const PE = ['#c9a48c', '#ddbfa8'].map(hex);
+  const BR = ['#3a332d', '#5a5048', '#7d756b', '#a39d92', '#c4beb3'].map(hex);
+  return pixelArt(TW2, H, (put) => {
+    // oikea puolikas: oksien kuori (harmaanvalkoinen, tummia laikkuja ja renkaita; ohuet oksat tummuvat)
+    const nb = pnoise(W, H, 6, 61);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let l = 2.7 + (nb(x, y) - 0.5) * 2.6 + (r() - 0.5) * 0.8;
+      if ((y * 7 + ((x * 3) % 11)) % 23 === 0) l -= 2;           // poikittaiset renkaat
+      put(W + x, y, BR[Math.max(0, Math.min(4, Math.round(l)))]);
+    }
+    const marks = new Uint8Array(W * H);
+    // lentisellit: lyhyet vaakaviivat
+    for (let k = 0; k < 120; k++) {
+      const x = (r() * W) | 0, y = (r() * H) | 0, len = 2 + ((r() * 4) | 0);
+      for (let i = 0; i < len; i++) marks[y * W + ((x + i) % W)] = 1;
+    }
+    // mustat silmät (oksanarpien kolmiot) ja kuoriutuvat suikaleet
+    for (let k = 0; k < 9; k++) {
+      const x = (r() * W) | 0, y = 60 + ((r() * 170) | 0), w = 3 + ((r() * 4) | 0);
+      for (let j = 0; j < w; j++) for (let i = -w + j; i <= w - j; i++) marks[((y + j) % H) * W + ((x + i + W) % W)] = 2;
+    }
+    for (let k = 0; k < 14; k++) {
+      const x = (r() * W) | 0, y = 40 + ((r() * 200) | 0), len = 4 + ((r() * 9) | 0);
+      for (let i = 0; i < len; i++) { marks[y * W + ((x + i) % W)] = 3; if (i > 1 && i < len - 1) marks[((y + 1) % H) * W + ((x + i) % W)] = 4; }
+    }
+    for (let yy = 0; yy < H; yy++) for (let x = 0; x < W; x++) {
+      const v = yy / H, y = H - 1 - yy;                       // canvas: y=0 ylhäällä = latva
+      const edge = 0.1 + tongue(x, yy * 0.125) * 0.13 + (r() - 0.5) * 0.01;
+      if (v < edge) {                                         // tyvikaarna: pystyuurteet ja harjanteet
+        const ridge = Math.sin(x * 1.25 + n2(x, yy) * 4 + Math.sin(yy * 0.05) * 1.5);
+        let ci = ridge > 0.55 ? 3 : ridge > -0.1 ? 2 : ridge > -0.7 ? 1 : 0;
+        if (v > edge - 0.025 && ridge > 0.2) ci = 4;          // reunassa vaaleampaa siirtymää
+        if (r() < 0.06) ci = Math.min(4, ci + 1);
+        put(x, y, DK[ci]); continue;
+      }
+      const m = marks[yy * W + x];
+      if (m === 1) { put(x, y, v < edge + 0.06 ? DK[1] : (x + yy) % 3 ? DK[3] : DK[2]); continue; }
+      if (m === 2) { put(x, y, DK[0]); continue; }
+      if (m === 3) { put(x, y, PE[1]); continue; }
+      if (m === 4) { put(x, y, PE[0]); continue; }
+      let l = 2.6 + (n1(x, yy) - 0.5) * 1.6 + (r() - 0.5) * 0.7;
+      if (v < edge + 0.05) l -= 1.2;                          // likainen siirtymä tyven yllä
+      if (v < edge + 0.05 && r() < 0.18) { put(x, y, DK[3]); continue; }   // tummia laikkuja
+      put(x, y, WH[Math.max(0, Math.min(4, Math.round(l)))]);
     }
   });
 }
@@ -611,16 +696,33 @@ export function mushroomCapTexture() {
 
 // Kannon katkaisupinta: vuosirenkaat ja säteittäiset halkeamat
 export function stumpTopTexture() {
-  const C = ['#5a4028', '#7a5a38', '#9a7a52', '#b89a6c'].map(hex);
-  const r = rng(241);
+  // Katkaisupinta (64x64, keskipiste keskellä): tumma kaarnakehä (r > 25,5), vaalea pintapuu, punertavampi
+  // sydänpuu, epätasaiset vuosirenkaat, säteittäiset kuivumishalkeamat ja reunalla sammal- ja jäkäläpilkkuja.
+  const C = ['#2e241c', '#4a3626', '#6a4c32', '#86643f', '#a07c50', '#b99666', '#cdb07e'].map(hex);
+  const HW = ['#7a4a2c', '#8e5a36', '#a46c42'].map(hex);
+  const MO = ['#3f5a24', '#5a7a30'].map(hex);
+  const r = rng(241), n = pnoise(64, 64, 8, 242);
+  const cracks = Array.from({ length: 5 }, () => [r() * Math.PI * 2, 8 + r() * 14]);
   return pixelArt(64, 64, (put) => {
     for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
-      const d = Math.hypot(x - 32, y - 32), a = Math.atan2(y - 32, x - 32);
-      let ci = (Math.floor(d / 2.6 + Math.sin(a * 3) * 0.4) % 2) ? 2 : 3;
-      if (d > 28) ci = 0;
-      if (Math.abs(Math.sin(a * 4 + 0.3)) < 0.04 && d > 6) ci = 0;
-      if (r() < 0.05) ci = Math.max(1, ci - 1);
-      put(x, y, C[ci]);
+      const dx = x - 31.5, dy = y - 31.5, a = Math.atan2(dy, dx);
+      const d = Math.hypot(dx, dy) * (1 + Math.sin(a * 3 + 1) * 0.04) + (n(x, y) - 0.5) * 2.2;
+      if (d > 25.5) {                                                       // kaarna
+        const k = d > 27.5 ? 0 : 1;
+        put(x, y, (r() < 0.12 && d < 27) ? MO[(r() * 2) | 0] : C[k]); continue;
+      }
+      const ring = Math.floor(d / 2.2 + Math.sin(a * 2) * 0.3) % 2;
+      let col;
+      if (d < 9) col = HW[ring ? 1 : 2];                                    // sydänpuu
+      else col = C[ring ? 4 : 5];
+      if (d > 23.5) col = C[3];                                             // pintapuun reuna
+      for (const [ca, cr] of cracks) {
+        const da = Math.abs(Math.atan2(Math.sin(a - ca), Math.cos(a - ca)));
+        if (d > 25 - cr && da * d < 0.7) col = C[2];
+      }
+      if (r() < 0.05) col = C[6];
+      if (r() < 0.04) col = C[3];
+      put(x, y, col);
     }
   });
 }

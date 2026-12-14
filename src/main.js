@@ -303,7 +303,8 @@ class Game {
     for (const it of this.world.nearbyItems(cx, cz, 0.9)) {
       const def = TYPES[it.type];
       if (!def || !def.hp || !def.drop) continue;
-      const d = Math.hypot(it.x - cx, it.z - cz);
+      const d = this.world.itemDist(it, cx, cz);   // maapuuta voi lyödä mistä kohtaa tahansa
+      if (d > 0.9 + it.r + (it.log ? it.log.rad : 0)) continue;
       if (d < bd) { bd = d; best = it; }
     }
     if (!best) return;

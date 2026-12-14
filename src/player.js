@@ -653,13 +653,13 @@ export class Player {
     // Kivet: kupolin loivalle osalle voi astua ja päälle hypätä; jyrkkä kylki on seinä, jota pitkin liu'utaan
     let rock = this.world.rocksAt(pos.x, pos.z, Math.max(pos.y, py), ROCK_STEP);
     if (rock.wall) {
-      const it = rock.wall.it, nx = pos.x - it.x, nz = pos.z - it.z, nl = Math.hypot(nx, nz) || 1;
-      const dx = pos.x - px, dz = pos.z - pz, inw = (dx * nx + dz * nz) / nl;
-      if (inw < 0) { pos.x -= nx / nl * inw; pos.z -= nz / nl * inw; }   // poistetaan kiveä kohti menevä osa
+      const W = rock.wall, nx = W.nx, nz = W.nz;
+      const dx = pos.x - px, dz = pos.z - pz, inw = dx * nx + dz * nz;
+      if (inw < 0) { pos.x -= nx * inw; pos.z -= nz * inw; }   // poistetaan esinettä kohti menevä osa (liu'utaan pitkin)
       rock = this.world.rocksAt(pos.x, pos.z, Math.max(pos.y, py), ROCK_STEP);
       if (rock.wall) {
         if (!this.world.rocksAt(px, pz, Math.max(pos.y, py), ROCK_STEP).wall) { pos.x = px; pos.z = pz; }
-        else { const k = (it.s + 0.3) / nl; pos.x = it.x + nx * k; pos.z = it.z + nz * k; }   // jumissa kiven sisällä
+        else { const k = W.out - W.l + 0.02; pos.x += nx * k; pos.z += nz * k; }   // jumissa esineen sisällä: ulos lähintä tietä
         rock = this.world.rocksAt(pos.x, pos.z, Math.max(pos.y, py), ROCK_STEP);
       }
     }

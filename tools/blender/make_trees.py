@@ -69,7 +69,7 @@ def frame(d):
     return a, d.cross(a).normalized()
 
 
-def tube(b, path, radii, sides, v_scale, u_repeat=1.0, v_off=0.0):
+def tube(b, path, radii, sides, v_scale, u_repeat=1.0, v_off=0.0, u_off=0.0):
     """Kartioituva putki polkua pitkin; saumapisteet tuplataan UV:n vuoksi."""
     rings = []
     for i, (p, r) in enumerate(zip(path, radii)):
@@ -82,7 +82,7 @@ def tube(b, path, radii, sides, v_scale, u_repeat=1.0, v_off=0.0):
         vs.append(v_off + acc * v_scale)
     for i in range(len(rings) - 1):
         for j in range(sides):
-            u0, u1 = j / sides * u_repeat, (j + 1) / sides * u_repeat
+            u0, u1 = u_off + j / sides * u_repeat, u_off + (j + 1) / sides * u_repeat
             b.face([rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]],
                    [(u0, vs[i]), (u1, vs[i]), (u1, vs[i + 1]), (u0, vs[i + 1])])
 
@@ -336,59 +336,107 @@ def suomanty(name, seed, lod=False):
 
 
 # ---------------- Koivu ----------------
-def leaf_card(b, top, d, length, width, rng):
-    """Riippuva lehtikortti (rauduskoivun varvut): yläreuna oksassa, roikkuu alaspäin.
-    UV: v = 1 kiinnityskohdassa (ylhäällä), v = 0 kärjessä."""
-    side = Vector((-d.y, d.x, 0))
-    side = Vector((1, 0, 0)) if side.length < 1e-4 else side.normalized()
-    hang = (d * 0.35 - UP).normalized()
-    bot = top + hang * length
-    sw = side * (width / 2)
-    b.face([bot - sw, bot + sw, top + sw, top - sw], [(0, 0), (1, 0), (1, 1), (0, 1)])
+# Rauduskoivu (v3): valkoinen runko, jonka tyvellä tumma, syvään uurteinen kaarna (rungon UV: v = 0..1 koko
+# korkeudelta ja u 0..0.5, tekstuurin alaosa tyvikaarnaa; oksat u 0.5..1, harmaampi oksakuori). Pääoksat nousevat jyrkästi, kaartuvat ulos ja niiden kärjet
+# nuokkuvat; lehvästö on pyöreitä lehtimöykkyjä (ristikkäiset kortit), joiden alareunasta riippuu varpuja.
+# Lehtikortin UV: koko kortti 0..1, v = 1 ylhäällä (möykyn keskipiste kortin keskellä).
+BIRCH_BRANCH_U = 0.5   # oksat käyttävät tekstuurin oikeaa puolikasta (oksakuori)
 
 
-def leaf_cluster(b, p, d, size, rng, cards=3):
-    """Pieni lehtirypäs: ristikkäiset, eri suuntiin kallistetut pienet kortit -> ilmava, kolmiulotteinen lehvästö
-    (ei isoja litteitä levyjä)."""
+def birch_limb(c, a, L, rise, droop, rng, segs=5):
+    """Koivun pääoksa: lähtee jyrkästi ylös, kaartuu ulospäin ja kärki painuu alas."""
+    pts = [c]
+    dirv = Vector((math.cos(a), math.sin(a), 0))
+    side = Vector((-dirv.y, dirv.x, 0))
+    wob = rng.uniform(-1, 1)
+    for i in range(1, segs + 1):
+        t = i / segs
+        up = rise * math.sin(t * math.pi * 0.62) - droop * t ** 2.2
+        pts.append(c + dirv * (L * t) + UP * (L * up) + side * (wob * L * 0.12 * math.sin(t * 3.0)))
+    return pts
+
+
+def clump(b, center, size, rng, cards=3, flat=0.35):
+    """Lehtimöykky: ristikkäiset pystyhkot kortit eri suuntiin + yksi loiva -> pyöreä möykky joka suunnasta."""
+    base_yaw = rng.uniform(0, math.pi)
     for k in range(cards):
-        yaw = math.atan2(d.y, d.x) + k / cards * math.pi + rng.uniform(-0.4, 0.4)
-        dd = Vector((math.cos(yaw), math.sin(yaw), rng.uniform(-0.6, 0.3))).normalized()
-        ln = size * rng.uniform(0.8, 1.2)
-        leaf_card(b, p + UP * ln * 0.45 + dd * rng.uniform(-0.15, 0.15), dd, ln, ln * 0.95, rng)
+        yaw = base_yaw + k / cards * math.pi + rng.uniform(-0.25, 0.25)
+        d = Vector((math.cos(yaw), math.sin(yaw), 0))
+        n = Vector((-d.y, d.x, 0))
+        tilt = rng.uniform(-0.3, 0.3) if k < cards - 1 or cards < 3 else flat * rng.choice([-1, 1]) * 2.2
+        upv = (UP * math.cos(tilt) + n * math.sin(tilt)).normalized()
+        sz = size * rng.uniform(0.85, 1.15)
+        hw, hh = d * sz * 0.5, upv * sz * 0.5
+        u0 = 0.0 if rng.random() < 0.5 else 0.5   # kaksi möykkymuunnelmaa tekstuurin puolikkaissa
+        b.face([center - hw - hh, center + hw - hh, center + hw + hh, center - hw + hh],
+               [(u0, 0), (u0 + 0.5, 0), (u0 + 0.5, 1), (u0, 1)])
 
 
 def birch(name, h, seed, lod=False):
     rng = random.Random(seed)
     reset()
     tb, fb = Builder(), Builder()
-    path = trunk_path(h, 9, 0.25, rng)
-    tube(tb, path, trunk_radii(9, 0.12 + h * 0.012, 1.3), 6 if lod else 8, v_scale=0.25, u_repeat=1.0)
-    nb = 7 if lod else 11
+    segs = 12
+    path = trunk_path(h, segs, 0.32, rng)
+    r0 = 0.15 + h * 0.011
+    radii = []
+    for i in range(segs + 1):
+        t = i / segs
+        r = r0 * (1 - t * 0.9) + 0.02
+        if i == 0:
+            r *= 1.35
+        elif i == 1:
+            r *= 1.08
+        radii.append(r)
+    # runko: v = korkeus / h (0..1); u kiertää kerran välillä 0..0.5
+    sides = 7 if lod else 10
+    rings = []
+    for i, (p, r) in enumerate(zip(path, radii)):
+        d = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
+        a, c = frame(d)
+        ring = []
+        for j in range(sides + 1):
+            ang = j / sides * math.tau
+            rr = r * (1 + (0.06 * math.sin(ang * 3 + i) if i < 3 else 0.02 * math.sin(ang * 2 + i * 1.7)))
+            ring.append(p + (a * math.cos(ang) + c * math.sin(ang)) * rr)
+        rings.append(ring)
+    for i in range(segs):
+        v0, v1 = path[i].z / h, path[i + 1].z / h
+        for j in range(sides):
+            u0, u1 = j / sides * 0.5, (j + 1) / sides * 0.5
+            tb.face([rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]],
+                    [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+    nb = 9 if lod else 15
+    tips = []
     for k in range(nb):
         t = k / (nb - 1)
-        z = h * (0.32 + 0.6 * t)
+        z = h * (0.34 + 0.58 * t)
         c = axis_at(path, z)
-        a = k * 2.39996 + rng.uniform(-0.3, 0.3)
-        L = h * (0.38 * (1 - t) + 0.14) * rng.uniform(0.85, 1.15)
-        lp = limb_path(c, a, L, 0.9 - 0.3 * t, rng)
-        tube(tb, lp, [0.06 * (1 - t * 0.5) + 0.02, 0.04, 0.025, 0.012], 4, v_scale=0.25, u_repeat=0.5)
-        # riippuvat varvut ja lehtiverhot oksan ulommalta osalta
-        dist = L * 0.3
-        while dist <= L:
-            p = lp[0].lerp(lp[-1], dist / L)
-            d = (lp[-1] - lp[0]).normalized()
-            for s in (-1, 1):
-                off = Vector((-d.y, d.x, 0)).normalized() * s * rng.uniform(0.25, 0.8) + UP * rng.uniform(-0.3, 0.4)
-                sz = rng.uniform(0.75, 1.1) * (1.25 if lod else 1.0)
-                leaf_cluster(fb, p + off, d, sz, rng, 2 if lod else 3)
-                if not lod and rng.random() < 0.7:
-                    tube(tb, [p, p + off], [0.014, 0.006], 3, v_scale=0.25, u_repeat=0.3)
-            dist += (0.8 if lod else 0.42) * rng.uniform(0.8, 1.2)
-        leaf_cluster(fb, lp[-1] + UP * 0.2, (lp[-1] - lp[0]).normalized(), 1.1, rng, 4)
-    # latva
+        a = k * 2.39996 + rng.uniform(-0.35, 0.35)
+        L = h * (0.36 * (1 - t) ** 0.8 + 0.12) * rng.uniform(0.85, 1.15)
+        lp = birch_limb(c, a, L, rise=0.95 - 0.35 * t, droop=0.55 + 0.25 * (1 - t), rng=rng)
+        rb = 0.07 * (1 - t * 0.55) + 0.02
+        tube(tb, lp, [rb, rb * 0.8, rb * 0.6, rb * 0.45, rb * 0.3, 0.01], 4 if lod else 5, v_scale=0.12, u_repeat=0.5, v_off=rng.random(), u_off=BIRCH_BRANCH_U)
+        # sivuhaarat ja lehtimöykyt oksan ulommalle puolelle; alimmilla oksilla möykyt riippuvat enemmän
+        n_cl = max(2, int(L / (0.95 if lod else 0.6)))
+        for m in range(n_cl):
+            f = 0.25 + 0.75 * (m + rng.uniform(0.2, 0.8)) / n_cl
+            seg = min(len(lp) - 2, int(f * (len(lp) - 1)))
+            q = lp[seg].lerp(lp[seg + 1], f * (len(lp) - 1) - seg)
+            dirv = (lp[-1] - lp[0]).normalized()
+            side = Vector((-dirv.y, dirv.x, 0)).normalized()
+            off = side * rng.uniform(-0.55, 0.55) + UP * rng.uniform(-0.15, 0.35)
+            sz = rng.uniform(1.35, 1.85) * (1.2 if lod else 1.0) * (0.85 + 0.3 * (1 - t))
+            clump(fb, q + off - UP * sz * 0.12, sz, rng, 2 if lod else 3)
+            if not lod and rng.random() < 0.65:
+                tube(tb, [q, q + off * 0.85], [0.018, 0.008], 3, v_scale=0.12, u_repeat=0.25, v_off=rng.random(), u_off=BIRCH_BRANCH_U)
+        tips.append(lp[-1])
+        clump(fb, lp[-1] - UP * 0.25, rng.uniform(1.3, 1.6) * (1.2 if lod else 1.0), rng, 2 if lod else 3)
+    # latva: kapea, kärkevä
     top = path[-1]
-    for k in range(5):
-        leaf_cluster(fb, top + UP * (0.2 + k * 0.3) + Vector((rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), 0)), Vector((1, 0, 0)), 1.0, rng, 3)
+    for k in range(4 if lod else 6):
+        off = Vector((rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), 0)) * (1 - k / 6)
+        clump(fb, top + UP * (-0.6 + k * 0.42) + off, rng.uniform(1.1, 1.5) * (1 - k * 0.07), rng, 2 if lod else 3)
     tb.finish('trunk', 'bark')
     fb.finish('foliage', 'needles')
     export(name, tb.tris + fb.tris, lod)
@@ -493,26 +541,155 @@ def kelo(name, h, seed):
 
 
 def kanto(name, seed):
-    """Sammaloitunut kanto: levenevä tyvi, juurenniskat ja vuosirenkainen katkaisupinta."""
+    """Kanto (v2): tyvi levenee juurenniskoiksi, jotka sulautuvat runkoon (yksi yhtenäinen pinta, ei irtoputkia);
+    katkaisupinta on hieman vino kirveskaato, jonka toiselle reunalle jää repeytynyt säleharja.
+    Katkaisupinta on keskimäärin korkeudella 0,6 ja säde 0,33 (world.js STUMP)."""
     rng = random.Random(seed)
     reset()
-    side, top = Builder(), Builder()
-    h = 0.55
-    path = [Vector((0, 0, 0)), Vector((0, 0, h * 0.5)), Vector((0, 0, h))]
-    tube(side, path, [0.5, 0.36, 0.34], 9, v_scale=0.8, u_repeat=1.0)
-    n = 10
-    ring = [Vector((math.cos(i / n * math.tau) * 0.34, math.sin(i / n * math.tau) * 0.34, h + rng.uniform(-0.04, 0.03))) for i in range(n)]
-    c = Vector((0, 0, h))
-    for i in range(n):
-        a, b2 = ring[i], ring[(i + 1) % n]
-        top.face([c, a, b2], [(0.5, 0.5), (0.5 + (a.x / 0.34) * 0.5, 0.5 + (a.y / 0.34) * 0.5), (0.5 + (b2.x / 0.34) * 0.5, 0.5 + (b2.y / 0.34) * 0.5)])
-    for k in range(5):
-        a = k / 5 * math.tau + rng.uniform(-0.3, 0.3)
-        d = Vector((math.cos(a), math.sin(a), 0))
-        tube(side, [d * 0.25 + UP * 0.2, d * 0.6 + UP * 0.03, d * 0.95 - UP * 0.08], [0.11, 0.07, 0.03], 5, v_scale=0.8, u_repeat=0.5)
+    side, top, moss = Builder(), Builder(), Builder()
+    n, R = 16, 0.33
+    lobes = [(k / 5 * math.tau + rng.uniform(-0.35, 0.35), rng.uniform(0.7, 1.15)) for k in range(5)]
+
+    def buttress(a):
+        v = 0.0
+        for la, w in lobes:
+            d = math.atan2(math.sin(a - la), math.cos(a - la))
+            v += w * math.exp(-(d / 0.32) ** 2)
+        return v
+    zs = [-0.12, 0.0, 0.08, 0.2, 0.34, 0.48]
+    cut = lambda a: 0.58 + 0.05 * math.cos(a - 0.6)          # vino katkaisu (kirveen kaatolovi)
+    jag = [rng.uniform(0, 1) for _ in range(n)]
+    rings = []
+    for zi, z in enumerate(zs + [None]):
+        ring = []
+        for j in range(n + 1):
+            a = j / n * math.tau
+            zz = cut(a) if z is None else z
+            f = max(0.0, 1 - (zz + 0.12) / 0.42) ** 1.6          # juurenniskat vain alhaalla
+            r = R * (1 + 0.04 * math.sin(a * 3 + 1)) + f * (0.08 + 0.42 * buttress(a))
+            r *= 1 + (rng.uniform(-0.02, 0.02) if 0 < j < n else 0)
+            ring.append(Vector((math.cos(a) * r, math.sin(a) * r, zz)))
+        ring[n] = ring[0].copy()
+        rings.append(ring)
+    for i in range(len(rings) - 1):
+        v0, v1 = i / (len(rings) - 1) * 0.55, (i + 1) / (len(rings) - 1) * 0.55
+        for j in range(n):
+            u0, u1 = j / n * 1.5, (j + 1) / n * 1.5
+            side.face([rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]],
+                      [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+    # katkaisupinta: puu (vuosirenkaat) säteelle 0.9, kaarnareuna tekstuurin tummassa ulkokehässä
+    rim = rings[-1]
+    c = Vector((0, 0, 0.585))
+    cuv = lambda p: (0.5 + p.x / (R * 2.25), 0.5 + p.y / (R * 2.25))
+    for j in range(n):
+        a1, a2 = rim[j], rim[j + 1]
+        top.face([c, a1, a2], [cuv(c), cuv(a1), cuv(a2)])
+    # säleharja: kaatolovea vastapäisellä puolella repeytyneitä säleitä (kapeita piikkejä)
+    for j in range(n):
+        a = j / n * math.tau
+        if math.cos(a - (0.6 + math.pi)) < 0.35:
+            continue
+        p1, p2 = rim[j], rim[j + 1]
+        inner1, inner2 = p1.lerp(c, 0.22), p2.lerp(c, 0.22)
+        hgt = 0.05 + 0.13 * jag[j] * max(0.0, math.cos(a - (0.6 + math.pi)))
+        tip = (p1 + p2) * 0.5 + Vector((0, 0, hgt))
+        tipi = (inner1 + inner2) * 0.5 + Vector((0, 0, hgt * 0.8))
+        top.face([p1, p2, tip], [(0.06, 0.5), (0.1, 0.5), (0.08, 0.6)])          # ulkopinta (tumma kehä)
+        top.face([inner2, inner1, tipi], [(0.3, 0.5), (0.34, 0.5), (0.32, 0.56)])  # sisäpinta (vaalea puu)
+        top.face([p1, tip, tipi, inner1], [(0.2, 0.5), (0.2, 0.56), (0.24, 0.56), (0.24, 0.5)])
+        top.face([tip, p2, inner2, tipi], [(0.2, 0.5), (0.2, 0.56), (0.24, 0.56), (0.24, 0.5)])
+    # sammal: juurenniskojen päälle ja kannon pohjoiskylkeen matala "peite" (hieman pinnan ulkopuolella)
+    for i in range(0, 3):
+        for j in range(n):
+            a = (j + 0.5) / n * math.tau
+            if buttress(a) < 0.45 and math.cos(a - 1.9) < 0.55:
+                continue
+            q = [rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]]
+            q = [Vector((p.x * 1.035, p.y * 1.035, p.z + 0.006)) for p in q]
+            moss.face(q, [(p.x * 1.4, p.y * 1.4 + p.z) for p in q])
     side.finish('trunk', 'bark')
     top.finish('foliage', 'top')
-    export(name, side.tris + top.tris, False)
+    moss.finish('extra', 'moss')
+    export(name, side.tris + top.tris + moss.tris, False)
+
+
+def maapuu(name, seed):
+    """Kaatunut lahopuu (maapuu): 7 m runko X-akselilla (tyvi +X, latva -X), keskilinja korkeudella 0,3,
+    säde 0,36 -> 0,27 (world.js LOG). Tyvessä sahaamaton katkeama, latvapäässä repeytynyt murtuma,
+    oksantynkiä ja yläpinnalla sammalpeite (oma osa)."""
+    rng = random.Random(seed)
+    reset()
+    bark, wood, moss = Builder(), Builder(), Builder()
+    half, ay, r_b, r_t = 3.5, 0.3, 0.36, 0.27
+    segs, n = 14, 12
+    ph = [rng.uniform(0, 6.28) for _ in range(3)]
+
+    def axis(t):   # t 0 = latva (-X), 1 = tyvi (+X)
+        x = -half + t * 2 * half
+        return Vector((x, math.sin(t * 2.1 + ph[0]) * 0.08, ay + math.sin(t * 3.3 + ph[1]) * 0.03))
+
+    def rad(t):
+        return r_t + (r_b - r_t) * t ** 0.9 + (0.05 * (t - 0.9) / 0.1 if t > 0.9 else 0)
+
+    rings = []
+    for i in range(segs + 1):
+        t = i / segs
+        c = axis(t)
+        ring = []
+        for j in range(n + 1):
+            a = j / n * math.tau
+            r = rad(t) * (1 + 0.05 * math.sin(a * 2 + i * 0.9) + 0.03 * math.sin(a * 5 + i * 2.3))
+            ring.append(c + Vector((0, math.cos(a) * r, math.sin(a) * r)))
+        ring[n] = ring[0].copy()
+        rings.append(ring)
+    for i in range(segs):
+        v0, v1 = i / segs * 1.75, (i + 1) / segs * 1.75
+        for j in range(n):
+            u0, u1 = j / n * 2, (j + 1) / n * 2
+            bark.face([rings[i][j], rings[i + 1][j], rings[i + 1][j + 1], rings[i][j + 1]],
+                      [(u0, v0), (u0, v1), (u1, v1), (u1, v0)])
+    # tyven pää: vuosirenkaat
+    cb = axis(1.0)
+    eu = lambda p: (0.5 + (p.y - cb.y) / (r_b * 2.5), 0.5 + (p.z - cb.z) / (r_b * 2.5))
+    for j in range(n):
+        p1, p2 = rings[-1][j], rings[-1][j + 1]
+        wood.face([cb + Vector((0.02, 0, 0)), p2, p1], [eu(cb), eu(p2), eu(p1)])
+    # latvan murtuma: repeytyneet säleet ulospäin
+    ct = axis(0.0)
+    tipv = []
+    for j in range(n):
+        tipv.append(ct + Vector((-rng.uniform(0.05, 0.32), 0, 0)) + (rings[0][j] - ct) * rng.uniform(0.2, 0.6))
+    for j in range(n):
+        p1, p2, q1, q2 = rings[0][j], rings[0][j + 1], tipv[j], tipv[(j + 1) % n]
+        wood.face([p2, p1, q1, q2], [(0.3, 0.5), (0.34, 0.5), (0.34, 0.56), (0.3, 0.56)])
+    for j in range(n):
+        wood.face([tipv[(j + 1) % n], tipv[j], ct + Vector((-0.08, 0, 0))], [(0.4, 0.45), (0.44, 0.45), (0.42, 0.5)])
+    # oksantyngät: osa ylös, osa sivuille; alapuolella olevat jäävät maan sisään
+    for k in range(9):
+        t = rng.uniform(0.08, 0.8)
+        c = axis(t)
+        a = rng.uniform(-0.3, math.pi + 0.3)
+        d = Vector((rng.uniform(-0.45, 0.05), math.cos(a), math.sin(a))).normalized()
+        L = rng.uniform(0.12, 0.38)
+        base = c + d * rad(t) * 0.85
+        tube(wood, [base, base + d * L * 0.6, base + d * L], [0.07, 0.05, 0.022], 5, v_scale=0.0, u_repeat=0.0, v_off=0.5, u_off=0.075)
+    # sammalpeite: yläpinnan kaistale (n. 140°) suurimmalla osalla runkoa
+    for i in range(segs):
+        t = i / segs
+        if rng.random() < 0.2:
+            continue
+        for j in range(n):
+            a = (j + 0.5) / n * math.tau
+            if math.sin(a) < 0.35:
+                continue
+            q = [rings[i][j], rings[i + 1][j], rings[i + 1][j + 1], rings[i][j + 1]]
+            cc = [axis(i / segs), axis((i + 1) / segs), axis((i + 1) / segs), axis(i / segs)]
+            q = [cp + (p - cp) * 1.06 for p, cp in zip(q, cc)]
+            moss.face(q, [(p.x * 0.7, p.y * 1.3 + p.z) for p in q])
+    bark.finish('trunk', 'bark')
+    wood.finish('foliage', 'top')
+    moss.finish('extra', 'moss')
+    export(name, bark.tris + wood.tris + moss.tris, False)
 
 
 def juurakko(name, seed):
@@ -819,25 +996,19 @@ def export(name, tris, lod):
 
 
 if __name__ == '__main__':
+    import sys
+    only = set(a for a in sys.argv[1:] if not a.startswith('-'))   # esim. python make_trees.py koivu kanto lahopuu
+    want = lambda n: not only or n in only
     for lod in (False, True):
-        spruce('kuusi', h=12, bare=1.2, max_len=2.6, spacing=0.5, per_whorl=5, seed=11, lod=lod)
-        spruce('taimi', h=2.8, bare=0.15, max_len=1.0, spacing=0.2, per_whorl=5, seed=14, lod=lod)   # kuusentaimi: omat mittasuhteet
-        spruce('aarnikuusi', h=26, bare=7.0, max_len=3.4, spacing=0.58, per_whorl=5, seed=12, lod=lod, naava=0.12)
-        pine('manty', h=11, crown_start=5.0, limbs=11, tuft_size=1.5, bend=0.35, seed=21, lod=lod)
-        pine('honka', h=27, crown_start=17.5, limbs=15, tuft_size=1.9, bend=0.7, seed=22, lod=lod)
-        birch('koivu', h=10, seed=31, lod=lod)
-        suomanty('suomanty', 23, lod=lod)   # kitukasvuinen rämemänty (oma malli)
-    mustikka('mustikka', 41)
-    lakka('lakka', 42)
-    kelo('kelo', 13, 51)
-    kanto('kanto', 52)
-    juurakko('juurakko', 53)
-    keko('keko', 54)
-    sienet('sienet', 55)
-    matas('matas', 56)
-    kataja('kataja', 57)
-    pensas('pensas', 58)
-    tupas('tupas', 59)
-    varpu('varpu', 60)
-    osmankaami('osmankaami', 61)
-    ruoko('ruoko', 62)
+        if want('kuusi'): spruce('kuusi', h=12, bare=1.2, max_len=2.6, spacing=0.5, per_whorl=5, seed=11, lod=lod)
+        if want('taimi'): spruce('taimi', h=2.8, bare=0.15, max_len=1.0, spacing=0.2, per_whorl=5, seed=14, lod=lod)   # kuusentaimi: omat mittasuhteet
+        if want('aarnikuusi'): spruce('aarnikuusi', h=26, bare=7.0, max_len=3.4, spacing=0.58, per_whorl=5, seed=12, lod=lod, naava=0.12)
+        if want('manty'): pine('manty', h=11, crown_start=5.0, limbs=11, tuft_size=1.5, bend=0.35, seed=21, lod=lod)
+        if want('honka'): pine('honka', h=27, crown_start=17.5, limbs=15, tuft_size=1.9, bend=0.7, seed=22, lod=lod)
+        if want('koivu'): birch('koivu', h=10, seed=31, lod=lod)
+        if want('suomanty'): suomanty('suomanty', 23, lod=lod)   # kitukasvuinen rämemänty (oma malli)
+    for n, f, sd in [('mustikka', mustikka, 41), ('lakka', lakka, 42), ('kanto', kanto, 52), ('lahopuu', maapuu, 63),
+                     ('juurakko', juurakko, 53), ('keko', keko, 54), ('sienet', sienet, 55), ('matas', matas, 56), ('kataja', kataja, 57),
+                     ('pensas', pensas, 58), ('tupas', tupas, 59), ('varpu', varpu, 60), ('osmankaami', osmankaami, 61), ('ruoko', ruoko, 62)]:
+        if want(n): f(n, sd)
+    if want('kelo'): kelo('kelo', 13, 51)

@@ -291,7 +291,7 @@ export function makeVegetationMaterials() {
     // Vain pienet (pystyskaala < 0,45 eli alle ~2,5 m) taipuvat, isommat pysyvät jäykkinä.
     bogPineBark: windify(lam({ map: pineBarkTex }), TREE_SWAY, 0, 'bpbark', 1, { ang: 0.8, maxS: 0.45 }),
     bogPineTufts: windify(lam({ map: pineTuftTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.03, 'bptuft', 1, { ang: 0.8, maxS: 0.45 }),
-    birchBark: windify(lam({ map: birchBarkTex }), TREE_SWAY * 1.6, 0, 'bbark'),
+    birchBark: windify(lam({ map: TX.birchTrunkTexture() }), TREE_SWAY * 1.6, 0, 'bbark'),   // koivun runko: v koko korkeudelta
     shrubBirchBark: windify(lam({ map: birchBarkTex }), TREE_SWAY * 1.6, 0, 'sbbark', 1.1),
     mossBark: mossify(lam({ map: TX.mossyBarkTexture() }), 1.0, 'bark'),
     needles: windify(lam({ map: needleTex, alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY, 0.025, 'needle', 0.9),
@@ -300,6 +300,7 @@ export function makeVegetationMaterials() {
     birchLeaves: windify(lam({ map: TX.birchLeafCardTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), TREE_SWAY * 1.6, 0.05, 'birch'),
     bushLeaves: windify(lam({ map: bushLeaf, alphaTest: 0.5, side: THREE.DoubleSide }), 0.08, 0.02, 'bush', 1.1),
     rock: mossify(lam({ map: TX.boulderTexture() }), 0.75, 'rock'),
+    shoreRock: lam({ map: TX.boulderTexture() }),   // rantakivet: veden huuhtomia, ei sammalta
     blueberryLeaves: windify(lam({ map: TX.blueberryTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.12, 0.01, 'blueb', 0.6),
     cloudberryLeaves: windify(lam({ map: TX.cloudberryLeafTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.05, 0.01, 'cloudb'),
     sedge: windify(lam({ map: TX.sedgeTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.16, 0.015, 'sedge', 0.8),

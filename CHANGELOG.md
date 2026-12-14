@@ -2,6 +2,18 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.31.1] — 2026-12-14
+### Lisätty
+- Rantakivikot: veden pyöristämiä pieniä kiviä tiiviinä ryhminä vesirajan molemmin puolin, eniten loivilla ja matalilla rannoilla, ei ruovikoissa. Joukossa on isompia rantakiviä, joiden päälle voi astua ja jotka voi louhia.
+- Kannoilla ja kaatuneilla puilla (maapuilla) on törmäys. Kanto on kiinteä lieriö ja maapuu makaava runko. Niihin ei kävellä läpi, niiden yli pääsee hyppäämällä ja niiden päällä voi seistä. Hyvin matalalle kannolle voi astua.
+### Muutettu
+- Koivu tehtiin Blenderissä uudelleen.
+  - Rauduskoivun runko on valkoinen, ja tuohessa on vaakasuoria lentisellejä, mustia oksanarpia ja kuoriutuvia suikaleita. Tyvellä on tumma, uurteinen kaarna, joka nousee repaleisina kielinä tuoheen.
+  - Pääoksat nousevat jyrkästi, kaartuvat ulos ja nuokkuvat kärjistä. Oksat ovat harmaampia kuin runko.
+  - Lehvästö koostuu pyöreistä lehtimöykyistä, joissa on pieniä kolmiomaisia lehtiä ja riippuvia varpuja.
+- Kanto tehtiin uudelleen: juurenniskat sulautuvat runkoon, katkaisupinta on vino kirveskaato, ja reunaan jää repeytynyt säleharja. Juurilla on sammalta. Uudessa katkaisupinnassa on sydänpuu, vuosirenkaat, kuivumishalkeamat ja kaarnakehä.
+- Maapuu on nyt Blender-malli (aiemmin pelkkä lieriö): siinä on oksantynkiä, sammalpeite, tyven vuosirenkaat ja latvan repeytynyt murtuma. Maapuuta voi lyödä mistä kohtaa tahansa.
+
 ## [0.31.0] — 2026-12-14
 ### Lisätty
 - Eläimet: hirvi ja metsäpeura. Ne elävät vain metsäbiomeissa (havumetsä ja aarnimetsä). Hirvet kulkevat yksin, peurat 2–4 eläimen laumoissa.

@@ -275,3 +275,6 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      katsoo eläintä, sen päälle tulee kyltti, jossa lukee eläimen nimi. Jos eläin havaitsee pelaajan, nimen alle
      tulee silmän symboli, joka kertoo, että sinut on nähty. Hiipimällä pääsee lähemmäksi ilman, että eläimet
      säikähtävät.
+116. Koivut kaipaisivat vähän laadukkaampia malleja ja tekstuureja, samoin kannot. (Kannot ja kaatuneet puut
+     muuten tarvitsevat hitboxin, ja niiden yli pitää päästä hyppimään.) Rannoilla voisi olla pieniä kivikoita,
+     etenkin matalilla rannoilla: rantakivikko.

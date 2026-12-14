@@ -19,6 +19,7 @@ import mustikkaGlb from '../assets/models/mustikka.glb';
 import lakkaGlb from '../assets/models/lakka.glb';
 import keloGlb from '../assets/models/kelo.glb';
 import kantoGlb from '../assets/models/kanto.glb';
+import lahopuuGlb from '../assets/models/lahopuu.glb';
 import juurakkoGlb from '../assets/models/juurakko.glb';
 import kekoGlb from '../assets/models/keko.glb';
 import sienetGlb from '../assets/models/sienet.glb';
@@ -42,7 +43,7 @@ const GLBS = {
   kuusi: [kuusiGlb, 'spruce'], aarnikuusi: [aarnikuusiGlb, 'spruce'], manty: [mantyGlb, 'pine'], honka: [hankaGlb, 'pine'],
   koivu: [koivuGlb, 'pine'], koivu_lod: [koivuLod, 'pine'],
   mustikka: [mustikkaGlb, 'pine'], lakka: [lakkaGlb, 'pine'],
-  kelo: [keloGlb, 'solid'], kanto: [kantoGlb, 'solid'], juurakko: [juurakkoGlb, 'solid'], keko: [kekoGlb, 'solid'],
+  kelo: [keloGlb, 'solid'], kanto: [kantoGlb, 'solid'], lahopuu: [lahopuuGlb, 'solid'], juurakko: [juurakkoGlb, 'solid'], keko: [kekoGlb, 'solid'],
   sienet: [sienetGlb, 'solid'], matas: [matasGlb, 'solid'], kataja: [katajaGlb, 'pine'], pensas: [pensasGlb, 'pine'],
   suomanty: [suomantyGlb, 'pine'], suomanty_lod: [suomantyLod, 'pine'], tupas: [tupasGlb, 'pine'], taimi: [taimiGlb, 'spruce'], taimi_lod: [taimiLod, 'spruce'], varpu: [varpuGlb, 'pine'], osmankaami: [osmankaamiGlb, 'pine'], ruoko: [ruokoGlb, 'pine'],
   kuusi_lod: [kuusiLod, 'spruce'], aarnikuusi_lod: [aarnikuusiLod, 'spruce'], manty_lod: [mantyLod, 'pine'], honka_lod: [honkaLod, 'pine'],
@@ -304,6 +305,29 @@ export function makeLilyPads() {
 
 export function makeRock() {
   return prep(new THREE.IcosahedronGeometry(1, 1), 0xb0aea8, { sy: 0.7, ty: 0.3, jitter: 0.5, seed: 4, vary: 0.1, planar: 0.45 });
+}
+
+// Rantakivikko: 10–16 veden pyöristämää pientä kiveä noin 1,4 m alueella. Isommat keskellä, pienet reunoilla
+// ja väleissä; sävyt vaihtelevat (harmaa, punertava graniitti, tumma, vaalea kvartsi). Kivet ovat litteitä
+// ja upotettu osin maahan, joten niiden yli kävellään (isot rantakivet ovat erikseen kiinteitä).
+export function makeShoreStones(seed = 0) {
+  const cols = [0xd8d4cc, 0xe4e0d8, 0xc4c0b8, 0xe0d0c6, 0xd2c2b8, 0xa8a49e, 0xf2f0ea, 0xbcc0b4];   // lineaarinen kerroin tekstuurille
+  const parts = [], placed = [];
+  // tiivis kivikko: kivet ladotaan vierekkäin (hylkäysotanta), isot keskelle, pienet väleihin ja reunoille
+  for (let i = 0, tries = 0; placed.length < 26 && tries < 400; tries++, i++) {
+    const a = hash2(i, seed, 502) * Math.PI * 2, d = Math.sqrt(hash2(i, seed, 503)) * 1.15;
+    const r = (0.07 + hash2(i, seed, 504) ** 1.5 * 0.26) * (1.1 - d * 0.35);
+    const x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (placed.some(([px, pz, pr]) => Math.hypot(px - x, pz - z) < (pr + r) * 0.82)) continue;
+    placed.push([x, z, r]);
+    const flat = 0.5 + hash2(i, seed, 505) * 0.3;
+    const col = cols[Math.floor(hash2(i, seed, 506) * cols.length)];
+    parts.push(prep(new THREE.IcosahedronGeometry(r, r > 0.12 ? 1 : 0), col, {
+      tx: x, tz: z, ty: r * flat * 0.55, sy: flat, sx: 1 + hash2(i, seed, 507) * 0.35,
+      ry: hash2(i, seed, 508) * 3, jitter: r * 0.3, seed: 510 + i, vary: 0.07, planar: 2.2,
+    }));
+  }
+  return mergeGeometries(parts);
 }
 
 // Varvikko: lehvästö (ryhmä 0) + marjat (ryhmä 1)

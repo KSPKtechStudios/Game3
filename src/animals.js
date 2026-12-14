@@ -294,7 +294,7 @@ export class AnimalManager {
       a.pos.z += Math.cos(a.facing) * a.speed * dt;
       this.world.resolveCollisions(a.pos, S.r * a.s);
       for (const it of this.world.nearbyItems(a.pos.x, a.pos.z, S.r * a.s)) {   // kivet kierretään
-        if (!it.s || !it.r) continue;
+        if ((!it.s && !it.cyl) || !it.r) continue;   // kivet ja kannot kierretään (maapuiden yli astutaan)
         const dx = a.pos.x - it.x, dz = a.pos.z - it.z, dd = Math.hypot(dx, dz), mn = S.r * a.s + it.r * 0.9;
         if (dd < mn && dd > 1e-4) { a.pos.x = it.x + dx / dd * mn; a.pos.z = it.z + dz / dd * mn; }
       }
