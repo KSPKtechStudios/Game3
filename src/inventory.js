@@ -7,6 +7,7 @@ export const INV_N = 32;
 export const ITEMS = {
   puu: { kind: 'Materiaali', name: 'Puu', stack: 50, desc: 'Kaadetuista puista. Rakennus- ja polttoainetta.' },
   kivi: { kind: 'Materiaali', name: 'Kivi', stack: 50, desc: 'Louhittua kiveä työkalujen teriin ja nuotiokehään.' },
+  risu: { kind: 'Materiaali', name: 'Risu', stack: 50, desc: 'Maasta poimittu kuiva oksa. Varreksi ensimmäisiin työkaluihin.' },
   mustikka: { kind: 'Ruoka', name: 'Mustikka', stack: 30, desc: 'Syötävä. Palauttaa 12 elinvoimaa.' },
   lakka: { kind: 'Ruoka', name: 'Lakka', stack: 30, desc: 'Syötävä. Palauttaa 35 elinvoimaa.' },
   kivikirves: { kind: 'Työkalu', name: 'Kivikirves', stack: 1, desc: 'Puuvartinen kirves, jonka terä on hiottu kivestä.' },
@@ -17,9 +18,9 @@ export const ITEMS = {
 
 // Inventaarion oma pieni valmistus: vain yksinkertaisimmat esineet (työpöytä tulee erikseen)
 export const RECIPES = [
-  { out: 'kivikirves', n: 1, need: { puu: 3, kivi: 2 } },
+  { out: 'kivikirves', n: 1, need: { risu: 3, kivi: 2 } },
   { out: 'nuija', n: 1, need: { puu: 4 } },
-  { out: 'vasara', n: 1, need: { puu: 2, kivi: 3 } },
+  { out: 'vasara', n: 1, need: { risu: 2, kivi: 3 } },
   { out: 'puunuoli', n: 10, need: { puu: 2, kivi: 1 } },
 ];
 

@@ -348,3 +348,21 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      (hiiren vasen), hiivi (Ctrl/C)". Näppäin korostetaan tummalla laatikolla, jotta sen näkee heti
      eikä tarvitse miettiä.
 136. Tiedotteita ei tarvita.
+137. Mitä ovat maailmassa leijailevat valkoiset hiukkaset? Ne pois. Ainoa paikka, jossa niitä saa olla, on
+     aarnimetsä ja suo, mutta sielläkin hillitysti. Lisäksi valikon klikkaus- ja hover-ääniä saa vähän
+     hiljentää valikossa ja inventaariossa, koska ne hyökkäävät päälle.
+138. Lakan malli ja tekstuuri kaipaavat päivitystä; tällä hetkellä kasvin varsikin on oranssi.
+     Muurahaiskeot ovat liian isoja, ja niiden mallin voisi tehdä Blenderissä hienommaksi, samoin
+     tekstuurit. Mättäät spawnaavat usein rinteeseen ja näyttävät erikoisilta. Ukolle sekä inventaarion
+     3D-malliin että peliin toinen idle-animaatio: naputtaa jalkaa, kädet puuskassa ja pälyilee taivaalle,
+     ikään kuin tympääntymisen merkiksi.
+139. Maasta löytyy satunnaisesti poimittavia risuja ja oksia, ja osa pienemmistä kivenmurikoista (esim.
+     rantakivikossa) on myös poimittavia. Pikkukiviä on satunnaisesti metsässäkin ja kaikkialla
+     maailmassa. Niitä poimimalla pääsee alkuun: kun pelaaja syntyy, risuista ja kivistä saa tehtyä
+     ensimmäisen kirveen ja vasaran.
+140. (Video liitteenä.) Alkuvideo tulee aina ensimmäisen kerran, kun ladataan itsensä maailmaan. Sitä
+     nopeutetaan vähän, se on turhan hidas. Sen voi ohittaa hiiren vasemmalla tai Escillä. Lopussa on
+     pehmeä häivytys, ja hetki pimeyttä ennen kuin pelaaja herää.
+141. (Kuva liitteenä.) Kuva on latausnäyttö, joka tulee alkutekstien jälkeen uutta maailmaa luodessa;
+     vanhaan maailmaan mentäessä tulee vain se. Ylhäällä on Saraja-pelin logo, nurkassa pyörii
+     latausikoni ja alhaalla keskellä on latausnäytön vinkkejä.

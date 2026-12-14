@@ -1957,3 +1957,42 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Hiiren oikealla ei ole pelissä toimintoa (se kääntää kameraa vapaalla osoittimella), joten
     "Torju"-riviä ei tehty.
   - Kosketusnäytöllä vihjeet ovat piilossa kuten ennenkin: siellä ovat napit.
+
+## 2026-12-14 — Alkuvideo, latausnäyttö, risut ja pikkukivet, lakka ja keko, tympääntyminen (v0.37.0, ohjeet 137–141)
+
+- Hiukkaset: siitepöly (`main.js`) ja tuulen pöly (`updateWind`) vain biomeissa AARNI ja SUO.
+- Valikon äänet: `MENU_VOL.hover` 0,07 ja `press` 0,24.
+- Lakka (`make_trees.py lakka`, 1783 kolmiota):
+  - 3 marjallista ja 1 lehtikasvi
+  - varsi 5-kulmainen putki, lehti 3×3-ruudukko koko tekstuurin yli, kupera ja ruodillinen
+  - marja on ydin ja 18 pientä luumarjaa, alla 5 verholehteä
+  - Uudet tekstuurit `cloudberryLeafTexture` (munuaismainen, 5 liuskaa, sahalaita, ryppyjä, kellastuvat reunat) ja `cloudberryTexture`.
+  - Varren materiaali on oma `cloudberryStem`; aiemmin varsi käytti marjan oranssia.
+- Keko (`make_trees.py keko`, 1432 kolmiota):
+  - profiili `z=H*(1-t²)^1.7`, jossa reuna liukuu maahan; aiempi helma näytti lierihatulta
+  - 7 kumpua ja 34 risua omana materiaalinaan
+  - Mittakaava 0,8–1,2, aiemmin isompi. Tekstuurissa on hillitymmät neulaset.
+- Mättäät ja keot syntyvät vain, kun maan normaali y ≥ 0,96.
+- Tympääntyminen (`player.js`):
+  - kolmas `rp.act`-toiminto (`bored`, 7,6 s, todennäköisyys noin 1/3)
+  - Kädet puuskaan: olkavarret eteen ja kyynärvarret koukkuun vaakaan ja ristiin. Kulmat haettiin kuvakaappauksista edestä ja sivulta, kunnes kyynärvarret eivät enää menneet rintakehän sisään.
+  - Oikea jalkaterä naputtaa (2,3 Hz) kahdessa jaksossa.
+  - Pää ja silmät nousevat taivaalle kahdesti; paino on vasemmalla jalalla.
+- Risut ja pikkukivet:
+  - `risu` on Blender-malli (176 kolmiota): makaava kuiva oksa, jossa on 4 sivuhaaraa.
+  - `pikkukivi` on proseduraalinen litteä kivi `makePebble`.
+  - Molemmilla on `pick`, joten ne käyttävät marjojen poimintaa (E).
+  - Rantakivikon vierelle syntyy 45 %:n todennäköisyydellä irtokivi.
+  - Uusi esine `risu`, jolla on oma ikoni. Kirveen ja vasaran resepteissä puu vaihtui risuiksi.
+- Alkuvideo (`assets/video/intro.mp4`):
+  - Käyttäjän video (1080p, 60 s, 23,7 Mt, ei ääntä) koodattiin uudelleen: `setpts=PTS/1.3`, 24 fps, x264 crf 29. Tulos on 46 s ja 1,7 Mt.
+  - Video upotetaan binäärinä ja toistetaan blob-URL:lla.
+  - Ohitus tarttuu `pointerdown`- ja `keydown`-tapahtumiin capture-vaiheessa, joten Esc ei avaa muuta.
+  - Pelin piirto ohitetaan, kun video peittää ruudun.
+  - Osoitin lukitaan heräämisen jälkeen vain, jos käyttäjän ele on vielä voimassa (`navigator.userActivation`). Muuten epäonnistunut lukitus asettaisi `noLock`-tilan pysyvästi.
+  - Valikossa oli jo elementti `#intro`, joten video on `#introvid`.
+- Latausnäyttö (`#loadscr`):
+  - Logo on sama kivilogo kuin valikossa (`makeLogo`).
+  - Valmis, kun lohkojono `world.queue` on tyhjä ja aikaa on kulunut vähintään 3,8 s (jatka) tai 4,5 s (uusi). Yläraja on 20 s.
+  - Maailma piirtyy latausnäytön alla, joten varjostimet kääntyvät valmiiksi.
+

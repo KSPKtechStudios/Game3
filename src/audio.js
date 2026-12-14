@@ -11,7 +11,7 @@ import reppuKiinniMp3 from '../assets/audio/reppu_kiinni.mp3'; // ja lopun vetok
 
 // Valikon äänitasot (master 0.5 päälle). Musiikki noin -35 dBFS RMS (huiput -25), painalluksen huippu noin -16 dBFS.
 // Hover on vieno (huippu noin -25 dBFS), koska se toistuu hiirtä liikutellessa. Ks. LOKI v0.30.15-16.
-export const MENU_VOL = { music: 0.35, hover: 0.13, press: 0.42, setting: 0.45, bagOpen: 0.67, bagClose: 0.42 };   // reppu: huiput n. -26 / -22 dBFS
+export const MENU_VOL = { music: 0.35, hover: 0.07, press: 0.24, setting: 0.45, bagOpen: 0.67, bagClose: 0.42 };   // reppu: huiput n. -26 / -22 dBFS
 export class Sfx {
   constructor() { this.ctx = null; this.muted = false; this.ACH_VOL = 0.45; }
 

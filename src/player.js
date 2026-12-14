@@ -165,7 +165,7 @@ function buildRPModel() {
   root.add(inner);
   return { root, inner, rp: { model, mixer, action, dur, idleT, upR: bone('_upperarm_r'), loR: bone('_lowerarm_r'), head: bone('_head'),
     upL: bone('_upperarm_l'), sp2: bone('_spine_02'), sp3: bone('_spine_03'), neck: bone('_neck'),
-    shL: bone('_shoulder_l'), shR: bone('_shoulder_r'), eyeL: bone('_eye_l'), eyeR: bone('_eye_r'), lidL: bone('_eyelid_l'), lidR: bone('_eyelid_r'), loL: bone('_lowerarm_l'), legs, legBind, legMean, legKind, arms, armMean,
+    shL: bone('_shoulder_l'), shR: bone('_shoulder_r'), eyeL: bone('_eye_l'), eyeR: bone('_eye_r'), lidL: bone('_eyelid_l'), lidR: bone('_eyelid_r'), loL: bone('_lowerarm_l'), footR: bone('_foot_r'), legs, legBind, legMean, legKind, arms, armMean,
     hip, hipMean, leg: legDims, idleW: 1, runW: 0, all, idleQ, idleHip, runBones, runBase, runPhase: 0, walkRate: 0, bounce: 0, look: { yaw: 0, pitch: 0, ty: 0, tp: 0, next: 0 } } };
 }
 
@@ -975,7 +975,9 @@ export class Player {
       }
       rp.actCd = (rp.actCd ?? 7 + Math.random() * 5) - dt;
       if (!rp.act && rp.actCd <= 0 && this.idleTime > 5) {
-        rp.act = Math.random() < 0.5 ? { type: 'look', t: 0, dur: 4.4, side: Math.random() < 0.5 ? 1 : -1 } : { type: 'scratch', t: 0, dur: 3.8 };
+        const r = Math.random();
+        rp.act = r < 0.36 ? { type: 'look', t: 0, dur: 4.4, side: Math.random() < 0.5 ? 1 : -1 }
+          : r < 0.66 ? { type: 'scratch', t: 0, dur: 3.8 } : { type: 'bored', t: 0, dur: 7.6, side: Math.random() < 0.5 ? 1 : -1 };
         rp.actCd = 10 + Math.random() * 10;
       }
     } else { L.ty = 0; L.tp = 0; L.next = 0.6 + Math.random(); rp.act = null; rp.actCd = null; }
@@ -984,7 +986,7 @@ export class Player {
     // pään hento keinunta ja toiminnot: [kierto, nyökkäys, kallistus]
     rp.calmW = (rp.calmW || 0) + ((calm ? 1 : 0) - (rp.calmW || 0)) * Math.min(1, dt * 1.5);
     let aY = (Math.sin(t * 0.37) * 0.035 + Math.sin(t * 0.83 + 1) * 0.015) * rp.calmW;
-    let aP = Math.sin(t * 0.29 + 2) * 0.02 * rp.calmW, aR = Math.sin(t * 0.21) * 0.03 * rp.calmW, scr = 0;
+    let aP = Math.sin(t * 0.29 + 2) * 0.02 * rp.calmW, aR = Math.sin(t * 0.21) * 0.03 * rp.calmW, scr = 0, bor = 0, sky = 0;
     const A = rp.act;
     if (A) {
       A.t += dt;
@@ -993,6 +995,12 @@ export class Player {
         const k = keyAt([[0, 0], [0.7, 0.8], [1.5, 0.8], [2.4, -0.85], [3.3, -0.85], [4.0, 0]], A.t) * A.side;
         aY += k * e; aP += -0.07 * e * Math.abs(k); aR += keyAt([[0, 0], [2.2, 0], [2.7, 0.16], [3.3, 0.16], [3.9, 0]], A.t) * A.side * e;
         L.ty = 0; L.tp = 0;
+      } else if (A.type === 'bored') {   // tympääntyminen: kädet puuskaan, jalka naputtaa, katse pälyilee taivaalle
+        bor = sstep01(A.t / 0.9) * sstep01((A.dur - A.t) / 0.9);
+        sky = keyAt([[0, 0], [1.5, 0], [2.0, -0.62], [3.2, -0.56], [3.7, -0.04], [4.9, -0.04], [5.3, -0.48], [5.9, -0.5], [6.3, 0]], A.t) * bor;
+        aP += sky; aR += sky * -0.12 * A.side;
+        aY += keyAt([[0, 0], [1.5, 0], [2.0, 0.22], [3.2, 0.3], [3.7, 0.06], [4.9, 0.06], [5.3, -0.2], [5.9, -0.24], [6.3, 0]], A.t) * A.side * bor;
+        L.ty *= 1 - bor; L.tp *= 1 - bor;
       } else {   // käsivarren rapsutus: katse vasempaan kyynärvarteen
         scr = e; aY += 0.32 * e; aP += 0.38 * e; L.ty *= 1 - e; L.tp *= 1 - e;
       }
@@ -1015,7 +1023,7 @@ export class Player {
     E.next -= dt;
     if (E.next <= 0) {
       E.ty = clampA((Math.random() - 0.5) * 0.45 * rp.calmW + (L.ty - L.yaw) * 0.7, 0.4);
-      E.tp = clampA((Math.random() - 0.5) * 0.18 * rp.calmW + (L.tp - L.pitch) * 0.5 + (scr ? 0.25 : 0), 0.3);
+      E.tp = clampA((Math.random() - 0.5) * 0.18 * rp.calmW + (L.tp - L.pitch) * 0.5 + (scr ? 0.25 : 0) + sky * 0.5, 0.3);
       E.next = 0.3 + Math.random() * 1.9;
     }
     const ek = Math.min(1, dt * 30);
@@ -1049,6 +1057,18 @@ export class Player {
       if (rp.loL) { rotateBoneAboutSide(rp.loL, m.root, -1.35 * scr); rotateBoneAboutSide(rp.loL, m.root, -0.35 * scr, 0, 1, 0); }
       if (rp.upR) { rotateBoneAboutSide(rp.upR, m.root, (-0.42 + rub * 0.06) * scr); rotateBoneAboutSide(rp.upR, m.root, (0.45 + rub * 0.1) * scr, 0, 1, 0); }
       if (rp.loR) { rotateBoneAboutSide(rp.loR, m.root, -1.2 * scr); rotateBoneAboutSide(rp.loR, m.root, (1.2 + rub * 0.12) * scr, 0, 1, 0); }
+    }
+    // puuska: kyynärvarret ristiin rinnan alle (oikea päällä); oikea jalka naputtaa päkiällä kahdessa jaksossa
+    if (bor > 0.001) {
+      const P = [-0.32, 0, 0, -1.25, -1.28, -0.32, 0, 0, -1.4, 1.28, -0.62];
+      if (rp.upL) { rotateBoneAboutSide(rp.upL, m.root, P[0] * bor); rotateBoneAboutSide(rp.upL, m.root, P[1] * bor, 0, 0, 1); rotateBoneAboutSide(rp.upL, m.root, P[2] * bor, 0, 1, 0); rp.upL.updateMatrixWorld(true); }
+      if (rp.loL) { rotateBoneAboutSide(rp.loL, m.root, P[3] * bor); rotateBoneAboutSide(rp.loL, m.root, P[4] * bor, 0, 1, 0); }
+      if (rp.upR) { rotateBoneAboutSide(rp.upR, m.root, P[5] * bor); rotateBoneAboutSide(rp.upR, m.root, P[6] * bor, 0, 0, 1); rotateBoneAboutSide(rp.upR, m.root, P[7] * bor, 0, 1, 0); rp.upR.updateMatrixWorld(true); }
+      if (rp.loR) { rotateBoneAboutSide(rp.loR, m.root, P[8] * bor); rotateBoneAboutSide(rp.loR, m.root, P[9] * bor, 0, 1, 0); }
+      const at = rp.act.t, burst = sstep01((at - 1.0) / 0.3) * sstep01((3.1 - at) / 0.3) + sstep01((at - 4.4) / 0.3) * sstep01((6.5 - at) / 0.3);
+      const tap = Math.pow(Math.max(0, Math.sin(at * 2 * Math.PI * 2.3)), 0.7) * burst;
+      if (rp.footR) rotateBoneAboutSide(rp.footR, m.root, P[10] * tap * bor);
+      m.inner.rotation.z += 0.018 * bor;   // paino vasemmalle jalalle
     }
     // Lyöntiin kääntyessä ylävartalo ja pää johtavat: selkä ja kaula kiertyvät jäljellä olevaa käännöstä kohti
     rp.twist = (rp.twist || 0) + ((this.swingT >= 0 ? Math.max(-1.1, Math.min(1.1, this.swingTurn || 0)) : 0) - (rp.twist || 0)) * Math.min(1, dt * 22);

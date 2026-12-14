@@ -327,10 +327,33 @@
   .tcontrols { display:none; font-size:12px; margin:8px 0; color:#c8bfa8; }
   body.touch .tcontrols { display:block; }
   @media (max-height: 500px) { body.touch #menu .inner { transform:scale(.8); } body.touch .intro { display:none; } }
+/* Alkuvideo uuden maailman alussa: video häivytetään mustaan, hetki pimeyttä, sitten maailma häivyttyy esiin */
+#introvid { position: fixed; inset: 0; background: #000; z-index: 9000; opacity: 1; transition: opacity 2.6s ease-in-out; cursor: none; }
+#introvid.out { opacity: 0; pointer-events: none; }
+#introvid video { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 1.4s ease-in-out; }
+#introvid .skip { position: absolute; right: 20px; bottom: 16px; font: italic 12px Georgia, serif; color: #b4a48a; opacity: 0; transition: opacity 1.5s; letter-spacing: .04em; }
+#introvid.hint .skip { opacity: .5; }
+/* Latausnäyttö: suomaisema, kivilogo, pyörivä merkki oikeassa alanurkassa, vinkit alhaalla keskellä */
+#loadscr { position: fixed; inset: 0; z-index: 9001; background: #000; opacity: 0; transition: opacity .9s ease-in-out; pointer-events: none; }
+#loadscr.on { opacity: 1; pointer-events: auto; cursor: none; }
+#loadscr.out { opacity: 0; transition: opacity 2.6s ease-in-out; pointer-events: none; }
+#loadscr .lsin { position: absolute; inset: 0; transition: opacity 1.2s ease-in-out; }
+#loadscr.dark .lsin { opacity: 0; }
+#loadscr .lsbg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+#loadscr .lsbg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(6,5,4,.55) 0%, rgba(6,5,4,0) 30%, rgba(6,5,4,0) 58%, rgba(6,5,4,.78) 100%); }
+#loadscr .lslogo { position: absolute; left: 0; right: 0; top: 5vh; display: flex; justify-content: center; filter: drop-shadow(0 4px 14px rgba(0,0,0,.55)); }
+#loadscr .lstip { position: absolute; left: 50%; bottom: 7vh; transform: translateX(-50%); width: min(760px, 84vw); text-align: center; font: italic clamp(15px, 2.7vh, 23px) 'EB Garamond', Georgia, serif; color: #efe3c8; text-shadow: 0 2px 6px rgba(0,0,0,.9); transition: opacity .7s; }
+#loadscr .lstip b { display: block; font: 600 clamp(10px, 1.7vh, 14px) 'Cinzel', Georgia, serif; font-style: normal; letter-spacing: .22em; color: #c9a25e; margin-bottom: .45em; }
+#loadscr .lstip.fade { opacity: 0; }
+#loadscr .lsspin { position: absolute; right: 3.2vw; bottom: 5.5vh; width: clamp(34px, 6.2vh, 58px); height: clamp(34px, 6.2vh, 58px); animation: lsspin 1.2s steps(12) infinite; filter: drop-shadow(0 2px 4px rgba(0,0,0,.8)); }
+@keyframes lsspin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="introvid" class="hidden"><video playsinline muted preload="auto"></video><div class="skip"></div></div>
+<div id="loadscr"><div class="lsin"><div class="lsbg"></div><div class="lslogo"></div><div class="lstip"></div>
+<svg class="lsspin" viewBox="-10 -10 20 20" shape-rendering="crispEdges"></svg></div></div>
 <div id="errbox" class="hidden"><b>Virhe – kerro tästä kehittäjälle (G = kevyt grafiikka):</b></div>
 
 <div id="hud" class="hidden">
@@ -375,7 +398,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.36.1</div>
+  <div class="ver">versio 0.37.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">

@@ -129,6 +129,14 @@ const BIRD = [
   'M110 226C114 207 130 196 152 196C172 196 187 207 190 226L189 262C189 267 186 269 182 269',
   'M122 228C126 218 136 211 150 211C163 211 173 218 177 230L176 266C176 271 172 273 167 273',
 ];
+// Latausnäytön kivilogo (sama kuin päävalikossa), noin frac näytön leveydestä
+export function makeLogo(frac = 0.34) {
+  const px = pxDev() / (window.devicePixelRatio || 1);
+  const probe = textMask('SARAJA', 40, 0.04);
+  const tSize = Math.max(20, Math.min(96, Math.round(40 * (Math.min(innerWidth, innerHeight * 1.8) * frac / px) / probe.W)));
+  return place(stoneText('Saraja', tSize));
+}
+
 export function birdSvg(mirror = false) {
   const id = 'lg' + (++gid);
   const flip = mirror ? ' transform="translate(250 0) scale(-1 1)"' : '';

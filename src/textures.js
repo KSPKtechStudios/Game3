@@ -632,20 +632,57 @@ export function blueberryTexture() {
   });
 }
 
-// Lakan lehti (64 px): munuaismainen, viisiliuskainen, ryppyinen, keskisuonet
+// Lakan lehti (64 px), v2: munuaismainen, viisi matalaa liuskaa ja hammastettu reuna, kämmenmäiset
+// suonet tyvestä ja niiden väleissä ryppyinen (kurttuinen) pinta. Reunoilla loppukesän kellertävää.
+// Malli: keskisuoni u = 0,5, tyvi v = 0 (kuvan alareuna), kärki v = 1.
 export function cloudberryLeafTexture() {
-  const P = ['#2a4a1e', '#3a6226', '#4b7a30', '#5f913c', '#79a84c'].map(hex);
-  const V = hex('#8fb860');
-  const r = rng(201);
-  return pixelArt(64, 64, (put, line) => {
+  const P = ['#1f3a18', '#2c4c1f', '#3b6127', '#4c7731', '#5f8c3b', '#78a24a'].map(hex);
+  const V = ['#86ab58', '#9cbd6a'].map(hex), Y = hex('#a39a3c');
+  const r = rng(201), n = pnoise(64, 64, 4, 202);
+  return pixelArt(64, 64, (put) => {
+    const cx = 32, cy = 40;
     for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
-      const dx = x - 32, dy = y - 38, a = Math.atan2(dy, dx), d = Math.hypot(dx, dy);
-      const lobe = 24 + Math.cos(a * 5) * 4 + (r() - 0.5) * 1.5;
-      if (d > lobe || (dy > 6 && Math.abs(dx) < 3)) continue;
-      const wr = Math.sin(d * 0.9 + Math.cos(a * 10) * 2) > 0.3 ? 1 : 0;
-      put(x, y, P[Math.min(4, 1 + wr + (dy < 0 ? 1 : 0))]);
+      const dx = x - cx, dy = y - cy, a = Math.atan2(dy, dx), d = Math.hypot(dx, dy);
+      // reuna: viisi liuskaa yläpuolella, hampaat, tyvessä lovi ruodille
+      const lobe = 23 + Math.cos((a + Math.PI / 2) * 5) * 2.6 + (Math.floor(a * 18) % 2 ? 0.9 : -0.4);
+      if (d > lobe || (dy > 7 && Math.abs(dx) < 2 + (dy - 7) * 0.6)) continue;
+      // kurttuisuus: suonien välissä kuopat ja kohoumat
+      const va = ((a + Math.PI / 2) / 0.55) % 1, rib = Math.abs(va - 0.5);
+      const wr = Math.sin(d * 0.85 + rib * 6) + (n(x, y) - 0.5) * 1.6;
+      let k = 2 + (wr > 0.4 ? 1 : wr < -0.6 ? -1 : 0) + (dy < -8 ? 1 : 0);
+      if (d > lobe - 1.6) k -= 1;                                         // reuna tummempi
+      let c = P[Math.max(0, Math.min(5, k))];
+      if (d > lobe - 3.5 && n(x * 2, y * 2) > 0.72) c = Y;                // kellastuvia reunoja
+      if (r() < 0.03) c = P[Math.min(5, k + 2)];
+      put(x, y, c);
     }
-    for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k - 2) * 0.6; line(32, 40, 32 + Math.cos(a) * 20, 40 + Math.sin(a) * 20, V); }
+    // kämmenmäiset suonet tyvestä + sivusuonet
+    for (let k = 0; k < 7; k++) {
+      const a = -Math.PI / 2 + (k - 3) * 0.55, L = 20 - Math.abs(k - 3) * 1.2;
+      for (let t = 0; t < L; t += 0.7) {
+        const x = cx + Math.cos(a) * t, y = cy + Math.sin(a) * t;
+        put(x, y, V[t < 6 ? 1 : 0]);
+        if (t > 5 && Math.floor(t) % 4 === 0) for (let q = 1; q < 4; q++) put(x + Math.cos(a + 0.9) * q, y + Math.sin(a + 0.9) * q, V[0]);
+      }
+    }
+  });
+}
+
+// Lakan marja (32 px): kullanoranssit luumarjat, kussakin kiiltopiste ja tumma sauma. UV-pallo: yläosa
+// (v lähellä 1) vähän vaaleampi, kypsän hillan meripihkainen sävy.
+export function cloudberryTexture() {
+  const C = ['#9a4a12', '#c66a1c', '#e48c2a', '#f2a83c', '#fbc862', '#ffe6a6'].map(hex);
+  const r = rng(205);
+  return pixelArt(32, 32, (put) => {
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const cx = (x % 8) - 3.5, cy = (y % 8) - 3.5, d = Math.hypot(cx, cy);
+      let k = d > 3.6 ? 1 : d > 2.6 ? 2 : 3;
+      if (cx < -0.5 && cy < -0.5 && d < 2.2) k = 4;
+      if (Math.abs(cx + 1.5) < 0.6 && Math.abs(cy + 1.5) < 0.6) k = 5;    // kiilto
+      if (y < 8) k = Math.max(1, k - 1);                                  // alapuoli varjossa
+      if (r() < 0.04) k = Math.max(0, k - 2);
+      put(x, y, C[k]);
+    }
   });
 }
 
@@ -727,14 +764,30 @@ export function stumpTopTexture() {
   });
 }
 
-// Muurahaiskeko: ruosteenruskeita neulasia ja risuja
+// Muurahaiskeko (64 px), v2: tumma karikepohja, jonka päällä lyhyitä ruosteenruskeita ja vaaleita
+// neulasia ristiin, kaarnanpaloja ja pihkamuruja, mustia käytäväaukkoja ja pikkuruisia muurahaisia.
 export function anthillTexture() {
-  const C = ['#3c2414', '#5e3a1e', '#7c4e28', '#9a6634', '#b88048'].map(hex);
-  const r = rng(251);
+  const C = ['#22140b', '#3a2312', '#55341a', '#714622', '#8e5a2c', '#ab7238', '#c89150'].map(hex);
+  const BARK = ['#4a3c30', '#5e4e3e'].map(hex), RES = hex('#d6a24a');
+  const r = rng(251), n = pnoise(64, 64, 8, 252);
   return pixelArt(64, 64, (put, line) => {
-    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) put(x, y, C[1 + ((r() * 2) | 0)]);
-    for (let k = 0; k < 260; k++) { const x = r() * 64, y = r() * 64, a = r() * 6.28, l = 2 + r() * 3; line(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, C[r() < 0.5 ? 3 : 4]); }
-    for (let k = 0; k < 40; k++) put(r() * 64, r() * 64, C[0]);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) put(x, y, C[1 + (n(x, y) > 0.55 ? 1 : 0) + (r() < 0.3 ? 1 : 0)]);
+    for (let k = 0; k < 300; k++) {                                       // neulaset
+      const x = r() * 64, y = r() * 64, a = r() * 6.28, l = 2 + r() * 3.5;
+      const c = C[r() < 0.04 ? 6 : r() < 0.3 ? 5 : r() < 0.75 ? 4 : 3];
+      line(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, c);
+      put(x + Math.cos(a) * l + 1, y + Math.sin(a) * l, C[2]);            // varjo neulasen vieressä
+    }
+    for (let k = 0; k < 14; k++) {                                        // kaarnanpalat
+      const x = r() * 64, y = r() * 64, w = 2 + ((r() * 2) | 0);
+      for (let j = 0; j < 2; j++) for (let i = 0; i < w; i++) put(x + i, y + j, BARK[j]);
+    }
+    for (let k = 0; k < 10; k++) put(r() * 64, r() * 64, RES);              // pihkamurut
+    for (let k = 0; k < 7; k++) {                                         // käytäväaukot
+      const x = r() * 64, y = r() * 64;
+      put(x, y, C[0]); put(x + 1, y, C[0]); put(x, y + 1, C[0]); put(x + 1, y + 1, C[1]);
+    }
+    for (let k = 0; k < 9; k++) { const x = r() * 64, y = r() * 64; put(x, y, hex('#120a06')); put(x + 1, y, hex('#3a1408')); }   // muurahaiset
   });
 }
 

@@ -19,6 +19,18 @@ import { Inventory } from './inventory.js';
 
 // inventaarion ollessa auki pelaajan ohjaus on vapaa (ukko seisoo paikallaan, maailma jatkaa)
 const NULL_INPUT = { down: () => false, consume: () => false, moveX: 0, moveZ: 0, moveMag: 0 };
+const LOAD_TIPS = [
+  'Poimi maasta risuja ja pikkukiviä: niistä syntyy ensimmäinen kivikirves ja vasara.',
+  'Pikkukiviä löytyy eniten rantakivikoista, mutta niitä on siellä täällä metsissäkin.',
+  'Nuotio (B) pitää hiidet loitolla yön pimeydessä. Siihen tarvitaan viisi puuta ja kolme kiveä.',
+  'Seitakivien valopylväät näkyvät kauas. Herätä kaikki viisi seitaa.',
+  'Lakka palauttaa elinvoimaa paljon enemmän kuin mustikka. Lakkoja kasvaa soilla.',
+  'Reppu aukeaa Tab-näppäimellä. Siellä voit myös valmistaa yksinkertaisia esineitä.',
+  'Hiidet heräävät, kun yö laskeutuu. Pysy tulen lähellä.',
+  'Juokseminen kuluttaa kestävyyttä. Hengähdä välillä.',
+  'Syö marjoja (F), kun elinvoima on vähissä.',
+  'Aarnimetsän jättiläiset ovat seisseet satoja vuosia. Niiden kaatamiseen tarvitaan sitkeyttä.',
+];
 const FOOD = { mustikka: [12, 'mustikan'], lakka: [35, 'lakan'] };
 import { Post, DEFAULT_GFX } from './post.js';
 import { Grass } from './grass.js';
@@ -26,7 +38,9 @@ import { wind, windState, grassPhase, updateTrail, trail, updateTrample, trample
 import { loadTreeModels } from './models.js';
 import { Weather } from './weather.js';
 import { DevTools } from './devtools.js';
-import { Menu } from './menu.js';
+import { Menu, makeLogo } from './menu.js';
+import latausKuva from '../assets/menu/lataus_suo.webp';
+import introMp4 from '../assets/video/intro.mp4';
 import { Achievements } from './achievements.js';
 
 const SAVE_KEY = 'saraja-save-v1';
@@ -184,13 +198,85 @@ class Game {
       if (raw) { seed = /^-?\d+$/.test(raw) ? parseInt(raw, 10) | 0 : [...raw].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) | 0, 7); }
       this.setupWorld(seed, null);
     }
-    this.state = 'play';
-    this.ui.hideMenu();
-    if (this.touch) this.touch.enterFullscreen(); else this.input.requestLock();
+    if (this.touch) this.touch.enterFullscreen();
+    // uusi maailma: alkuteksti -> latausnäyttö -> herääminen; vanha maailma: suoraan latausnäyttö
+    this.state = 'intro';
+    const wake = () => { this.state = 'play'; this.input.pressed.clear(); if (!this.touch && navigator.userActivation?.isActive !== false) this.input.requestLock(); };
+    if (!cont) { this.ui.hideMenu(); this.playIntro(() => this.showLoading(false, wake)); }
+    else this.showLoading(true, wake);
     this.ui.toast(cont ? `Palaat Sarajaan. Päivä ${this.sky.day}.` : `Heräät Sarajan niityltä (siemen ${this.world.seed}). Etsi seitakivien valopylväät.`, 'myth');
     if (!cont) setTimeout(() => this.ui.toast('Kaada puita ja kerää kiviä. Nuotio (B) suojaa yöltä.'), 1500);
     this.welcomeT = 0;   // Tervetuloa-saavutus, kun peliä on pyörinyt 1,5 s (ei seinäkellolla: maailman luonti voi viedä sen ajan)
     this.save();
+  }
+
+  // Alkuvideo uuden maailman alussa (maailma latautuu taustalla). Hiiren vasen, napautus tai Esc ohittaa.
+  // Lopussa video häivytetään mustaan, hetki pimeyttä, ja maailma häivyttyy esiin kuin heräämisenä.
+  playIntro(done) {
+    const ov = document.getElementById('introvid'), v = ov.querySelector('video'), hint = ov.querySelector('.skip');
+    this.introUrl ||= URL.createObjectURL(new Blob([introMp4], { type: 'video/mp4' }));
+    hint.textContent = this.touch ? 'Ohita napauttamalla' : 'Ohita: hiiren vasen tai Esc';
+    ov.classList.remove('hidden', 'out', 'hint'); v.style.opacity = '0';
+    this.introCover = true;
+    let over = false;
+    const timers = [];
+    const finish = () => {
+      if (over) return; over = true;
+      removeEventListener('pointerdown', onPtr, true); removeEventListener('keydown', onKey, true);
+      v.style.opacity = '0'; ov.classList.remove('hint');
+      timers.forEach(clearTimeout);
+      setTimeout(() => {   // 1,4 s häivytys + hetki pimeyttä, sitten latausnäyttö pimeän päälle
+        v.pause(); done();
+        setTimeout(() => { ov.classList.add('hidden'); v.removeAttribute('src'); v.load(); }, 1200);
+      }, 2000);
+    };
+    const onPtr = (e) => { if (e.button === 0) { e.preventDefault(); e.stopPropagation(); finish(); } };
+    const onKey = (e) => { if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); } };
+    addEventListener('pointerdown', onPtr, true); addEventListener('keydown', onKey, true);
+    v.onended = finish;
+    v.src = this.introUrl; v.currentTime = 0;
+    const p = v.play();
+    if (p && p.catch) p.catch(finish);
+    timers.push(setTimeout(() => { v.style.opacity = '1'; }, 300), setTimeout(() => ov.classList.add('hint'), 2500), setTimeout(() => ov.classList.remove('hint'), 9000));
+  }
+
+  // Latausnäyttö: maailma rakentuu ja piirtyy sen alla (lohkot, varjostimet). Kun lähilohkot ovat valmiina ja vinkki
+  // on ehditty lukea, näkymä himmenee pimeäksi, hetki pimeyttä, ja maailma häivyttyy esiin.
+  showLoading(fromMenu, done) {
+    const el = document.getElementById('loadscr'), tipEl = el.querySelector('.lstip');
+    if (!this.lsInit) {
+      this.lsInit = true;
+      el.querySelector('.lsbg').style.backgroundImage = `url(${latausKuva})`;
+      // pyörivä merkki: 12 pronssista pistettä kehällä, kirkkaus hiipuu kierroksen ympäri
+      el.querySelector('.lsspin').innerHTML = Array.from({ length: 12 }, (_, i) => {
+        const a = i / 12 * Math.PI * 2, x = Math.sin(a) * 7, y = -Math.cos(a) * 7;
+        return `<rect x="${(x - 1.3).toFixed(2)}" y="${(y - 1.3).toFixed(2)}" width="3" height="3" fill="#e0b46a" opacity="${(0.15 + 0.85 * i / 11).toFixed(2)}"/>`;
+      }).join('') + '<rect x="-1.6" y="-1.6" width="3.2" height="3.2" fill="#d8ac62" transform="rotate(45)" opacity=".8"/>';
+    }
+    const lg = el.querySelector('.lslogo'); lg.innerHTML = ''; lg.append(makeLogo(innerWidth < innerHeight * 1.2 ? 0.5 : 0.3));
+    const tips = LOAD_TIPS.slice().sort(() => Math.random() - 0.5);
+    let ti = 0;
+    const showTip = () => { tipEl.innerHTML = '<b>VINKKI</b>'; tipEl.append(tips[ti++ % tips.length]); };
+    showTip();
+    const tipTimer = setInterval(() => { tipEl.classList.add('fade'); setTimeout(() => { showTip(); tipEl.classList.remove('fade'); }, 700); }, 6500);
+    el.classList.remove('out', 'dark'); void el.offsetWidth; el.classList.add('on');
+    this.introCover = true;
+    const t0 = performance.now();
+    setTimeout(() => {   // latausnäyttö on peittävä: valikko pois ja maailma piirtyy taustalla
+      if (fromMenu) this.ui.hideMenu();
+      this.introCover = false;
+      const poll = setInterval(() => {
+        const el2 = performance.now() - t0, ready = !this.world.queue.length;
+        if (!((ready && el2 > (fromMenu ? 3800 : 4500)) || el2 > 20000)) return;
+        clearInterval(poll);
+        el.classList.add('dark');                                   // logo ja kuva himmenevät pimeään
+        setTimeout(() => {
+          clearInterval(tipTimer);
+          done();
+          el.classList.add('out'); el.classList.remove('on');        // pimeys väistyy: herääminen
+        }, 1200 + 1100);
+      }, 200);
+    }, 950);
   }
 
   resume() {
@@ -317,7 +403,8 @@ class Game {
     //  - kunnon roskat (lehdet, neulaset, kaarna): harvoin, vain kovissa puuskissa
     const forest = this.sky.forest;
     if (this.state === 'play' && forest > 0.15) {
-      W.dust = (W.dust || 0) + dt * Math.max(0, W.strength - 0.12) * 28 * forest;
+      const misty = this.biome === BIOME.AARNI || this.biome === BIOME.SUO;   // vaalea pöly vain aarnimetsässä ja suolla
+      W.dust = misty ? (W.dust || 0) + dt * Math.max(0, W.strength - 0.12) * 10 * forest : 0;
       W.debris += dt * Math.max(0, W.strength - 0.45) * 14 * forest;
       const c = this.camera.position, T = this.world.terrain;
       const spawn = (sys, color, size) => {
@@ -585,7 +672,7 @@ class Game {
 
     let prompt = '';
     if (focus?.kind === 'seita') prompt = focus.target.awake ? `<b>[E]</b> Kuuntele: ${focus.target.god.name}` : `<b>[E]</b> Herätä seita: <span style="color:${hex(focus.target.god.color)}">${focus.target.god.name}</span>`;
-    else if (focus?.kind === 'pick') prompt = `<b>[E]</b> Poimi ${focus.target.type === 'lakka' ? 'lakat' : 'mustikat'}`;
+    else if (focus?.kind === 'pick') prompt = `<b>[E]</b> Poimi ${{ lakka: 'lakat', mustikka: 'mustikat', risu: 'risu', pikkukivi: 'kivi' }[focus.target.type]}`;
     else if (focus?.kind === 'chop') prompt = '<b>[Hiiri]</b> Kaada puu';
     else if (focus?.kind === 'mine') prompt = '<b>[Hiiri]</b> Louhi kiveä';
     this.ui.prompt(prompt);
@@ -634,11 +721,13 @@ class Game {
     this.saveTimer += dt;
     if (this.saveTimer > 15) { this.saveTimer = 0; this.save(); }
 
-    // Ilmassa leijuvaa siitepölyä päivällä (ei tulikärpäsiä yöllä: niitä ei esiinny Suomessa)
-    if (!this.sky.isNight && Math.random() < dt * 10) {
+    // Ilmassa leijuvaa hienoa pölyä päivällä, vain aarnimetsässä ja suolla ja hillitysti
+    // (muualla valkoiset leijuvat hiukkaset näyttivät häiritseviltä, ohje 137)
+    const misty = this.biome === BIOME.AARNI || this.biome === BIOME.SUO;
+    if (misty && !this.sky.isNight && Math.random() < dt * 3) {
       const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 14;
       const x = p.pos.x + Math.cos(a) * r, z = p.pos.z + Math.sin(a) * r, y = T.height(x, z) + 0.4 + Math.random() * 2.5;
-      if (y > 0.5) this.particles.emit(x, y, z, 1, 0xfff2c8, { speed: 0.25, up: 0.15, grav: -0.02, life: 6, spread: 0, glow: 1.4 });
+      if (y > 0.5) this.particles.emit(x, y, z, 1, 0xd8d0b4, { speed: 0.2, up: 0.1, grav: -0.02, life: 6, spread: 0, glow: 0.7 });
     }
     this.biome = T.biome(p.pos.x, p.pos.z, p.pos.y);
     // Metsän tiheys kameran ympärillä -> sumu, hämärä ja valonsäteet (sky.forest)
@@ -773,6 +862,7 @@ class Game {
     }
     this.post.focus = this.curDist;
     // päävalikon kuvat peittävät 3D-näkymän: piirretään vain harvoin (maailma latautuu taustalla, säästää akkua)
+    if (this.state === 'intro' && this.introCover) { inp.endFrame(); return; }   // video peittää: ei piirretä
     if (this.state === 'menu' && (this.menuFrame = (this.menuFrame || 0) + 1) % 30) { inp.endFrame(); return; }
     if (this.quality) {
       try { this.post.render(this.scene, this.camera, this.sky); this.renderStats = this.post.sceneTris; }

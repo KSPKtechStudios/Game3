@@ -2,6 +2,34 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.37.0] — 2026-12-14
+### Lisätty
+- Alkuvideo uuden maailman alussa:
+  - Video on nopeutettu 1,3-kertaiseksi (60 s → 46 s).
+  - Sen voi ohittaa hiiren vasemmalla, napautuksella tai Escillä.
+  - Lopuksi kuva häivytetään pimeään ennen latausnäyttöä.
+- Latausnäyttö uutta maailmaa luotaessa (alkuvideon jälkeen) ja tallennettuun maailmaan palattaessa:
+  - taustalla suomaisema, ylhäällä kivinen Saraja-logo
+  - oikeassa alakulmassa pyörivä pronssinen latausmerkki
+  - alhaalla keskellä vaihtuvia vinkkejä
+  - Kun lähiympäristö on valmis, näkymä himmenee pimeäksi, hetki pimeyttä, ja maailma häivyttyy esiin kuin herätessä.
+- Maasta poimittavat risut ja pikkukivet (E):
+  - Risuja on metsissä, niityillä ja vähän muuallakin.
+  - Pikkukiviä on kaikkialla, eniten rannoilla ja tuntureilla. Osa rantakivikoiden kivistä on irrallaan ja poimittavissa.
+  - Risu on uusi materiaali, ja pikkukivestä saa kiveä.
+- Kivikirves ja vasara tehdään nyt risuista ja kivistä (kirves 3 risua + 2 kiveä, vasara 2 risua + 3 kiveä), joten pelin pääsee aloittamaan ilman työkaluja.
+- Hahmolle toinen joutilas toiminto, tympääntyminen: kädet puuskaan, oikea jalka naputtaa päkiällä ja katse pälyilee kahdesti taivaalle. Toiminto näkyy pelissä ja repun 3D-hahmossa.
+### Muutettu
+- Lakka uusittiin Blenderissä:
+  - vihreät varret, pyöreät liuskaiset lehdet ruodeissaan
+  - meripihkanväriset nuppumaiset marjat verholehtineen
+- Muurahaiskeko uusittiin:
+  - pienempi (1–1,6 m leveä), matala kupoli, jonka reuna liukuu maahan
+  - pinnalla risuja, uusi neulastekstuuri
+- Mättäät ja keot syntyvät vain lähes tasaiselle maalle (eivät enää rinteisiin).
+- Valkoiset leijuvat hiukkaset (siitepöly ja tuulessa lentävä pöly) on poistettu muualta kuin aarnimetsästä ja suolta.
+- Valikon ja repun hover- ja klikkausäänet ovat hiljaisempia (0,13 → 0,07 ja 0,42 → 0,24).
+
 ## [0.36.1] — 2026-12-14
 ### Korjattu
 - Elinvoiman määrä (esim. 74 / 100) näkyy taas palkissa. Se poistettiin v0.36.0:ssa väärinkäsityksen takia.

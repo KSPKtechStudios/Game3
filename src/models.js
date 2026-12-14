@@ -34,6 +34,7 @@ import taimiLod from '../assets/models/taimi_lod.glb';
 import varpuGlb from '../assets/models/varpu.glb';
 import osmankaamiGlb from '../assets/models/osmankaami.glb';
 import ruokoGlb from '../assets/models/ruoko.glb';
+import risuGlb from '../assets/models/risu.glb';
 import pelaajaGlb from '../assets/models/pelaaja.glb';
 import pelaajaRpGlb from '../assets/models/pelaaja_rp.glb';
 
@@ -45,7 +46,7 @@ const GLBS = {
   mustikka: [mustikkaGlb, 'pine'], lakka: [lakkaGlb, 'pine'],
   kelo: [keloGlb, 'solid'], kanto: [kantoGlb, 'solid'], lahopuu: [lahopuuGlb, 'solid'], juurakko: [juurakkoGlb, 'solid'], keko: [kekoGlb, 'solid'],
   sienet: [sienetGlb, 'solid'], matas: [matasGlb, 'solid'], kataja: [katajaGlb, 'pine'], pensas: [pensasGlb, 'pine'],
-  suomanty: [suomantyGlb, 'pine'], suomanty_lod: [suomantyLod, 'pine'], tupas: [tupasGlb, 'pine'], taimi: [taimiGlb, 'spruce'], taimi_lod: [taimiLod, 'spruce'], varpu: [varpuGlb, 'pine'], osmankaami: [osmankaamiGlb, 'pine'], ruoko: [ruokoGlb, 'pine'],
+  suomanty: [suomantyGlb, 'pine'], suomanty_lod: [suomantyLod, 'pine'], tupas: [tupasGlb, 'pine'], taimi: [taimiGlb, 'spruce'], taimi_lod: [taimiLod, 'spruce'], varpu: [varpuGlb, 'pine'], osmankaami: [osmankaamiGlb, 'pine'], ruoko: [ruokoGlb, 'pine'], risu: [risuGlb, 'solid'],
   kuusi_lod: [kuusiLod, 'spruce'], aarnikuusi_lod: [aarnikuusiLod, 'spruce'], manty_lod: [mantyLod, 'pine'], honka_lod: [honkaLod, 'pine'],
 };
 
@@ -328,6 +329,11 @@ export function makeShoreStones(seed = 0) {
     }));
   }
   return mergeGeometries(parts);
+}
+
+// Poimittava pikkukivi: yksi veden ja jään pyöristämä litteähkö kivi (noin 0,2 m), osin maahan painunut
+export function makePebble() {
+  return prep(new THREE.IcosahedronGeometry(0.1, 1), 0xd0ccc4, { ty: 0.035, sy: 0.6, sx: 1.3, jitter: 0.022, seed: 531, vary: 0.06, planar: 2.2 });
 }
 
 // Varvikko: lehvästö (ryhmä 0) + marjat (ryhmä 1)

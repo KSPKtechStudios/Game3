@@ -314,12 +314,14 @@ export function makeVegetationMaterials() {
     cattailLeaf: windify(lam({ map: TX.cattailLeafTexture(), side: THREE.DoubleSide }), 0.12, 0.012, 'cattaill', 1.0),
     // marjat kallistuvat samoin kuin varpujen lehdet (muuten marjat jäävät leijumaan, kun varpu väistää)
     berryBlue: windify(lam({ color: 0x2c3c9a }), 0.12, 0, 'berryb', 0.6),
-    berryOrange: windify(lam({ color: 0xf0962a }), 0.05, 0, 'berryo'),
+    berryOrange: windify(lam({ map: TX.cloudberryTexture() }), 0.05, 0, 'berryo'),
+    cloudberryStem: windify(lam({ color: 0x6a6a34 }), 0.05, 0, 'cloudbs'),   // sama huojunta kuin marjalla
     keloBark: lam({ map: TX.keloBarkTexture() }),
     naava: windify(lam({ map: TX.naavaTexture(), alphaTest: 0.45, side: THREE.DoubleSide }), TREE_SWAY, 0.06, 'naava'),
     stumpTop: lam({ map: TX.stumpTopTexture() }),
     soil: lam({ map: TX.terrainSoilTexture(), color: 0x8a6a4a }),
     anthill: lam({ map: TX.anthillTexture() }),
+    anthillTwig: lam({ color: 0x5a4434 }),
     mushStem: lam({ color: 0xeee6d2 }),
     mushCap: lam({ map: TX.mushroomCapTexture() }),
     moss: lam({ map: TX.mossTexture() }),
