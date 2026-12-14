@@ -2004,3 +2004,6 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - Risun `pick` on `['puu', 1]`. Esine `risu`, sen ikoni ja lore-nimi poistettiin, ja reseptit palasivat puuhun.
 - `Inventory.load` muuttaa tallennuksen `risu`-paikat puuksi.
 
+## 2026-12-14 — Latausnäytön logo alemmas (v0.37.2, ohje 143)
+
+- `#loadscr .lslogo` `top` 4vh → 11vh. Logo on nyt pilvien kohdalla, eikä se peitä puiden latvoja.

@@ -368,3 +368,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      latausikoni ja alhaalla keskellä on latausnäytön vinkkejä.
 142. Saraja-logo saa olla latauskuvassa paljon suurempi, nyt se on pieni kuin kärpäsen paska. Risusta saa
      muuten vain puuta; erillistä risu-esinettä ei tarvita.
+143. Vähän alemmaksi logoa (latausnäytössä).

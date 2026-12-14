@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.37.2] — 2026-12-14
+### Muutettu
+- Latausnäytön logo on alempana (yläreunasta 11 % ruudun korkeudesta, ennen 4 %).
+
 ## [0.37.1] — 2026-12-14
 ### Muutettu
 - Latausnäytön Saraja-logo on noin kaksi kertaa suurempi (noin 60 % ruudun leveydestä).
