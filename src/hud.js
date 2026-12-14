@@ -173,21 +173,6 @@ function iconPainter(key) {
     const c = shade(base, n[0], n[1], n[2], 0.12, 14);
     return [...c, edge((d - 1) * 4.6, e)];
   };
-  if (key === 'risu') return (u, v, e) => {
-    // kuiva oksa vinottain, kaksi sivuhaaraa; harmaanruskea kaarna, jäkäläläiskiä, katkennut vaalea tyvipää
-    const parts = [[2.6, 13.6, 13.6, 2.8, 1.05, 0.55], [7.6, 8.6, 12.4, 11.2, 0.6, 0.3], [5.4, 10.8, 4.2, 5.4, 0.55, 0.3], [10.6, 5.8, 13.4, 7.0, 0.4, 0.25]];
-    for (const [ax, ay, bx, by, r0, r1] of parts) {
-      const T = tube(u, v, ax, ay, bx, by, r0, r1);
-      if (T.d >= e) continue;
-      const g = fbm(T.a * 0.7 + ax, T.q * 2.2, 3);
-      let base = mixc([62, 48, 36], [132, 112, 90], 0.3 + g * 0.6);
-      if (fbm(u * 1.1 + 9, v * 1.1, 2) > 0.7) base = mixc(base, [150, 156, 116], 0.45);   // jäkälä
-      if (ax === 2.6 && T.t < 0.06) base = [196, 168, 122];                               // katkeama
-      const c = shade(base, T.nx * T.q, T.ny * T.q, Math.sqrt(Math.max(0, 1 - T.q * T.q)), 0.1, 10, 0.42);
-      return [...c, edge(T.d, e)];
-    }
-    return null;
-  };
   if (key === 'mustikka') return (u, v, e) => {
     const berries = [[8.6, 6.6, 2.7], [5.4, 10.2, 3.1], [10.7, 10.8, 3.0]];
     let best = null;

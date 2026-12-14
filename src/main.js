@@ -20,7 +20,7 @@ import { Inventory } from './inventory.js';
 // inventaarion ollessa auki pelaajan ohjaus on vapaa (ukko seisoo paikallaan, maailma jatkaa)
 const NULL_INPUT = { down: () => false, consume: () => false, moveX: 0, moveZ: 0, moveMag: 0 };
 const LOAD_TIPS = [
-  'Poimi maasta risuja ja pikkukiviä: niistä syntyy ensimmäinen kivikirves ja vasara.',
+  'Poimi maasta risuja ja pikkukiviä: niistä saa puuta ja kiveä ensimmäiseen kivikirveeseen ja vasaraan.',
   'Pikkukiviä löytyy eniten rantakivikoista, mutta niitä on siellä täällä metsissäkin.',
   'Nuotio (B) pitää hiidet loitolla yön pimeydessä. Siihen tarvitaan viisi puuta ja kolme kiveä.',
   'Seitakivien valopylväät näkyvät kauas. Herätä kaikki viisi seitaa.',
@@ -253,7 +253,7 @@ class Game {
         return `<rect x="${(x - 1.3).toFixed(2)}" y="${(y - 1.3).toFixed(2)}" width="3" height="3" fill="#e0b46a" opacity="${(0.15 + 0.85 * i / 11).toFixed(2)}"/>`;
       }).join('') + '<rect x="-1.6" y="-1.6" width="3.2" height="3.2" fill="#d8ac62" transform="rotate(45)" opacity=".8"/>';
     }
-    const lg = el.querySelector('.lslogo'); lg.innerHTML = ''; lg.append(makeLogo(innerWidth < innerHeight * 1.2 ? 0.5 : 0.3));
+    const lg = el.querySelector('.lslogo'); lg.innerHTML = ''; lg.append(makeLogo(0.62, 3.2));
     const tips = LOAD_TIPS.slice().sort(() => Math.random() - 0.5);
     let ti = 0;
     const showTip = () => { tipEl.innerHTML = '<b>VINKKI</b>'; tipEl.append(tips[ti++ % tips.length]); };

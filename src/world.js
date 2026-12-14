@@ -26,7 +26,7 @@ export const TYPES = {
   kivi: { geo: 'rock', mats: ['rock'], r: 0.85, hp: 4, drop: ['kivi', 2], rock: true },
   mustikka: { geo: 'bush', mats: ['berryBlue', 'blueberryLeaves'], r: 0, pick: ['mustikka', 3] },
   // Maasta poimittavat: risut ja pikkukivet (pelin alku: niistä ensimmäinen kirves ja vasara)
-  risu: { geo: 'risu', mats: ['keloBark'], r: 0, sink: 0.005, pick: ['risu', 1] },
+  risu: { geo: 'risu', mats: ['keloBark'], r: 0, sink: 0.005, pick: ['puu', 1] },
   pikkukivi: { geo: 'pebble', mats: ['shoreRock'], r: 0, sink: 0.02, pick: ['kivi', 1] },
   lakka: { geo: 'lakka', mats: ['cloudberryStem', 'cloudberryLeaves', 'berryOrange'], r: 0, pick: ['lakka', 2] },
   // Aarnimetsän elämää (Blender-mallit)

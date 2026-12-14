@@ -2,6 +2,11 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.37.1] — 2026-12-14
+### Muutettu
+- Latausnäytön Saraja-logo on noin kaksi kertaa suurempi (noin 60 % ruudun leveydestä).
+- Risusta saa nyt puuta. Erillinen risu-esine on poistettu, ja kivikirves ja vasara tehdään taas puusta ja kivestä (3 + 2 ja 2 + 3). Vanhan tallennuksen risut muuttuvat puuksi.
+
 ## [0.37.0] — 2026-12-14
 ### Lisätty
 - Alkuvideo uuden maailman alussa:

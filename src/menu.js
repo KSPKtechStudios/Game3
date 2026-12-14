@@ -130,10 +130,10 @@ const BIRD = [
   'M122 228C126 218 136 211 150 211C163 211 173 218 177 230L176 266C176 271 172 273 167 273',
 ];
 // Latausnäytön kivilogo (sama kuin päävalikossa), noin frac näytön leveydestä
-export function makeLogo(frac = 0.34) {
+export function makeLogo(frac = 0.34, aspect = 1.8) {
   const px = pxDev() / (window.devicePixelRatio || 1);
   const probe = textMask('SARAJA', 40, 0.04);
-  const tSize = Math.max(20, Math.min(96, Math.round(40 * (Math.min(innerWidth, innerHeight * 1.8) * frac / px) / probe.W)));
+  const tSize = Math.max(20, Math.min(260, Math.round(40 * (Math.min(innerWidth, innerHeight * aspect) * frac / px) / probe.W)));
   return place(stoneText('Saraja', tSize));
 }
 

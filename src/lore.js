@@ -34,4 +34,4 @@ export const GODS = [
   },
 ];
 
-export const ITEM_NAMES = { puu: 'puuta', kivi: 'kiveä', risu: 'risuja', mustikka: 'mustikkaa', lakka: 'lakkaa' };
+export const ITEM_NAMES = { puu: 'puuta', kivi: 'kiveä', mustikka: 'mustikkaa', lakka: 'lakkaa' };

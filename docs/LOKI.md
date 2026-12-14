@@ -1996,3 +1996,11 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Valmis, kun lohkojono `world.queue` on tyhjä ja aikaa on kulunut vähintään 3,8 s (jatka) tai 4,5 s (uusi). Yläraja on 20 s.
   - Maailma piirtyy latausnäytön alla, joten varjostimet kääntyvät valmiiksi.
 
+## 2026-12-14 — Isompi logo latausnäyttöön, risusta puuta (v0.37.1, ohje 142)
+
+- `makeLogo(frac, aspect)`:
+  - Latausnäytöllä `frac` 0,62 ja `aspect` 3,2. Leveyttä rajoittaa siis lähinnä ruudun leveys, myös vaakapuhelimessa.
+  - Kirjainkoon yläraja nostettiin 96:sta 260:een.
+- Risun `pick` on `['puu', 1]`. Esine `risu`, sen ikoni ja lore-nimi poistettiin, ja reseptit palasivat puuhun.
+- `Inventory.load` muuttaa tallennuksen `risu`-paikat puuksi.
+

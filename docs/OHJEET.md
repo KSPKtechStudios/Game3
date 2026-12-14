@@ -366,3 +366,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 141. (Kuva liitteenä.) Kuva on latausnäyttö, joka tulee alkutekstien jälkeen uutta maailmaa luodessa;
      vanhaan maailmaan mentäessä tulee vain se. Ylhäällä on Saraja-pelin logo, nurkassa pyörii
      latausikoni ja alhaalla keskellä on latausnäytön vinkkejä.
+142. Saraja-logo saa olla latauskuvassa paljon suurempi, nyt se on pieni kuin kärpäsen paska. Risusta saa
+     muuten vain puuta; erillistä risu-esinettä ei tarvita.
