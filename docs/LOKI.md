@@ -2079,3 +2079,10 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   Paikallaan animaatio pysäytetään alkuasentoon (kyyristynyt), nyhtäessä aika heiluu 0–0,08 s. Malli: `node`-vapaa Blender-muunnos `tools/blender/convert_rabbit.py`.
 - Aallot: amplitudi 0.45+2.4w, nopeus 0.55, hajonta 1.3, heijastuksen vääristymä 0.32 (kuten ennen v0.40), suunta `waveDir` kiinteä.
 - Vadelma: marjat 11 pientä palloa per marja, 70 % todennäköisyys kahdessa kohdassa vesaa; 3 212 kolmiota.
+
+## 2026-12-14 — Märkyys, potku, kyykky, lyöntikäännös (v0.43.0)
+- Märkyys: `player.wetT` (s), tilavaikutukset `ui.effects()` -> `#effects` (vasen yläkulma, pikselikuvakkeet `fxIcon` ui.js:ssä).
+  Kiilto: pelaajan RP-materiaalit MeshPhong (specular 0 = sama kuin Lambert), märkänä specular 0..0,32.
+  Kylmyysjärjestelmää pelissä ei vielä ole: märkyys hidastaa vain kestävyyden palautumista (15 %).
+- Uinnin potku: `applyPose` jalalle 4. arvo = reiden loitonnus rintakehän akselin ympäri (SW_LAB), jalkaterän koukistus SW_FLEX.
+- Kyykky: `still` sietää onGround-värinää (airT < 0,25 ja hs < 0,3). Testi simuloidulla ajalla (player.update 1/60 s) -> kneelW 1, oikea polvi alas.

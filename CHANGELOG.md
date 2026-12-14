@@ -2,6 +2,18 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.43.0] — 2026-12-14
+### Lisätty
+- Märkyys: vedessä (uiden tai syvällä kahlaten) pelaaja kastuu 3 minuutiksi. Vasempaan ylänurkkaan tulee tilavaikutus "Märkä" pikselitaiteisella sinisellä pisaralla ja jäljellä olevalla ajalla (myös nuotion lämpö näkyy siellä liekkikuvakkeella). Märkänä kestävyys palautuu 15 % hitaammin, nuotiolla kuivuu viisi kertaa nopeammin. Hahmosta valuu pisaroita (tiheämmin heti vedestä noustua) ja iho ja vaatteet kiiltävät (kiilto hiipuu kuivuessa).
+- Vedestä noustessa hahmo pudistaa päätään nopeasti (vedet tukasta) ja pyyhkäisee kasvojaan kädellä.
+### Muutettu
+- Rintauinnin potku: palautuksessa polvet koukistuvat ja erkanevat (reidet kääntyvät sivulle, lonkka koukistuu vain vähän), jalkaterät koukistuvat, ja potkussa jalat kaartuvat ulos ja taakse ja puristuvat yhteen. Ennen reidet heilahtivat vain eteen-taakse, mikä näytti askelilta. Mitattu: polvien väli 0,23 m liu'ussa, 0,48 m palautuksessa, jalkaterät 0,73 m potkun leveimmässä kohdassa.
+- Lyönti toiseen suuntaan: hahmo pyörähtää ensin pehmeästi kiihtyen ja hidastaen (enintään 13 rad/s), ja lyönnin nosto alkaa vasta, kun suunta on lähellä. Ei hetkellistä kääntymistä.
+- Raapiminen pieni ja siisti (ennen käsi heilui rajusti).
+- Joutilaat liikkeet häivytetään 0,4 s:ssa, kun lähdetään liikkeelle (ennen kädet hyppäsivät puuskasta sivuille hetkessä).
+- Kyykky: hahmo laskeutuu paikallaan aina oikealle polvelleen. Ennen paikallaanolon ajastin nollautui maahan tarttumisen värinästä, polvelle ei laskeuduttu, ja hahmo jäi siihen askeleeseen, jossa pysähtyi (alempi jalka vaihteli). Tarkistettu viidellä eri pysähdyksellä.
+- Hiipiminen hitaampaa ja rauhallisempaa: 1,0 m/s ja pidempi askel (noin 1,7 askelta/s, ennen 2,5).
+
 ## [0.42.1] — 2026-12-14
 ### Lisätty
 - Valmistus-painikkeessa kuuluu kaksi päällekkäistä ääntä (rasahdus ja sahaus, 2 s, sama kesto kuin valmistuksella), hiljennettyinä noin -24 dBFS:n huippuihin (lähteet -10/-11 dBFS). Vanha kirvesääni valmistuksen lopussa poistettu, jotta äänet eivät kasaannu.
