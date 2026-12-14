@@ -43,6 +43,7 @@ export class DevTools {
         <div class="row">${BIOMES.map(([n, b]) => `<button data-b="${b}">${n}</button>`).join('')}</div>
         <div class="row"><button id="dv-spawn">Aloituspaikka</button><button id="dv-seita">Lähin seita</button><button id="dv-awake">Herätä seidat</button></div>
         <div class="row"><button id="dv-hiisi">Kutsu hiisi</button><button id="dv-clear">Poista hiidet</button></div>
+        <div class="row"><button id="dv-hirvi">Kutsu hirvi</button><button id="dv-peura">Kutsu peuroja</button><button id="dv-noanim">Poista eläimet</button></div>
       </section>`;
     document.body.appendChild(el);
     this.el = el;
@@ -78,6 +79,17 @@ export class DevTools {
       if (h) { h.pos.x = p.x + Math.sin(game.player.facing) * 10; h.pos.z = p.z + Math.cos(game.player.facing) * 10; }
     };
     $('dv-clear').onclick = () => game.hiisi.clearAll();
+    // eläimet 18 m pelaajan eteen (myös niitylle, vaikka ne muuten elävät vain metsissä)
+    const animal = (kind) => {
+      const p = game.player, x = p.pos.x + Math.sin(p.facing) * 18, z = p.pos.z + Math.cos(p.facing) * 18;
+      const A = game.animals, ok = A.okSpot;
+      A.okSpot = (qx, qz) => game.world.terrain.height(qx, qz) > 0.6;
+      A.spawnHerd(kind, x, z);
+      A.okSpot = ok;
+    };
+    $('dv-hirvi').onclick = () => animal('hirvi');
+    $('dv-peura').onclick = () => animal('peura');
+    $('dv-noanim').onclick = () => game.animals.clear();
     el.addEventListener('mousedown', (e) => e.stopPropagation());
   }
 

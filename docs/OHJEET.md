@@ -268,3 +268,10 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 114. (Liitteenä kuva: Väinämöinen kallion laella katsomassa taivaalle loistavaa ristiä järven yllä.) Menuun.
      Vielä yksi juttu: päävalikon kuvat saisivat mennä aina satunnaisessa järjestyksessä, niin ettei koskaan
      tiedä, mikä on tällä kertaa ensimmäisenä.
+115. Koska olet tehnyt nuo, mennään sen verran asioiden edelle, että tehdään jo valmiiksi pari eläintäkin.
+     Ne esiintyvät metsäbiomeissa (koska joskus myöhemmin poistetaan tuo niitty, spoileri alert), ja ne ovat
+     hirvi ja peura. Niiden 3D-mallien pitäisi olla suhteellisen laadukkaat, ja tekstuurien siistit ja
+     pikselitaidehenkiset, eli koeta Blenderillä työstää ne siistiksi. Kun pelaaja menee tarpeeksi lähelle ja
+     katsoo eläintä, sen päälle tulee kyltti, jossa lukee eläimen nimi. Jos eläin havaitsee pelaajan, nimen alle
+     tulee silmän symboli, joka kertoo, että sinut on nähty. Hiipimällä pääsee lähemmäksi ilman, että eläimet
+     säikähtävät.

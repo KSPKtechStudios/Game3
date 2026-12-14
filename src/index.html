@@ -140,6 +140,19 @@
 
   /* HUD */
   #hud { position:fixed; inset:0; pointer-events:none; z-index:10; }
+  /* eläimen nimi ja havaintosilmä */
+  #animal-label { position:absolute; left:0; top:0; opacity:0; transition:opacity .3s; text-align:center; pointer-events:none; will-change:transform; }
+  #animal-label.on { opacity:1; }
+  #animal-label .al-name { font-family:var(--cinzel); font-weight:600; font-size:15px; letter-spacing:.16em; text-transform:uppercase; color:#efe4c8;
+    text-shadow:0 1px 2px #000, 0 0 8px rgba(0,0,0,.75); white-space:nowrap; }
+  #animal-label .al-eye { display:block; margin:3px auto 0; opacity:0; transform:scale(.6); transition:opacity .25s, transform .25s; filter:drop-shadow(0 1px 2px rgba(0,0,0,.9)); }
+  #animal-label.sus .al-eye { opacity:.8; transform:scale(.85); }
+  #animal-label.seen .al-eye { opacity:1; transform:scale(1); animation:al-pulse 1.4s ease-in-out infinite; }
+  #animal-label .al-lid { fill:#efe4c8; stroke:#1d140d; stroke-width:1.6; }
+  #animal-label .al-iris { fill:#8a6a3a; } #animal-label .al-pupil { fill:#140d08; }
+  #animal-label .al-half { fill:#3b2c1f; stroke:#1d140d; stroke-width:1.4; }
+  #animal-label.seen .al-half { display:none; } #animal-label.seen .al-iris { fill:#e0682c; }
+  @keyframes al-pulse { 50% { filter:drop-shadow(0 0 5px rgba(255,120,60,.9)) drop-shadow(0 1px 2px #000); } }
   #bars { position:absolute; left:18px; bottom:18px; padding:10px 12px; width:260px; }
   .bar { position:relative; height:16px; background:#1a1210; border:2px solid #050403; margin:5px 0; }
   .bar > div { height:100%; }
@@ -293,7 +306,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.30.27</div>
+  <div class="ver">versio 0.31.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">

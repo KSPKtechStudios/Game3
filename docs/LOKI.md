@@ -1631,3 +1631,47 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
     jättää kanteleensa kansalle.
   - Diat sekoitetaan pakaksi (Fisher–Yates). Ensimmäinen kuva on satunnainen, ja jokainen nähdään kerran
     kierroksessa. Uusi kierros ei ala samalla kuvalla, johon edellinen päättyi.
+
+## 2026-12-14 — Eläimet: hirvi ja peura (v0.31.0, ohje 115)
+- **Lajivalinta.** "Peura" toteutettiin **metsäpeurana** (Rangifer tarandus fennicus). Se on Suomen alkuperäinen
+  metsäpeura, sopii muinaiseen Suomeen ja kuuluu kansanrunouteen, toisin kuin myöhemmin tuodut valkohäntäpeurat.
+  Ulkonäössä on haarautuvat sarvet ja kulmapiikin lapio, vaalea kaula ja harja, valkoinen peräpeili sekä sorkkanauhat.
+- **Mallinnus (Blender 5.3, bpy, `tools/blender/make_animals.py`).**
+  - Vartalo tehtiin skin-modifierilla solmuverkosta, jossa jokaisella solmulla on oma leveys ja korkeus. Sen
+    päälle tulivat subsurf 2 ja decimate 0,45. Polygoneja on hirvellä noin 3800 ja peuralla noin 2700.
+  - Hirven lapiosarvi on parametrinen kupera pinta (solidify), jossa on tylpät reunapiikit. Peuran sarvi on
+    kaareva runko, neljä piikkiä ja litteä kulmalapio.
+  - Luuranko: lantio, selkä, rinta, kaula ×2, pää, häntä, korvat ja jokaisessa jalassa neljä luuta.
+  - Blenderin heat-painotus epäonnistui (90 % vertekseistä jäi ilman painoja), joten tilalle kirjoitettiin oma
+    etäisyyspainotus: janaetäisyys luun paksuudella jaettuna, potenssi −4 ja kolme lähintä luuta. Korvat ja
+    sarvet painotettiin jäykiksi.
+  - Tekstuuri (256 px) maalattiin numpylla tekselikohtaisesta 3D-paikka- ja normaalikartasta. Käytössä ovat
+    aluesäännöt (kyttyrä, sukat, kuono, peräpeili jne.), virtaava karvakohina ja rajattu paletti.
+    Suodatuksena Nearest, jotta jälki pysyy pikselitaiteena.
+- **Animaatio (`src/animals.js`).**
+  - Askellus on proseduraalinen: kolme askellajia vaiheineen (käynti, ravi, laukka), jotka sekoitetaan nopeuden
+    mukaan. Jokaiselle jalalle lasketaan olka- tai lonkkakulma, polvi tai kinner ja sorkka.
+  - Päälle tulevat keinunta, selän jousto laukassa, laidunnus (pää maahan), korvien värähtely ja kuulostelu sekä
+    häntä pystyyn paossa.
+  - Tarkistettiin erillisellä katselimella sivukuvasarjoina: hirven käynti 1,25 m/s ja ravi 5,5 m/s, peuran
+    laukka 10 m/s.
+- **Havaitseminen.**
+  - Kuuloetäisyys riippuu pelaajan nopeudesta: juoksu (yli 5 m/s) 42 m, kävely (yli 2,6 m/s) 30 m, hidas liike
+    19 m, hiipiminen 6 m ja paikallaan hiipiminen 2,5 m.
+  - Näkö on 2,1 radiaanin kartio pään suuntaan. Laidunnus heikentää sitä 45 % ja yö 45 %, ja hiipiminen kertoo
+    sen 0,42:lla (paikallaan 0,28).
+  - Tietoisuus (0–1,2) kasvaa sitä nopeammin, mitä lähempänä pelaaja on, ja ylittäessään 1 eläin on "nähnyt"
+    pelaajan. Lähellä oleva lauman jäsen hälyttää muut.
+  - Simulaatiossa pelaaja lähestyi laiduntavaa eläintä 60 m:stä:
+
+    | Tapa | Hirvi edestä | Hirvi takaa | Peura edestä | Peura takaa |
+    |---|---|---|---|---|
+    | Juoksu | 23 m | 23 m | 31 m | 31 m |
+    | Kävely | 19 m | 19 m | 26 m | 25 m |
+    | Hiipiminen | 6,4 m | 2,7 m | 8,0 m | 4,0 m |
+- **Esiintyminen.**
+  - Eläimiä syntyy vain havu- ja aarnimetsään, ei aloitusalueelle eikä veteen. Ne syntyvät 70–130 m:n päähän
+    2,5 s välein, ja niitä on enintään 9. Yli 200 m:n päässä olevat poistetaan.
+  - Eläimet väistävät vettä ja jyrkänteitä, kiertävät kiviä ja tönivät pelaajaa.
+- **Kehittäjävalikko.** F2 → "Kutsu hirvi", "Kutsu peuroja" ja "Poista eläimet". Kutsutut eläimet ilmestyvät
+  18 m pelaajan eteen biomista riippumatta.

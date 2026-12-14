@@ -2,6 +2,18 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.31.0] — 2026-12-14
+### Lisätty
+- Eläimet: hirvi ja metsäpeura. Ne elävät vain metsäbiomeissa (havumetsä ja aarnimetsä). Hirvet kulkevat yksin, peurat 2–4 eläimen laumoissa.
+- Mallit on tehty Blenderillä skriptistä (`tools/blender/make_animals.py`). Niissä on luuranko ja käsin maalatun näköiset pikselitekstuurit.
+  - Hirvellä on lapiosarvet, kyttyrä, kaulaparta ja vaaleat "sukat".
+  - Peuralla on haarasarvet, vaalea kaula ja harja, valkoinen peräpeili sekä valkoiset nauhat sorkkien yllä.
+- Eläimet laiduntavat, katselevat ympärilleen ja vaeltavat. Ne kävelevät, ravaavat (hirvi) ja laukkaavat (peura), ja niiden askellus on laskettu proseduraalisesti.
+- Lähellä katsottuna eläimen päälle ilmestyy nimikyltti. Kun eläin alkaa epäillä, nimen alle tulee puoliksi avoin silmä. Kun se on havainnut pelaajan, silmä aukeaa oranssina ja hehkuu.
+- Havaitseminen perustuu kuuloon ja näkökenttään: juoksu kuuluu kauas, laiduntava eläin näkee huonommin, ja yöllä näkyvyys heikkenee. Säikähtänyt eläin pakenee, ja peuralauma pakenee yhdessä.
+- Hiipimällä pääsee lähelle: kävellen eläin huomaa pelaajan 19–25 m:n päästä, hiipien edestä 6–8 m:n ja takaa 3–4 m:n päästä.
+- Kehittäjävalikkoon (F2) painikkeet "Kutsu hirvi", "Kutsu peuroja" ja "Poista eläimet".
+
 ## [0.30.27] — 2026-12-13
 ### Lisätty
 - Hiipiessä paikallaan ukko laskeutuu toisen polven varaan: takapolvi maassa varpaat koukussa, etujalka edessä jalkaterä maassa, kyynärvarsi etupolven päällä ja katse eteen. Liikkeelle lähtiessä hän nousee nopeasti takaisin vaanimaan.

@@ -4,6 +4,7 @@ import { World, TYPES } from './world.js';
 import { WATER_LEVEL, BIOME_NAMES, BIOME } from './terrain.js';
 import { Player } from './player.js';
 import { HiisiManager } from './hiisi.js';
+import { AnimalManager, loadAnimalModels } from './animals.js';
 import { Sky } from './sky.js';
 import { Particles } from './particles.js';
 import { Gore } from './gore.js';
@@ -134,6 +135,7 @@ class Game {
     this.grass = new Grass(this.scene, this.world);
     this.world.water.visible = !this.quality; // korkealla laadulla vesi piirretään jälkikäsittelyssä (SSR)
     this.hiisi = new HiisiManager(this.scene, this.world, this.particles, this.sfx);
+    this.animals = new AnimalManager(this.scene, this.world);
     this.campfires = new Campfires(this.scene, this.world, this.particles);
     this.inv = { puu: 0, kivi: 0, mustikka: 0, lakka: 0 };
     this.blessed = new Set();
@@ -469,6 +471,7 @@ class Game {
     const p = this.player, inp = this.input, T = this.world.terrain;
     p.update(dt, inp, this.camYaw, this);
     this.hiisi.update(dt, p, this.sky.isNight, this.campfires.list, this);
+    this.animals.update(dt, p, this.camera, this);
 
     const focus = this.findFocus();
     if (inp.consume('KeyE')) this.interact(focus);
@@ -608,6 +611,7 @@ class Game {
     cam.set(tx + ox * this.curDist, ty + oy * this.curDist, tz + oz * this.curDist);
     cam.y = Math.max(cam.y, Math.max(T.height(cam.x, cam.z), WATER_LEVEL) + 0.35);
     this.camera.lookAt(tx, ty, tz);
+    if (this.camHook) this.camHook(this.camera);   // testit ja kehitystyökalut: vapaa kamera
   }
 
   loop() {
@@ -628,7 +632,7 @@ class Game {
     if (this.player) updateTrample(this.player.pos.x, this.player.pos.z, this.paused ? 0 : dt, this.player.onGround || this.player.swimming);
     const playing = this.state === 'play' && !this.paused;
     if (playing) this.updateGame(dt);
-    else if (this.state === 'dead') { this.player.ragdollTick(dt, this); this.hiisi.update(dt, this.player, this.sky.isNight, this.campfires.list, this); }
+    else if (this.state === 'dead') { this.player.ragdollTick(dt, this); this.hiisi.update(dt, this.player, this.sky.isNight, this.campfires.list, this); this.animals.update(dt, this.player, this.camera, this); }
     this.sky.fogMul = this.dev.fogMul;
     this.sky.update(this.paused ? 0 : dt * this.dev.timeScale, this.player.pos, this.camera);
     this.weather.update(this.paused ? 0 : dt, this.sky, this.camera.position, windState.value);
@@ -683,5 +687,8 @@ const origError = console.error.bind(console);
 console.error = (...a) => { origError(...a); reportError(a.map((x) => (x && x.message) || String(x)).join(' ').slice(0, 400)); };
 
 // Puumallit (Blender -> GLB) puretaan ennen maailman luontia
-loadTreeModels().catch((e) => console.error('Puumallien lataus epäonnistui, käytetään varamalleja', e))
+Promise.all([
+  loadTreeModels().catch((e) => console.error('Puumallien lataus epäonnistui, käytetään varamalleja', e)),
+  loadAnimalModels().catch((e) => console.error('Eläinmallien lataus epäonnistui', e)),
+])
   .finally(() => { window.__saraja = new Game(); });
