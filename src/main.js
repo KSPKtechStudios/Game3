@@ -209,39 +209,66 @@ class Game {
     else if (this.state === 'play' && !this.paused && !this.input.noLock) this.input.requestLock();
   }
 
-  // Inventaarion hahmoesikatselu: pelaajan oma malli piirretään omalla kameralla ja valoilla (kerros 5) vuodan
-  // aukkoon pääkuvan päälle. Muu maailma ei ole kerroksella 5, joten tausta jää tyhjäksi.
+  // Inventaarion näkymä: maailma himmennetään WebGL:ssä (taustahehku hahmon takana ja varjo jalkoihin), ja
+  // pelaajan oma malli piirretään keskelle omalla kameralla ja valoilla (kerros 5) himmennyksen päälle.
   renderPreview() {
-    const r = this.ui.invui.holeRect(), m = this.player?.model;
-    if (!r || !m || r.width < 4) return;
-    const R = this.renderer, pv = this.pv ||= (() => {
-      const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 30);
+    const iu = this.ui.invui, m = this.player?.model;
+    const R = this.renderer, cr = R.domElement.getBoundingClientRect();
+    const pv = this.pv ||= (() => {
+      const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 30);
       cam.layers.set(5);
       const rig = new THREE.Group();
-      const key = new THREE.DirectionalLight(0xffe4c4, 5.2), fill = new THREE.DirectionalLight(0xa8bcd8, 2.0), rim = new THREE.DirectionalLight(0xffd29a, 3.2);
-      const hemi = new THREE.HemisphereLight(0xd8e0e8, 0x5a4632, 2.2);
-      key.position.set(-2.2, 3.2, 3); fill.position.set(3, 1.2, 2); rim.position.set(1.5, 2.5, -3.5);
+      const key = new THREE.DirectionalLight(0xffd8b0, 4.6), fill = new THREE.DirectionalLight(0x9fb2cc, 1.4), rim = new THREE.DirectionalLight(0xffb070, 4.0);
+      const hemi = new THREE.HemisphereLight(0xd0d4d8, 0x4a3626, 1.6);
+      key.position.set(-2.4, 3.2, 2.6); fill.position.set(3, 1.2, 2); rim.position.set(1.8, 2.2, -3.5);
       for (const l of [key, fill, rim, hemi]) { l.layers.set(5); rig.add(l); if (l.target) rig.add(l.target); }
-      return { cam, rig, col: new THREE.Color() };
+      const dim = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+        transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+        uniforms: { rect: { value: new THREE.Vector4() }, res: { value: new THREE.Vector2() }, show: { value: 1 } },
+        vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: `uniform vec4 rect; uniform vec2 res; uniform float show;
+          void main(){
+            vec2 p = gl_FragCoord.xy / res, q = (p - 0.5) * vec2(res.x / res.y, 1.0);
+            float a = 0.66 + 0.26 * smoothstep(0.3, 1.0, length(q));
+            vec3 col = vec3(0.012, 0.009, 0.007);
+            vec2 c = vec2((rect.x + rect.z) * 0.5, mix(rect.y, rect.w, 0.58));
+            vec2 d = (p - c) * vec2(res.x / res.y, 1.0);
+            float g = exp(-dot(d, d) * 9.0) * show;                       // lämmin hehku hahmon takana
+            col += vec3(0.20, 0.085, 0.03) * g; a -= 0.12 * g;
+            vec2 f = (p - vec2(c.x, rect.y + (rect.w - rect.y) * 0.03)) * vec2(res.x / res.y * 5.0, 22.0);
+            a += 0.3 * exp(-dot(f, f)) * show;                            // varjo jalkoihin
+            gl_FragColor = vec4(col, clamp(a, 0.0, 0.94));
+          }`,
+      }));
+      const dimScene = new THREE.Scene(); dimScene.add(dim);
+      return { cam, rig, dim, dimScene, ortho: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), col: new THREE.Color() };
     })();
-    if (pv.rig.parent !== this.scene) this.scene.add(pv.rig);
-    m.root.traverse((o) => o.layers.enable(5));
-    const p = this.player, yaw = p.facing + this.ui.invui.rot;
-    const tx = p.pos.x, ty = m.root.position.y + 0.98, tz = p.pos.z, d = 5.1;
-    pv.rig.position.set(tx, ty, tz); pv.rig.rotation.y = yaw; pv.rig.updateMatrixWorld(true);
-    pv.cam.position.set(tx + Math.sin(yaw) * d, ty + 0.25, tz + Math.cos(yaw) * d);
-    pv.cam.aspect = r.width / r.height; pv.cam.updateProjectionMatrix();
-    pv.cam.lookAt(tx, ty - 0.02, tz);
-    const cr = R.domElement.getBoundingClientRect(), x = r.left - cr.left, y = cr.bottom - r.bottom;
-    const fog = this.scene.fog, ac = R.autoClear, ca = R.getClearAlpha();
-    R.getClearColor(pv.col);
-    R.setRenderTarget(null);
-    R.autoClear = false; this.scene.fog = null;
-    R.setScissorTest(true); R.setScissor(x, y, r.width, r.height); R.setViewport(x, y, r.width, r.height);
-    R.setClearColor(0x2a1d12, 1); R.clear(true, true, false);
-    R.render(this.scene, pv.cam);
-    R.setScissorTest(false); R.setViewport(0, 0, cr.width, cr.height);
-    R.setClearColor(pv.col, ca); R.autoClear = ac; this.scene.fog = fog;
+    const r = iu.holeRect();
+    const ac = R.autoClear;
+    R.setRenderTarget(null); R.autoClear = false;
+    const U = pv.dim.material.uniforms;
+    U.res.value.set(cr.width * R.getPixelRatio(), cr.height * R.getPixelRatio());
+    if (r) U.rect.value.set((r.left - cr.left) / cr.width, (cr.bottom - r.bottom) / cr.height, (r.right - cr.left) / cr.width, (cr.bottom - r.top) / cr.height);
+    U.show.value = r ? 1 : 0;
+    R.render(pv.dimScene, pv.ortho);
+    if (r && m && r.width > 4) {
+      if (pv.rig.parent !== this.scene) this.scene.add(pv.rig);
+      m.root.traverse((o) => o.layers.enable(5));
+      const p = this.player, yaw = p.facing + iu.rot;
+      const tx = p.pos.x, ty = m.root.position.y + 0.98, tz = p.pos.z, d = 5.6;
+      pv.rig.position.set(tx, ty, tz); pv.rig.rotation.y = yaw; pv.rig.updateMatrixWorld(true);
+      pv.cam.position.set(tx + Math.sin(yaw) * d, ty + 0.3, tz + Math.cos(yaw) * d);
+      pv.cam.aspect = r.width / r.height; pv.cam.updateProjectionMatrix();
+      pv.cam.lookAt(tx, ty - 0.02, tz);
+      const x = r.left - cr.left, y = cr.bottom - r.bottom, fog = this.scene.fog;
+      this.scene.fog = null;
+      R.setScissorTest(true); R.setScissor(x, y, r.width, r.height); R.setViewport(x, y, r.width, r.height);
+      R.clear(false, true, false);
+      R.render(this.scene, pv.cam);
+      R.setScissorTest(false); R.setViewport(0, 0, cr.width, cr.height);
+      this.scene.fog = fog;
+    }
+    R.autoClear = ac;
   }
 
   onLockChange(locked) {

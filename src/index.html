@@ -164,13 +164,15 @@
   #info { position:absolute; top:16px; left:50%; transform:translateX(-50%); font-size:13px; letter-spacing:.12em; color:#d8d0b8; text-shadow:1px 1px 0 #000; }
   #status { position:absolute; left:18px; bottom:112px; font-size:12px; color:var(--gold); text-shadow:1px 1px 0 #000; }
   #hotbar { position:absolute; bottom:14px; left:50%; transform:translateX(-50%); filter:drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
-  body.inv-open #hotbar, body.inv-open #hb-name, body.inv-open #prompt { visibility:hidden; }
+  body.inv-open #hotbar, body.inv-open #hb-name, body.inv-open #prompt, body.inv-open #info, body.inv-open #vitals,
+  body.inv-open #help, body.inv-open #status, body.inv-open #blessings, body.inv-open #touch { visibility:hidden; }
 
   /* Inventaario (Tab): vuota kehyksessä; pohja maalataan canvasiin, tekstit ja esineet DOMissa */
   #inv { position:fixed; inset:0; z-index:30; touch-action:none; user-select:none; -webkit-user-select:none;
     font-family:'EB Garamond','Palatino Linotype',Palatino,Georgia,serif; line-height:1.18; }
-  #inv .panel { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); box-shadow:0 0 0 100vmax rgba(8,5,3,.5); }
-  #inv canvas.bg { position:absolute; left:0; }
+  #inv .panel { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:none; border:0; box-shadow:none; }
+  #inv canvas.bg { position:absolute; left:0; top:0; image-rendering:pixelated; image-rendering:crisp-edges; }
+  #inv canvas.ic { image-rendering:pixelated; image-rendering:crisp-edges; }
   #inv [data-f] { font-size:var(--fn); font-weight:400; }
   #inv [data-f="b"] { font-size:var(--fb); font-family:'Cinzel','Trajan Pro',Georgia,serif; font-weight:700; letter-spacing:.04em; }
   #inv [data-f="t"] { font-size:var(--ft); font-family:'Cinzel','Trajan Pro',Georgia,serif; font-weight:600; letter-spacing:.04em; }
@@ -182,10 +184,10 @@
   #inv .tab:not(.on):hover { filter:brightness(.8); }
   #inv .view { cursor:grab; } #inv .view.grab { cursor:grabbing; }
   #inv .slot { position:absolute; cursor:pointer; }
-  #inv .slot::after, #inv .eqs::after { content:''; position:absolute; inset:0; border-radius:2px; pointer-events:none; }
-  #inv .slot:hover::after, #inv .eqs.hov::after { background:rgba(255,236,200,.07); }
-  #inv .slot.active::after { box-shadow:inset 0 0 0 2px rgba(196,150,88,.7); }
-  #inv .slot.sel::after { box-shadow:inset 0 0 0 2px #ecdcb6; }
+  #inv .slot::after { content:''; position:absolute; inset:0; pointer-events:none; }
+  #inv .slot:hover::after { background:rgba(255,236,200,.06); }
+  #inv .slot.active::after { box-shadow:inset 0 0 0 1px #b8823e; }
+  #inv .slot.sel::after { box-shadow:inset 0 0 0 1px #f2d79c, inset 0 0 0 2px rgba(0,0,0,.7); }
   #inv canvas.ic { display:block; }
   #inv .slot canvas.ic, #inv .ghost canvas.ic, #inv .info canvas.ic { position:absolute; }
   #inv .slot canvas.ic, #inv .ghost canvas.ic { filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
@@ -200,17 +202,24 @@
   #inv .ghost { position:fixed; left:-999px; top:0; pointer-events:none; display:none; transform:scale(1.12); z-index:31; }
   #inv .ghost.on { display:block; }
   #inv .ghost canvas.ic { position:relative; }
-  #inv .itx { position:absolute; display:flex; flex-direction:column; gap:2px; overflow:hidden; pointer-events:none; }
-  #inv .itx .kd { margin-bottom:4px; font-style:italic; }
-  #inv .stats { display:flex; flex-direction:column; gap:1px; pointer-events:none; }
+  #inv .info { display:flex; flex-direction:column; gap:1px; pointer-events:none; overflow:hidden; }
+  #inv .info canvas.ic { position:absolute; }
+  #inv .info .kd { font-style:italic; margin-bottom:5px; min-height:1em; }
+  #inv .info .nm { min-height:1.1em; }
+  #inv .bagttl, #inv .cr .ttl { text-align:center; letter-spacing:.12em; text-transform:uppercase; }
+  #inv .bagn { text-align:right; pointer-events:none; }
+  #inv .hint { pointer-events:none; }
+  #inv .stats { text-align:center; }
+  #inv .tab.close { justify-content:flex-end; }
+  #inv .stats { pointer-events:none; }
   #inv .cr { display:flex; flex-direction:column; align-items:stretch; gap:2px; overflow:hidden; }
   #inv .cr .ttl, #inv .det .nm { text-align:center; }
-  #inv .cr .ttl { margin-bottom:4px; }
+  #inv .cr .ttl { margin-bottom:9px; }
   #inv .recs { display:flex; flex-direction:column; }
-  #inv .rec { display:flex; align-items:center; gap:6px; padding:0 4px; cursor:pointer; flex:none; border-radius:2px; }
+  #inv .rec { display:flex; align-items:center; gap:6px; padding:0 4px; cursor:pointer; flex:none; }
   #inv .rec:not(.can) canvas.ic { opacity:.5; }
   #inv .rec:hover { background:rgba(255,236,200,.06); }
-  #inv .rec.on { background:rgba(20,12,6,.35); box-shadow:inset 2px 0 0 #c49658; }
+  #inv .rec.on { background:rgba(120,80,36,.18); box-shadow:inset 1px 0 0 #c49658; }
   #inv .det { display:flex; flex-direction:column; align-items:center; gap:3px; margin-top:auto; }
   #inv .cr.none .det canvas.ic { display:none; }
   #inv .need { display:flex; flex-direction:column; gap:1px; align-self:stretch; }
@@ -361,7 +370,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.34.0</div>
+  <div class="ver">versio 0.35.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">

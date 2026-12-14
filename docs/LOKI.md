@@ -1855,3 +1855,30 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
     käsi hieroo).
 - Suorituskyky: täyden tarkkuuden pohja on noin 1,2 M pikseliä (swiftshaderilla noin 2 s). Siksi se
   valmistellaan 6 ms:n paloissa pelin alussa.
+
+## 2026-12-14 — Gladiator-tyylinen inventaario, tumma + pronssi (v0.35.0, ohje 128)
+
+- Käyttäjä koki v0.34:n tumman puuikkunan mobiilipelimäiseksi ja halusi saman hennon pikselitaiteen kuin
+  palkeissa. Kysymyksiin valittiin Gladiator-asettelu ja tumma + pronssi -materiaali.
+- Mitoitus: koko näkymä on 480 × 270 yksikköä. Skaalaus `sc` valitaan niin, että näkymä täyttää ruudun.
+  Taidepikseli on yksi CSS-pikseli (`PV = sc`), ja Bayer-rasterointi (`pixelize`, alfa säilyy) porrastaa
+  värit kuten palkeissa.
+- Paneelit:
+  - Savuinen pohja (alfa 0,84, fbm-kerrokset) ja 1 px:n pronssireuna (`bronzeCol`) tummien
+    erotinviivojen välissä.
+  - Kulmissa vinoneliö, kaksi vartta ja varsien päissä pienet vinoneliöt.
+  - Pohja maalataan generaattoreina, joten taustavalmistelu pilkkoo työn 6 ms:n paloihin.
+- Himmennys ja hahmo: `renderPreview` piirtää WebGL:llä koko ruudun shaderineliön. Siinä ovat
+  himmennys, vinjetti (peittävyys 0,66–0,92), lämmin hehku hahmon takana ja varjo jalkoihin. Sen päälle hahmo piirretään
+  syvyyspuskurin tyhjennyksen jälkeen omalla kameralla ja omilla valoilla (kerros 5).
+- Testissä löytyneet viat ja korjaukset:
+  - Yleinen `.panel`-tyyli (tausta ja puureuna) vuoti inventaarion juurielementtiin ja teki ruudun
+    reunaan kehyksen. Se nollataan `#inv .panel` -säännöllä.
+  - Pelin HUD näkyi repun läpi: päivä-teksti meni mobiilissa välilehtien päälle, ja palkit ja
+    näppäinohjeet menivät paneelien päälle. `body.inv-open` piilottaa nyt ne ja kosketusnapit.
+  - Esinetietojen tyhjä kuvakeruutu peitti ohjetekstin. Nimi ja laji ovat nyt laatikossa, jonka
+    vähimmäiskorkeus on kuvakkeen korkeus.
+  - Mobiilissa fonttien alarajat olivat liian suuria (12–13 px), ja korttien teksti valui yli. Alarajat
+    ovat nyt 9–11,5 px, ja seitakortit ovat 180 yksikköä korkeita.
+  - Kun `.panel`-vuoto korjattiin, selvisi, että shaderin himmennys oli liian heikko (keskellä alfa noin
+    0,3). Mitattu ruudun keskikirkkaus: ilman himmennystä 79, nyt 34.

@@ -320,3 +320,10 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      saisi olla kunnon fontti eikä Minecraftin pikselikirjaimia. Menussa oli ihan hyvä fontti.
 127. Armorijuttu on nyt jotenkin liikaa Minecraft-kopio, eikä nahka + puu oikein säväytä. Joku pelkkä
      tummahtava puu voisi olla. Tuo ei jotenkin sovi muinaissuomalaiseen Kalevala-tyyliin.
+128. Inventaarion pitää olla samalla tavalla vähän pikselitaidemainen kuin elinvoimapalkit, ja nyt ilme
+     on ihan kauhean mobiilipelimäinen. Referensseinä Gladiatorin ja Valheimin inventaariot, kielteisenä
+     esimerkkinä mobiilipeli, sekä Gallen-Kallelan Kullervo, Ekmanin Väinämöinen, kalevalakoru
+     (tursaansydän), Ukonvasara ja kalliomaalaukset. Valinnat: Gladiator-tyyli (koko ruutu, ei
+     ikkunakehystä, välilehdet tekstirivinä pronssiviivalla, hahmo vapaana keskellä, valmistus
+     vasemmalla, reppu oikealla, pikavalikko alhaalla) ja tumma + pronssi (lähes musta savuinen pohja,
+     ohut pronssireuna, pienet korumaiset pronssikulmat). Fontit pysyvät oikeina fontteina.

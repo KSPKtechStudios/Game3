@@ -2,6 +2,17 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.35.0] — 2026-12-14
+### Muutettu
+- Inventaario on uusittu kokonaan (Gladiator-tyyli, tumma + pronssi):
+  - Ei ikkunaa: koko ruutu, ja pelimaailma himmenee taustalle. Hahmo seisoo isona ja vapaana keskellä, ja sen takana on lämmin hehku ja jalkojen alla varjo.
+  - Valmistus on vasemmalla, reppu oikealla ja pikavalikko alhaalla.
+  - Välilehdet ovat tekstirivi ylhäällä. Valitun alla on paksumpi pronssiviiva.
+  - Paneelit ovat pikselitaidetta samaan tapaan kuin elinvoimapalkit: yksi taidepikseli on yksi näytön pikseli, ja värit on porrastettu rasterilla. Pohja on lähes mustaa, läpikuultavaa savua. Reunassa kulkee ohut pronssilista, ja kulmissa on pienet kalevalakorujen tapaiset pronssikoristeet.
+  - Tekstit ovat yhä oikeaa fonttia: otsikot Cinzel, leipäteksti EB Garamond.
+  - Kun reppu on auki, pelin oma HUD (päivä, palkit, näppäinohjeet ja kosketusnapit) piilotetaan.
+- Seidat-sivun kortit ovat korkeampia, joten loitsun säkeet mahtuvat.
+
 ## [0.34.0] — 2026-12-14
 ### Lisätty
 - Inventaarioikkuna on nyt iso (noin 85 % ruudun korkeudesta) ja siinä on välilehdet: Reppu, Taidot, Löydöt ja Seidat.
