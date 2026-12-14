@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.31.3] — 2026-12-14
+### Muutettu
+- Lyödessä ukko kääntyy lyöntisuuntaan iskun nostovaiheen aikana sen sijaan, että suunta vaihtuisi hetkessä. Ylävartalo ja pää johtavat käännöstä, ja suunta on perillä täsmälleen osumahetkellä.
+
 ## [0.31.2] — 2026-12-14
 ### Poistettu
 - Kirves poistettiin ukon kädestä, koska työkalut tehdään uudelleen omana järjestelmänään. Lyönti (puiden kaato ja kivien louhinta) toimii toistaiseksi tyhjällä kädellä.

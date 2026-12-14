@@ -1725,3 +1725,13 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   Iskuanimaatio ja lyönnin toiminta säilyivät ennallaan. Tarkistettu kuvakaappauksella levossa ja iskussa,
   eikä konsolissa ollut virheitä.
 - Käyttöliittymään ei koskettu, koska uusi inventaario ja elinvoimapalkit tulevat seuraavaksi (ohje 117).
+
+## 2026-12-14 — Kääntyminen lyöntiin (v0.31.3, ohje 118)
+- Ennen lyönti asetti `facing`-kulman kameran suuntaan hetkessä. Nyt lyönti tallentaa tavoitesuunnan
+  (`swingDir`), ja iskun aikana suunta kääntyy sitä kohti.
+  - Nopeus on verrannollinen jäljellä olevaan kulmaan (×20/s) ja enintään 19 rad/s.
+  - Osumahetkellä (0,2 s) suunta asetetaan täsmälleen tavoitteeseen.
+- Jäljellä oleva käännös (`swingTurn`) kiertää selkää (0,3 ja 0,35) ja kaulaa (0,35) pystyakselin ympäri,
+  enintään ±1,1 rad, joten ylävartalo ja pää johtavat liikettä.
+- Mittaus kiinteällä 1/60 s askeleella, 150°:n käännös: 0,32 → 0,95 → 1,58 → 2,13 → 2,39 → 2,51 → 2,60 rad.
+  Käännös kestää noin 12 ruutua (0,2 s), eikä osumahetkellä ole näkyvää hyppäystä (0,06 rad).

@@ -622,11 +622,19 @@ export class Player {
       if (this.stamina >= 6) {
         this.swingT = 0; this.hitDone = false;
         this.stamina -= 6; this.stDelay = 1;
-        this.facing = Math.atan2(fx, fz);
+        this.swingDir = Math.atan2(fx, fz);   // käännytään lyöntisuuntaan nostovaiheen aikana (ei hetkessä)
         game.sfx.swish();
       }
     }
     if (this.swingT >= 0) {
+      // Kääntyminen lyöntisuuntaan: nopea mutta näkyvä (enintään ~19 rad/s, loppua kohti pehmenevä), ehtii
+      // perille ennen osumaa (0,2 s). Isossa käännöksessä vartalo ja pää johtavat liikettä (animaatiossa).
+      const dA = wrapAngle(this.swingDir - this.facing);
+      const rate = Math.max(-19, Math.min(19, dA * 20));
+      const step = Math.abs(rate * dt) > Math.abs(dA) ? dA : rate * dt;
+      this.facing = wrapAngle(this.facing + step);
+      this.swingTurn = dA - step;                 // jäljellä oleva käännös: ylävartalo kiertyy sitä kohti
+      if (this.swingT + dt > 0.2 && this.swingT <= 0.2) this.facing = this.swingDir;   // osumahetkellä suunta täsmälleen
       this.swingT += dt;
       if (!this.hitDone && this.swingT > 0.2) { this.hitDone = true; game.resolveSwing(); }
       if (this.swingT > 0.45) this.swingT = -1;
@@ -979,6 +987,16 @@ export class Player {
     const elb = -0.12 * walkW * (1 - run);
     if (rp.loL) rotateBoneAboutSide(rp.loL, m.root, elb);
     if (rp.loR && this.swingT < 0) rotateBoneAboutSide(rp.loR, m.root, elb);
+    // Lyöntiin kääntyessä ylävartalo ja pää johtavat: selkä ja kaula kiertyvät jäljellä olevaa käännöstä kohti
+    rp.twist = (rp.twist || 0) + ((this.swingT >= 0 ? Math.max(-1.1, Math.min(1.1, this.swingTurn || 0)) : 0) - (rp.twist || 0)) * Math.min(1, dt * 22);
+    if (Math.abs(rp.twist) > 1e-3) {
+      m.root.updateMatrixWorld(true);
+      for (const [b, k] of [[rp.sp2, 0.3], [rp.sp3, 0.35], [rp.neck, 0.35]]) {
+        if (!b) continue;
+        rotateBoneAboutSide(b, m.root, rp.twist * k, 0, 1, 0);
+        b.updateMatrixWorld(true);
+      }
+    }
     if (this.swingT >= 0 && rp.upR) {
       const t = this.swingT / 0.45;
       const up = t < 0.35 ? -(t / 0.35) * 2.7 : -2.7 + Math.pow((t - 0.35) / 0.65, 0.5) * 2.7;

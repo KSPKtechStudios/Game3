@@ -280,3 +280,8 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
      etenkin matalilla rannoilla: rantakivikko.
 117. Ja toinen juttu: nyt tuo typerä kirves pois ukon kädestä, koska työkalut tehdään pian aivan uusiksi, samoin
      tuo käyttöliittymä. Seuraavassa promptauksessa näiden jälkeen tuleekin uusi inventaario ja healthbarit.
+118. No joo, ensiksi katsopa tuota, että jos ukko katsoo johonkin suuntaan mutta lyöt johonkin toiseen suuntaan,
+     ukko vain teleporttaa siihen suuntaan. Sen pitäisi olla siisti niin, että se oikeasti kääntyy lyömään.
+     Kun olet toteuttanut sen, sitten GUI, ja kysele minulta, millaisia tehdään. Sanon jo nyt, että hotbarin ja
+     health barien pitää olla autenttisia pixelart- tai lowpoly-juttuja, mutta kuitenkin sopivasti
+     yksityiskohtaisia ja hienoja.
