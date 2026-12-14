@@ -415,3 +415,13 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 161. Jänis (Sketchfab Rabbit Rigged, juoksuanimaatio valmiina) esim. lehtobiomiin: mallin huononnus ja pikselitaide.
 162. Kun koitit korjata aaltoja, nyt aaltoja ei ole enää ollenkaan. Vadelmia on vähän överisti: saa olla vähemmän, ja tee niistä enemmän vadelman näköisiä, ettei ole vain punaisia pyöreitä palloja.
 163. Valmistuspainikkeeseen kaksi ääntä (rasahdus ja sahaus) päällekkäin, mutta jonkin verran hiljemmalle, koska ne tulevat aika lujaa.
+164. 1) Uintianimaatio ei edelleenkään ole oikeanlainen: jalat eivät potki, vaan hahmo ottaa ihme harppauksia vedessä.
+     2) Kun pelaaja lyö eri suuntaan kuin katsoo, se vain yhtäkkiä katsoo sinne: tarvitaan pehmeä mutta nopea kääntyminen.
+     3) Raapimisanimaatio on aivan liian raju: pitää vain pikkuisen sievästi raapia käsivartta.
+     4) Kun idle-animaatiosta lähdetään liikkeelle, tarvitaan pieni häivytys (kädet puuskassa -> silmänräpäyksessä sivulla).
+     5) Kyykyssä alhaalla oleva polvi vaihtuu satunnaisesti.
+     6) Hiippaillessa askeleet saisivat olla vähän hitaampia.
+     7) Vedestä tullessa efekti "MÄRKÄ" (efektit ylänurkassa) ja pikselitaiteinen sininen pisarasymboli; kestää esim. 3 min;
+        pelaajalle tulee nopeammin kylmä ja olo on epämukavampi, mikä heikentää staminaa aivan vähän.
+     8) Märkänä hahmosta valuu vesipisaroita ja se on hieman kiiltävämpi.
+     9) Vedestä noustessa märkänä hahmo heilauttaa päätä nopeasti (vedet tukasta) ja pyyhkäisee kasvojaan.

@@ -151,17 +151,20 @@ export async function loadTreeModels() {
   try {
     const b = pelaajaRpGlb;
     const g = await loader.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '');
+    const mats = [];
     g.scene.traverse((o) => {
       if (!o.isMesh) return;
       const map = o.material.map;
       map.magFilter = THREE.NearestFilter; map.minFilter = THREE.NearestMipmapLinearFilter; map.needsUpdate = true;
-      o.material = new THREE.MeshLambertMaterial({ map }); // sileä varjostus: ei särmikkäitä fasetteja (Valheimin tapaan)
+      // sileä varjostus (Valheimin tapaan). Phong ilman kiiltoa näyttää samalta kuin Lambert; märkänä kiilto nostetaan.
+      o.material = new THREE.MeshPhongMaterial({ map, specular: 0x000000, shininess: 38 });
+      mats.push(o.material);
     });
     // Animaation ensimmäinen ruutu on riggauksen T-asento (ei kävelyä): leikataan pois, muuten hahmo välähtää T-asennossa
     const full = g.animations[0];
     const fps = 30, frames = Math.round(full.duration * fps);
     const clip = THREE.AnimationUtils.subclip(full, 'kavely', 2, frames, fps);
-    playerRP = { scene: g.scene, clip: makeLoop(inPlace(clip)) };
+    playerRP = { scene: g.scene, clip: makeLoop(inPlace(clip)), mats };
   } catch (e) { console.warn('Fotoskannattu hahmo ei latautunut', e); }
   for (const [name, [bytes, kind]] of Object.entries(GLBS)) {
     const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);

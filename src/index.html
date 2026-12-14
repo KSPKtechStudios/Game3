@@ -162,7 +162,13 @@
     font-size:14px; letter-spacing:.18em; text-transform:uppercase; color:#efe4c8; text-shadow:0 1px 2px #000, 0 0 6px rgba(0,0,0,.8); transition:opacity .5s; }
   #hb-name.fade { opacity:0; }
   #info { position:absolute; top:16px; left:50%; transform:translateX(-50%); font-size:13px; letter-spacing:.12em; color:#d8d0b8; text-shadow:1px 1px 0 #000; }
-  #status { display:none; }   /* palkkien yläpuoli jätetään tuleville tilavaikutuksille */
+  #status { display:none; }
+  #effects { position:absolute; left:18px; top:16px; display:flex; flex-direction:column; gap:5px; pointer-events:auto; }
+  #effects .fx { display:flex; align-items:center; gap:7px; font:600 12px 'Cinzel', Georgia, serif; letter-spacing:.12em; text-transform:uppercase; color:#e8dcc0; text-shadow:0 1px 0 #000, 0 0 3px #000; }
+  #effects .fx img { width:24px; height:28px; image-rendering:pixelated; filter:drop-shadow(0 1px 1px rgba(0,0,0,.8)); }
+  #effects .fx i { font-style:normal; color:#b8ad92; letter-spacing:.05em; margin-left:4px; }
+  body.inv-open #effects { visibility:hidden; }
+  body.touch #effects { top:44px; }   /* palkkien yläpuoli jätetään tuleville tilavaikutuksille */
   #hotbar { position:absolute; bottom:14px; left:50%; transform:translateX(-50%); filter:drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
   body.inv-open #hotbar, body.inv-open #hb-name, body.inv-open #prompt, body.inv-open #info, body.inv-open #vitals,
   body.inv-open #help, body.inv-open #status, body.inv-open #blessings, body.inv-open #touch { visibility:hidden; }
@@ -366,6 +372,7 @@
   <div id="prompt" class="panel" style="display:none"></div>
   <div id="toasts"></div>
   <div id="status"></div>
+  <div id="effects"></div>
   <div id="vitals"></div>
   <div id="hb-name" class="fade"></div>
   <div id="hotbar"></div>

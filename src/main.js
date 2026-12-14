@@ -715,6 +715,19 @@ class Game {
     const nf = this.campfires.nearest(p.pos.x, p.pos.z);
     const warm = nf && nf.dist < 6;
     if (warm) p.hp = Math.min(p.maxHp, p.hp + 3 * dt);
+    if (warm && p.wetT > 0) p.wetT = Math.max(0, p.wetT - 5 * dt);   // tuli kuivattaa nopeasti
+    // märästä hahmosta valuu pisaroita (tiheämmin heti vedestä noustua)
+    if (p.wetT > 0 && !p.swimming) {
+      const w = p.wetT / 180;
+      if (Math.random() < dt * (3 + 14 * w * w)) {
+        const a = Math.random() * 6.28, r = 0.12 + Math.random() * 0.12;
+        this.particles.emit(p.pos.x + Math.cos(a) * r, p.pos.y + 0.35 + Math.random() * 1.25, p.pos.z + Math.sin(a) * r, 1, 0xa6d2ee, { speed: 0.15, up: -0.2, grav: -9, life: 0.55, spread: 0, glow: 0.4 });
+      }
+    }
+    const fx = [];
+    if (p.wetT > 0) fx.push({ icon: 'drop', name: 'Märkä', t: p.wetT, tip: 'Kestävyys palautuu hitaammin. Tuli kuivattaa.' });
+    if (warm) fx.push({ icon: 'fire', name: 'Tulen lämpö' });
+    this.ui.effects(fx);
     const st = [];
     if (warm) st.push('🔥 Tulen lämpö');
     if (p.swimming) st.push(this.blessed.has('ahti') ? '🌊 Ahti kantaa' : '🌊 Uit — kestävyys kuluu');

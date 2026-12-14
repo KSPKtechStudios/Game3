@@ -113,6 +113,15 @@ export class UI {
   }
 
   status(text) { this.set(this.$('status'), 'innerHTML', text); }
+  // Tilavaikutukset vasemmassa ylänurkassa: pikselikuvake, nimi ja jäljellä oleva aika
+  effects(list) {
+    const el = this.$('effects');
+    if (!el) return;
+    const key = list.map((e) => e.icon + (e.t ? Math.ceil(e.t) : '')).join('|');
+    if (el._k === key) return;
+    el._k = key;
+    el.innerHTML = list.map((e) => `<div class="fx" title="${e.tip || ''}"><img src="${fxIcon(e.icon)}"><span>${e.name}${e.t ? ` <i>${Math.floor(e.t / 60)}:${String(Math.ceil(e.t) % 60).padStart(2, '0')}</i>` : ''}</span></div>`).join('');
+  }
 
   toast(text, cls = '') {
     const el = document.createElement('div');
@@ -149,3 +158,19 @@ export class UI {
     el.classList.add('hit');
   }
 }
+
+// Pikselikuvakkeet tilavaikutuksille (12 x 14, piirretään kerran)
+const FX_ICONS = {};
+function fxIcon(name) {
+  if (FX_ICONS[name]) return FX_ICONS[name];
+  const D = {
+    drop: ['.....11.....', '....1221....', '....1221....', '...122331..', '...1223331.', '..12233331.', '..12233331.', '.1223333331', '.1243333331', '.1244333331', '.1224333331', '..12233331.', '...122221..', '....1111...'],
+    fire: ['.....1......', '....121.....', '....1221....', '...12321..1.', '..1233321.1.', '..12334321.1', '.123344321..', '.1233443211.', '.12334443321', '.12334443321', '..123444321.', '..12333321..', '...122221...', '....1111....'],
+  }[name];
+  const pal = name === 'drop' ? { 1: '#0e2238', 2: '#2f6fa8', 3: '#5aa6e0', 4: '#d8f0ff' } : { 1: '#3a1206', 2: '#b8380e', 3: '#f08a1e', 4: '#ffe27a' };
+  const c = document.createElement('canvas'); c.width = 12; c.height = 14;
+  const x = c.getContext('2d');
+  D.forEach((row, y) => [...row].forEach((ch, i) => { if (pal[ch]) { x.fillStyle = pal[ch]; x.fillRect(i, y, 1, 1); } }));
+  return (FX_ICONS[name] = c.toDataURL());
+}
+

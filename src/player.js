@@ -243,8 +243,10 @@ function applyPose(rp, root, w, P) {
   const rot = (i, ang, ax = 1, ay = 0, az = 0) => { if (B[i]) rotateBoneAboutSide(B[i], root, ang, ax, ay, az); };
   const reset = (i) => { if (B[i]) B[i].quaternion.copy(rp.runBase[i]); };
   for (let side = 0; side < 2; side++) {
-    const [th, kn, fa] = P.leg[side], o = side * 3;
-    reset(o); rot(o, th); reset(o + 1); rot(o + 1, kn); reset(o + 2); rot(o + 2, fa - th - kn);
+    const [th, kn, fa, lab] = P.leg[side], o = side * 3;
+    reset(o);
+    if (lab) { const ax = P.abAxis || AB_AXIS; rot(o, lab * (side === 0 ? 1 : -1), ax[0], ax[1], ax[2]); }   // reisi sivulle (uinnin potku)
+    rot(o, th); reset(o + 1); rot(o + 1, kn); reset(o + 2); rot(o + 2, fa - th - kn);
   }
   for (let side = 0; side < 2; side++) {
     const [ab, fw, el, elIn] = P.arm[side], sg = side === 0 ? 1 : -1, o = 6 + side * 2;
@@ -287,7 +289,7 @@ const LEAP_LAND = { leg: [[-0.55, 0.25, -0.2], [0.15, 1.45, 1.95]], arm: [[0.1, 
 // katse eteenpäin. Tukijalka pysyy paikallaan maassa (jalkaterän paikka lasketaan, kulmat käänteiskinematiikalla).
 // Askeleessa jalka nousee nopeasti ja polvi korkealle, mutta laskeutuu hitaasti ja varovasti päkiä edellä.
 // Kädet koukussa vyötärön korkeudella hieman edessä ja sivuilla (tasapaino), liikkuvat vain vähän.
-const SNEAK_DIP = 0.27, SNEAK_STRIDE = 0.62, SNEAK_DUTY = 0.64, SNEAK_LIFT = 0.2;   // m, m, tukivaiheen osuus, m
+const SNEAK_DIP = 0.27, SNEAK_STRIDE = 0.74, SNEAK_DUTY = 0.64, SNEAK_LIFT = 0.2;   // m, m, tukivaiheen osuus, m
 const SNEAK_LEAN = 0.42;   // rad: koko vartalo kallistuu lantiosta eteen (jalkojen kulmat lasketaan maailmassa ja kompensoidaan)
 const SNEAK_CYCLE = SNEAK_STRIDE / SNEAK_DUTY;                                       // m kuljettu / kierros
 // jalkaterän paikka lantion suhteen -> [reisi, polvi] (sagittaalitasossa)
@@ -344,16 +346,20 @@ const SW_FW = [[0, -3.0], [0.2, -3.0], [0.4, -2.8], [0.55, -2.3], [0.62, -2.3], 
 const SW_AB = [[0, -0.32], [0.2, -0.32], [0.4, 0.85], [0.55, 0.7], [0.62, 0.55], [0.78, -0.25], [1, -0.32]];
 const SW_EL = [[0, 0], [0.2, 0], [0.4, 0.15], [0.55, 0.45], [0.62, 0.4], [0.78, 0], [1, 0]];          // käsi painuu veden alle
 const SW_IN = [[0, 0], [0.2, 0], [0.4, 0.3], [0.55, 1.8], [0.62, 1.9], [0.78, 0.1], [1, 0]];       // kyynärvarret kääntyvät leuan alle
-const SW_TH = [[0, 0.1], [0.5, 0.1], [0.68, -0.45], [0.74, -0.45], [0.86, 0.2], [1, 0.1]];
-const SW_KN = [[0, 0.08], [0.5, 0.08], [0.68, 1.9], [0.74, 1.9], [0.86, 0.1], [1, 0.08]];
+// Jalat: liu'ussa suorana yhdessä; palautuksessa kantapäät nousevat pakaraa kohti (polvet koukkuun ja erilleen,
+// lonkka koukistuu vain vähän, ei "askelta"); potkussa jalkaterät koukussa kaartuvat ulos ja taakse ja puristuvat yhteen.
+const SW_TH = [[0, 0.05], [0.5, 0.05], [0.66, -0.3], [0.72, -0.28], [0.84, 0.1], [1, 0.05]];
+const SW_KN = [[0, 0.05], [0.5, 0.05], [0.66, 1.65], [0.71, 1.6], [0.84, 0.15], [1, 0.05]];
+const SW_LAB = [[0, 0], [0.5, 0], [0.66, 0.3], [0.76, 0.46], [0.86, 0.04], [1, 0]];
+const SW_FLEX = [[0, 0], [0.52, 0], [0.62, 1], [0.78, 1], [0.86, 0], [1, 0]];   // jalkaterä koukussa (työntää vettä)
 const SW_SURGE = [[0, 1.55], [0.2, 1.05], [0.38, 0.6], [0.55, 1.25], [0.66, 0.35], [0.76, 0.3], [0.88, 1.85], [1, 1.55]];
 const SW_RISE = [[0, 0], [0.35, 0], [0.55, 1], [0.65, 1], [0.85, -0.3], [1, 0]];
 const SW_SP = [[0, 0], [0.35, 0], [0.5, -0.2], [0.62, -0.2], [0.78, 0], [1, 0]];   // rinta ja pää nousevat sisävedossa
 function swimPose(ph, pitch) {
   const arm = [0, 1].map(() => [keyAt(SW_AB, ph), keyAt(SW_FW, ph), keyAt(SW_EL, ph), keyAt(SW_IN, ph)]);
   const leg = [0, 1].map((sd) => {
-    const th = keyAt(SW_TH, ph), kn = keyAt(SW_KN, ph);
-    return [th, kn, th + kn + 0.75 - 0.5 * sstep01((kn - 0.5) * 1.2)];   // nilkka ojennettuna, potkussa koukussa
+    const th = keyAt(SW_TH, ph), kn = keyAt(SW_KN, ph), fl = keyAt(SW_FLEX, ph);
+    return [th, kn, th + kn + 0.75 - 0.95 * fl, keyAt(SW_LAB, ph)];   // nilkka ojennettuna liu'ussa, koukussa potkussa
   });
   return { leg, arm, spine: keyAt(SW_SP, ph), abAxis: [0, -Math.sin(pitch), Math.cos(pitch)] };
 }
@@ -556,14 +562,21 @@ export class Player {
     if (inWater && !this.swimming && !(this.dive > 0) && !this.divedIn && vel.y < -2) { this.dive = 0.5; this.divedIn = true; }
     if (!inWater) { this.divedIn = false; this.dive = 0; }
     if (this.dive > 0) this.dive -= dt;
+    const wasSwim = this.swimming;
     this.swimming = inWater && !(this.dive > 0);
+    // Märkyys: vedessä (uiden tai syvällä kahlaten) märkä 3 min; vedestä noustessa hahmo pudistaa päätään ja
+    // pyyhkäisee kasvojaan
+    if (this.swimming || (depth > 0.5 && pos.y < WATER_LEVEL - 0.25)) this.wetT = 180;
+    else if (this.wetT > 0) this.wetT = Math.max(0, this.wetT - dt);
+    if (wasSwim && !this.swimming && !inWater) this.shakeDue = 0.6;
+    if (this.shakeDue > 0 && (this.shakeDue -= dt) <= 0 && this.model?.rp) this.model.rp.act = { type: 'shake', t: 0, dur: 2.6, force: true };
     const ahti = game.blessed.has('ahti');
 
     let speed = 3.2;
     const sprinting = input.down('ShiftLeft') && len > 0 && this.stamina > 0 && !this.swimming;
     if (sprinting) { speed = 6.2; this.stamina -= 18 * dt; this.stDelay = 1; if (this.sneak) this.setSneak(false); }
     if (this.swimming && this.sneak) this.setSneak(false);
-    if (this.sneak) speed = 1.2;                  // hiipiessä hiljaa ja hitaasti
+    if (this.sneak) speed = 1.0;                  // hiipiessä hiljaa ja hitaasti (noin 1,7 askelta/s)
     if (this.swimming) {
       // Rintauinnin vauhti sykkii vedon mukana: potkun jälkeen nopein liuku, joka hidastuu; käsien sisäveto antaa
       // toisen työnnön; jalkojen palautuksessa (polvet koukkuun) vauhti melkein pysähtyy. Ei tasaista liukumista.
@@ -644,7 +657,7 @@ export class Player {
     // Hyökkäys / kirveen isku
     if (input.consume('Attack') && this.swingT < 0 && !this.swimming) {
       if (this.stamina >= 6) {
-        this.swingT = 0; this.hitDone = false;
+        this.swingT = 0; this.hitDone = false; this.turnHold = 0; this.turnV = 0;
         this.stamina -= 6; this.stDelay = 1;
         this.swingDir = Math.atan2(fx, fz);   // käännytään lyöntisuuntaan nostovaiheen aikana (ei hetkessä)
         game.sfx.swish();
@@ -653,13 +666,20 @@ export class Player {
     if (this.swingT >= 0) {
       // Kääntyminen lyöntisuuntaan: nopea mutta näkyvä (enintään ~19 rad/s, loppua kohti pehmenevä), ehtii
       // perille ennen osumaa (0,2 s). Isossa käännöksessä vartalo ja pää johtavat liikettä (animaatiossa).
+      // Isossa käännöksessä ensin pyörähdetään (pehmeästi kiihtyen ja hidastuen, noin 0,15-0,25 s), ja lyönnin
+      // nosto alkaa vasta, kun suunta on lähellä: ei hetkellistä kääntymistä.
       const dA = wrapAngle(this.swingDir - this.facing);
-      const rate = Math.max(-19, Math.min(19, dA * 20));
-      const step = Math.abs(rate * dt) > Math.abs(dA) ? dA : rate * dt;
+      this.turnV = this.turnV || 0;
+      const want = Math.max(-13, Math.min(13, dA * 14));
+      this.turnV += (want - this.turnV) * Math.min(1, dt * 22);
+      const step = Math.abs(this.turnV * dt) > Math.abs(dA) ? dA : this.turnV * dt;
       this.facing = wrapAngle(this.facing + step);
       this.swingTurn = dA - step;                 // jäljellä oleva käännös: ylävartalo kiertyy sitä kohti
-      if (this.swingT + dt > 0.2 && this.swingT <= 0.2) this.facing = this.swingDir;   // osumahetkellä suunta täsmälleen
-      this.swingT += dt;
+      const turning = Math.abs(dA - step) > 0.45 && this.swingT < 0.04 && (this.turnHold = (this.turnHold || 0) + dt) < 0.35;
+      if (!turning) {
+        if (this.swingT + dt > 0.2 && this.swingT <= 0.2) this.facing = this.swingDir;   // osumahetkellä suunta täsmälleen
+        this.swingT += dt;
+      }
       if (!this.hitDone && this.swingT > 0.2) { this.hitDone = true; game.resolveSwing(); }
       if (this.swingT > 0.45) this.swingT = -1;
     }
@@ -745,6 +765,7 @@ export class Player {
     if (this.stDelay > 0) this.stDelay -= dt;
     else {
       let regen = 22;
+      if (this.wetT > 0) regen *= 0.85;   // märkänä epämukava olo: kestävyys palautuu hieman hitaammin
       if (game.blessed.has('tapio') && game.biome === 2) regen *= 1.5;
       this.stamina += regen * dt;
     }
@@ -755,6 +776,8 @@ export class Player {
       if (this.drownT >= 1) { this.drownT = 0; this.damage(5, game); }
     } else this.drownT = 0.6;
     if (this.lastHurt > 6) this.hp += 0.8 * dt;
+    // märkä iho ja vaatteet kiiltävät (heikkenee kuivuessa)
+    if (playerRP?.mats) { const wl = Math.min(1, (this.wetT || 0) / 50) * 0.32; if (Math.abs(wl - (this.shineL ?? -1)) > 0.005) { this.shineL = wl; for (const mt of playerRP.mats) mt.specular.setScalar(wl); } }
     this.hp = Math.min(this.maxHp, this.hp);
 
     // Suunta ja animaatio
@@ -824,7 +847,9 @@ export class Player {
     rp.runW += ((sprinting && moving && !this.swimming ? 1 : 0) - rp.runW) * Math.min(1, dt * 5);
     const run = rp.runW;
     // hiipiessä paikallaan laskeudutaan polvelle (hetken viiveellä), liikkeelle lähtiessä noustaan nopeasti
-    const still = this.sneak && !this.swimming && this.onGround && hs < 0.15;
+    // paikallaanolo sietää maahan tarttumisen värinää (onGround vaihteli ruuduittain -> ajastin nollautui eikä
+    // polvelle koskaan laskeuduttu, ja asento jäi siihen askeleeseen, jossa pysähdyttiin = alempi jalka vaihteli)
+    const still = this.sneak && !this.swimming && (this.onGround || (this.airT || 0) < 0.25) && hs < 0.3;
     rp.stillT = still ? (rp.stillT || 0) + dt : 0;
     rp.kneelW = (rp.kneelW || 0) + ((rp.stillT > 0.25 ? 1 : 0) - (rp.kneelW || 0)) * Math.min(1, dt * (rp.stillT > 0.25 ? 3.2 : 9));
     const sLean = SNEAK_LEAN + (KNEEL_LEAN - SNEAK_LEAN) * rp.kneelW;
@@ -1004,23 +1029,34 @@ export class Player {
         rp.act = type === 'look' ? { type, t: 0, dur: 4.4, side } : type === 'scratch' ? { type, t: 0, dur: 5.2 } : { type, t: 0, dur: 10.5, side };
         rp.actCd = 10 + Math.random() * 10;
       }
-    } else { L.ty = 0; L.tp = 0; L.next = 0.6 + Math.random(); rp.act = null; rp.actCd = null; }
+    } else {
+      L.ty = 0; L.tp = 0; L.next = 0.6 + Math.random(); rp.actCd = null;
+      if (rp.act && rp.act.out === undefined && !rp.act.force) rp.act.out = 0;   // liikkeelle lähtiessä joutilas asento häivytetään (ei hetkessä)
+    }
     const le = Math.min(1, dt * (L.fast ? 7 : 2.2));
     L.yaw += (L.ty - L.yaw) * le; L.pitch += (L.tp - L.pitch) * le;
     // pään hento keinunta ja toiminnot: [kierto, nyökkäys, kallistus]
     rp.calmW = (rp.calmW || 0) + ((calm ? 1 : 0) - (rp.calmW || 0)) * Math.min(1, dt * 1.5);
     let aY = (Math.sin(t * 0.37) * 0.035 + Math.sin(t * 0.83 + 1) * 0.015) * rp.calmW;
-    let aP = Math.sin(t * 0.29 + 2) * 0.02 * rp.calmW, aR = Math.sin(t * 0.21) * 0.03 * rp.calmW, scr = 0, bor = 0, sky = 0;
+    let aP = Math.sin(t * 0.29 + 2) * 0.02 * rp.calmW, aR = Math.sin(t * 0.21) * 0.03 * rp.calmW, scr = 0, bor = 0, sky = 0, wipe = 0;
     const A = rp.act;
     if (A) {
       A.t += dt;
-      const e = sstep01(A.t / 0.5) * sstep01((A.dur - A.t) / 0.7);
-      if (A.type === 'look') {   // kummastunut vilkuilu: sivulle, toiselle sivulle pää kallellaan, takaisin
+      let fo = 1;
+      if (A.out !== undefined) { A.out += dt; fo = 1 - sstep01(A.out / 0.4); }   // häivytys 0,4 s
+      const e = sstep01(A.t / 0.5) * sstep01((A.dur - A.t) / 0.7) * fo;
+      if (A.type === 'shake') {   // vedestä noustessa: pää pudistuu nopeasti, sitten käsi pyyhkäisee kasvoja
+        const sh = keyAt([[0, 0], [0.15, 1], [0.8, 1], [1.05, 0]], A.t);
+        aY += Math.sin(A.t * 46) * 0.42 * sh * (1 - A.t * 0.6); aR += Math.sin(A.t * 46 + 1.2) * 0.12 * sh; aP += 0.12 * sh;
+        L.ty = 0; L.tp = 0;
+        wipe = keyAt([[0, 0], [0.95, 0], [1.35, 1], [2.1, 1], [2.55, 0]], A.t);
+        aP += 0.18 * wipe;
+      } else if (A.type === 'look') {   // kummastunut vilkuilu: sivulle, toiselle sivulle pää kallellaan, takaisin
         const k = keyAt([[0, 0], [0.7, 0.8], [1.5, 0.8], [2.4, -0.85], [3.3, -0.85], [4.0, 0]], A.t) * A.side;
         aY += k * e; aP += -0.07 * e * Math.abs(k); aR += keyAt([[0, 0], [2.2, 0], [2.7, 0.16], [3.3, 0.16], [3.9, 0]], A.t) * A.side * e;
         L.ty = 0; L.tp = 0;
       } else if (A.type === 'bored') {   // tympääntyminen: kädet puuskaan, jalka naputtaa, katse pälyilee taivaalle
-        bor = sstep01(A.t / 1.1) * sstep01((A.dur - A.t) / 1.0);
+        bor = sstep01(A.t / 1.1) * sstep01((A.dur - A.t) / 1.0) * fo;
         // katse nousee hitaasti taivaalle, viipyy, laskee; huokauksen jälkeen pää painuu hetkeksi; lopuksi lyhyt vilkaisu ylös
         sky = keyAt([[0, 0], [2.6, 0], [4.0, -0.5], [5.0, -0.46], [6.0, 0], [6.3, 0.09], [7.2, 0.06], [7.7, 0], [8.7, -0.3], [9.1, -0.3], [9.9, 0]], A.t) * bor;
         aP += sky; aR += sky * -0.16 * A.side + keyAt([[0, 0], [1.2, 0.05], [6.2, 0.05], [7.0, -0.07], [9.5, -0.04], [10.5, 0]], A.t) * A.side * bor;
@@ -1029,7 +1065,7 @@ export class Player {
       } else {   // käsivarren rapsutus: katse vasempaan kyynärvarteen
         scr = e; aY += 0.32 * e; aP += 0.38 * e; L.ty *= 1 - e; L.tp *= 1 - e;
       }
-      if (A.t >= A.dur) rp.act = null;
+      if (A.t >= A.dur || (A.out !== undefined && A.out > 0.4)) rp.act = null;
     }
     if (rp.sp3 && Math.abs(aY) > 0.05) { rotateBoneAboutSide(rp.sp3, m.root, aY * 0.18, 0, 1, 0); rp.sp3.updateMatrixWorld(true); }
     if (rp.neck) {
@@ -1076,8 +1112,14 @@ export class Player {
     if (rp.loL) rotateBoneAboutSide(rp.loL, m.root, elb);
     if (rp.loR && this.swingT < 0) rotateBoneAboutSide(rp.loR, m.root, elb);
     // rapsutus: vasen kyynärvarsi vatsan eteen, oikea käsi hieroo sitä
+    // kasvojen pyyhkäisy (oikea käsi nousee kasvoille ja pyyhkäisee sivulle)
+    if (wipe > 0.001 && rp.act) {
+      const sw = Math.sin(Math.min(1, Math.max(0, (rp.act.t - 1.35) / 0.75)) * Math.PI);
+      if (rp.upR) { rotateBoneAboutSide(rp.upR, m.root, -1.25 * wipe); rotateBoneAboutSide(rp.upR, m.root, (0.35 - 0.3 * sw) * wipe, 0, 1, 0); }
+      if (rp.loR) { rotateBoneAboutSide(rp.loR, m.root, -1.75 * wipe); rotateBoneAboutSide(rp.loR, m.root, (0.9 - 0.5 * sw) * wipe, 0, 1, 0); }
+    }
     if (scr > 0.001) {
-      const rub = Math.sin(rp.act.t * 15) * 1.6 * sstep01((rp.act.t - 0.6) / 0.3) * sstep01((rp.act.dur - 0.9 - rp.act.t) / 0.3);   // selvä hierova liike
+      const rub = Math.sin(rp.act.t * 9) * 0.55 * sstep01((rp.act.t - 0.6) / 0.3) * sstep01((rp.act.dur - 0.9 - rp.act.t) / 0.3);   // pieni, siisti raapiminen (sormet käsivarrella)
       if (rp.upL) { rotateBoneAboutSide(rp.upL, m.root, -0.18 * scr); rotateBoneAboutSide(rp.upL, m.root, -0.12 * scr, 0, 1, 0); }
       if (rp.loL) { rotateBoneAboutSide(rp.loL, m.root, -1.35 * scr); rotateBoneAboutSide(rp.loL, m.root, -0.35 * scr, 0, 1, 0); }
       if (rp.upR) { rotateBoneAboutSide(rp.upR, m.root, (-0.42 + rub * 0.06) * scr); rotateBoneAboutSide(rp.upR, m.root, (0.45 + rub * 0.1) * scr, 0, 1, 0); }
