@@ -2092,3 +2092,12 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - `src/buildui.js`: BuildUI käyttää invui.js:n piirtäjiä (panel, rule, slot, closeBtn, button; viety invui.js:n lopussa).
   Avautuu `game.toggleBuild()`; vasara valittuna `Attack` kulutetaan ennen pelaajan päivitystä. Valinta talletetaan `game.buildSel`.
 - Seuraava vaihe: palan asettaminen (haamu, kohdistus ruudukkoon/liitoskohtiin, kustannus, purku).
+
+## 2026-12-14 — Syöminen, metsästys, kartta (v0.45.0)
+- `src/food.js` (FOODS, BASE_HP 40, BASE_ST 60, foodFactor), `main.updateFood/eatItem/eat`; `ui.foodSlots` (#food), `ui.selectSlot(i, true)` syö.
+  Tallennus `food: [[k, t]]`. Testattu: perustaso 40/60, 3 ruokaa -> 110/96, täysi vatsa estää, alle 30 % korvautuu.
+- Metsästys: `AnimalManager.damage/kill/animateDead/carcassNear`, `HareManager.damage/carcassNear`; `main.resolveSwing` aseen mukaan;
+  `src/arrows.js` (nopeus 36 m/s, painovoima, 3 alivaihetta/ruutu). Testattu: keihäs 26/lyönti, peura kaatui, nylkeminen 3+1+1, nuoli -30.
+- Paistaminen `this.cook` (6 s) nuotiolla. Testattu: raaka liha -> paisti.
+- `src/map.js` (GameMap): 12 m solut, 1000 x 1000, sumu Uint8 (alfa = reunan häivytys), RLE + base64 localStorageen
+  `saraja-kartta-<siemen>`; solun väri lasketaan paljastettaessa (korkeus, biomi, rinne). Merkit pelitallennukseen.

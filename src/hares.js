@@ -50,7 +50,7 @@ export class HareManager {
     const act = mixer.clipAction(model.clip); act.play(); act.paused = true; act.time = 0;
     const h = {
       group, root, mixer, act, s, pos: new THREE.Vector3(x, this.T.height(x, z), z), facing: rnd(-Math.PI, Math.PI),
-      state: 'sit', t: rnd(1, 4), speed: 0, hops: 0, aw: 0, zig: 0, nib: 0,
+      state: 'sit', t: rnd(1, 4), speed: 0, hops: 0, aw: 0, zig: 0, nib: 0, hp: 8,
     };
     this.list.push(h);
   }
@@ -71,7 +71,8 @@ export class HareManager {
     }
     for (let i = this.list.length - 1; i >= 0; i--) {
       const h = this.list[i];
-      if (Math.hypot(h.pos.x - p.x, h.pos.z - p.z) > 110) { this.scene.remove(h.group); this.list.splice(i, 1); continue; }
+      if (Math.hypot(h.pos.x - p.x, h.pos.z - p.z) > 110 || (h.dead && (h.deadT += dt) > 300)) { this.scene.remove(h.group); this.list.splice(i, 1); continue; }
+      if (h.dead) { const u = Math.min(1, h.deadT / 0.4); h.group.rotation.z = h.fallSide * 1.5 * u * u * (3 - 2 * u); continue; }
       this.think(h, dt, player);
       this.move(h, dt);
     }
@@ -127,6 +128,25 @@ export class HareManager {
       h.act.time += (t0 - h.act.time) * Math.min(1, dt * 8);
       h.mixer.update(0);
     }
+  }
+
+  damage(h, amount, fromX, fromZ, game) {
+    if (h.dead) return;
+    h.hp -= amount;
+    game?.sfx.hit();
+    game?.particles.emit(h.pos.x, h.pos.y + 0.2, h.pos.z, 6, 0x7a1414, { speed: 2, up: 1.5, grav: -9, life: 0.6 });
+    if (h.hp <= 0) {
+      h.dead = true; h.deadT = 0; h.speed = 0; h.fallSide = Math.random() < 0.5 ? 1 : -1; h.act.paused = true;
+      game?.ui.toast('Jänis kaatui. Nylje se (E).', 'good');
+      return;
+    }
+    h.state = 'flee'; h.t = rnd(4, 7); h.zig = 0; h.fleeDir = Math.atan2(h.pos.x - fromX, h.pos.z - fromZ);
+  }
+
+  carcassNear(x, z, r = 1.8) {
+    let best = null, bd = r;
+    for (const h of this.list) { if (!h.dead || h.looted) continue; const d = Math.hypot(h.pos.x - x, h.pos.z - z); if (d < bd) { bd = d; best = h; } }
+    return best;
   }
 
   clear() { for (const h of this.list) this.scene.remove(h.group); this.list = []; }

@@ -20,12 +20,12 @@ export const SPECIES = {
   hirvi: {
     // hirvi: suuri ja raskas; käynti hidas ja pitkin askelin, pakoon raskas ravi polvet korkealla (stride = askelpituus,
     // lift = jalan nosto). Peura: kevyempi, pakenee laukaten ja välillä loikaten (bound = loikkien väli s).
-    name: 'Hirvi', glb: hirviGlb, herd: [1, 2], scale: [1.25, 1.42], walk: 0.95, trot: 4.2, flee: 6.6, fleeGait: 'trot', stride: 1.35, lift: 1.7,
+    name: 'Hirvi', glb: hirviGlb, herd: [1, 2], scale: [1.25, 1.42], walk: 0.95, trot: 4.2, flee: 6.6, fleeGait: 'trot', stride: 1.35, lift: 1.7, hp: 90, loot: { raakaliha: 5, nahka: 2, luu: 2 },
     legLen: 1.32, r: 0.55, half: 0.95, labelY: 2.45, sight: 44, hear: 1.0, fleeDist: 24, antler: 0.55,
     graze: [0.5, 0.4, 0.45], weight: 0.45,
   },
   peura: {
-    name: 'Peura', glb: peuraGlb, herd: [2, 4], scale: [0.88, 1.06], walk: 0.9, trot: 3.2, flee: 8.4, fleeGait: 'gallop', stride: 1.2, lift: 1.1, bound: [1.6, 3.4],
+    name: 'Peura', glb: peuraGlb, herd: [2, 4], scale: [0.88, 1.06], walk: 0.9, trot: 3.2, flee: 8.4, fleeGait: 'gallop', stride: 1.2, lift: 1.1, bound: [1.6, 3.4], hp: 45, loot: { raakaliha: 3, nahka: 1, luu: 1 },
     legLen: 0.8, r: 0.38, half: 0.62, labelY: 1.62, sight: 52, hear: 1.25, fleeDist: 32, antler: 0.85,
     graze: [0.95, 0.5, 0.45], weight: 0.55,
   },
@@ -155,7 +155,7 @@ export class AnimalManager {
         ...m, kind, S, s, herd: id, lead, pos: new THREE.Vector3(px, this.T.height(px, pz), pz), facing: rnd(-Math.PI, Math.PI),
         speed: 0, tgtSpeed: 0, state: 'graze', t: rnd(2, 10), target: null, aw: 0, seen: false, phase: Math.random(),
         gw: { walk: 1, trot: 0, gallop: 0 }, graze: 1, alert: 0, look: 0, lookYaw: 0, pitch: 0, ear: 0, earT: rnd(1, 5),
-        tail: 0, fleeT: 0, alarmT: -1, lastD: 999, yawRate: 0,
+        tail: 0, fleeT: 0, alarmT: -1, lastD: 999, yawRate: 0, hp: S.hp * (0.8 + s * 0.2),
       };
       m.antlers && (a.antlerOn = m.antlers.visible);
       if (!lead) lead = a;
@@ -187,9 +187,13 @@ export class AnimalManager {
       const a = this.list[i];
       if (Math.hypot(a.pos.x - player.pos.x, a.pos.z - player.pos.z) > 200) { this.scene.remove(a.group); this.list.splice(i, 1); }
     }
-    for (const a of this.list) this.think(a, dt, player, game);
-    for (const a of this.list) this.move(a, dt, player);
-    for (const a of this.list) this.animate(a, dt);
+    for (let i = this.list.length - 1; i >= 0; i--) {   // raadot katoavat 6 min jälkeen
+      const a = this.list[i];
+      if (a.dead && (a.deadT += dt) > 360) { this.scene.remove(a.group); this.list.splice(i, 1); }
+    }
+    for (const a of this.list) if (!a.dead) this.think(a, dt, player, game);
+    for (const a of this.list) if (!a.dead) this.move(a, dt, player);
+    for (const a of this.list) if (a.dead) this.animateDead(a, dt); else this.animate(a, dt);
     this.updateLabel(player, camera, dt);
   }
 
@@ -256,6 +260,46 @@ export class AnimalManager {
     for (const b of this.list) {
       if (b !== a && b.herd === a.herd && b.state !== 'flee' && b.state !== 'startle' && b.alarmT < 0) b.alarmT = rnd(0.15, 0.6);
     }
+  }
+
+  // Osuma (lyönti tai nuoli): verta, ja eläin pakenee heti (ei jähmettymistä); lauma hälytetään
+  damage(a, amount, fromX, fromZ, game) {
+    if (a.dead) return;
+    a.hp -= amount;
+    game?.sfx.hit();
+    const hy = a.pos.y + a.S.legLen * a.s * 1.1;
+    game?.particles.emit(a.pos.x, hy, a.pos.z, 10, 0x7a1414, { speed: 2.5, up: 1.5, grav: -9, life: 0.8 });
+    if (a.hp <= 0) { this.kill(a, game); return; }
+    a.seen = true; a.aw = 1.2;
+    const fake = { pos: { x: fromX, z: fromZ } };
+    if (a.state !== 'flee') { a.state = 'idle'; this.flee(a, fake); this.bolt(a); }
+  }
+
+  kill(a, game) {
+    a.dead = true; a.deadT = 0; a.state = 'dead'; a.speed = 0; a.tgtSpeed = 0; a.leap = null;
+    a.fallSide = Math.random() < 0.5 ? 1 : -1;
+    if (this.label && this.labelFor === a) { this.label.classList.remove('on'); this.labelFor = null; }
+    for (const b of this.list) if (b !== a && !b.dead && b.herd === a.herd && b.state !== 'flee') { b.alarmT = rnd(0.05, 0.3); }
+    game?.ui.toast(`${a.S.name} kaatui. Nylje se (E).`, 'good');
+  }
+
+  // kuollut eläin kaatuu kyljelleen ja jää makaamaan
+  animateDead(a, dt) {
+    const u = Math.min(1, a.deadT / 0.7), e = u * u * (3 - 2 * u);
+    a.inner.rotation.z = a.fallSide * 1.45 * e;
+    a.root.position.y = -0.05 * e;
+    a.group.position.set(a.pos.x, a.pos.y + a.S.legLen * a.s * 0.25 * e, a.pos.z);
+  }
+
+  // Raato pelaajan lähellä (nylkeminen)
+  carcassNear(x, z, r = 2.6) {
+    let best = null, bd = r;
+    for (const a of this.list) {
+      if (!a.dead || a.looted) continue;
+      const d = Math.hypot(a.pos.x - x, a.pos.z - z) - a.S.half * a.s * 0.6;
+      if (d < bd) { bd = d; best = a; }
+    }
+    return best;
   }
 
   bolt(a) {
@@ -442,6 +486,7 @@ export class AnimalManager {
     if (!el || !camera) return;
     let best = null, bs = 1e9;
     for (const a of this.list) {
+      if (a.dead) continue;
       const d = Math.hypot(a.pos.x - player.pos.x, a.pos.z - player.pos.z);
       if (d > 28) continue;
       _ndc.set(a.pos.x, a.pos.y + a.S.labelY * a.s * 0.75, a.pos.z).project(camera);

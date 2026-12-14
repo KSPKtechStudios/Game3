@@ -7,9 +7,15 @@ export const INV_N = 32;
 export const ITEMS = {
   puu: { kind: 'Materiaali', name: 'Puu', stack: 50, desc: 'Kaadetuista puista. Rakennus- ja polttoainetta.' },
   kivi: { kind: 'Materiaali', name: 'Kivi', stack: 50, desc: 'Louhittua kiveä työkalujen teriin ja nuotiokehään.' },
-  mustikka: { kind: 'Ruoka', name: 'Mustikka', stack: 30, desc: 'Syötävä. Palauttaa 12 elinvoimaa.' },
-  vadelma: { kind: 'Ruoka', name: 'Vadelma', stack: 30, desc: 'Villivadelma. Palauttaa 18 elinvoimaa.' },
-  lakka: { kind: 'Ruoka', name: 'Lakka', stack: 30, desc: 'Syötävä. Palauttaa 35 elinvoimaa.' },
+  mustikka: { kind: 'Ruoka', name: 'Mustikka', stack: 30, desc: 'Marjat antavat etenkin kestävyyttä. +10 elinvoimaa, +16 kestävyyttä, 5 min.' },
+  vadelma: { kind: 'Ruoka', name: 'Vadelma', stack: 30, desc: 'Villivadelmat koivulehdosta. +12 elinvoimaa, +14 kestävyyttä, 6 min.' },
+  lakka: { kind: 'Ruoka', name: 'Lakka', stack: 30, desc: 'Suon kulta. +16 elinvoimaa, +20 kestävyyttä, 8 min.' },
+  paisti: { kind: 'Ruoka', name: 'Paisti', stack: 20, desc: 'Nuotiolla paistettu liha. +30 elinvoimaa, +10 kestävyyttä, 15 min.' },
+  raakaliha: { kind: 'Materiaali', name: 'Raaka liha', stack: 20, desc: 'Paista nuotiolla (E nuotion vieressä) ennen syömistä.' },
+  nahka: { kind: 'Materiaali', name: 'Nahka', stack: 20, desc: 'Saaliseläimen nahka. Jousen jänteisiin ja vaatteisiin.' },
+  luu: { kind: 'Materiaali', name: 'Luu', stack: 30, desc: 'Luusta tehdään kärkiä ja työkaluja.' },
+  keihas: { kind: 'Ase', name: 'Keihäs', stack: 1, desc: 'Pitkä varsi ja kivikärki. Ulottuu kauemmas ja puree syvemmälle kuin kirves.' },
+  jousi: { kind: 'Ase', name: 'Jousi', stack: 1, desc: 'Ampuu puunuolia (hiiren vasen, tähtää kameralla). Metsästäjän ase.' },
   kivikirves: { kind: 'Työkalu', name: 'Kivikirves', stack: 1, desc: 'Puuvartinen kirves, jonka terä on hiottu kivestä.' },
   nuija: { kind: 'Ase', name: 'Nuija', stack: 1, desc: 'Raskas puinen nuija, veistetty juurakosta.' },
   vasara: { kind: 'Työkalu', name: 'Vasara', stack: 1, desc: 'Kivinen vasara rakentamiseen.' },
@@ -22,6 +28,8 @@ export const RECIPES = [
   { out: 'nuija', n: 1, need: { puu: 4 } },
   { out: 'vasara', n: 1, need: { puu: 2, kivi: 3 } },
   { out: 'puunuoli', n: 10, need: { puu: 2, kivi: 1 } },
+  { out: 'keihas', n: 1, need: { puu: 3, kivi: 2 } },
+  { out: 'jousi', n: 1, need: { puu: 6, nahka: 1 } },
 ];
 
 const ADD_ORDER = Array.from({ length: INV_N }, (_, i) => i);                 // pikavalikko ensin, sitten reppu

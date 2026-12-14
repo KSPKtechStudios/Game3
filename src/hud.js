@@ -304,6 +304,74 @@ function iconPainter(key) {
     }
     return null;
   };
+  // liha (raaka ja paistettu): pyöreähkö pala, rasvareunus ja luun pää
+  const meat = (cooked) => (u, v, e) => {
+    const bx = 12.2, by = 5.0;
+    const db = Math.hypot(u - bx, v - by);
+    if (db < 1.7 + e) { const c = shade([226, 216, 196], (u - bx) / 1.7, (v - by) / 1.7, 0.7, 0.2, 14); return [...c, edge(db - 1.7, e)]; }
+    const [a, b] = local(u, v, 7.4, 9.4, 1, -0.55);
+    const d = Math.hypot(a / 5.6, b / 4.2), w = 1 + (fbm(u * 0.6, v * 0.6, 2) - 0.5) * 0.18;
+    if (d > w + e / 4) return null;
+    const n = [-(u - 7.4) / 6, -(v - 9.4) / 6, 0.8];
+    let c;
+    if (d > w * 0.84) c = cooked ? [168, 108, 52] : [238, 214, 196];                    // rasvareuna
+    else {
+      const mar = fbm(u * 1.4 + 3, v * 1.4, 3);
+      c = cooked ? mixc([92, 46, 20], [150, 84, 34], mar) : mixc([150, 28, 34], [206, 70, 72], mar);
+      if (!cooked && mar > 0.68) c = mixc(c, [240, 206, 200], 0.6);                       // marmorointi
+      if (cooked && fbm(u * 2, v * 2, 2) > 0.66) c = mixc(c, [208, 140, 62], 0.55);       // rapea pinta
+    }
+    return [...shade(c, n[0], n[1], n[2], 0.22, 16), edge((d - w) * 4.2, e)];
+  };
+  if (key === 'raakaliha') return meat(false);
+  if (key === 'paisti') return meat(true);
+  if (key === 'nahka') return (u, v, e) => {
+    const x = u - 8, y = v - 8.4;
+    const lobes = [[-5.2, -4.6], [5.2, -4.6], [-5.4, 4.8], [5.4, 4.8]];
+    let m = Math.hypot(x / 5.0, y / 5.6) - 1;
+    for (const [lx, ly] of lobes) m = Math.min(m, Math.hypot(x - lx, y - ly) / 1.6 - 1);
+    m += (fbm(u * 0.9, v * 0.9, 2) - 0.5) * 0.25;
+    if (m > e / 3) return null;
+    const fur = fbm(u * 2.2, v * 0.8, 3);
+    let c = mixc([94, 62, 34], [168, 120, 70], fur);
+    if (m > -0.12) c = c.map((q) => q * 0.72);
+    return [...shade(c, -x / 8, -y / 8, 0.8, 0.12, 10), edge(m * 3, e)];
+  };
+  if (key === 'luu') return (u, v, e) => {
+    const A = [3.6, 12.4], B = [12.4, 3.6];
+    for (const [cx, cy, sx, sy] of [[A[0] - 0.9, A[1] - 0.9, 1, 1], [A[0] + 0.9, A[1] + 0.9, 1, 1], [B[0] - 0.9, B[1] - 0.9, 1, 1], [B[0] + 0.9, B[1] + 0.9, 1, 1]]) {
+      const d = Math.hypot(u - cx, v - cy);
+      if (d < 1.5 + e) return [...shade([234, 224, 200], (u - cx) / 1.5, (v - cy) / 1.5, 0.7, 0.18, 12), edge(d - 1.5, e)];
+    }
+    const T = tube(u, v, ...A, ...B, 0.95, 0.95);
+    if (T.d < e) return [...shade([226, 214, 188], T.nx * T.q, T.ny * T.q, Math.sqrt(1 - T.q * T.q), 0.16, 12), edge(T.d, e)];
+    return null;
+  };
+  if (key === 'keihas') return (u, v, e) => {
+    const A = [1.6, 15.2], B = [12.0, 4.8], dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy);
+    const [a, b] = local(u, v, A[0], A[1], dx, dy);
+    const ta = a - l, tw = 1.5 * (1 - Math.max(0, ta) / 3.4);
+    if (ta > -1.0 && ta < 3.4 && Math.abs(b) < tw) { const c = shade([128, 124, 118], 0, b > 0 ? -0.45 : 0.35, 0.9, 0.3, 18); return [...c, edge(Math.abs(b) - tw, e)]; }
+    if (ta > -2.2 && ta < -0.9 && Math.abs(b) < 0.8) return [...lash({ a, q: clamp(b / 0.8, -1, 1), nx: dx / l, ny: dy / l }, 1), 1];
+    const T = tube(u, v, ...A, ...B, 0.55, 0.5);
+    if (T.d < e) return [...handle(T), edge(T.d, e)];
+    return null;
+  };
+  if (key === 'jousi') return (u, v, e) => {
+    // kaari (ympyrän osa) ja jänne
+    const cx = 15.5, cy = 15.5, R = 13.2, d = Math.hypot(u - cx, v - cy), ang = Math.atan2(v - cy, u - cx);
+    const inArc = ang < -1.62 - 0.0 && ang > -3.08;
+    const th = 0.85 - 0.35 * Math.abs((ang + 2.35) / 0.73);
+    if (inArc && Math.abs(d - R) < th + e) {
+      const q = clamp((d - R) / th, -1, 1), g = fbm(ang * 6, q, 2);
+      const c = shade(mixc([112, 70, 36], [178, 126, 72], 0.3 + g * 0.5), Math.cos(ang) * q, Math.sin(ang) * q, Math.sqrt(1 - q * q), 0.12, 12, 0.42);
+      if (Math.abs(ang + 2.35) < 0.12) return [...mixc(c, [206, 176, 122], 0.7), 1];   // kahva
+      return [...c, edge(Math.abs(d - R) - th, e)];
+    }
+    const S = tube(u, v, cx + R * Math.cos(-1.62), cy + R * Math.sin(-1.62), cx + R * Math.cos(-3.08), cy + R * Math.sin(-3.08), 0.22, 0.22);
+    if (S.d < e) return [214, 206, 186, edge(S.d, e)];
+    return null;
+  };
   return () => null;
 }
 

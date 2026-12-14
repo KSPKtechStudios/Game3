@@ -1,3 +1,4 @@
+import { FOODS } from './food.js';
 // HUD ja valikot (DOM-pohjainen käyttöliittymä).
 import { setLabel } from './menu.js';
 import { MENU_VOL } from './audio.js';
@@ -92,7 +93,37 @@ export class UI {
     this.hud.hotbarUpdate(items, this.sel);
     if (this.invui.open) this.invui.render();
   }
-  selectSlot(i) { if (i >= 0 && i < HOTBAR_N) this.sel = i; }
+  // user: pelaaja valitsi itse (numeronäppäin tai napautus) -> ruoka syödään saman tien
+  selectSlot(i, user = false) {
+    if (!(i >= 0 && i < HOTBAR_N)) return;
+    this.sel = i;
+    const k = this.g.inv.slots[i]?.k;
+    if (user && k && FOODS[k]) this.g.eatItem(k, i);
+  }
+  // Ruokapaikat elinvoimapalkin yläpuolella: kuvake ja alareunassa hiipuva palkki (punertaa, kun loppumassa)
+  foodSlots(list) {
+    let el = this.$('food');
+    if (!el) return;
+    const key = list.map((f) => f.k + ':' + Math.round(f.t / f.dur * 40)).join('|') + '|' + list.length;
+    if (el._k === key) return;
+    el._k = key;
+    const v = this.$('vitals');
+    if (v) el.style.bottom = (14 + v.offsetHeight + 4) + 'px';
+    if (!el.children.length) el.innerHTML = Array.from({ length: 3 }, () => '<div class="fd"><canvas width="28" height="28"></canvas><i></i></div>').join('');
+    [...el.children].forEach((d, j) => {
+      const f = list[j], cv = d.querySelector('canvas'), g = cv.getContext('2d');
+      if (cv._k !== (f?.k || '')) {
+        cv._k = f?.k || '';
+        g.clearRect(0, 0, 28, 28);
+        if (f) g.drawImage(this.invui.iconImg(f.k, 28), 0, 0);
+      }
+      const r = f ? f.t / f.dur : 0;
+      d.classList.toggle('on', !!f);
+      d.classList.toggle('low', !!f && r < 0.2);
+      d.querySelector('i').style.width = (r * 100).toFixed(1) + '%';
+      d.title = f ? `${f.k}: ${Math.ceil(f.t / 60)} min jäljellä` : 'Tyhjä ruokapaikka';
+    });
+  }
   selectedItem() { return this.g.inv.slots[this.sel]?.k || null; }
   prompt(text) {
     const el = this.$('prompt');

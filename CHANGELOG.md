@@ -2,6 +2,20 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.45.0] — 2026-12-14
+### Lisätty
+- **Syöminen**: kolme ruokapaikkaa elinvoimapalkin yläpuolella (pikselikuvake ja hiipuva palkki, punertaa loppuvaiheessa). Ruoka nostaa enimmäiselinvoimaa ja -kestävyyttä määräajaksi: vaikutus on täysi puoleen väliin ja hiipuu sitten noin kolmannekseen. Samaa ruokaa saa syödä useaan paikkaan. Ilman ruokaa perustaso 40 elinvoimaa ja 60 kestävyyttä (Mielikin ja Tapion siunaukset +30). Täysi vatsa myös palauttaa elinvoimaa nopeammin. Syöminen: valitse ruoka pikavalikosta (numero tai napautus), hiiren oikea repussa tai F. Kun kaikki paikat ovat täynnä, syödä voi vasta, kun jokin ruoka on hiipunut alle 30 %:iin (se korvataan).
+  - Mustikka +10/+16 (5 min), vadelma +12/+14 (6 min), lakka +16/+20 (8 min), paisti +30/+10 (15 min).
+  - Kuollessa ruoat menetetään.
+- **Metsästys**: peura (45 elinvoimaa), hirvi (90) ja jänis (8) voidaan kaataa. Osuma saa eläimen pakenemaan heti ja hälyttää lauman; kaatunut eläin kaatuu kyljelleen. Nylkeminen (E raadon vieressä): peura 3 raakaa lihaa, nahka ja luu; hirvi 5 lihaa, 2 nahkaa, 2 luuta; jänis liha ja nahka. Raadot katoavat 6 min kuluttua.
+  - Uudet aseet repun valmistuksessa: **keihäs** (3 puuta, 2 kiveä; vahingko 26, ulottuu 3,3 m) ja **jousi** (6 puuta, 1 nahka). Jousi ampuu puunuolia hiiren vasemmalla kameran keskeltä (tähtäyspiste ruudun keskellä), nuolet kaartuvat painovoiman mukaan ja jäävät maahan pystyyn.
+  - Kivikirves 14, nuija 18, paljain käsin 6 vahinkoa.
+- **Paistaminen**: nuotion vieressä E paistaa yhden raa'an lihan paistiksi (6 s, savua).
+- **Kartta (M)**: vanhaa paperia hämärän peitossa; kartta piirtyy kuljettaessa noin 60 m:n säteeltä (reuna häipyy). Maasto biomien väreinä, rinnevarjostus ja rantaviivat. Zoomaus (rulla, nipistys, painikkeet), siirto vetämällä, keskitys itseen. Omat merkit: oikea napsautus, kaksoisnapsautus tai pitkä painallus -> nimi, viisi muotoa (risti, ympyrä, kolmio, talo, tähti) ja viisi väriä; merkkiä napsauttamalla muokkaus tai poisto. Myös nuotiot näkyvät. Paljastettu alue tallentuu maailmakohtaisesti. Kosketuksella oma KARTTA-painike.
+- Uudet esinekuvakkeet: raaka liha, paisti, nahka, luu, keihäs, jousi.
+### Muutettu
+- Äänten mykistys M -> N (M avaa kartan).
+
 ## [0.44.0] — 2026-12-14
 ### Lisätty
 - Rakennusvalikko: kun vasara on valittuna pikavalikossa, hiiren vasen (tai kosketuksella LYÖ) avaa rakennusvalikon lyönnin sijaan. Tyyli sama kuin repussa (savuinen pohja, pronssireunat, hannunvaakuna, Cinzel-otsikot). Vasemmalla kaikki rakennuspalat ryhmittäin pikselikuvakkeina: Perustus (puulattia, kivilattia, portaat, tukipylväs, hirsipalkki), Seinät (hirsiseinä, ikkunaseinä, puuovi, kiviseinä), Katto (tuohikatto, kattoharja), Kalusteet (työpenkki, arkku, makuulava) ja Pihalle (nuotio, riukuaita). Oikealla valitun palan kuva, kuvaus ja tarvittavat aineet (riittävät vihreällä, puuttuvat punaisella, oma määrä / tarve). Valitse-painike (tai kaksoisnapsautus) valitsee palan; Esc tai Tab sulkee. Palan asettaminen maailmaan tulee seuraavaksi.

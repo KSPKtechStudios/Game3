@@ -163,6 +163,15 @@
   #hb-name.fade { opacity:0; }
   #info { position:absolute; top:16px; left:50%; transform:translateX(-50%); font-size:13px; letter-spacing:.12em; color:#d8d0b8; text-shadow:1px 1px 0 #000; }
   #status { display:none; }
+  #food { position:absolute; left:20px; bottom:80px; display:flex; gap:6px; pointer-events:none; }
+  #food .fd { position:relative; width:30px; height:30px; background:rgba(14,10,7,.55); box-shadow:inset 0 0 0 1px #5a4026, 0 0 0 1px rgba(0,0,0,.7); }
+  #food .fd.on { background:rgba(30,22,14,.75); box-shadow:inset 0 0 0 1px #b8823e, 0 0 0 1px rgba(0,0,0,.8); }
+  #food .fd canvas { position:absolute; left:1px; top:1px; width:28px; height:28px; image-rendering:pixelated; filter:drop-shadow(0 1px 1px rgba(0,0,0,.7)); }
+  #food .fd i { position:absolute; left:2px; bottom:2px; height:3px; max-width:26px; background:#d8b46a; box-shadow:0 1px 0 rgba(0,0,0,.6); }
+  #food .fd.low i { background:#d86a4a; animation:invFlick 1s ease-in-out infinite; }
+  body.inv-open #food { visibility:hidden; }
+  #xhair { position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:rgba(255,240,210,.85); box-shadow:0 0 0 1px rgba(0,0,0,.7); display:none; pointer-events:none; }
+  body.bow #xhair { display:block; }
   #effects { position:absolute; right:18px; top:16px; display:flex; flex-direction:column; gap:5px; align-items:flex-end; pointer-events:auto; }
   #effects .fx { display:flex; flex-direction:row-reverse; align-items:center; gap:7px; font:600 12px 'Cinzel', Georgia, serif; letter-spacing:.12em; text-transform:uppercase; color:#e8dcc0; text-shadow:0 1px 0 #000, 0 0 3px #000; }
   #effects .fx img { width:24px; height:28px; image-rendering:pixelated; filter:drop-shadow(0 1px 1px rgba(0,0,0,.8)); }
@@ -210,6 +219,25 @@
   #inv .slot.active .hk { color:#e2b878 !important; }
   #inv .ghost { position:fixed; left:-999px; top:0; pointer-events:none; display:none; transform:scale(1.04); opacity:.92; z-index:31; }
   #inv .ghost.on { display:block; }
+  /* Kartta */
+  #map { position:fixed; inset:0; z-index:30; touch-action:none; user-select:none; background:#3a2a1a; }
+  #map.hidden { display:none; }
+  #map .mc { position:absolute; inset:0; cursor:grab; } #map .mc:active { cursor:grabbing; }
+  #map .mtitle { position:absolute; left:50%; top:14px; transform:translateX(-50%); font:700 22px 'Cinzel', Georgia, serif; letter-spacing:.12em; color:#2a1e12; text-shadow:0 1px 0 rgba(240,224,190,.6); pointer-events:none; }
+  #map .mbtns { position:absolute; right:16px; top:14px; display:flex; flex-direction:column; gap:6px; }
+  #map .mbtns button, #map .macts button { font:600 16px 'Cinzel', Georgia, serif; color:#f0dcb0; background:rgba(40,28,16,.85); border:1px solid #b8823e; min-width:38px; height:34px; cursor:pointer; }
+  #map .mbtns button:hover, #map .macts button:hover { background:rgba(70,48,26,.95); }
+  #map .mhint { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); font:italic 13px 'EB Garamond', Georgia, serif; color:#2a1e12; text-shadow:0 1px 0 rgba(240,224,190,.5); pointer-events:none; white-space:nowrap; }
+  #map .mpop { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(36,25,15,.95); border:1px solid #b8823e; box-shadow:0 6px 24px rgba(0,0,0,.6); padding:14px; display:flex; flex-direction:column; gap:10px; min-width:250px; }
+  #map .mpop.hidden { display:none; }
+  #map .mname { font:16px 'EB Garamond', Georgia, serif; background:#e4d4b0; color:#2a1e12; border:1px solid #6a4a28; padding:6px 8px; }
+  #map .mtypes, #map .mcols, #map .macts { display:flex; gap:6px; justify-content:center; }
+  #map .mtypes button { width:34px; height:34px; background:#d8c49a; border:1px solid #6a4a28; cursor:pointer; padding:5px; }
+  #map .mtypes button.on { box-shadow:0 0 0 2px #f0d090; }
+  #map .mcols button { width:26px; height:26px; border:2px solid #1c140c; cursor:pointer; }
+  #map .mcols button.on { box-shadow:0 0 0 2px #f0d090; }
+  #map .macts button { font-size:13px; padding:0 10px; }
+  body.touch #map .mhint { font-size:11px; white-space:normal; width:90%; text-align:center; }
   /* Rakennusvalikko: sama tyyli kuin repussa */
   #bld { position:fixed; inset:0; z-index:30; touch-action:none; user-select:none; -webkit-user-select:none; background:rgba(4,3,2,.5); font-family:'EB Garamond', Georgia, serif; }
   #bld.hidden { display:none; }
@@ -394,6 +422,8 @@
   <div id="toasts"></div>
   <div id="status"></div>
   <div id="effects"></div>
+  <div id="food"></div>
+  <div id="xhair"></div>
   <div id="vitals"></div>
   <div id="hb-name" class="fade"></div>
   <div id="hotbar"></div>
@@ -430,7 +460,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.44.0</div>
+  <div class="ver">versio 0.45.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">

@@ -784,7 +784,7 @@ export class Player {
       this.drownT = (this.drownT ?? 0.6) + dt;
       if (this.drownT >= 1) { this.drownT = 0; this.damage(5, game); }
     } else this.drownT = 0.6;
-    if (this.lastHurt > 6) this.hp += 0.8 * dt;
+    if (this.lastHurt > 6) this.hp += (0.8 + (this.foodRegen || 0)) * dt;
     // märkä iho ja vaatteet kiiltävät (heikkenee kuivuessa)
     if (playerRP?.mats) { const wl = Math.min(1, (this.wetT || 0) / 50) * 0.32; if (Math.abs(wl - (this.shineL ?? -1)) > 0.005) { this.shineL = wl; for (const mt of playerRP.mats) mt.specular.setScalar(wl); } }
     this.hp = Math.min(this.maxHp, this.hp);

@@ -13,6 +13,7 @@ import { ITEMS, RECIPES, HOTBAR_N } from './inventory.js';
 import { clamp, mixc, sstep, fbm, hash, shade, Canvas, pixelize, BAYER, bronzeCol, iconPainter } from './hud.js';
 import { GODS } from './lore.js';
 import { MENU_VOL } from './audio.js';
+import { FOODS } from './food.js';
 
 // ---------- mitat yksiköissä (koko näkymä W × H, keskitetään ruutuun) ----------
 const W = 480, H = 270;
@@ -570,7 +571,7 @@ export class InvUI {
         this.txt(this.btn, 'Valmista', 't', '#7a6a58');
       }
       this.txt(this.hint, this.touch ? 'Napauta esinettä ja sitten ruutua · vedä hahmoa pyörittääksesi'
-        : 'Napsauta ja vie · raahaa · Shift+napsautus: pikasiirto · 1–8: pikavalikkoon · vedä hahmoa pyörittääksesi', 's', C.faint);
+        : 'Napsauta ja vie · raahaa · Shift+napsautus: pikasiirto · oikea: syö · 1–8: pikavalikkoon · vedä hahmoa pyörittääksesi', 's', C.faint);
       this.updStats();
     }
     for (let i = 0; i < 32; i++) {
@@ -690,6 +691,12 @@ export class InvUI {
   slotFrom(x, y) { const h = this.hitAt(x, y); return typeof h === 'number' ? h : null; }
 
   down(e) {
+    if (e.button === 2 && !this.drag) {   // hiiren oikea ruoan päällä: syö
+      const i = this.slotFrom(e.clientX, e.clientY), k = i != null ? this.inv.slots[i]?.k : null;
+      if (k && FOODS[k]) { e.preventDefault(); if (this.g.eatItem(k, i)) { this.pop(i); this.render(true); } }
+      else if (k === 'raakaliha') this.g.eatItem(k, i);
+      return;
+    }
     if (e.button !== 0 || this.drag) return;
     const i = this.slotFrom(e.clientX, e.clientY);
     if (i == null) return;

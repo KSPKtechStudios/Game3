@@ -25,7 +25,8 @@ const BUTTONS = [
   ['song', 'LAULU', 'KeyQ', ''],
   ['run', 'JUOKSU', 'ShiftLeft', 'toggle'],
   ['sneak', 'HIIVI', 'Sneak', ''],
-  ['inv', 'REPPU', 'Tab', ''],   // kytkin pelaajan puolella (body.sneaking korostaa)
+  ['inv', 'REPPU', 'Tab', ''],
+  ['map', 'KARTTA', 'KeyM', ''],   // kytkin pelaajan puolella (body.sneaking korostaa)
 ];
 
 export class TouchControls {
@@ -62,7 +63,7 @@ export class TouchControls {
       e.preventDefault();
       // pikavalikon ruudun napautus valitsee sen (kosketuskerros on HUDin päällä)
       const slot = game.ui?.hud?.slotAt(e.clientX, e.clientY);
-      if (slot != null) { game.ui.selectSlot(slot); return; }
+      if (slot != null) { game.ui.selectSlot(slot, true); return; }
       game.sfx.init();
       root.setPointerCapture?.(e.pointerId);
       if (!move && e.clientX < innerWidth * 0.42) {
