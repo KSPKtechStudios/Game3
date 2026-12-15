@@ -80,6 +80,7 @@ class Game {
     try { Object.assign(this.gfx, JSON.parse(localStorage.getItem(this.gfxKey) || '{}')); } catch { /* oletukset */ }
     this.post.setGfx(this.gfx);
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 800);
+    this.camera.layers.enable(1);   // kerros 1 = pienet kasvit (vesiheijastus ei piirrä niitä)
     this.sfx = new Sfx();
     this.openUis = new Set();
     this.ui = new UI(this);
@@ -110,12 +111,26 @@ class Game {
     const w = innerWidth, h = innerHeight;
     // Näytön todellinen pikselitiheys (enintään 2×): muuten selain venyttää pienemmän kuvan ja se näyttää sumealta
     // (mobiilissa enintään 1,5×: puhelimen 3× tiheys kolminkertaistaisi työn ilman näkyvää hyötyä pienellä näytöllä)
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.input?.touch ? 1.5 : 2) / this.pixelScale);
-    this.canvas.style.imageRendering = this.pixelScale > 1 ? 'pixelated' : 'auto';
+    // resScale: automaattinen piirtotarkkuus (adaptRes), 0,5-1
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.input?.touch ? 1.5 : 2) / this.pixelScale * (this.resScale || 1));
+    this.canvas.style.imageRendering = this.pixelScale > 1 || (this.resScale || 1) < 1 ? 'pixelated' : 'auto';
     this.renderer.setSize(w, h);
     if (this.post) this.post.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+  }
+
+  // Automaattinen piirtotarkkuus: jos kuvat piirtyvät hitaasti (keskiarvo yli 42 ms ~ alle 24 kuvaa/s), tarkkuutta
+  // lasketaan 1/8 kerrallaan puoleen asti; kun peli pyörii taas sujuvasti (alle 18 ms noin 8 s), nostetaan takaisin.
+  // Estää sen, että raskas näkymä (tiheä lehto, myrsky järvellä) kuormittaa näytönohjaimen niin, että selain jäätyy.
+  adaptRes(raw) {
+    if (this.state !== 'play' || this.paused || raw <= 0 || raw > 2) { this.resT = 0; return; }
+    this.ftAvg = this.ftAvg ? this.ftAvg * 0.94 + raw * 0.06 : raw;
+    this.resT = (this.resT || 0) + raw;
+    const s = this.resScale || 1;
+    if (this.ftAvg > 0.042 && s > 0.5 && this.resT > 2) { this.resScale = Math.max(0.5, s - 0.125); this.resT = 0; this.ftAvg = 0.03; this.resize(); }
+    else if (this.ftAvg < 0.018 && s < 1 && this.resT > 8) { this.resScale = Math.min(1, s + 0.125); this.resT = 0; this.resize(); }
+    else if (this.ftAvg >= 0.018 && this.ftAvg <= 0.042 && this.resT > 8) this.resT = 2;
   }
 
   hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch { return false; } }
@@ -1036,7 +1051,8 @@ class Game {
     // käynnistysruutu pois, kun valikko ja maailma sen takana ovat piirtyneet muutaman kerran (varjostimet käännetty)
     if (this.bootFrames !== -1 && ++this.bootFrames > 4) { this.bootFrames = -1; window.sarajaSplash?.done(); }
     if (this.touch) this.touch.update();
-    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const rawDt = this.clock.getDelta(), dt = Math.min(rawDt, 0.05);
+    this.adaptRes(rawDt);
     const inp = this.input;
     if (inp.consume('KeyP')) { this.pixelScale = this.pixelScale >= 4 ? 1 : this.pixelScale + 1; this.resize(); this.ui.toast(`Pikselikoko: ${this.pixelScale}`); }
     if (inp.consume('KeyN')) this.ui.toast(this.sfx.toggleMute() ? 'Äänet pois (N)' : 'Äänet päällä');   // M avaa kartan

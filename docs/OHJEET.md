@@ -439,3 +439,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 176. Vedestä noustessa ukko pyyhkii kasvojaan jostain ilmasta eikä läheltäkään kasvoja: käden paikkaa pitää muuttaa.
 177. Vuorokausi 20 min (päivä 10 min, yö 10 min), ja ilta ja aamu pehmeiksi: nyt aika vaihtuu karkeasti vaiheittain.
 178. Vaahtopäät voisivat olla vähän laadukkaamman näköisiä.
+179. Koko peli ja koko selain jäätyy: pelissä on varmaan jokin bugi, joka kuormittaa aivan mahdottomasti. Aja pienet testit.
+180. Sen jälkeen tee ukolle kunnon lyönti- ja puolustusliikkeet, jotta päästään kehittämään itse pelattavuutta: ilman työkalua nyrkeillä lyöminen on vähän nyrkkeilytyyppistä, ja puolustuksessa kaveri nostaa kädet kasvojen eteen ja yrittää epätoivoisesti suojautua millä pystyy.

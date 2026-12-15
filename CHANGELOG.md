@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.47.1] — 2026-12-15
+### Korjattu
+- Pelin ja selaimen jäätyminen. Mittauksen mukaan yhdessä kuvassa piirrettiin 1 713 piirtokutsua ja 7,6 miljoonaa kolmiota.
+  - **Syy:** pienet kasvit (horsma, ruoko, vadelma, osmankäämi ym.) ovat noin 2 000 kolmion malleja, eikä niillä ollut kevyttä kaukomallia. Ne piirrettiin koko 240 metrin näkösäteellä, kolmesti: kuvaan, varjokarttaan ja vesiheijastukseen. Lehtobiomin tiheät horsmikot yksinään olivat noin 1,9 miljoonaa kolmiota.
+  - **Korjaus:** pienet kasvit ja maassa olevat esineet piirretään vain lähialueella (noin 50–150 m), varjo lasketaan vain lähimmille, eikä niitä piirretä vesiheijastukseen. Samassa näkymässä kolmioita on nyt 4,5 miljoonaa ja piirtokutsuja 1 026.
+- Automaattinen piirtotarkkuus: jos kuvat alkavat piirtyä hitaasti (alle noin 24 kuvaa sekunnissa), tarkkuus laskee vaiheittain enintään puoleen. Kun peli pyörii taas sujuvasti, tarkkuus nousee takaisin. Raskas näkymä ei siksi enää voi jumittaa koko selainta.
+
 ## [0.47.0] — 2026-12-15
 ### Lisätty
 - Käynnistysruutu: kun peli avataan, latauksen ajan näkyy musta ruutu ja keskellä suuri Sarajan kivilogo. Nimen takana hehkuu pikselitaiteinen hiillos (porrastetut sävyt, lepattaa hiljaa), ja kirjainten takaa nousee yksittäisiä pikselikipinöitä, jotka sammuvat keltaisesta oranssiin. Ruutu häivytetään valikon päältä, kun valikko on valmis (vähintään noin 2,5 s).

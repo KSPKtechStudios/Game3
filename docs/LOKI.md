@@ -2130,3 +2130,7 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   vaahtopäät harjan järjestysnumeroon sidottuina (kulkevat aallon mukana), ruudukko maailmassa kahden potensseina.
 - Puut: taipuma `hgt * max(hgt, 18)` (ennen hgt²) puilla -> 8 m koivun latva ~0,9 m myrskyssä (ennen ~0,4 m).
 - Vuorokausi 1200 s; yö `smooth(0.22, -0.32, sd.y)` (ennen 0,12..-0,18 ~ 35 s), aurinko himmenee 0,35:een asti.
+- v0.47.1 jäätymisen mittaus: JS-profiili (minimoimaton koonti) -> JS alle 2 %, muisti vakaa (keko 90-120 Mt). Kuvassa 1 713 piirtokutsua ja
+  7,6 M kolmiota; puut/kasvit pois 1244 -> 174 ms/kuva (ohjelmistorenderöijä), varjot pois -> 679. Suurimmat: horsma 975 x 1 988 = 1,9 M, ruoko 1,2 M,
+  vadelma 0,56 M (ei LOD-mallia, koko 240 m:n säteellä). Korjaus: `TYPES.near` (1-2 lohkoa), varjo vain lähimmissä lohkoissa, kerros 1 (vesiheijastus ei piirrä).
+  Tulos 4,5 M kolmiota, 1 026 kutsua, 965 ms. Lisäksi `adaptRes`: piirtotarkkuus 0,5-1 kuva-ajan mukaan.

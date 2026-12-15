@@ -25,20 +25,20 @@ export const TYPES = {
   // Koivulehto: ohut nuori koivu, tervaleppä ja pajupuska rannoilla, villivadelma aluskasvina
   ohutkoivu: { geo: 'ohutkoivu', lod: 'ohutkoivuLod', mats: ['birchBark', 'birchLeaves'], r: 0.14, hp: 2, drop: ['puu', 1], tree: true, top: 8, birch: true },
   tervaleppa: { geo: 'tervaleppa', lod: 'tervaleppaLod', mats: ['alderBark', 'alderLeaves'], r: 0.3, hp: 3, drop: ['puu', 2], tree: true, top: 8, dark: true },
-  horsma: { geo: 'horsma', mats: ['horsmaStem', 'horsmaLeaf', 'horsmaFlower'], r: 0, sink: 0 },   // maitohorsma: heilahtaa läpi kuljettaessa
-  pajupuska: { geo: 'pajupuska', mats: ['bigShrubBirchBark', 'bigBushLeaves'], r: 0 },
-  vadelma: { geo: 'vadelma', mats: ['bigShrubBark', 'bigBushLeaves', 'berryRed'], r: 0, pick: ['vadelma', 3] },
+  horsma: { geo: 'horsma', mats: ['horsmaStem', 'horsmaLeaf', 'horsmaFlower'], r: 0, sink: 0, near: 2 },   // maitohorsma: heilahtaa läpi kuljettaessa
+  pajupuska: { geo: 'pajupuska', mats: ['bigShrubBirchBark', 'bigBushLeaves'], r: 0, near: 2 },
+  vadelma: { geo: 'vadelma', mats: ['bigShrubBark', 'bigBushLeaves', 'berryRed'], r: 0, pick: ['vadelma', 3], near: 2 },
   manty: { geo: 'pine', lod: 'pineLod', mats: ['pineBark', 'pineTufts'], r: 0.36, hp: 4, drop: ['puu', 3], tree: true, top: 11 },
   honka: { geo: 'honka', lod: 'honkaLod', mats: ['pineBark', 'pineTufts'], r: 0.55, hp: 6, drop: ['puu', 5], tree: true, top: 28 },
   aarnikuusi: { geo: 'bigSpruce', lod: 'bigSpruceLod', mats: ['bark', 'spruceCards', 'naava'], r: 0.6, hp: 6, drop: ['puu', 5], tree: true, top: 26 },
   lahopuu: { geo: 'log', mats: ['mossBark', 'stumpTop', 'moss'], r: 0, hp: 3, drop: ['puu', 2], log: true },
   kivi: { geo: 'rock', mats: ['rock'], r: 0.85, hp: 4, drop: ['kivi', 2], rock: true },
-  mustikka: { geo: 'bush', mats: ['berryBlue', 'blueberryLeaves'], r: 0, pick: ['mustikka', 3] },
+  mustikka: { geo: 'bush', mats: ['berryBlue', 'blueberryLeaves'], r: 0, pick: ['mustikka', 3], near: 2 },
   // Maasta poimittavat: risut ja pikkukivet (pelin alku: niistä ensimmäinen kirves ja vasara)
-  risu: { geo: 'risu', mats: ['twigBark'], r: 0, sink: 0.005, pick: ['puu', 1] },
-  kelorisu: { geo: 'risu', mats: ['keloBark'], r: 0, sink: 0.005, pick: ['puu', 1] },   // kuivunut harmaa oksa
-  pikkukivi: { geo: 'pebble', mats: ['shoreRock'], r: 0, sink: 0.02, pick: ['kivi', 1] },
-  lakka: { geo: 'lakka', mats: ['cloudberryStem', 'cloudberryLeaves', 'berryOrange'], r: 0, pick: ['lakka', 2] },
+  risu: { geo: 'risu', mats: ['twigBark'], r: 0, sink: 0.005, pick: ['puu', 1], near: 1 },
+  kelorisu: { geo: 'risu', mats: ['keloBark'], r: 0, sink: 0.005, pick: ['puu', 1], near: 1 },   // kuivunut harmaa oksa
+  pikkukivi: { geo: 'pebble', mats: ['shoreRock'], r: 0, sink: 0.02, pick: ['kivi', 1], near: 1 },
+  lakka: { geo: 'lakka', mats: ['cloudberryStem', 'cloudberryLeaves', 'berryOrange'], r: 0, pick: ['lakka', 2], near: 2 },
   // Aarnimetsän elämää (Blender-mallit)
   taimi: { geo: 'taimi', lod: 'taimiLod', mats: ['bark', 'spruceCards'], r: 0.12, hp: 1, drop: ['puu', 1] },
   kelo: { geo: 'kelo', mats: ['keloBark'], r: 0.3, hp: 4, drop: ['puu', 4], tree: true, top: 13 },
@@ -46,21 +46,21 @@ export const TYPES = {
   kanto: { geo: 'stump', mats: ['mossBark', 'stumpTop', 'moss'], r: 0.4, hp: 2, drop: ['puu', 1] },
   juurakko: { geo: 'rootplate', mats: ['mossBark', 'soil'], r: 1.1 },
   keko: { geo: 'anthill', mats: ['anthill', 'anthillTwig'], r: 0.6, sink: 0.04 },   // helma liukuu maahan
-  sieni: { geo: 'mushrooms', mats: ['mushStem', 'mushCap'], r: 0, sink: 0.01, pick: ['sieni', 2] },   // jalka näkyviin (ei upoteta maahan)
-  matas: { geo: 'mound', mats: ['moss'], r: 0 },
+  sieni: { geo: 'mushrooms', mats: ['mushStem', 'mushCap'], r: 0, sink: 0.01, pick: ['sieni', 2], near: 1 },   // jalka näkyviin (ei upoteta maahan)
+  matas: { geo: 'mound', mats: ['moss'], r: 0, near: 1 },
   // Metsän aluskasvillisuus: kataja ja lehtipensas (pihlajan/pajun vesoja)
-  kataja: { geo: 'kataja', mats: ['shrubBark', 'needles'], r: 0, hp: 2, drop: ['puu', 1] },
-  pensas: { geo: 'pensas', mats: ['shrubBirchBark', 'bushLeaves'], r: 0 },
+  kataja: { geo: 'kataja', mats: ['shrubBark', 'needles'], r: 0, hp: 2, drop: ['puu', 1], near: 2 },
+  pensas: { geo: 'pensas', mats: ['shrubBirchBark', 'bushLeaves'], r: 0, near: 2 },
   // Suo
   suomanty: { geo: 'suomanty', lod: 'suomantyLod', mats: ['bogPineBark', 'bogPineTufts'], r: 0.2, hp: 3, drop: ['puu', 2], tree: true, top: 6 },
-  tupas: { geo: 'tupas', mats: ['moss', 'sedge'], r: 0, wet: true, sink: 0.05 },   // saratuppaat myös matalassa vedessä
-  varpu: { geo: 'varpu', mats: ['bogShrub'], r: 0, sink: 0.04 },
+  tupas: { geo: 'tupas', mats: ['moss', 'sedge'], r: 0, wet: true, sink: 0.05, near: 1 },   // saratuppaat myös matalassa vedessä
+  varpu: { geo: 'varpu', mats: ['bogShrub'], r: 0, sink: 0.04, near: 1 },
   lumme: { geo: 'lilypads', mats: ['lily'], r: 0, float: true },
-  osmankaami: { geo: 'osmankaami', mats: ['cattailHead', 'cattailLeaf', 'cattailStalk'], r: 0, wet: true, sink: 0 },
-  ruoko: { geo: 'ruoko', mats: ['reedStalk', 'reedLeaf', 'reedHead'], r: 0, wet: true, deep: true, sink: 0 },   // järviruoko: rantavesi 0,8 m asti
+  osmankaami: { geo: 'osmankaami', mats: ['cattailHead', 'cattailLeaf', 'cattailStalk'], r: 0, wet: true, sink: 0, near: 2 },
+  ruoko: { geo: 'ruoko', mats: ['reedStalk', 'reedLeaf', 'reedHead'], r: 0, wet: true, deep: true, sink: 0, near: 2 },   // järviruoko: rantavesi 0,8 m asti
   pokkelo: { geo: 'kelo', mats: ['keloBark'], r: 0.12, hp: 2, drop: ['puu', 1] },
   // Rantakivikko: pikkukivien ryhmä rantaviivassa (koriste, yli kävellään) ja isommat rantakivet (kiinteät, louhittavat)
-  rantakivikko: { geo: 'shoreStones', mats: ['shoreRock'], r: 0, sink: 0.04 },
+  rantakivikko: { geo: 'shoreStones', mats: ['shoreRock'], r: 0, sink: 0.04, near: 1 },
   rantakivi: { geo: 'rock', mats: ['shoreRock'], r: 0.85, hp: 3, drop: ['kivi', 1], rock: true },
 };
 
@@ -276,7 +276,10 @@ export class World {
       for (const ch of this.chunks.values()) {
         if (ch.mesh.userData.res !== this.terrainRes(ch.cx, ch.cz)) this.resQueue.push(ch);   // maaston tarkkuus vaihtuu
         const lo = this.lodFor(ch.cx, ch.cz);
-        for (const im of ch.inst) if (im.userData.lo) {
+        const cd = this.chunkDist(ch.cx, ch.cz);
+        for (const im of ch.inst) {
+          if (im.userData.near) { im.visible = cd <= im.userData.near; im.castShadow = cd <= 1; }   // pienet kasvit vain lähilohkoissa
+          if (!im.userData.lo) continue;
           const g = lo ? im.userData.lo : im.userData.hi;
           if (im.geometry !== g) { im.geometry = g; im.computeBoundingSphere(); }
         }
@@ -631,18 +634,33 @@ export class World {
       const mats = def.mats.map((m) => this.mats[m]);
       const im = new THREE.InstancedMesh(this.geos[def.geo], mats.length > 1 ? mats : mats[0], arr.length);
       if (def.lod) { im.userData.hi = this.geos[def.geo]; im.userData.lo = this.geos[def.lod]; if (lodNow) im.geometry = im.userData.lo; }
+      if (def.near) {
+        // pienet kasvit: vain lähilohkoissa, varjo vain lähimmissä (varjokartta oli puolet kuvan hinnasta), ja ne ovat
+        // kerroksessa 1, jota vesiheijastuksen kamera ei piirrä (pääkamera piirtää kerrokset 0 ja 1)
+        const cd = this.chunkDist(cx, cz);
+        im.userData.near = def.near; im.visible = cd <= def.near; im.userData.noShadow = true;
+        im.layers.set(1);
+      }
       arr.forEach((e, k) => {
         im.setMatrixAt(k, e.m);
         im.setColorAt(k, e.c);
         if (e.item) { e.item.mesh = im; e.item.index = k; }
       });
-      im.castShadow = true;
+      im.castShadow = !im.userData.noShadow || this.chunkDist(cx, cz) <= 1;
       im.receiveShadow = true;
       im.computeBoundingSphere();
       this.scene.add(im);
       inst.push(im);
     }
     return { cx, cz, mesh, inst, items };
+  }
+
+  // Lohkoetäisyys pelaajan lohkosta (Chebyshev). Pienet kasvit ja maassa olevat esineet (TYPES.near) piirretään vain
+  // lähilohkoissa: horsma, ruoko ja vadelma ovat ~1 800-2 000 kolmion malleja, ja koko 240 m:n näkösäteellä niitä oli
+  // satoja -> 4-5 miljoonaa kolmiota kuvassa (kolmesti: kuva, varjokartta, vesiheijastus), mikä jumitti näytönohjaimen.
+  chunkDist(cx, cz) {
+    if (!this.centerC) return 0;
+    return Math.max(Math.abs(cx - this.centerC[0]), Math.abs(cz - this.centerC[1]));
   }
 
   // Kaukaiset lohkot (> 1 lohko pelaajasta) käyttävät kevyitä LOD-puita
