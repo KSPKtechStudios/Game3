@@ -691,6 +691,8 @@ def maapuu(name, seed):
             ring.append(c + Vector((0, math.cos(a) * r, math.sin(a) * r)))
         ring[n] = ring[0].copy()
         rings.append(ring)
+    # HUOM: tämä kiertosuunta tuottaa sisäänpäin osoittavat pinnat (myös sammalessa). src/models.js FLIP kääntää ne
+    # latauksessa; jos järjestys korjataan tähän, poista lahopuu FLIP-listasta.
     for i in range(segs):
         v0, v1 = i / segs * 1.75, (i + 1) / segs * 1.75
         for j in range(n):

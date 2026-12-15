@@ -62,6 +62,19 @@ const GLBS = {
   kuusi_lod: [kuusiLod, 'spruce'], aarnikuusi_lod: [aarnikuusiLod, 'spruce'], manty_lod: [mantyLod, 'pine'], honka_lod: [honkaLod, 'pine'],
 };
 
+// Mallien osat, joiden kolmiot on viety väärin päin (pinta osoittaa sisäänpäin). Maapuun kuori ja sammal
+// rakennettiin renkaista järjestyksessä, jonka normaali osoittaa rungon keskilinjaa kohti: lähin kylki jäi
+// piirtämättä ja takaseinän sisäpinta näkyi, joten maan sisään jäävästä osasta näki rungon läpi.
+const FLIP = { lahopuu: ['trunk', 'extra'] };
+function flipTris(g) {
+  for (const a of Object.values(g.attributes)) {
+    const n = a.itemSize, arr = a.array;
+    for (let t = 0; t < a.count; t += 3) for (let k = 0; k < n; k++) { const i1 = (t + 1) * n + k, i2 = (t + 2) * n + k, x = arr[i1]; arr[i1] = arr[i2]; arr[i2] = x; }
+  }
+  const nn = g.attributes.normal;
+  if (nn) for (let i = 0; i < nn.array.length; i++) nn.array[i] = -nn.array[i];
+  return g;
+}
 function prepGlbPart(mesh, kind, isFoliage, seed) {
   mesh.updateWorldMatrix(true, false);
   const g = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
@@ -176,7 +189,8 @@ export async function loadTreeModels() {
     for (const k of ['trunk', 'foliage', 'extra']) {
       if (!parts[k]) continue;
       const soft = kind !== 'solid' && k !== 'trunk';   // korteille pehmeät normaalit; kiinteille omat
-      geos.push(prepGlbPart(parts[k], kind, soft, geos.length + 1));
+      const g = prepGlbPart(parts[k], kind, soft, geos.length + 1);
+      geos.push(FLIP[name]?.includes(k) ? flipTris(g) : g);
     }
     treeModels[name] = mergeGeometries(geos, true);
   }

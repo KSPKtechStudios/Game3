@@ -6,7 +6,7 @@ import { playerModel, playerRP } from './models.js';
 import { wetU, wetify } from './wet.js';
 import { swimBody, swimLimbs, swimSurge, swimDepth, wipeFace } from './swim.js';
 import { fightBody, fightArms, fists, bones, punchDrive, PUNCH_T, PUNCH_HIT } from './fight.js';
-import { attachAxe, swingBody, swingArms, swingDrive, swingPhase, SWING_T, SWING_HIT } from './axe.js';
+import { attachAxe, swingBody, swingArms, swingDrive, swingDip, swingPhase, SWING_T, SWING_HIT } from './axe.js';
 
 // Pikavalikon esineet, joilla lyödään heilauttamalla (muuten nyrkit); vasara ja jousi ovat omia toimintojaan
 const SWING_ITEMS = ['kivikirves', 'nuija', 'keihas', 'soihtu'];
@@ -1019,7 +1019,7 @@ export class Player {
     // ja jalkaterä kiertyy päkiän varassa. Kirveen vauhdinotossa paino käy ensin takana.
     let fgw = (rp.guardW || 0) * (1 - (rp.blockW || 0)), drv = 0, ps = -1, amp = 0.07;
     if (this.punch) { drv = Math.max(0, punchDrive(this.punch.t)); ps = this.punch.side; fgw = Math.max(fgw, Math.min(1, this.punch.t / 0.08)); }
-    if (this.swingT >= 0) { const sp = swingPhase(this.swingT); fgw = Math.max(fgw, sp.w); drv = swingDrive(this.swingT); ps = 1; amp = 0.09; }
+    if (this.swingT >= 0) { const sp = swingPhase(this.swingT); fgw = Math.max(fgw, sp.w); drv = swingDrive(this.swingT); ps = -1; amp = 0.08; }   // kahden käden isku: jalat maassa
     fgw *= iw * legFree;
     const shift = amp * drv * fgw;
     m.inner.position.z = shift;
@@ -1035,6 +1035,7 @@ export class Player {
       if (ps >= 0 && drv > 0.01) { const fb = rp.runBones[ps ? 5 : 2]; if (fb) rotateBoneAboutSide(fb, m.root, (ps ? -1 : 1) * 0.35 * drv * fgw, 0, 1, 0); }
       dip += 0.025 * fgw;
     }
+    if (this.swingT >= 0) dip += swingDip(this.swingT) * iw * legFree;   // polvet notkahtavat iskussa
     const stW = (rp.blockW || 0) * iw * legFree;
     if (stW > 0.01) {
       const L = rp.leg, hipH = L.H0 - STANCE_DIP;
@@ -1290,6 +1291,7 @@ export class Player {
     if (held === 'kivikirves' && !rp.axeMesh) { let h = null; rp.model.traverse((o) => { if (!h && o.isBone && o.name.endsWith('_hand_r')) h = o; }); if (h) attachAxe(rp, h); }
     if (rp.axeMesh) rp.axeMesh.visible = held === 'kivikirves' && !this.swimming;
     const fw = Math.max(rp.guardW, rp.blockW * 0.85) * dry;
-    fists(rp, [fw, Math.max(fw, sm(rp.holdP) * 0.9)]);
+    const sw = this.swingT >= 0 && !this.swimming ? swingPhase(this.swingT).w : 0;   // heilautuksessa myös vasen puristaa vartta
+    fists(rp, [Math.max(fw, sw), Math.max(fw, sm(rp.holdP) * 0.9)]);
   }
 }
