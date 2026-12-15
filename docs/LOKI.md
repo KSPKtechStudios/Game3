@@ -2109,3 +2109,4 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - `input.js`: hiiren oikea -> `Attack2`. Pelaajan maapinta = max(maasto, kivet, rakennukset).
 - Tuohi/pihka `resolveSwing`ssa puun kaatuessa; sieni `TYPES.sieni.pick`; soihtu PointLight pelaajan kädessä.
 - Ei vielä: arkun säilytys, työpenkin valmistus, katon päällä kävely (katoilla ei törmäystä).
+- v0.46.1: `src/wet.js`: `wetify` pelaajan Phong-materiaaleihin (norot, helmet, tummuus, kiilto vain märkänä), `WetDrips` (420 pisaraa, luiden kohdista, oma pyöreä pistevarjostin, roiske maahan).

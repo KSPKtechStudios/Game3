@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.46.1] — 2026-12-15
+### Muutettu
+- Märkyys näkyy vetenä eikä pelkkänä kiiltona:
+  - Hahmosta tihkuu ja tippuu vesipisaroita oikeista kohdista (takaraivo ja tukka, leuka, sormet, kyynärpäät, lahkeet, vyötärö). Pisarat ovat pyöreitä, läpikuultavia ja valoa heijastavia, ne lähtevät liikkeen mukana ja roiskahtavat maahan osuessaan. Heti vedestä noustua vettä valuu runsaasti (ensimmäiset 15 s), sitten tihkuen ja harvenevasti kolmen minuutin aikana.
+  - Iholla ja vaatteissa valuu alas mutkittelevia vesinoroja ja kiiltäviä vesihelmiä (pikselöityinä kuten tekstuurit); märkä iho, tukka ja vaatteet tummuvat. Kiilto on hillitty ja tulee lähinnä noroista ja helmistä, ei koko pinnasta.
+
 ## [0.46.0] — 2026-12-14
 ### Lisätty
 - **Rakentaminen maailmaan**: vasara kädessä ja pala valittuna haamu näkyy kameran keskisäteen osumakohdassa (vihreä = voi rakentaa, punainen = aineet eivät riitä tai paikalla on jo sama pala). Hiiren vasen rakentaa ja kuluttaa aineet, R kääntää 90°, X purkaa tähdätyn palan (aineet takaisin), hiiren oikea avaa rakennusvalikon. Kosketuksella vasara kädessä KÄÄNNÄ-, PURA- ja PALAT-painikkeet.

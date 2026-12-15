@@ -10,6 +10,7 @@ import { BuildUI } from './buildui.js';
 import { Arrows } from './arrows.js';
 import { GameMap } from './map.js';
 import { BuildSystem } from './builds.js';
+import { WetDrips } from './wet.js';
 import { FOODS, BASE_HP, BASE_ST, FOOD_SLOTS, foodFactor } from './food.js';
 import { Sky } from './sky.js';
 import { Particles } from './particles.js';
@@ -885,14 +886,8 @@ class Game {
       if (Math.random() < dt * 6) this.particles.emit(this.cook.x, T.height(this.cook.x, this.cook.z) + 0.7, this.cook.z, 1, 0xd8d0c0, { speed: 0.2, up: 1.2, grav: 0.5, life: 1.2, glow: 0.3 });
       if (this.cook.t >= this.cook.dur) { this.cook = null; this.gain('paisti', 1); this.sfx.pick(); }
     }
-    // märästä hahmosta valuu pisaroita (tiheämmin heti vedestä noustua)
-    if (p.wetT > 0 && !p.swimming) {
-      const w = p.wetT / 180;
-      if (Math.random() < dt * (3 + 14 * w * w)) {
-        const a = Math.random() * 6.28, r = 0.12 + Math.random() * 0.12;
-        this.particles.emit(p.pos.x + Math.cos(a) * r, p.pos.y + 0.35 + Math.random() * 1.25, p.pos.z + Math.sin(a) * r, 1, 0xa6d2ee, { speed: 0.15, up: -0.2, grav: -9, life: 0.55, spread: 0, glow: 0.4 });
-      }
-    }
+    // märästä hahmosta tippuu vettä tukasta, leuasta, sormista ja lahkeista (wet.js)
+    (this.wetFx ||= new WetDrips(this.scene)).update(dt, p, this);
     const fx = [];
     if (p.wetT > 0) fx.push({ icon: 'drop', name: 'Märkä', t: p.wetT, tip: 'Kestävyys palautuu hitaammin. Tuli kuivattaa.' });
     if (warm) fx.push({ icon: 'fire', name: 'Tulen lämpö' });

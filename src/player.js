@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { WATER_LEVEL, WORLD_RADIUS, smooth } from './terrain.js';
 import { PLAYER_TEX } from './textures.js';
 import { playerModel, playerRP } from './models.js';
+import { wetU, wetify } from './wet.js';
 import { Ragdoll } from './ragdoll.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { tunicTexture, pantsTexture, furTexture, leatherTexture, skinTexture, hairTexture, barkTexture } from './textures.js';
@@ -787,7 +788,7 @@ export class Player {
     } else this.drownT = 0.6;
     if (this.lastHurt > 6) this.hp += (0.8 + (this.foodRegen || 0)) * dt;
     // märkä iho ja vaatteet kiiltävät (heikkenee kuivuessa)
-    if (playerRP?.mats) { const wl = Math.min(1, (this.wetT || 0) / 50) * 0.32; if (Math.abs(wl - (this.shineL ?? -1)) > 0.005) { this.shineL = wl; for (const mt of playerRP.mats) mt.specular.setScalar(wl); } }
+    if (playerRP?.mats) { wetify(playerRP.mats); wetU.uWet.value = Math.min(1, (this.wetT || 0) / 60); wetU.uWT.value = this.time; }   // märkä pinta: norot, pisarat, tummuus
     this.hp = Math.min(this.maxHp, this.hp);
 
     // Suunta ja animaatio

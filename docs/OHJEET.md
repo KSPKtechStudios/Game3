@@ -429,3 +429,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 166. Mieti, mitä pelistä nyt puuttuu: ainakin syömisjärjestelmä, esineet puuttuvat tyystin ja rakentaminen. Syöminen voisi toimia niin, että elinvoimapalkin päällä on 3 tai 4 paikkaa ruoalle, ja niihin saa syödä samaa tai eri ruokaa.
 167. Aloita syömisestä ja metsästyksestä; 3 ruokapaikkaa riittää; ruoka syödään joko repusta hiiren oikealla tai pelkästään pikavalikosta valitsemalla. Sen jälkeen M avaa kartan: paperipohja hämärän peitossa, joka avautuu kuljettaessa; zoomaus sisään ja ulos; muutama erilainen ja erivärinen karttamerkki, jotka voi nimetä. Tee kaikki kerralla, testaan huomenna.
 168. Ruokaruudut voisivat olla vähän läpinäkyvämpiä ja ympyrän mallisia. Lisäile peliin erilaisia asioita, joita tarvittaisiin.
+169. Ukolle pitää tihkua vettä, kun se on märkänä, ja muutenkin parannella märkyysefektiä: on typerää, että se vain kiiltää eikä siinä näy mitään vettä.
