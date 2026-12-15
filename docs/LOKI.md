@@ -2148,4 +2148,9 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Tärinätermi poistettu: käsi liikkuu pään suhteen 0,26 cm 12 kuvan aikana.
   - Nyrkin taivutuksen etumerkki oli väärä. Mitattu sormenpäiden puoli kämmentason normaalin suhteen: perusasennossa peukalon puolella, vanhassa nyrkissä vastakkaisella puolella. Peukalon etumerkki säilyi (kärki 2 cm etusormesta).
   - Suojan kohteet hartioiden keskipisteestä M: kyynärpää M + eteen 0,21 + sivulle 0,065 - ylös 0,16; ranne kyynärpää + ylös 0,25 + eteen 0,05.
+- v0.48.2:
+  - `PUNCH_T` 0,26 s, `PUNCH_HIT` 0,08 s, pito 0,03 s.
+  - `startPunch` arpoo käden: 1000 iskussa vasen/oikea 502/498. Jono ja vuorottelu poistettu.
+  - Suojassa `sp2` 0,04 (ennen 0,12), `sp3` 0 (ennen 0,08), niskan kääntö 0 ja leuka 0,06 (ennen 0,25).
+  - Kyynärpää eteen 0,25 (ennen 0,21) ja sivulle 0,085 (ennen 0,065).
 

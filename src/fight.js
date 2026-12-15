@@ -1,11 +1,11 @@
-// Lähitaistelu ilman työkalua: nyrkkeilyasento, suorat lyönnit (vasen suora ja oikea suora vuorotellen) ja
-// suojaus (kyynärvarret pystyssä rinnakkain kasvojen edessä, leuka rintaan, hartiat kyyryssä).
+// Lähitaistelu ilman työkalua: nyrkkeilyasento, nopeat suorat lyönnit (käsi arvotaan joka iskulle) ja
+// suojaus (kyynärvarret pystyssä rinnakkain kasvojen edessä, ryhti pystyssä).
 // Kädet viedään kohteisiinsa kahden luun käänteiskinematiikalla (armIK) hartioiden suhteen, joten
 // nyrkit ovat oikeasti leuan edessä ja lyönti ojentuu suoraan eteen, eivätkä asennot riipu arvatuista nivelkulmista.
 import * as THREE from 'three';
 
-export const PUNCH_T = 0.36;    // yhden lyönnin kesto (s)
-export const PUNCH_HIT = 0.12;  // osumahetki: käsi lähes suorana
+export const PUNCH_T = 0.26;    // yhden lyönnin kesto (s): nopea isku ja palautus
+export const PUNCH_HIT = 0.08;  // osumahetki: käsi lähes suorana
 
 const _H = new THREE.Vector3(), _SL = new THREE.Vector3(), _SR = new THREE.Vector3(), _T = new THREE.Vector3();
 const _F = new THREE.Vector3(), _U = new THREE.Vector3(0, 1, 0), _side = new THREE.Vector3(), _pole = new THREE.Vector3();
@@ -15,8 +15,8 @@ const ss = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2
 export function punchExt(t) {
   if (t < 0) return 0;
   if (t < PUNCH_HIT) return ss(t / PUNCH_HIT) ** 0.8;
-  if (t < PUNCH_HIT + 0.04) return 1;
-  return 1 - ss((t - PUNCH_HIT - 0.04) / (PUNCH_T - PUNCH_HIT - 0.04));
+  if (t < PUNCH_HIT + 0.03) return 1;
+  return 1 - ss((t - PUNCH_HIT - 0.03) / (PUNCH_T - PUNCH_HIT - 0.03));
 }
 
 function bones(rp) {
@@ -34,13 +34,14 @@ function bones(rp) {
 // köyristyy ja leuka painuu. rot(bone, ang, ax, ay, az) = player.js:n rotateBoneAboutSide hahmon juuren suhteen.
 export function fightBody(rp, rot, guardW, blockW, punch, t) {
   const e = punch ? punchExt(punch.t) : 0, sgn = punch ? (punch.side ? -1 : 1) : 0;   // side 1 = oikea käsi
-  const tw = e * sgn * (punch?.side ? 0.42 : 0.22);
-  if (rp.sp2) { rot(rp.sp2, tw * 0.45, 0, 1, 0); rot(rp.sp2, 0.08 * guardW + 0.12 * blockW + 0.06 * e); rp.sp2.updateMatrixWorld(true); }
-  if (rp.sp3) { rot(rp.sp3, tw * 0.55, 0, 1, 0); rot(rp.sp3, 0.08 * blockW); rp.sp3.updateMatrixWorld(true); }
+  const tw = e * sgn * 0.34;
+  // suojassa ryhti pysyy pystyssä (vain hento nojaus eteen ja leuka hieman alas): kädet tuodaan eteen, ei kyyristytä
+  if (rp.sp2) { rot(rp.sp2, tw * 0.45, 0, 1, 0); rot(rp.sp2, 0.08 * guardW + 0.04 * blockW + 0.06 * e); rp.sp2.updateMatrixWorld(true); }
+  if (rp.sp3) { rot(rp.sp3, tw * 0.55, 0, 1, 0); rp.sp3.updateMatrixWorld(true); }
   if (rp.neck) {
-    // suojassa leuka rintaan ja pää kääntyy hieman sivuun iskun tieltä; nyrkkeilyasennossa katse eteen (kumoaa kiertoa)
-    rot(rp.neck, -tw * 0.7 + 0.1 * blockW, 0, 1, 0);
-    rot(rp.neck, 0.12 * guardW * (1 - blockW) + 0.25 * blockW - 0.08 * e); rp.neck.updateMatrixWorld(true);
+    // katse pysyy eteenpäin (kumoaa lyönnin kierron)
+    rot(rp.neck, -tw * 0.7, 0, 1, 0);
+    rot(rp.neck, 0.12 * guardW * (1 - blockW) + 0.06 * blockW - 0.08 * e); rp.neck.updateMatrixWorld(true);
   }
 }
 
@@ -108,7 +109,7 @@ export function fightArms(rp, facing, guardW, blockW, punch, t, flinch) {
     const GP = new THREE.Vector3().copy(_U).multiplyScalar(-1).addScaledVector(_side, 0.35).addScaledVector(FB, 0.15);
     // suojaus: kyynärvarret pystyssä rinnakkain kasvojen edessä, kyynärpäät rinnan edessä, nyrkit otsalla.
     // Säpsähdys painaa käsiä kasvoja vasten ja hieman ylös.
-    const E = new THREE.Vector3().copy(M).addScaledVector(FB, 0.21 - 0.04 * flinch).addScaledVector(_side, 0.065).addScaledVector(_U, -0.16);
+    const E = new THREE.Vector3().copy(M).addScaledVector(FB, 0.25 - 0.02 * flinch).addScaledVector(_side, 0.085).addScaledVector(_U, -0.16);
     const K = new THREE.Vector3().copy(E).addScaledVector(_U, 0.25).addScaledVector(FB, 0.05).addScaledVector(_side, -0.005);
     K.addScaledVector(_U, 0.03 * flinch);
     const KP = new THREE.Vector3().subVectors(E, sh).normalize();

@@ -2,6 +2,15 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.48.2] — 2026-12-15
+### Muutettu
+- Nyrkkilyönti:
+  - Lyönti on nopeampi: kesto 0,26 s (ennen 0,36 s), ja osuma tulee 0,08 s kohdalla (ennen 0,12 s).
+  - Yksi painallus antaa yhden iskun. Iskevä käsi arvotaan joka kerta 50/50. Lyönnit eivät enää vuorottele käsien välillä, eikä kesken lyönnin painettu isku jää jonoon.
+- Suojaus on jykevämpi:
+  - Ryhti pysyy pystyssä, eikä pää käänny sivuun tai painu rintaan.
+  - Kädet tuodaan pidemmälle eteen ja hieman leveämmälle kasvojen eteen.
+
 ## [0.48.1] — 2026-12-15
 ### Korjattu
 - Suojaus:

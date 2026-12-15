@@ -510,9 +510,7 @@ export class Player {
 
   startPunch(fx, fz, game) {
     if (this.stamina < 3) return;
-    // sarjassa (alle 0,7 s edellisestä) käsi vaihtuu; uusi sarja alkaa vasemmalla suoralla
-    const chain = this.lastPunch && this.time - this.lastPunch.at < 0.7;
-    this.punch = { t: 0, side: chain ? 1 - this.lastPunch.side : 0, hit: false };
+    this.punch = { t: 0, side: Math.random() < 0.5 ? 0 : 1, hit: false };   // kumpi käsi iskee: 50/50
     this.stamina -= 3; this.stDelay = 0.8; this.fightT = 3;
     this.swingDir = Math.atan2(fx, fz);
     if (this.sneak) this.setSneak(false);
@@ -674,11 +672,11 @@ export class Player {
       }
     }
 
-    // Nyrkit (ei heilautettavaa työkalua kädessä): vasen ja oikea suora vuorotellen, painallus kesken lyönnin jonottaa
-    // seuraavan (sarja). Suojassa ei lyödä. Hahmo kääntyy kameran suuntaan lyönnin alussa nopeasti.
+    // Nyrkit (ei heilautettavaa työkalua kädessä): nopea suora, käsi arvotaan joka iskulle. Kesken lyönnin painallus ei
+    // jonota uutta. Suojassa ei lyödä. Hahmo kääntyy kameran suuntaan lyönnin alussa nopeasti.
     if (this.unarmed && !this.swimming && this.swingT < 0) {
       if (input.consume('Attack') && !this.blocking) {
-        if (this.punch) this.punchQ = true; else this.startPunch(fx, fz, game);
+        if (!this.punch) this.startPunch(fx, fz, game);   // yksi painallus = yksi isku
       }
       if (this.punch) {
         const P = this.punch;
@@ -686,12 +684,10 @@ export class Player {
         this.facing = wrapAngle(this.facing + wrapAngle(this.swingDir - this.facing) * Math.min(1, dt * 20));
         if (!P.hit && P.t >= PUNCH_HIT) { P.hit = true; game.resolveSwing(true); }
         if (P.t >= PUNCH_T) {
-          this.lastPunch = { side: P.side, at: this.time };
           this.punch = null;
-          if (this.punchQ) { this.punchQ = false; this.startPunch(fx, fz, game); }
         }
       }
-    } else { this.punch = null; this.punchQ = false; }
+    } else this.punch = null;
     if (this.fightT > 0) this.fightT -= dt;
 
     // Hyökkäys / kirveen isku
