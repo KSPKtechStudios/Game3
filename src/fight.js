@@ -1,9 +1,8 @@
 // Lähitaistelu ilman työkalua: nyrkkeilyasento, suorat lyönnit (vasen suora ja oikea suora vuorotellen) ja
-// epätoivoinen suojaus (kyynärvarret kasvojen edessä, leuka rintaan, selkä köyryssä, kädet tärisevät).
-// Kädet viedään kohteisiinsa kahden luun käänteiskinematiikalla (swim.js: ik2) olkapään ja pään suhteen, joten
+// suojaus (kyynärvarret pystyssä rinnakkain kasvojen edessä, leuka rintaan, hartiat kyyryssä).
+// Kädet viedään kohteisiinsa kahden luun käänteiskinematiikalla (armIK) hartioiden suhteen, joten
 // nyrkit ovat oikeasti leuan edessä ja lyönti ojentuu suoraan eteen, eivätkä asennot riipu arvatuista nivelkulmista.
 import * as THREE from 'three';
-import { ik2 } from './swim.js';
 
 export const PUNCH_T = 0.36;    // yhden lyönnin kesto (s)
 export const PUNCH_HIT = 0.12;  // osumahetki: käsi lähes suorana
@@ -36,60 +35,102 @@ function bones(rp) {
 export function fightBody(rp, rot, guardW, blockW, punch, t) {
   const e = punch ? punchExt(punch.t) : 0, sgn = punch ? (punch.side ? -1 : 1) : 0;   // side 1 = oikea käsi
   const tw = e * sgn * (punch?.side ? 0.42 : 0.22);
-  if (rp.sp2) { rot(rp.sp2, tw * 0.45, 0, 1, 0); rot(rp.sp2, 0.1 * guardW + 0.22 * blockW + 0.06 * e); rp.sp2.updateMatrixWorld(true); }
-  if (rp.sp3) { rot(rp.sp3, tw * 0.55, 0, 1, 0); rot(rp.sp3, 0.18 * blockW); rp.sp3.updateMatrixWorld(true); }
+  if (rp.sp2) { rot(rp.sp2, tw * 0.45, 0, 1, 0); rot(rp.sp2, 0.08 * guardW + 0.12 * blockW + 0.06 * e); rp.sp2.updateMatrixWorld(true); }
+  if (rp.sp3) { rot(rp.sp3, tw * 0.55, 0, 1, 0); rot(rp.sp3, 0.08 * blockW); rp.sp3.updateMatrixWorld(true); }
   if (rp.neck) {
     // suojassa leuka rintaan ja pää kääntyy hieman sivuun iskun tieltä; nyrkkeilyasennossa katse eteen (kumoaa kiertoa)
-    rot(rp.neck, -tw * 0.7 + Math.sin(t * 1.3) * 0.05 * blockW + 0.22 * blockW, 0, 1, 0);
-    rot(rp.neck, 0.12 * guardW * (1 - blockW) + 0.3 * blockW - 0.08 * e); rp.neck.updateMatrixWorld(true);
+    rot(rp.neck, -tw * 0.7 + 0.1 * blockW, 0, 1, 0);
+    rot(rp.neck, 0.12 * guardW * (1 - blockW) + 0.25 * blockW - 0.08 * e); rp.neck.updateMatrixWorld(true);
   }
 }
 
-// Kädet: w = kokonaispaino (0 = muu animaatio). guardW = nyrkkeilyasento, blockW = suojaus, punch = { t, side }.
+// Kaksiluinen IK, jossa olkavarren kierto on määrätty: lähtö aina perusasennosta (ei periydy kävelyn heilahduksesta),
+// kyynärpää paikalleen napasuunnan mukaan, sitten olkavartta kierretään oman akselinsa ympäri niin, että kyynärnivelen
+// sarana (olkavarren paikallinen -Z, mitattu perusasennosta molemmille käsille) on taivutustason normaalin suuntainen.
+// Näin kyynärpää taipuu vain luonnolliseen suuntaansa eikä olkapää tai kyynärvarsi vääntyile.
+const _S = new THREE.Vector3(), _E = new THREE.Vector3(), _W = new THREE.Vector3(), _d = new THREE.Vector3(), _bn = new THREE.Vector3();
+const _n = new THREE.Vector3(), _h = new THREE.Vector3(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3();
+const _rq = new THREE.Quaternion(), _pw = new THREE.Quaternion(), _pwi = new THREE.Quaternion(), _wq = new THREE.Quaternion();
+const HINGE = new THREE.Vector3(0, 0, -1);
+function rotW(bone, q) {
+  bone.parent.getWorldQuaternion(_pw); _pwi.copy(_pw).invert();
+  bone.quaternion.premultiply(_pwi.multiply(q).multiply(_pw));
+  bone.updateMatrixWorld(true);
+}
+function armIK(up, lo, hand, target, pole) {
+  up.getWorldPosition(_S); lo.getWorldPosition(_E); hand.getWorldPosition(_W);
+  const la = _S.distanceTo(_E), lb = _E.distanceTo(_W);
+  _d.copy(target).sub(_S);
+  const dist = Math.min(Math.max(_d.length(), Math.abs(la - lb) + 0.02), (la + lb) * 0.998); _d.normalize();
+  const cosA = (la * la + dist * dist - lb * lb) / (2 * la * dist), sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+  _bn.copy(pole).addScaledVector(_d, -pole.dot(_d)); if (_bn.lengthSq() < 1e-8) _bn.set(0, -1, 0); _bn.normalize();
+  // olkavarsi kyynärpään suuntaan
+  _v2.copy(_d).multiplyScalar(cosA).addScaledVector(_bn, sinA).normalize();
+  _v1.copy(_E).sub(_S).normalize();
+  rotW(up, _rq.setFromUnitVectors(_v1, _v2));
+  // kierto olkavarren ympäri: sarana -> taivutustason normaali (cross(bn, d) = cross(olkavarsi, kyynärvarsi))
+  _n.crossVectors(_bn, _d).normalize();
+  up.getWorldQuaternion(_wq); _h.copy(HINGE).applyQuaternion(_wq);
+  _h.addScaledVector(_v2, -_h.dot(_v2)).normalize(); _n.addScaledVector(_v2, -_n.dot(_v2)).normalize();
+  const ang = Math.atan2(_v1.crossVectors(_h, _n).dot(_v2), _h.dot(_n));
+  rotW(up, _rq.setFromAxisAngle(_v2, ang));
+  // kyynärvarsi ranteen kohteeseen
+  lo.getWorldPosition(_E); hand.getWorldPosition(_W);
+  _v1.copy(_W).sub(_E).normalize();
+  _v2.copy(_S).addScaledVector(_d, dist).sub(_E).normalize();
+  rotW(lo, _rq.setFromUnitVectors(_v1, _v2));
+}
+
+// Kädet: guardW = nyrkkeilyasento, blockW = suojaus, punch = { t, side }. Kohteet hartioiden keskipisteen M ja vartalon
+// suuntien (sivu, eteen) suhteen, korkeus pään korkeudesta (pään luu ~0,18 m hartioiden yläpuolella).
 export function fightArms(rp, facing, guardW, blockW, punch, t, flinch) {
   const w = Math.max(guardW, blockW, punch ? 1 : 0);
   if (w < 0.01 || !bones(rp)) return;
   const B = rp.runBones, arms = [[B[6], B[7], rp.fHand[0]], [B[8], B[9], rp.fHand[1]]];
+  if (!B[6] || !B[7] || !B[8] || !B[9]) return;
   const save = arms.map((a) => a.map((b) => b.quaternion.clone()));
-  rp.fHead.getWorldPosition(_H); B[6].getWorldPosition(_SL); B[8].getWorldPosition(_SR);
-  _F.set(Math.sin(facing), 0, Math.cos(facing));
+  for (const i of [6, 7, 8, 9]) B[i].quaternion.copy(rp.runBase[i]);
+  B[6].parent.updateMatrixWorld(true); B[8].parent.updateMatrixWorld(true);
+  B[6].getWorldPosition(_SL); B[8].getWorldPosition(_SR);
+  const M = new THREE.Vector3().addVectors(_SL, _SR).multiplyScalar(0.5);
   const sideR = new THREE.Vector3().subVectors(_SR, _SL).setY(0).normalize();
+  _F.set(Math.sin(facing), 0, Math.cos(facing));                       // lyönnin suunta (kamera)
+  const FB = new THREE.Vector3().crossVectors(sideR, _U);                // vartalon eteen
+  if (FB.dot(_F) < 0) FB.negate();
   const ext = punch ? punchExt(punch.t) : 0;
   for (let s = 0; s < 2; s++) {
     const [up, lo, hand] = arms[s];
-    if (!up || !lo) continue;
     const sg = s ? 1 : -1;                                   // -1 vasen, +1 oikea
     _side.copy(sideR).multiplyScalar(sg);
     const sh = s ? _SR : _SL;
-    // nyrkkeilyasento: nyrkit leuan edessä, vasen hieman edempänä; kyynärpäät alhaalla kylkiä vasten
-    const gF = s ? 0.25 : 0.33, gS = 0.12, gU = -0.18;
-    // suojaus: kyynärvarret pystyssä kasvojen edessä, nyrkit otsan korkeudella lähes yhdessä; tärinä ja säpsähdys
-    const tr = Math.sin(t * 37 + s * 2.1) * 0.008 + Math.sin(t * 23 + s) * 0.006;
-    const bF = 0.2 - 0.05 * flinch, bS = 0.06, bU = -0.03 + tr;
-    let f = gF + (bF - gF) * blockW, so = gS + (bS - gS) * blockW, u = gU + (bU - gU) * blockW;
-    _T.copy(_H).addScaledVector(_F, f).addScaledVector(_side, so).addScaledVector(_U, u);
-    // kyynärpää: asennossa alas ja hieman ulos, suojassa eteen rinnan eteen (kyynärvarret pystyyn)
-    _pole.copy(_side).multiplyScalar(0.45 - 0.3 * blockW).addScaledVector(_U, -1).addScaledVector(_F, 0.1 + 0.9 * blockW);
+    // nyrkkeilyasento: ranteet leuan alla edessä, vasen edempänä; kyynärpäät alas ja hieman ulos
+    const G = new THREE.Vector3().copy(M).addScaledVector(FB, s ? 0.24 : 0.3).addScaledVector(_side, 0.12).addScaledVector(_U, 0.03);
+    const GP = new THREE.Vector3().copy(_U).multiplyScalar(-1).addScaledVector(_side, 0.35).addScaledVector(FB, 0.15);
+    // suojaus: kyynärvarret pystyssä rinnakkain kasvojen edessä, kyynärpäät rinnan edessä, nyrkit otsalla.
+    // Säpsähdys painaa käsiä kasvoja vasten ja hieman ylös.
+    const E = new THREE.Vector3().copy(M).addScaledVector(FB, 0.21 - 0.04 * flinch).addScaledVector(_side, 0.065).addScaledVector(_U, -0.16);
+    const K = new THREE.Vector3().copy(E).addScaledVector(_U, 0.25).addScaledVector(FB, 0.05).addScaledVector(_side, -0.005);
+    K.addScaledVector(_U, 0.03 * flinch);
+    const KP = new THREE.Vector3().subVectors(E, sh).normalize();
+    _T.copy(G).lerp(K, blockW);
+    _pole.copy(GP).lerp(KP, blockW);
     let wa = Math.max(guardW, blockW);
     if (punch && punch.side === s) {
-      // suora lyönti: nyrkki olkapään korkeudelta suoraan eteen leuan korkeudelle, kyynärpää ulos-alas
-      const reach = up.getWorldPosition(_SL.clone()).distanceTo(lo.getWorldPosition(new THREE.Vector3())) * 1.95 + 0.02;
-      const P = new THREE.Vector3().copy(sh).addScaledVector(_F, reach).addScaledVector(_side, -0.12 - 0.08 * s).addScaledVector(_U, 0.04);
+      // suora: nyrkki olkapäästä suoraan kameran suuntaan leuan korkeudelle, kyynärpää ulos-alas
+      const reach = (up.getWorldPosition(_v1).distanceTo(lo.getWorldPosition(_v2)) + lo.getWorldPosition(_v2).distanceTo(hand.getWorldPosition(_v1))) * 1.05;
+      const P = new THREE.Vector3().copy(sh).addScaledVector(_F, reach).addScaledVector(_side, -0.1 - 0.06 * s).addScaledVector(_U, 0.05);
       _T.lerp(P, ext);
-      _pole.lerp(new THREE.Vector3().copy(_side).addScaledVector(_U, -0.7), ext);
+      _pole.lerp(new THREE.Vector3().copy(_side).addScaledVector(_U, -0.8), ext);
       wa = 1;
     }
-    ik2(up, lo, hand, _T.clone(), _pole.clone());
+    armIK(up, lo, hand, _T, _pole);
     // nyrkki suoraan kyynärvarren jatkeena (ei velttona roikkuvaa eikä taaksepäin taittunutta rannetta)
     hand.quaternion.copy(save[s][2]);
+    hand.updateMatrixWorld(true);
     if (rp.fFing?.[s]?.[1]?.[0]) {
-      lo.updateMatrixWorld(true);
-      lo.getWorldPosition(_a); hand.getWorldPosition(_b); rp.fFing[s][1][0].getWorldPosition(_T);
-      const want = _b.clone().sub(_a).normalize(), cur = _T.sub(_b).normalize();
-      _q.setFromUnitVectors(cur, want);
-      hand.getWorldQuaternion(_qp); _qp.premultiply(_q);
-      const pq = hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-      hand.quaternion.copy(pq.multiply(_qp));
+      lo.getWorldPosition(_a); hand.getWorldPosition(_b); rp.fFing[s][1][0].getWorldPosition(_v1);
+      _v2.copy(_b).sub(_a).normalize(); _v1.sub(_b).normalize();
+      rotW(hand, _rq.setFromUnitVectors(_v1, _v2));
     }
     const k = Math.min(1, wa * w / Math.max(w, 1e-3));
     arms[s].forEach((b, i) => { const r = b.quaternion.clone(); b.quaternion.copy(save[s][i]).slerp(r, k); });
@@ -119,7 +160,7 @@ export function fists(rp, w) {
         const bn = chain[i]; if (!bn) continue;
         if (!S.has(bn)) S.set(bn, { pre: new THREE.Quaternion(), post: new THREE.Quaternion() });
         const sv = S.get(bn); sv.pre.copy(bn.quaternion);
-        _ax.copy(line).multiplyScalar(h ? 1 : -1);
+        _ax.copy(line).multiplyScalar(h ? -1 : 1);
         if (thumb) { chain[0].parent.getWorldPosition(_a); F[1][0].getWorldPosition(_b); _ax.subVectors(_b, _a).normalize().multiplyScalar(h ? -1 : 1); }
         bn.parent.getWorldQuaternion(_qp).invert();
         _ax.applyQuaternion(_qp).normalize();

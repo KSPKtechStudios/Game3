@@ -2,6 +2,15 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.48.1] — 2026-12-15
+### Korjattu
+- Suojaus:
+  - Kädet eivät enää mene ristiin kasvojen eteen. Kyynärvarret nousevat pystyyn rinnakkain kasvojen eteen, kyynärpäät ovat rinnan edessä ja nyrkit otsalla. Aiemmin nyrkit nousivat pään päälle.
+  - Käsien jatkuva tärinä on poistettu. Selän köyristys ja pään kääntö ovat maltillisempia.
+- Nivelet eivät enää väänny mahdottomiin suuntiin:
+  - Sormet taipuivat nyrkissä väärin päin, kämmenselän puolelle. Nyt ne taipuvat kämmentä kohti, ja peukalo asettuu sormien päälle.
+  - Käsivarret lähtevät joka kuvassa samasta perusasennosta. Olkavarsi kierretään niin, että kyynärpää taipuu vain luonnolliseen suuntaansa. Aiemmin kierto periytyi kävelyn käsienheilutuksesta ja vaihteli kuvasta toiseen.
+
 ## [0.48.0] — 2026-12-15
 ### Lisätty
 - Nyrkkitaistelu, kun kädessä ei ole heilautettavaa työkalua:

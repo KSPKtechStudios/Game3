@@ -2142,4 +2142,10 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Nyrkki: sormiluut käännetään rystyslinjan ympäri. Sekoitin ei nollaa sormiluita, joten edellisen kuvan käännös perutaan ensin, jos luu on yhä jätetyssä asennossa.
   - `player.damage(amount, game, from)`: suojassa ja hyökkääjä edessä (dot > 0,1) -> vahinko x 0,25 ja kestävyys -14. Kestävyyden loputtua suoja murtuu 1,4 s:ksi.
   - Testattu: lyöntien vuorottelu 0,1; isku edestä 3 / takaa 12; suojassa ei lyöntiä; kuvat asennosta, suorista ja suojasta edestä ja sivulta.
+- v0.48.1 suojaus ja nivelet:
+  - `armIK` (fight.js) korvaa `ik2`:n. Olkavarsi ja kyynärvarsi palautetaan ensin `runBase`en. Kyynärpää asetetaan napasuuntaan, sitten olkavartta kierretään oman akselinsa ympäri niin, että sarana osuu taivutustason normaaliin `cross(napa, suunta)`. Sarana on olkavarren paikallinen -Z: mitattu perusasennosta (taivutus 16–19°), sama molemmille käsille.
+  - Ennen IK lähti animoidusta asennosta, joten kierto vaihteli -> tärinä ja vääntyminen.
+  - Tärinätermi poistettu: käsi liikkuu pään suhteen 0,26 cm 12 kuvan aikana.
+  - Nyrkin taivutuksen etumerkki oli väärä. Mitattu sormenpäiden puoli kämmentason normaalin suhteen: perusasennossa peukalon puolella, vanhassa nyrkissä vastakkaisella puolella. Peukalon etumerkki säilyi (kärki 2 cm etusormesta).
+  - Suojan kohteet hartioiden keskipisteestä M: kyynärpää M + eteen 0,21 + sivulle 0,065 - ylös 0,16; ranne kyynärpää + ylös 0,25 + eteen 0,05.
 

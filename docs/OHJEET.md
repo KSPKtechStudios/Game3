@@ -441,3 +441,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 178. Vaahtopäät voisivat olla vähän laadukkaamman näköisiä.
 179. Koko peli ja koko selain jäätyy: pelissä on varmaan jokin bugi, joka kuormittaa aivan mahdottomasti. Aja pienet testit.
 180. Sen jälkeen tee ukolle kunnon lyönti- ja puolustusliikkeet, jotta päästään kehittämään itse pelattavuutta: ilman työkalua nyrkeillä lyöminen on vähän nyrkkeilytyyppistä, ja puolustuksessa kaveri nostaa kädet kasvojen eteen ja yrittää epätoivoisesti suojautua millä pystyy.
+181. Blokatessa kädet jäävät erikoisesti ristiin eteen. Muutenkin blokkausasento on luonnoton, kädet tärisevät koko ajan ja nivelet venyvät mahdottomiin suuntiin.
