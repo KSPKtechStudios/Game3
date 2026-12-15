@@ -549,7 +549,7 @@ class Game {
   }
 
   // ---------- Toiminnot ----------
-  resolveSwing() {
+  resolveSwing(fist = false) {
     const p = this.player;
     const fx = Math.sin(p.facing), fz = Math.cos(p.facing);
     let hitAny = false;
@@ -557,7 +557,7 @@ class Game {
       if (h.dead) continue;
       const dx = h.pos.x - p.pos.x, dz = h.pos.z - p.pos.z, d = Math.hypot(dx, dz);
       if (d < 2.7 && (dx * fx + dz * fz) / Math.max(d, 0.01) > 0.35) {
-        this.hiisi.damage(h, this.blessed.has('ukko') ? 35 : 25, fx, fz);
+        this.hiisi.damage(h, fist ? (this.blessed.has('ukko') ? 14 : 9) : (this.blessed.has('ukko') ? 35 : 25), fx, fz);
         if (h.dead) this.ui.toast('Hiisi hajosi savuksi.', 'good');
         hitAny = true;
       }
@@ -916,6 +916,7 @@ class Game {
     // Näppäinvihjeet oikeassa alakulmassa: vain tilanteeseen sopivat toiminnot
     const K = [];
     K.push([focus?.kind === 'chop' ? 'Kaada' : focus?.kind === 'mine' ? 'Louhi' : 'Lyö', 'LMB']);
+    if (!p.swimming && this.ui.selectedItem() !== 'vasara') K.push(['Suojaa', 'RMB']);
     if (!p.swimming) K.push([p.sneak ? 'Nouse' : 'Hiivi', 'Ctrl']);
     if (!p.swimming && !p.sneak) K.push(['Juokse', 'Shift']);
     if (Object.keys(FOODS).some((k) => this.inv.count(k))) K.push(['Syö', 'F']);

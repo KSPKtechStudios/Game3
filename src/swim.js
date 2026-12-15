@@ -61,7 +61,7 @@ function rotateWorld(bone, from, to) {
   bone.quaternion.premultiply(_pqi.multiply(_q).multiply(_pq));
   bone.updateMatrixWorld(true);
 }
-function ik2(a, b, c, target, pole) {
+export function ik2(a, b, c, target, pole) {
   a.getWorldPosition(_S); b.getWorldPosition(_E); c.getWorldPosition(_W);
   const la = _S.distanceTo(_E), lb = _E.distanceTo(_W);
   _d.copy(target).sub(_S); const dist = Math.min(Math.max(_d.length(), 0.05), (la + lb) * 0.999); _d.normalize();

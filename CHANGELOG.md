@@ -2,6 +2,19 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.48.0] — 2026-12-15
+### Lisätty
+- Nyrkkitaistelu, kun kädessä ei ole heilautettavaa työkalua:
+  - Hiiren vasen lyö nyrkkeilytyylisen suoran. Nopeasti peräkkäin painettuna kädet vuorottelevat (vasen suora, oikea suora), ja kesken lyönnin painettu seuraava lyönti jää jonoon.
+  - Lyödessä ylävartalo kiertyy lyövän käden mukana ja hahmo kääntyy kameran suuntaan. Lyönnin jälkeen hahmo pitää muutaman sekunnin nyrkkeilyasentoa: nyrkit leuan edessä ja vasen hieman edempänä.
+  - Lyönti vie 3 kestävyyttä. Hiisi ottaa nyrkistä 9 vahinkoa (Ukon siunauksella 14).
+- Suojaus: hiiren oikea pohjassa (kosketuksella uusi SUOJAA-painike):
+  - Ukko nostaa kyynärvarret kasvojen eteen nyrkit otsan korkeudella, painaa leuan rintaan, köyristää selkänsä, kääntää päätä iskun tieltä, ja kädet tärisevät.
+  - Edestä tuleva isku vaimenee neljännekseen ja vie 14 kestävyyttä, ja hahmo säpsähtää. Takaa tuleva isku osuu täysillä.
+  - Kun kestävyys loppuu, suoja murtuu hetkeksi.
+  - Suojassa liikutaan hitaasti eikä voi juosta tai lyödä. Vasara kädessä hiiren oikea avaa yhä rakennusvalikon.
+- Näppäinvihjeisiin "Suojaa" hiiren oikealla.
+
 ## [0.47.1] — 2026-12-15
 ### Korjattu
 - Pelin ja selaimen jäätyminen. Mittauksen mukaan yhdessä kuvassa piirrettiin 1 713 piirtokutsua ja 7,6 miljoonaa kolmiota.

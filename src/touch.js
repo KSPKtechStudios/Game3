@@ -19,6 +19,7 @@ const BUTTONS = [
   // [tunniste, teksti, näppäinkoodi, luokka]
   ['attack', 'LYÖ', 'Attack', 'big'],
   ['jump', 'HYPPY', 'Space', 'mid'],
+  ['block', 'SUOJAA', 'Block', ''],   // pito = kädet kasvoille
   ['use', 'E', 'KeyE', ''],
   ['fire', 'NUOTIO', 'KeyB', ''],
   ['eat', 'SYÖ', 'KeyF', ''],

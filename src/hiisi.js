@@ -178,7 +178,7 @@ export class HiisiManager {
       h.atkCd -= dt;
       if (d < 2.3 && h.atkCd <= 0 && player.alive && game.state === 'play') {
         h.atkCd = 1.4; h.atkAnim = 0.35;
-        player.damage(12, game);
+        player.damage(12, game, h.pos);
       }
 
       h.phase += dt * speed * 2.5 * ml;

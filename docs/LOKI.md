@@ -2134,3 +2134,12 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   7,6 M kolmiota; puut/kasvit pois 1244 -> 174 ms/kuva (ohjelmistorenderöijä), varjot pois -> 679. Suurimmat: horsma 975 x 1 988 = 1,9 M, ruoko 1,2 M,
   vadelma 0,56 M (ei LOD-mallia, koko 240 m:n säteellä). Korjaus: `TYPES.near` (1-2 lohkoa), varjo vain lähimmissä lohkoissa, kerros 1 (vesiheijastus ei piirrä).
   Tulos 4,5 M kolmiota, 1 026 kutsua, 965 ms. Lisäksi `adaptRes`: piirtotarkkuus 0,5-1 kuva-ajan mukaan.
+- v0.48.0 nyrkkitaistelu (`src/fight.js`):
+  - Kädet asetetaan kahden luun IK:lla (`ik2`, nyt exportattu swim.js:stä) pään luun ja olkapään suhteen. Pään luu on silmien alapuolella (+0,07 m silmiin, -0,04 m leukaan).
+  - Asento: ranne pään luusta eteen 0,33 (vasen) / 0,25 (oikea), sivulle 0,12, alas 0,18. Suoja: eteen 0,20, sivulle 0,06, alas 0,03, ja kyynärpään napa eteen-alas.
+  - Lyönti: kohde lerpataan olkapää + F * (olkavarsi * 1,95) -suuntaan `punchExt(t)`:n mukaan. Lyönti kestää 0,36 s ja osuu 0,12 s kohdalla.
+  - Ranne suoristetaan kyynärvarren jatkeeksi (käsi -> keskisormen tyvi = kyynärvarren suunta).
+  - Nyrkki: sormiluut käännetään rystyslinjan ympäri. Sekoitin ei nollaa sormiluita, joten edellisen kuvan käännös perutaan ensin, jos luu on yhä jätetyssä asennossa.
+  - `player.damage(amount, game, from)`: suojassa ja hyökkääjä edessä (dot > 0,1) -> vahinko x 0,25 ja kestävyys -14. Kestävyyden loputtua suoja murtuu 1,4 s:ksi.
+  - Testattu: lyöntien vuorottelu 0,1; isku edestä 3 / takaa 12; suojassa ei lyöntiä; kuvat asennosta, suorista ja suojasta edestä ja sivulta.
+

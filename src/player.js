@@ -5,6 +5,10 @@ import { PLAYER_TEX } from './textures.js';
 import { playerModel, playerRP } from './models.js';
 import { wetU, wetify } from './wet.js';
 import { swimBody, swimLimbs, swimSurge, swimDepth, wipeFace } from './swim.js';
+import { fightBody, fightArms, fists, PUNCH_T, PUNCH_HIT } from './fight.js';
+
+// Pikavalikon esineet, joilla lyödään heilauttamalla (muuten nyrkit); vasara ja jousi ovat omia toimintojaan
+const SWING_ITEMS = ['kivikirves', 'nuija', 'keihas', 'soihtu'];
 import { Ragdoll } from './ragdoll.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { tunicTexture, pantsTexture, furTexture, leatherTexture, skinTexture, hairTexture, barkTexture } from './textures.js';
@@ -504,8 +508,29 @@ export class Player {
     this.knockT = this.knockDur = this.getup.dur; this.onGround = true;
   }
 
-  damage(amount, game) {
+  startPunch(fx, fz, game) {
+    if (this.stamina < 3) return;
+    // sarjassa (alle 0,7 s edellisestä) käsi vaihtuu; uusi sarja alkaa vasemmalla suoralla
+    const chain = this.lastPunch && this.time - this.lastPunch.at < 0.7;
+    this.punch = { t: 0, side: chain ? 1 - this.lastPunch.side : 0, hit: false };
+    this.stamina -= 3; this.stDelay = 0.8; this.fightT = 3;
+    this.swingDir = Math.atan2(fx, fz);
+    if (this.sneak) this.setSneak(false);
+    game.sfx.swish();
+  }
+
+  // from = hyökkääjän paikka: suojassa edestä tuleva isku vaimenee neljännekseen ja vie kestävyyttä; hahmo säpsähtää
+  damage(amount, game, from = null) {
     if (!this.alive || game.dev?.god) return;
+    if (this.blocking && from) {
+      const dx = from.x - this.pos.x, dz = from.z - this.pos.z, d = Math.hypot(dx, dz) || 1;
+      if ((dx * Math.sin(this.facing) + dz * Math.cos(this.facing)) / d > 0.1) {
+        amount *= 0.25;
+        this.stamina -= 14; this.stDelay = 1.2;
+        if (this.model?.rp) this.model.rp.flinch = 1;
+        if (this.stamina <= 0) { this.stamina = 0; this.blockBreak = 1.4; game.ui.toast('Suoja murtui!', 'bad'); }
+      }
+    }
     this.hp -= amount;
     this.lastHurt = 0;
     game.sfx.hurt();
@@ -557,7 +582,16 @@ export class Player {
     const ahti = game.blessed.has('ahti');
 
     let speed = 3.2;
-    const sprinting = input.down('ShiftLeft') && len > 0 && this.stamina > 0 && !this.swimming;
+    // Suojaus: hiiren oikea pohjassa (kosketuksella SUOJAA), ei vasara kädessä (silloin oikea avaa rakentamisen).
+    // Kestävyyden loputtua suoja murtuu hetkeksi.
+    const held = game.ui.selectedItem();
+    this.unarmed = !SWING_ITEMS.includes(held) && held !== 'jousi' && held !== 'vasara';
+    if (this.blockBreak > 0) this.blockBreak -= dt;
+    this.blocking = !!((input.rmb && (input.locked || input.noLock)) || input.down('Block')) && held !== 'vasara' && !this.swimming && this.alive
+      && !(this.knockT > 0) && !(this.blockBreak > 0) && this.stamina > 0 && !game.invOpen && !game.buildOpen && !game.mapOpen;
+    if (this.blocking) { this.fightT = 3; this.stDelay = Math.max(this.stDelay || 0, 0.5); }
+    const sprinting = input.down('ShiftLeft') && len > 0 && this.stamina > 0 && !this.swimming && !this.blocking;
+    if (sprinting && !this.punch) this.fightT = 0;   // juostessa kädet laskeutuvat asennosta
     if (sprinting) { speed = 6.2; this.stamina -= 18 * dt; this.stDelay = 1; if (this.sneak) this.setSneak(false); }
     if (this.swimming && this.sneak) this.setSneak(false);
     if (this.sneak) speed = 1.0;                  // hiipiessä hiljaa ja hitaasti (noin 1,7 askelta/s)
@@ -569,6 +603,8 @@ export class Player {
     }
     speed *= analog * (this.bogSlow ?? 1);   // suolla rimmessä kahlataan hitaasti
     if (this.swingT >= 0) speed *= 0.5;
+    if (this.punch) speed *= 0.6;
+    if (this.blocking) speed *= 0.4;   // suojassa hiivitään eteenpäin
     if (this.dive > 0) speed *= 0.3;
     const dev = game.dev;
     if (dev) speed *= dev.speed * (dev.fly ? 2 : 1);
@@ -638,8 +674,28 @@ export class Player {
       }
     }
 
+    // Nyrkit (ei heilautettavaa työkalua kädessä): vasen ja oikea suora vuorotellen, painallus kesken lyönnin jonottaa
+    // seuraavan (sarja). Suojassa ei lyödä. Hahmo kääntyy kameran suuntaan lyönnin alussa nopeasti.
+    if (this.unarmed && !this.swimming && this.swingT < 0) {
+      if (input.consume('Attack') && !this.blocking) {
+        if (this.punch) this.punchQ = true; else this.startPunch(fx, fz, game);
+      }
+      if (this.punch) {
+        const P = this.punch;
+        P.t += dt;
+        this.facing = wrapAngle(this.facing + wrapAngle(this.swingDir - this.facing) * Math.min(1, dt * 20));
+        if (!P.hit && P.t >= PUNCH_HIT) { P.hit = true; game.resolveSwing(true); }
+        if (P.t >= PUNCH_T) {
+          this.lastPunch = { side: P.side, at: this.time };
+          this.punch = null;
+          if (this.punchQ) { this.punchQ = false; this.startPunch(fx, fz, game); }
+        }
+      }
+    } else { this.punch = null; this.punchQ = false; }
+    if (this.fightT > 0) this.fightT -= dt;
+
     // Hyökkäys / kirveen isku
-    if (input.consume('Attack') && this.swingT < 0 && !this.swimming) {
+    if (!this.unarmed && input.consume('Attack') && this.swingT < 0 && !this.swimming) {
       if (this.stamina >= 6) {
         this.swingT = 0; this.hitDone = false; this.turnHold = 0; this.turnV = 0;
         this.stamina -= 6; this.stDelay = 1;
@@ -856,7 +912,7 @@ export class Player {
     if (grounded && hs > 0.1) rp.sneakPh = ((rp.sneakPh || 0) + dt * hs / SNEAK_CYCLE) % 1;
     rp.idleW += ((moving ? 0 : 1) - rp.idleW) * Math.min(1, dt * 3.5);
     const iw = rp.idleW * rp.idleW * (3 - 2 * rp.idleW);
-    this.idleTime = moving || this.swingT >= 0 || !this.onGround ? 0 : (this.idleTime || 0) + dt;
+    this.idleTime = moving || this.swingT >= 0 || !this.onGround || this.punch || this.blocking || this.fightT > 0 ? 0 : (this.idleTime || 0) + dt;
     // Mixer kirjoittaa luun arvon vain, kun se muuttuu: palautetaan ensin animaation oma asento kaikille luille,
     // muuten alla olevat korjaukset kertautuisivat joka ruudulla paikallaan seistessä
     const B = rp.all;
@@ -1168,5 +1224,19 @@ export class Player {
       swimLimbs(rp, this.facing, rp.swimW);
     }
     if (rp.wipeW > 0.001) { m.root.updateMatrixWorld(true); wipeFace(rp, this.facing, rp.wipeW, rp.wipeS); }
+    // Lähitaistelu nyrkein (src/fight.js): nyrkkeilyasento lyönnin jälkeen hetken, suojaus nopeasti kädet kasvoille
+    const fighting = this.unarmed && !this.swimming && this.alive && !(this.knockT > 0);
+    rp.guardW = (rp.guardW || 0) + (((fighting && (this.fightT > 0 || this.punch)) ? 1 : 0) - (rp.guardW || 0)) * Math.min(1, dt * 7);
+    rp.blockW = (rp.blockW || 0) + ((this.blocking ? 1 : 0) - (rp.blockW || 0)) * Math.min(1, dt * (this.blocking ? 16 : 6));
+    rp.flinch = Math.max(0, (rp.flinch || 0) - dt * 3.5);
+    if (!this.swimming && (rp.guardW > 0.01 || rp.blockW > 0.01 || (this.punch && fighting))) {
+      m.root.updateMatrixWorld(true);
+      const rot = (b, a, x, y, z) => rotateBoneAboutSide(b, m.root, a, x, y, z);
+      const P = fighting ? this.punch : null;
+      fightBody(rp, rot, rp.guardW * (1 - rp.blockW), rp.blockW, P, this.time);
+      m.root.updateMatrixWorld(true);
+      fightArms(rp, this.facing, rp.guardW * (1 - rp.blockW), rp.blockW, P, this.time, rp.flinch);
+    }
+    fists(rp, this.swimming ? 0 : Math.max(rp.guardW, rp.blockW * 0.85));
   }
 }
