@@ -2,6 +2,15 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.49.0] — 2026-12-15
+### Lisätty
+- Kivikirveelle oma low poly -malli ja 64 x 64 px pikselitaidetekstuuri. Kirves on karkea, nopeasti kyhätty ensimmäinen työkalu: paksu, vähän vino risu kuorineen ja katkaistun oksan tynkineen, halkaistuun yläpäähän vinoon lyöty luonnonkivi, jonka terä on lohkottu muutamalla iskulla, sekä kuitunarua epätasaisin kierroksin ja ristiin kiven yli. Kahvan kohdalta kuori on kulunut pois.
+- Raaka heilautus koko vartalolla: kirves nousee olan yli taakse, vartalo kiertyy ja isku tulee alas eteen piiskamaisesti. Ranne suoristuu juuri ennen osumaa, paino siirtyy etujalalle, ja vasen käsi vetää lantiolle. Läpiveto jatkaa alas vasemmalle. Sama heilautus koskee nuijaa, keihästä ja soihtua, mutta vain kirveellä on vielä oma malli.
+
+### Korjattu
+- Animaatioyhdistelmät: lyönti, suoja ja heilautus eivät käynnisty päällekkäin. Ilmassa, uidessa, hiipiessä ja laskeutuessa jalka-asennot häivytetään pehmeästi eivätkä katkea kerralla. Kesken lyönnin vaihdettu esine ei katkaise lyöntiä, ja uinti tai kaatuminen keskeyttää lyönnin ja heilautuksen siististi.
+- Heilautuksen vauhdinotossa kyynärvarsi kääntyi yhdessä kuvassa 151°. Ranne kiertää nyt olan ympäri.
+
 ## [0.48.6] — 2026-12-15
 ### Muutettu
 - Suoja nousee 0,27 sekunnissa (ennen 0,36 s) ja laskee 0,4 sekunnissa (ennen 0,5 s).

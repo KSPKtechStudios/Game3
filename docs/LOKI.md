@@ -2172,3 +2172,8 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Lyönnin jalat: `m.inner.position.z = 0,07 * drive`, ja jalkaterät `legIK`lla -siirtymän verran taakse, jolloin ne pysyvät maassa. Mitattu: jalkaterä liikkuu 0,1 cm, pää 12 cm eteen.
   - Lyövän puolen nilkka nousee 4 cm, jalkaterän kulma 0,45 ja kierto 0,35 rad. Polvet koukussa 0,025 m asennon painolla (ei `drive`n mukaan).
 
+- v0.49.0 kivikirves ja yhdistelmät:
+  - `src/axe.js`: malli on oikean käden luun lapsi (`GRIP`, `AXE_BASIS`, skaala `1 / käden maailmaskaala`). Litteä varjostus, ei-indeksoitu geometria: 7-tahkoinen mutkitteleva risu, oksantynkä, 15 kärjen kupera kivi kierrettynä 0,14 rad, kolme vinoa narukierrosta ja kaksi ristinarua. Tekstuuri 64 x 64 px ilman satunnaiskohinaa (kiinteä hajautusfunktio harvoille pilkuille).
+  - Heilautus `SWING_T` 0,8 s, osuma 0,39 s: vauhdinotto 0-0,27, isku 0,27-0,39 (kaari `0,5 * x^2,1`), läpiveto 0,5 asti, palautus 0,8 asti.
+  - Yhdistelmätesti (1/60 s, 12 tilannetta, suurin luun kulmamuutos kuvaa kohden ja piikit yli 2,2 x naapurit): löytyi heilautuksen vauhdinotossa 151° hyppy. Ranne lerpattiin suoraa viivaa olan läheltä, etäisyys olasta laski 0,15 m:iin ja kyynärpää taittui 151°. Nyt suunta pyöritetään kahdessa vaiheessa (sivulle, sitten olan yli) ja säde muutetaan erikseen: suurin muutos 28°/kuva, taivutus enintään 102°.
+  - Jalkojen paino `legFree = (1-airW)(1-prepW)(1-fallW)(1-landW)(1-sneakW)(1-swimW)`, ei `onGround`-totuusarvoa, joten tilanvaihdot eivät napsahda.
