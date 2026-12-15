@@ -17,8 +17,8 @@ import * as THREE from 'three';
 import { armIK, bodyFrame, rotW } from './fight.js';
 import { canvasTex } from './textures.js';
 
-export const SWING_T = 1.1;     // koko heilautus (s): raskas kirves
-export const SWING_HIT = 0.64;  // osumahetki
+export const SWING_T = 1.5;     // koko heilautus (s): raskas kirves
+export const SWING_HIT = 0.92;  // osumahetki
 const ss = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 
 // ---------- Tekstuuri ----------
@@ -191,27 +191,29 @@ const HL = new THREE.Vector3(0, 0, 1), XL = new THREE.Vector3(-1, 0, 0);   // oi
 const slerpV = (out, a, b, t) => { const ang = a.angleTo(b); if (ang < 1e-4) return out.copy(a); const s = Math.sin(ang); return out.copy(a).multiplyScalar(Math.sin((1 - t) * ang) / s).addScaledVector(b, Math.sin(t * ang) / s); };
 
 // Vaiheet ajan funktiona.
-// p = liikkeen kohta: 0 = valmiusasento edessä, 1 = kirves pään yli takana, 2 = osuma edessä vyötärön korkeudella,
-// 2.2 = terä purrut alas. lean = vartalon nojaus (+ eteen), coil = kierto (+ oikealle taakse), dip = polvinotkahdus,
-// drive = painonsiirto (-1 taakse ... +1 eteen), w = paino animaatioon nähden.
-const RAISE = 0.42, HOLD = 0.5, IMPACT = SWING_HIT, BITE = 0.78;
+// p = liikkeen kohta: 0 = valmiusasento edessä, 1 = kirves oikean olan yli takana, 2 = osuma edessä vyötärön
+// korkeudella, 2.3 = terä painunut. lean = vartalon nojaus (+ eteen), coil = kierto (+ oikealle taakse),
+// dip = polvinotkahdus, drive = painonsiirto (-1 taakse ... +1 eteen), w = paino animaatioon nähden.
+// Nopeus on lähes jatkuva: iskun loppuvauhti 0,96 * 0,7 / 0,2 = 3,4 p/s ja puraisun alkuvauhti 2 * 0,35 / 0,25 = 2,8 p/s,
+// joten osumassa ei ole äkkipysähdystä, vaan terä hidastuu tasaisesti nollaan.
+const RAISE = 0.6, HOLD = 0.72, IMPACT = SWING_HIT, BITE = 1.17, STRIKE = IMPACT - HOLD, BITE_P = 0.35;
 export function swingPhase(t) {
   let p, lean, coil, dip, drive, w = 1;
   if (t < RAISE) {
     const u = ss(t / RAISE);
-    p = u; lean = -0.16 * u; coil = 0.35 * u; dip = 0; drive = -0.5 * u; w = ss(t / 0.16);
+    p = u; lean = -0.14 * u; coil = 0.3 * u; dip = 0.02 * u; drive = -0.45 * u; w = ss(t / 0.25);
   } else if (t < HOLD) {
-    const u = (t - RAISE) / (HOLD - RAISE);
-    p = 1 + 0.04 * ss(u); lean = -0.16 - 0.04 * ss(u); coil = 0.35; dip = 0; drive = -0.5;   // jännitys ylhäällä
+    const u = ss((t - RAISE) / (HOLD - RAISE));
+    p = 1 + 0.04 * u; lean = -0.14 - 0.04 * u; coil = 0.3; dip = 0.02; drive = -0.45;   // jännitys ylhäällä
   } else if (t < IMPACT) {
-    const x = (t - HOLD) / (IMPACT - HOLD), a = x * x;                                     // kiihtyy loppua kohti
-    p = 1.04 + 0.96 * a; lean = -0.2 + 0.8 * ss(x); coil = 0.35 - 0.5 * ss(x); dip = 0.08 * a; drive = -0.5 + 1.5 * ss(x);
+    const x = (t - HOLD) / STRIKE, a = 0.35 * x * x + 0.65 * ss(x);      // kiihtyy; loppunopeus 0,7 x²:n nopeudesta
+    p = 1.04 + 0.96 * a; lean = -0.18 + 0.68 * ss(x); coil = 0.3 - 0.42 * ss(x); dip = 0.02 + 0.06 * ss(x); drive = -0.45 + 1.4 * ss(x);
   } else if (t < BITE) {
-    const x = (t - IMPACT) / (BITE - IMPACT), e = 1 - (1 - x) * (1 - x) * (1 - x);       // jyrkkä hidastus: terä puree
-    p = 2 + 0.2 * e; lean = 0.6 + 0.08 * e; coil = -0.15; dip = 0.08 + 0.04 * e; drive = 1;
+    const x = (t - IMPACT) / (BITE - IMPACT), e = 1 - (1 - x) * (1 - x);   // hidastuu tasaisesti nollaan
+    p = 2 + BITE_P * e; lean = 0.5 + 0.08 * e; coil = -0.12; dip = 0.08 + 0.03 * e; drive = 0.95;
   } else {
     const x = ss((t - BITE) / (SWING_T - BITE));
-    p = 2.2; lean = 0.68 * (1 - x); coil = -0.15 * (1 - x); dip = 0.12 * (1 - x); drive = 1 - x; w = 1 - x;
+    p = 2 + BITE_P; lean = 0.58 * (1 - x); coil = -0.12 * (1 - x); dip = 0.11 * (1 - x); drive = 0.95 * (1 - x); w = 1 - x;
   }
   return { p, lean, coil, dip, drive, w };
 }
@@ -229,11 +231,11 @@ export function swingBody(rp, rot, t) {
 // Avainasennot hartioiden keskipisteen M ja vartalon akseleiden suhteen: kahvan keskikohta (kätten välissä)
 // [eteen, ylös, sivulle] ja varren suunta kädestä terää kohti [eteen, ylös, sivulle].
 const KEYS = [
-  { c: [0.36, -0.32, 0.06], h: [0.62, 0.72, 0.1] },     // 0 valmius: kirves pystyssä edessä
-  { c: [-0.06, 0.44, 0.08], h: [-0.8, -0.2, 0.1] },     // 1 pään yli: kädet pään takana, terä roikkuu selän puolella
-  { c: [0.2, 0.4, 0.04], h: [0.2, 0.98, 0.02] },        //   puolivälissä kirves pystyssä pään yllä
-  { c: [0.37, -0.36, 0.02], h: [0.72, -0.6, 0] },       // 2 osuma: kädet lähes suorina vyötärön edessä, terä eteen-alas
-  { c: [0.29, -0.44, 0.0], h: [0.35, -0.93, 0] },       // 2.2 puraisu: terä painuu alas
+  { c: [0.36, -0.3, 0.08], h: [0.55, 0.8, 0.1] },       // 0 valmius: kirves pystyssä edessä
+  { c: [-0.02, 0.36, 0.17], h: [-0.72, -0.4, 0.22] },   // 1 oikean olan yli: kädet olan yläpuolella, terä selän takana
+  { c: [0.2, 0.36, 0.1], h: [0.15, 0.98, 0.06] },       //   puolivälissä kirves pystyssä pään oikealla puolella
+  { c: [0.35, -0.26, 0.04], h: [0.86, -0.5, 0] },        // 2 osuma: kädet vyötärön edessä, terä eteen-alas
+  { c: [0.22, -0.41, 0.01], h: [0.5, -0.87, 0] },       // 2.3 puraisu: terä painuu hieman
 ];
 function pose(p, F) {
   // p -> kahden avainasennon väli; nosto (0-1) kulkee kaarena kasvojen edestä, isku (1-2) pystykirveen kautta
@@ -241,7 +243,7 @@ function pose(p, F) {
   if (p <= 1) { A = KEYS[0]; B = KEYS[1]; s = p; }
   else if (p <= 1.5) { A = KEYS[1]; B = KEYS[2]; s = (p - 1) / 0.5; }
   else if (p <= 2) { A = KEYS[2]; B = KEYS[3]; s = (p - 1.5) / 0.5; }
-  else { A = KEYS[3]; B = KEYS[4]; s = Math.min(1, (p - 2) / 0.2); }
+  else { A = KEYS[3]; B = KEYS[4]; s = Math.min(1, (p - 2) / BITE_P); }
   const V = (a, out) => out.copy(F.FB).multiplyScalar(a[0]).addScaledVector(F.U, a[1]).addScaledVector(F.side, a[2]);
   // Kädet kiertävät hartioiden ympäri: suunta pyöritetään ja etäisyys muutetaan erikseen. Suora viiva veisi kädet
   // olkapäiden viereen, jolloin kyynärpää taittuisi ja IK:n ratkaisu kääntyisi kesken iskun.
@@ -287,7 +289,9 @@ export function swingArms(rp, facing, t, hand, handL) {
   // ote: oikea 6 cm keskikohdan yläpuolella, vasen 6 cm alapuolella; ranne = ote - nyrkin keskipiste
   _G.copy(_C).addScaledVector(_H, 0.06);
   const wr = _G.clone().sub(_v.copy(GRIP).multiplyScalar(sc.x).applyQuaternion(_q));
-  armIK(up, lo, hand, wr, _A.copy(F.side).multiplyScalar(0.7).addScaledVector(F.U, -0.6).addScaledVector(F.FB, -0.1));
+  // Kyynärpää: vasaraotteessa peukalon puoli osoittaa terää kohti, joten kyynärpää on varren vastakkaisella puolella
+  // (-H) ja alhaalla. Näin ranne ei joudu vääntymään, kun käden asento tulee kirveestä.
+  armIK(up, lo, hand, wr, _A.copy(_H).multiplyScalar(-0.7).addScaledVector(F.side, 0.35).addScaledVector(F.U, -0.4));
   hand.parent.getWorldQuaternion(_pq);
   hand.quaternion.copy(_pq.invert().multiply(_q));
   // vasen käsi: sormet kiertävät vartta samaan suuntaan kuin oikealla, etusormi terää kohti, kämmen vastakkain
@@ -300,7 +304,7 @@ export function swingArms(rp, facing, t, hand, handL) {
     const sl = new THREE.Vector3(); handL.getWorldScale(sl);
     _G.copy(_C).addScaledVector(_H, -0.06);
     const wl = _G.clone().sub(ax.grip.clone().multiplyScalar(sl.x).applyQuaternion(_ql));
-    armIK(upL, loL, handL, wl, _A.copy(F.side).multiplyScalar(-0.7).addScaledVector(F.U, -0.6).addScaledVector(F.FB, -0.1));
+    armIK(upL, loL, handL, wl, _A.copy(_H).multiplyScalar(-0.7).addScaledVector(F.side, -0.35).addScaledVector(F.U, -0.4));
     handL.parent.getWorldQuaternion(_pq);
     handL.quaternion.copy(_pq.invert().multiply(_ql));
   }

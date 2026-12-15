@@ -2182,3 +2182,8 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Kahden käden heilautus: kahvan keskikohta ja varren suunta avainasennoista hartioiden keskipisteen ja vartaloakseleiden suhteen. Keskikohta kiertää hartioiden ympäri (suunta pallointerpolaationa, säde lineaarisesti). Lineaarisessa versiossa oikea kyynärpää taittui iskussa 59° -> 95° -> 18° kolmessa kuvassa, nyt 59 -> 43 -> 33 -> 7°.
   - Oikea käsi suunnataan kirveen kannalta (terä `cross(sivu, varsi)`, kiinteä etumerkki). Ranne = ote - `GRIP` maailmassa.
   - Vasemman käden akselit mitataan sormien luista: sormet `middle_01`, rystyslinja `pinky_01 -> index_01`. Sormet samaan suuntaan kuin oikealla, etusormi terää kohti, kämmenet vastakkain.
+- v0.49.2:
+  - Kyynärpään napasuunta `-0,7 H ± 0,35 sivu - 0,4 U`. Vasaraotteessa peukalon puoli osoittaa terää kohti, joten kyynärpää on varren vastakkaisella puolella. Ennen napa oli kiinteä sivulle, ja kun käden asento tuli kirveestä, ranne vääntyi.
+  - Ajoitus 1,5 s: nosto 0,6 s, pito 0,72 asti, isku 0,2 s (`0,35 x² + 0,65 smoothstep`), osuma 0,92, puraisu 0,25 s neliöllisellä hidastuksella.
+  - Mitattu 1/60 s askelin: suurin kyynärvarren muutos 25°/kuva (ennen 55°).
+  - Kyynärpää ei enää lukitu suoraksi: osuma 52° ja puraisu 52 -> 28° (ennen 7°). Osuman ja puraisun avainasennot tuotiin hartioista 0,44-0,47 m päähän.

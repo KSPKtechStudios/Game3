@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.49.2] — 2026-12-15
+### Muutettu
+- Kirveenisku on hitaampi ja pehmeämpi: koko liike kestää 1,5 s (ennen 1,1 s), nosto 0,6 s ja osuma tulee 0,92 s kohdalla. Isku kiihtyy, mutta osumassa ei ole äkkipysähdystä: terä hidastuu tasaisesti, kun se painuu kohteeseen.
+- Käsien asennot:
+  - Ylhäällä kirves on oikean olan yli, ja kyynärpäät osoittavat eteen (ennen kädet pään takana ja kyynärpäät levällään sivuille).
+  - Kyynärpään suunta lasketaan kirveen varresta, kuten vasaraotteessa, joten ranteet eivät enää väänny.
+  - Osumassa ja sen jälkeen kyynärpäissä on pieni koukku eikä täysin lukittua kättä.
+
 ## [0.49.1] — 2026-12-15
 ### Muutettu
 - Kirvestä käytetään nyt kahdella kädellä, ja isku on raskas. Oikea käsi on varressa ylempänä ja vasen nupin lähellä. Kirves nousee hitaasti pään yli taakse, ja ylhäällä on hetken pito. Sitten isku putoaa pään yli alas eteen: vartalo nojaa iskuun, polvet notkahtavat ja terä puree kohteeseen ennen palautusta. Koko heilautus kestää 1,1 s (ennen 0,8 s), ja osuma tulee 0,64 s kohdalla (ennen 0,39 s).
