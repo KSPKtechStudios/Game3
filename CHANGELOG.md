@@ -2,6 +2,23 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.47.0] — 2026-12-15
+### Lisätty
+- Käynnistysruutu: kun peli avataan, latauksen ajan näkyy musta ruutu ja keskellä suuri Sarajan kivilogo. Nimen takana hehkuu pikselitaiteinen hiillos (porrastetut sävyt, lepattaa hiljaa), ja kirjainten takaa nousee yksittäisiä pikselikipinöitä, jotka sammuvat keltaisesta oranssiin. Ruutu häivytetään valikon päältä, kun valikko on valmis (vähintään noin 2,5 s).
+- Myrskyssä isommilla vesillä vaahtopäitä: pitkä myrskyaallokko, jonka harjoille syntyy pieniä pikselitaiteisia vaahtopäitä. Jokaisessa vaahtopäässä on kirkas etureuna, kaksisävyinen runko, tumma aallon etupinta harjan alla ja perään jäävä ohentuva vaahtojuova. Ne kulkevat aallon mukana, syntyvät, murtuvat ja sammuvat. Matalassa rannassa ja suolla vaahtopäitä ei ole.
+
+### Muutettu
+- Valikon joutsenet, koristeviiva, vinoneliö, painikkeiden sivuviivat ja kipinät sekä saavutusten joutsenet ovat nyt pikseleitä samassa pikselikoossa kuin logo. Aiemmin ne olivat sileitä vektoreita.
+- Märkyys:
+  - Kahlatessa jalat ja housut kastuvat vesirajaan asti.
+  - Yli vyötärön ulottuvassa vedessä koko ukko kastuu kuten uidessa.
+  - Kahlauksen jälkeen vettä tippuu vain lahkeista ja jaloista.
+  - Märältä iholta valuvat vesinorot liikkuvat 3–4 kertaa hitaammin, ja pisaroita tippuu vähemmän.
+- Vedestä noustessa ukko pyyhkii nyt oikeasti kasvojaan. Käsi nousee rinnan ohi kasvoille, pyyhkäisee otsalta silmien ja nenän yli leualle ja laskee alas. Aiemmin käsi pyyhki ilmaa kasvojen sivulla.
+- Järvi aaltoilee taas tuulella myös kauempaa katsottuna. Aallot häivytettiin aiemmin jo noin 25 metrin päässä, joten järvi näytti rannalta tyyneltä.
+- Pienet puut, kuten nuoret ja ohuet koivut, taipuvat myrskyssä selvästi (8-metrisen latva noin 0,9 m, ennen noin 0,4 m). Suurten puiden taipuma on ennallaan.
+- Vuorokausi kestää 20 minuuttia: päivä 10 min ja yö 10 min. Ilta ja aamu ovat pitkiä ja pehmeitä. Aiemmin päivästä yöhön vaihduttiin noin puolessa minuutissa, mikä näytti portaittaiselta.
+
 ## [0.46.3] — 2026-12-15
 ### Muutettu
 - Uinti tehty kokonaan uudelleen; vanha uintianimaatio on poistettu:

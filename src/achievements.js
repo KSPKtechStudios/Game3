@@ -1,5 +1,5 @@
 // Saavutukset: avataan kerran (tallessa selaimessa), avautuessa ruudun yläreunaan liukuu ilmoitus ja soi ääni.
-import { birdSvg } from './menu.js';
+import { pixelBird, cloneCv, place, pxDev } from './logo.js';
 
 export const ACHIEVEMENTS = [
   { id: 'tervetuloa', name: 'Tervetuloa Sarajaan', desc: 'Synnyit maailmaan. Mitään et vielä osaa, mutta hengität jo erinomaisesti.' },
@@ -13,7 +13,9 @@ export class Achievements {
     try { this.got = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { this.got = {}; }
     this.queue = [];
     this.el = document.getElementById('ach');
-    this.el.querySelector('.ach-icon').innerHTML = birdSvg();
+    // pikselijoutsen samassa pikselikoossa kuin valikon koristeet
+    const icon = () => { const ic = this.el.querySelector('.ach-icon'); ic.innerHTML = ''; ic.append(place(cloneCv(pixelBird(Math.round(44 / (pxDev() / (devicePixelRatio || 1)))).cv))); };
+    icon(); addEventListener('resize', icon);
   }
   has(id) { return !!this.got[id]; }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.got)); } catch { /* ei tallennustilaa */ } }

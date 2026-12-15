@@ -4,7 +4,7 @@ import { WATER_LEVEL, WORLD_RADIUS, smooth } from './terrain.js';
 import { PLAYER_TEX } from './textures.js';
 import { playerModel, playerRP } from './models.js';
 import { wetU, wetify } from './wet.js';
-import { swimBody, swimLimbs, swimSurge, swimDepth } from './swim.js';
+import { swimBody, swimLimbs, swimSurge, swimDepth, wipeFace } from './swim.js';
 import { Ragdoll } from './ragdoll.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { tunicTexture, pantsTexture, furTexture, leatherTexture, skinTexture, hairTexture, barkTexture } from './textures.js';
@@ -546,8 +546,12 @@ export class Player {
     this.swimming = inWater && !(this.dive > 0);
     // Märkyys: vedessä (uiden tai syvällä kahlaten) märkä 3 min; vedestä noustessa hahmo pudistaa päätään ja
     // pyyhkäisee kasvojaan
-    if (this.swimming || (depth > 0.5 && pos.y < WATER_LEVEL - 0.25)) this.wetT = 180;
+    // Kahlatessa jalat kastuvat vesirajaan asti (2 min); yli vyötärön (~0,95 m) koko hahmo on märkä kuten uidessa.
+    const wd = WATER_LEVEL - pos.y;
+    if (this.swimming || wd > 0.95) this.wetT = 180;
     else if (this.wetT > 0) this.wetT = Math.max(0, this.wetT - dt);
+    if (wd > 0.04 && !this.swimming && !game.dev?.fly) { this.legWetT = 120; this.wetLine = Math.max(this.wetLine || 0, Math.min(1.1, wd + 0.05)); }
+    else if (this.legWetT > 0 && (this.legWetT -= dt) <= 0) { this.legWetT = 0; this.wetLine = 0; }
     if (wasSwim && !this.swimming && !inWater) this.shakeDue = 0.6;
     if (this.shakeDue > 0 && (this.shakeDue -= dt) <= 0 && this.model?.rp) this.model.rp.act = { type: 'shake', t: 0, dur: 2.6, force: true };
     const ahti = game.blessed.has('ahti');
@@ -758,7 +762,7 @@ export class Player {
     } else this.drownT = 0.6;
     if (this.lastHurt > 6) this.hp += (0.8 + (this.foodRegen || 0)) * dt;
     // märkä iho ja vaatteet kiiltävät (heikkenee kuivuessa)
-    if (playerRP?.mats) { wetify(playerRP.mats); wetU.uWet.value = Math.min(1, (this.wetT || 0) / 60); wetU.uWT.value = this.time; }   // märkä pinta: norot, pisarat, tummuus
+    if (playerRP?.mats) { wetify(playerRP.mats); wetU.uWet.value = Math.min(1, (this.wetT || 0) / 60); wetU.uWT.value = this.time; wetU.uLegW.value = Math.min(1, (this.legWetT || 0) / 40); wetU.uLine.value = this.wetLine || 0; wetU.uFeet.value = this.pos.y; }   // märkä pinta: norot, pisarat, tummuus
     this.hp = Math.min(this.maxHp, this.hp);
 
     // Suunta ja animaatio
@@ -1094,11 +1098,9 @@ export class Player {
     if (rp.loR && this.swingT < 0) rotateBoneAboutSide(rp.loR, m.root, elb);
     // rapsutus: vasen kyynärvarsi vatsan eteen, oikea käsi hieroo sitä
     // kasvojen pyyhkäisy (oikea käsi nousee kasvoille ja pyyhkäisee sivulle)
-    if (wipe > 0.001 && rp.act) {
-      const sw = Math.sin(Math.min(1, Math.max(0, (rp.act.t - 1.35) / 0.75)) * Math.PI);
-      if (rp.upR) { rotateBoneAboutSide(rp.upR, m.root, -1.25 * wipe); rotateBoneAboutSide(rp.upR, m.root, (0.35 - 0.3 * sw) * wipe, 0, 1, 0); }
-      if (rp.loR) { rotateBoneAboutSide(rp.loR, m.root, -1.75 * wipe); rotateBoneAboutSide(rp.loR, m.root, (0.9 - 0.5 * sw) * wipe, 0, 1, 0); }
-    }
+    // (IK swim.js:ssä, tehdään animaation lopuksi)
+    rp.wipeW = wipe > 0.001 && rp.act ? wipe : 0;
+    rp.wipeS = rp.wipeW ? Math.min(1, Math.max(0, (rp.act.t - 1.35) / 0.75)) : 0;
     if (scr > 0.001) {
       const rub = Math.sin(rp.act.t * 9) * 0.55 * sstep01((rp.act.t - 0.6) / 0.3) * sstep01((rp.act.dur - 0.9 - rp.act.t) / 0.3);   // pieni, siisti raapiminen (sormet käsivarrella)
       if (rp.upL) { rotateBoneAboutSide(rp.upL, m.root, -0.18 * scr); rotateBoneAboutSide(rp.upL, m.root, -0.12 * scr, 0, 1, 0); }
@@ -1165,5 +1167,6 @@ export class Player {
       m.root.updateMatrixWorld(true);
       swimLimbs(rp, this.facing, rp.swimW);
     }
+    if (rp.wipeW > 0.001) { m.root.updateMatrixWorld(true); wipeFace(rp, this.facing, rp.wipeW, rp.wipeS); }
   }
 }

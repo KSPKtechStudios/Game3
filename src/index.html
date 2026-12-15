@@ -35,11 +35,8 @@
     font-family:var(--cinzel); font-weight:600; font-size:var(--subfs, 18px); letter-spacing:.2em; white-space:nowrap;
     color:#cdd5da; text-shadow:0 2px 3px rgba(0,0,0,.9), 0 0 14px rgba(0,0,0,.7); }
   /* koristeviiva: lintu - kaksoislinja - vinoneliö - kaksoislinja - lintu, keskitetty logon kirjaimiin */
-  #menu .mrule { display:flex; align-items:center; gap:8px; width:var(--lw, 320px); margin:clamp(6px, 1.3vh, 14px) 0 clamp(14px, 3.2vh, 32px) var(--lx, 0); }
-  /* linnun runko (ei piirroksen keskikohta) viivan kohdalle */
-  .mrule .rn svg { display:block; height:clamp(24px, 4.2vh, 42px); width:auto; aspect-ratio:202/230; transform:translateY(-19%); filter:drop-shadow(0 1px 1px #000); }
-  .mrule .ln { flex:1; height:4px; border-top:1px solid #d6a453; border-bottom:1px solid rgba(214,164,83,.45); box-shadow:0 1px 1px rgba(0,0,0,.7); }
-  .mrule .dm { width:9px; height:9px; transform:rotate(45deg); background:linear-gradient(135deg, #ffe7a0, #b47a34); box-shadow:0 0 6px rgba(255,180,80,.5), 1px 1px 1px #000; }
+  #menu .mrule { display:block; width:var(--lw, 320px); margin:clamp(6px, 1.3vh, 14px) 0 clamp(14px, 3.2vh, 32px) var(--lx, 0); }
+  #menu .mrule canvas { display:block; }
   .mlist { display:flex; flex-direction:column; align-items:flex-start; gap:clamp(2px, 0.9vh, 10px); }
   /* painike: viiva - teksti - viiva; viivat ja hehku häivytetään esiin valittaessa */
   .pbtn { position:relative; display:grid; grid-template-columns:auto auto auto; align-items:center; column-gap:clamp(8px, 1.3vh, 14px);
@@ -48,9 +45,9 @@
     color:#e6dcc4; text-shadow:0 2px 2px rgba(0,0,0,.95), 0 0 12px rgba(0,0,0,.6);
     -webkit-tap-highlight-color:transparent; outline:none; isolation:isolate; transition:color .4s ease, text-shadow .4s ease; }
   .pbtn .t { grid-column:2; }
-  .pbtn .arr { display:block; width:.85em; height:2px; margin-top:-.08em; opacity:0; transform:scaleX(.3); transform-origin:right center;
-    background:linear-gradient(to left, #ffd88a, rgba(255,200,120,0)); box-shadow:0 1px 1px rgba(0,0,0,.6); transition:opacity .45s ease, transform .45s ease; }
-  .pbtn .arr.r { transform-origin:left center; background:linear-gradient(to right, #ffd88a, rgba(255,200,120,0)); }
+  .pbtn .arr { display:block; width:calc(var(--dn, 14) * var(--px, 2px)); height:calc(3 * var(--px, 2px)); margin-top:-.08em; opacity:0; transform:scaleX(.3); transform-origin:right center;
+    background:var(--dashl) 0 0 / 100% 100% no-repeat; image-rendering:pixelated; transition:opacity .45s ease, transform .45s steps(4); }
+  .pbtn .arr.r { transform-origin:left center; background-image:var(--dashr); }
   .pbtn.sel .arr { opacity:1; transform:none; }
   .pbtn.sel { color:#ffd88a; text-shadow:0 2px 2px rgba(0,0,0,.95), 0 0 10px rgba(255,150,50,.35), 0 0 2px rgba(255,200,120,.45); }
   /* nuotionhehku: matala, alhaalta tekstin alle osuva valo (ei iso pallo); häivytys opacitylla, lepatus erikseen */
@@ -63,8 +60,8 @@
   /* kipinät: muutama pieni hiillos nousee tekstistä ja sammuu, kuin nuotiosta */
   .pbtn .emb { position:absolute; left:10%; right:10%; bottom:20%; height:0; pointer-events:none; opacity:0; transition:opacity .5s ease; }
   .pbtn.sel .emb { opacity:1; }
-  .pbtn .emb i { position:absolute; bottom:0; width:2px; height:2px; background:#ffc061; box-shadow:0 0 3px 1px rgba(255,130,40,.7);
-    opacity:0; animation:ember 2.6s linear infinite; animation-play-state:paused; }
+  .pbtn .emb i { position:absolute; bottom:0; width:var(--px, 2px); height:var(--px, 2px); background:#ffc061; box-shadow:0 0 0 var(--px, 2px) rgba(255,110,30,.3);
+    opacity:0; animation:ember 2.6s steps(9) infinite; animation-play-state:paused; }
   .pbtn.sel .emb i { animation-play-state:running; }
   .pbtn .emb i:nth-child(1) { left:8%;  animation-delay:-.2s; }
   .pbtn .emb i:nth-child(2) { left:27%; animation-delay:-1.5s; animation-duration:3.1s; }
@@ -72,9 +69,9 @@
   .pbtn .emb i:nth-child(4) { left:62%; animation-delay:-2.1s; }
   .pbtn .emb i:nth-child(5) { left:80%; animation-delay:-1.1s; animation-duration:3.4s; }
   .pbtn .emb i:nth-child(6) { left:95%; animation-delay:-.4s; animation-duration:2.8s; }
-  @keyframes ember { 0% { opacity:0; transform:translate(0, 0) scale(1); } 12% { opacity:.95; }
-    45% { transform:translate(3px, -.9em) scale(.9); } 70% { opacity:.7; transform:translate(-2px, -1.4em) scale(.7); }
-    100% { opacity:0; transform:translate(2px, -2em) scale(.4); } }
+  @keyframes ember { 0% { opacity:0; transform:translate(0, 0); } 12% { opacity:.95; }
+    45% { transform:translate(calc(var(--px, 2px) * 2), -.9em); } 70% { opacity:.7; transform:translate(calc(var(--px, 2px) * -1), -1.4em); }
+    100% { opacity:0; transform:translate(var(--px, 2px), -2em); } }
   @media (prefers-reduced-motion: reduce) { .pbtn .emb { display:none; } }
   .pbtn:active { transform: translate(1px, 2px); }
   /* kuvan nimi ja nippelitieto: pienenä oikeassa yläkulmassa, ei pomppaa silmille */
@@ -95,8 +92,7 @@
   #achlist { display:flex; flex-direction:column; gap:10px; margin:6px 0 10px 4px; max-width:min(560px, 60vw); }
   .achrow { display:flex; align-items:center; gap:14px; padding:10px 14px; background:linear-gradient(to right, rgba(10,8,6,.72), rgba(10,8,6,.2));
     border-left:2px solid rgba(214,164,83,.35); }
-  .achrow .ai svg { display:block; height:42px; width:auto; aspect-ratio:202/230; filter:grayscale(1) brightness(.5); }
-  .achrow.got .ai svg { filter:drop-shadow(0 0 6px rgba(255,170,70,.4)); }
+  .achrow .ai canvas, #ach .ach-icon canvas { display:block; image-rendering:pixelated; image-rendering:crisp-edges; }
   .achrow .at { display:flex; flex-direction:column; gap:2px; }
   .achrow b { font-family:var(--cinzel); font-weight:700; font-size:clamp(14px, 2.3vh, 20px); letter-spacing:.06em; color:#8a8070; }
   .achrow.got b { color:#ffd88a; }
@@ -111,7 +107,6 @@
   #ach.out { animation: achout .6s ease-in forwards; }
   @keyframes achin { from { transform:translate(-50%, -140%); opacity:0; } to { transform:translate(-50%, 0); opacity:1; } }
   @keyframes achout { from { transform:translate(-50%, 0); opacity:1; } to { transform:translate(-50%, -140%); opacity:0; } }
-  #ach .ach-icon svg { display:block; height:46px; width:auto; aspect-ratio:202/230; filter:drop-shadow(0 0 8px rgba(255,170,70,.45)); }
   #ach .ach-k { font-family:var(--cinzel); font-weight:600; font-size:11px; letter-spacing:.28em; text-transform:uppercase; color:#b89a64; }
   #ach .ach-name { font-family:var(--cinzel); font-weight:700; font-size:20px; letter-spacing:.05em; color:#ffd88a; text-shadow:0 1px 2px #000; }
   #ach .ach-desc { font-family:var(--garamond); font-style:italic; font-size:15px; color:#d3c9b2; }
@@ -412,9 +407,28 @@
 #loadscr .lstip b { display: block; font: 600 clamp(10px, 1.7vh, 14px) 'Cinzel', Georgia, serif; font-style: normal; letter-spacing: .22em; color: #c9a25e; margin-bottom: .45em; }
 #loadscr .lstip.fade { opacity: 0; }
 #loadscr .lsspin { position: absolute; right: 3.2vw; bottom: 5.5vh; width: clamp(44px, 8.5vh, 80px); height: clamp(44px, 8.5vh, 80px); image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0,0,0,.8)); }
+/* Käynnistysruutu (src/splash.js): musta, kivilogo keskellä, pikselöity hehku ja kipinät logon takana */
+#splash { position: fixed; inset: 0; z-index: 9500; background: #000; display: flex; align-items: center; justify-content: center; transition: opacity 1.1s ease-in-out; }
+#splash.out { opacity: 0; pointer-events: none; }
+#splash canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+#splash .sp-box { position: relative; transform: translateY(-3vh); opacity: 0; transition: opacity 1.6s ease-out .15s; }
+#splash.on .sp-box { opacity: 1; }
+#splash .sp-wide, #splash .sp-near { position: absolute; will-change: opacity; }
+#splash .sp-wide { opacity: .55; animation: spWide 5.3s ease-in-out infinite; }
+#splash .sp-near { opacity: .7; animation: spNear 3.7s steps(14) infinite; }
+#splash .sp-logo { position: relative; }
+#splash .sp-sparks { position: absolute; inset: 0; }
+#splash .sp-sparks i { position: absolute; background: #ff8a2a; opacity: 0; will-change: transform, opacity; animation-name: spRise; animation-iteration-count: infinite; }
+#splash .sp-sparks i::after { content: ''; position: absolute; inset: 0; background: #ffe08a; animation: spHot 1s linear infinite; animation-duration: inherit; animation-delay: inherit; }
+@keyframes spWide { 0%, 100% { opacity: .5; } 30% { opacity: .62; } 55% { opacity: .46; } 78% { opacity: .58; } }
+@keyframes spNear { 0%, 100% { opacity: .78; } 12% { opacity: .9; } 26% { opacity: .7; } 41% { opacity: .86; } 60% { opacity: .66; } 77% { opacity: .92; } 88% { opacity: .74; } }
+@keyframes spRise { 0% { transform: translate(0, 0); opacity: 0; } 6% { opacity: 1; } 60% { opacity: .85; } 100% { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+@keyframes spHot { 0% { opacity: 1; } 35% { opacity: 0; } 100% { opacity: 0; } }
 </style>
 </head>
 <body>
+<div id="splash"></div>
+<!--SPLASH-->
 <canvas id="game"></canvas>
 <div id="introvid" class="hidden"><video playsinline muted preload="auto"></video><div class="skip"></div></div>
 <div id="loadscr"><div class="lsin"><div class="lsbg"></div><div class="lslogo"></div><div class="lstip"></div>
@@ -466,7 +480,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.46.3</div>
+  <div class="ver">versio 0.47.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">

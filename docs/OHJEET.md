@@ -432,3 +432,10 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 169. Ukolle pitää tihkua vettä, kun se on märkänä, ja muutenkin parannella märkyysefektiä: on typerää, että se vain kiiltää eikä siinä näy mitään vettä.
 170. Uiminen ei ole yhtään oikean näköinen.
 171. Ei tuo uiminen ole yhtään oikeanlainen. Poista se kokonaan ja lähde tekemään aivan uutta.
+172. Kun pelin käynnistää, ennen valikkoa pitäisi olla latauksen ajan pelkkä musta näyttö, jonka keskellä on suurena Sarajan logo, ja nimen takana pientä pikselitaiteista hehkua ja vienoja kipinöitä. Valikossa joutsensymbolit ja viivat eivät ole pikselimäisiä, vaikka kaikki muu on: korjaa ristiriita.
+173. Pelaajan pitää olla märkä jo kahlatessa vedessä, joka on yli vyötärön, ei vain uidessa.
+174. Märältä ukolta valuu vettä liian nopeasti alas.
+175. Järvi ei aaltoile tuulellakaan; kovalla myräkällä isommissa vesistöissä pitäisi olla pieniä pikselitaiteisia vaahtopäitä. Isot puut taipuvat tuulessa, mutta pienemmät koivut eivät reagoi myrskytuuleen mitenkään.
+176. Vedestä noustessa ukko pyyhkii kasvojaan jostain ilmasta eikä läheltäkään kasvoja: käden paikkaa pitää muuttaa.
+177. Vuorokausi 20 min (päivä 10 min, yö 10 min), ja ilta ja aamu pehmeiksi: nyt aika vaihtuu karkeasti vaiheittain.
+178. Vaahtopäät voisivat olla vähän laadukkaamman näköisiä.

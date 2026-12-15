@@ -4,7 +4,9 @@
 // maahan osuessaan. Heti vedestä noustua vettä valuu runsaasti, sitten tihkuen ja harvenevasti.
 import * as THREE from 'three';
 
-export const wetU = { uWet: { value: 0 }, uWT: { value: 0 } };
+// uWet = koko hahmon märkyys (uinti, kahlaus yli vyötärön); uLegW/uLine = kahlatessa kastuneet jalat vesirajaan (uLine m
+// jalkapohjista, uFeet = jalkapohjien korkeus maailmassa) asti
+export const wetU = { uWet: { value: 0 }, uWT: { value: 0 }, uLegW: { value: 0 }, uLine: { value: 0 }, uFeet: { value: 0 } };
 
 // pelaajan Phong-materiaaleihin: tumma märkä pinta, valuvat norot ja pisarat (kiilto vain märkänä)
 export function wetify(mats) {
@@ -14,29 +16,32 @@ export function wetify(mats) {
     m.specular.setRGB(0.42, 0.45, 0.48);
     m.shininess = 80;
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.uWet = wetU.uWet; sh.uniforms.uWT = wetU.uWT;
-      sh.vertexShader = 'varying vec3 vWetP;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-        vWetP = (modelMatrix * vec4(transformed, 1.0)).xyz - modelMatrix[3].xyz;`);
-      sh.fragmentShader = 'uniform float uWet; uniform float uWT; varying vec3 vWetP;\nfloat wHash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n' +
+      Object.assign(sh.uniforms, wetU);
+      sh.vertexShader = 'varying vec3 vWetP; varying float vWetY;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+        vWetP = (modelMatrix * vec4(transformed, 1.0)).xyz - modelMatrix[3].xyz; vWetY = (modelMatrix * vec4(transformed, 1.0)).y;`);
+      sh.fragmentShader = 'uniform float uWet; uniform float uWT; uniform float uLegW; uniform float uLine; uniform float uFeet; varying vec3 vWetP; varying float vWetY;\nfloat wHash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n' +
         sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         float water = 0.0;
-        if (uWet > 0.001) {
+        // kahlatessa märkää vain vesirajaan asti (raja hieman rosoinen, kuin kangas olisi imenyt vettä)
+        float wLine = uLine + (wHash(floor(vWetP.xz * 40.0)) - 0.5) * 0.04;
+        float wv = max(uWet, uLegW * (1.0 - smoothstep(wLine - 0.03, wLine + 0.03, floor((vWetY - uFeet) * 72.0) / 72.0)));
+        if (wv > 0.001) {
           vec3 wp = floor(vWetP * 72.0) / 72.0;                       // pikselöity kuten tekstuurit
           float u = (wp.x + wp.z) * 26.0, col = floor(u), h1 = wHash(vec2(col, 3.1));
           // norot: kapeita pystyjuovia, joissa vesi valuu alas (pätkissä); harvenevat kuivuessa
           float h2 = wHash(vec2(col, 9.7));
           float wob = sin(wp.y * 9.0 + h2 * 6.3) * 0.18;                // norot mutkittelevat hieman
-          float fy = fract(wp.y * (0.55 + h2 * 0.5) + uWT * (0.18 + h1 * 0.3) + h1 * 7.0);
+          float fy = fract(wp.y * (0.55 + h2 * 0.5) + uWT * (0.05 + h1 * 0.08) + h1 * 7.0);
           float run = smoothstep(0.0, 0.04, fy) * (1.0 - smoothstep(0.04, 0.55 + h2 * 0.3, fy));
-          float streak = run * step(1.0 - 0.52 * uWet, h1) * (1.0 - smoothstep(0.08, 0.3, abs(fract(u + wob) - 0.5)));
+          float streak = run * step(1.0 - 0.52 * wv, h1) * (1.0 - smoothstep(0.08, 0.3, abs(fract(u + wob) - 0.5)));
           // pisarat: pieniä pyöreitä helmiä
           vec2 bq = vec2((wp.x - wp.z) * 30.0, wp.y * 30.0 + floor(uWT * 0.15) * 0.37);
-          float hb = wHash(floor(bq)), bead = step(1.0 - 0.14 * uWet, hb) * (1.0 - smoothstep(0.16, 0.3, length(fract(bq) - 0.5)));
-          water = max(streak, bead) * min(1.0, uWet * 1.6);
-          diffuseColor.rgb *= 1.0 - uWet * 0.32;                       // märkä tummuu
+          float hb = wHash(floor(bq)), bead = step(1.0 - 0.14 * wv, hb) * (1.0 - smoothstep(0.16, 0.3, length(fract(bq) - 0.5)));
+          water = max(streak, bead) * min(1.0, wv * 1.6);
+          diffuseColor.rgb *= 1.0 - wv * 0.32;                       // märkä tummuu
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.55 + vec3(0.1, 0.12, 0.13), water * 0.65);   // vesikalvo: tummempi, viileä heijastus
         }`).replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
-        specularStrength *= uWet * 0.1 + water * 1.1;`);
+        specularStrength *= wv * 0.1 + water * 1.1;`);
     };
     m.customProgramCacheKey = () => 'wetskin';
     m.needsUpdate = true;
@@ -80,13 +85,14 @@ export class WetDrips {
     const rp = player.model?.rp, w = (player.wetT || 0) / 180;
     this.mat.uniforms.scale.value = innerHeight * 0.9;
     // lähteet: tukka (takaraivo), leuka, sormet, kyynärpäät, lahkeet ja vyötärö; painot ~ kuinka paljon sieltä tippuu
-    if (w > 0 && !player.swimming && rp?.model) {
-      const fresh = Math.max(0, (player.wetT - 165) / 15);           // ensimmäiset 15 s: vettä valuu runsaasti
-      const rate = 6 + 46 * w * w + 90 * fresh;
+    const legs = !(w > 0) && (player.legWetT || 0) > 0;             // kahlattu: tippuu vain lahkeista ja jaloista
+    if ((w > 0 || legs) && !player.swimming && rp?.model) {
+      const fresh = legs ? 0 : Math.max(0, (player.wetT - 165) / 15);           // ensimmäiset 15 s: vettä valuu runsaasti
+      const rate = legs ? 3 * Math.min(1, player.legWetT / 40) : 4 + 26 * w * w + 45 * fresh;
       this.acc += dt * rate;
       const B = this.bones ||= ['_head', '_jaw', '_hand_l', '_hand_r', '_lowerarm_l', '_lowerarm_r', '_lowerleg_l', '_lowerleg_r', '_foot_l', '_foot_r', '_spine_01']
         .map((n) => { let b = null; rp.model.traverse((o) => { if (!b && o.isBone && o.name.endsWith(n)) b = o; }); return b; });
-      const W = [0.2, 0.12, 0.14, 0.14, 0.06, 0.06, 0.05, 0.05, 0.08, 0.08, 0.04];
+      const W = legs ? [0, 0, 0, 0, 0, 0, 0.3, 0.3, 0.2, 0.2, 0] : [0.2, 0.12, 0.14, 0.14, 0.06, 0.06, 0.05, 0.05, 0.08, 0.08, 0.04];
       const pv = player.vel;
       while (this.acc >= 1) {
         this.acc -= 1;

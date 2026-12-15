@@ -2116,3 +2116,17 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   (muuten kävelyklipin kierto tekee jaloista epäsymmetriset). Kaksi tilaa nopeuden mukaan sekoitettuna (`swStroke`): polkeminen
   pystyssä (sculling + munanvatkain, syvyys -1,42) ja rintauinti (syvyys -1,0). Uintinopeus vaihtelee vedon mukaan (`swimSurge`).
   Tarkistettu kuvasarjoista maalla (ylhäältä, sivulta) ja vedessä (sivulta, edestä, takaa).
+
+## 2026-12-15 — Käynnistysruutu, pikselikoristeet, vesi ja tuuli (v0.47.0)
+- `src/splash.js` omana pienenä esbuild-nippuna sivun alussa (`<!--SPLASH-->`, build.mjs): näkyy, kun 14 Mt:n pelikoodi vielä latautuu.
+  Hehku = viistoetäisyysmuunnos logon pikseleistä + soikea kajo, Bayer-rasterointi EMBER-sävyihin; lepatus ja kipinät CSS-animaatioina
+  (transform/opacity, steps), jotta ne liikkuvat myös pelikoodin kääntämisen aikana. `main.loop` kutsuu `sarajaSplash.done()` 5 ruudun jälkeen.
+- `src/logo.js`: kivilogo siirretty menu.js:stä; uudet `pixelBird` (Path2D-ylinäytteistys -> maski -> kultaus), `pixelRule`, `pixelDash`.
+  Valikon koristeviiva, painikkeiden sivuviivat, kipinät ja saavutusten joutsenet samassa pikselikoossa (`--px`) kuin logo.
+- Märkyys vesirajaan: `wetU.uLegW/uLine/uFeet`, varjostimessa `wv = max(uWet, uLegW * (korkeus < raja))`. Kahlatessa raja = veden syvyys + 5 cm
+  (2 min), yli 0,95 m koko hahmo märkä. Mitattu kuvaeroista: raja 0,6 -> vain sääret, 1,25 -> housut ja vatsa. Norot 3-4 kertaa hitaammat.
+- Kasvojen pyyhkäisy: `wipeFace` (swim.js) IK:lla; kohde kulkee käden paikasta kasvoille (ennen nivelkulmat arvattu -> käsi ilmassa).
+- Aallot: `waveGrad`in etäisyyshäivytys 6/k-30/k -> 30/k-140/k (pisin aalto katosi ~25 m:ssä). Myrskyaallokko KS = 0,7 (~9 m) + toinen komponentti,
+  vaahtopäät harjan järjestysnumeroon sidottuina (kulkevat aallon mukana), ruudukko maailmassa kahden potensseina.
+- Puut: taipuma `hgt * max(hgt, 18)` (ennen hgt²) puilla -> 8 m koivun latva ~0,9 m myrskyssä (ennen ~0,4 m).
+- Vuorokausi 1200 s; yö `smooth(0.22, -0.32, sd.y)` (ennen 0,12..-0,18 ~ 35 s), aurinko himmenee 0,35:een asti.

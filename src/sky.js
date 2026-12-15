@@ -68,7 +68,7 @@ export class Sky {
     this.scene = scene;
     this.t = 0.3;
     this.day = 1;
-    this.dayLength = 720;
+    this.dayLength = 1200;   // vuorokausi 20 min: aurinko taivaalla 10 min (t 0,25-0,75), yö 10 min
     this.flash = 0;
     this.auroraBoost = 0;
     this.elapsed = 0;
@@ -126,10 +126,12 @@ export class Sky {
 
     const ang = (this.t - 0.25) * Math.PI * 2;
     const sd = this.sunDir.set(Math.cos(ang), Math.sin(ang), 0.35).normalize();
-    const night = smooth(0.12, -0.18, sd.y);
+    // Siirtymät pitkiä ja pehmeitä: hämärä alkaa jo auringon ollessa matalalla ja syvenee yöksi vasta
+    // horisontin alla (noin 2 min kumpaankin suuntaan). Ennen koko vaihto kesti ~35 s ja näytti portaittaiselta.
+    const night = smooth(0.22, -0.32, sd.y);
     this.night = night;
     this.isNight = sd.y < -0.08;
-    const dusk = (1 - smooth(0, 0.4, Math.abs(sd.y))) * (1 - night * 0.6);
+    const dusk = (1 - smooth(0, 0.55, Math.abs(sd.y))) * (1 - night * 0.6);
 
     const top = this.uniforms.top.value.copy(DAY_TOP).lerp(NIGHT_TOP, night).lerp(DUSK_TOP, dusk * 0.6);
     const hor = this.uniforms.hor.value.copy(DAY_HOR).lerp(NIGHT_HOR, night).lerp(DUSK_HOR, dusk * 0.7);
@@ -178,12 +180,12 @@ export class Sky {
     if (sd.y > 0) {
       this.sun.position.set(cx + sd.x * 170, center.y + sd.y * 170, cz + sd.z * 170);
       this.sun.color.setRGB(1, 0.92 - dusk * 0.25, 0.8 - dusk * 0.4);
-      this.sun.intensity = 3.2 * smooth(0, 0.12, sd.y) * (1 - this.deep * 0.25) * (1 - W.cloud * 0.6) * (1 + this.lehto * 0.22);
+      this.sun.intensity = 3.2 * smooth(0, 0.35, sd.y) * (1 - this.deep * 0.25) * (1 - W.cloud * 0.6) * (1 + this.lehto * 0.22);
       if (this.lehto > 0) this.sun.color.r = Math.min(1, this.sun.color.r), this.sun.color.b *= 1 - this.lehto * 0.12;
     } else {
       this.sun.position.set(cx - sd.x * 170, center.y - sd.y * 170, cz - sd.z * 170);
       this.sun.color.setRGB(0.55, 0.65, 1.0);
-      this.sun.intensity = 0.6 * smooth(0, 0.12, -sd.y);
+      this.sun.intensity = 0.6 * smooth(0.04, 0.4, -sd.y);
     }
     this.sun.target.position.set(cx, center.y, cz);
     this.flash = Math.max(0, this.flash - dt * 4);

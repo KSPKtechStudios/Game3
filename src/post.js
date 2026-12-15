@@ -166,7 +166,7 @@ const COMP_FS = COMMON + `
       // suodatus pikselin jalanjäljen mukaan: aalto, jonka pituus on alle ~3 pikseliä, häivytetään (muuten se
       // laskostuu pikselöityyn kuvaan ja heijastukset/kiilto välkkyvät ruudusta toiseen = "tärinä")
       // lyhyillä aalloilla pienempi jyrkkyys (luonnollinen spektri), ja ne häivytetään jo lähellä
-      float s = 0.034 * amp * sqrt(1.2 / k) * 1.35 * (1.0 - smoothstep(0.3, 1.2, k * foot)) * (1.0 - smoothstep(6.0 / k, 30.0 / k, dist));
+      float s = 0.034 * amp * sqrt(1.2 / k) * 1.35 * (1.0 - smoothstep(0.3, 1.2, k * foot)) * (1.0 - smoothstep(30.0 / k, 140.0 / k, dist));   // ennen 6/k-30/k: pisinkin aalto katosi jo ~25 m päässä -> järvi näytti tyyneltä
       g += d * cos(dot(d, p) * k - time * sqrt(9.81 * k) * 0.55 + fi * 1.7) * s;   // hidastettu: rauhallisempi liike
       k *= 1.45;
     }
@@ -214,7 +214,16 @@ const COMP_FS = COMMON + `
       vec3 P = camPos + rd * tw;
       // Valheimin tapaan pinta on sileä ja realistinen; pikseligrafiikkaa on vain vaahdossa ja levässä
       vec2 Pq = P.xz;
-      vec2 g = waveGrad(Pq, clamp(foot, 0.002, 5.0), tw) * mix(1.0, 0.45, smoothstep(40.0, 200.0, tw));
+      vec2 g = waveGrad(Pq, clamp(foot, 0.002, 5.0), tw) * mix(1.0, 0.6, smoothstep(60.0, 260.0, tw));
+      // Myrskyaallokko avovedellä: pitkä (~9 m) aalto tuulen suunnassa, jonka harjoille syntyy vaahtopäitä.
+      // Avoimuus arvioidaan veden syvyydestä katseen suunnassa (matalalla rannassa ei aallokkoa).
+      float openW = smoothstep(1.2, 4.0, dist - tw);
+      float storm = smoothstep(0.38, 0.85, windAmt) * openW;
+      const float KS = 0.7;
+      float phS = dot(waveDir, Pq) * KS - time * sqrt(9.81 * KS) * 0.62;
+      vec2 wd2 = vec2(-waveDir.y, waveDir.x);
+      float phS2 = dot(normalize(waveDir + wd2 * 0.45), Pq) * KS * 1.37 - time * sqrt(9.81 * KS * 1.37) * 0.62 + 1.3;
+      g += (waveDir * cos(phS) * 0.11 + normalize(waveDir + wd2 * 0.45) * cos(phS2) * 0.06) * storm * (1.0 - smoothstep(0.6, 1.6, KS * foot));
       // Pelaajan ympärillä simuloitu aaltokenttä (waterfx.js): kallistus korkeuskentän keskeiserotuksista
       vec2 wuv = (Pq - waveOrigin) / waveSize; vec2 gw = vec2(0.0); float fm = 0.0;
       if (waveActive > 0.0 && wuv.x > 0.0 && wuv.y > 0.0 && wuv.x < 1.0 && wuv.y < 1.0) {
@@ -324,6 +333,42 @@ const COMP_FS = COMMON + `
       float px = pixFoam(drift, famt, tw);
       vec3 foamCol = (fogColor * 0.55 + lightColor * 0.32 + skyTop * 0.25) * mix(1.0, 0.82, bw);
       col = mix(col, foamCol * mix(1.0, 1.25, fm), px * mix(0.35, 0.9, famt));   // pelaajan kuohu vahvempana ja kirkkaampana
+      // Vaahtopäät (pikselitaidetta): myrskyaallon harjalle murtuvia valkoisia harjoja. Jokainen vaahtopää kuuluu
+      // tiettyyn aallonharjaan (harjan järjestysnumero säilyy aallon kulkiessa), joten se liikkuu aallon mukana,
+      // syntyy, murtuu ja sammuu. Muoto: harjan suuntainen kirkas etureuna, vaaleampi runko ja perään jäävä,
+      // rasteroitu ja ohentuva vaahtojuova. Ruudukko on maailmassa ja karkenee etäisyyden mukaan kahden potensseina.
+      float capCell = exp2(ceil(log2(max(0.16, foot * 1.2))));
+      vec2 cq = (floor(Pq / capCell) + 0.5) * capCell;
+      float cph = dot(waveDir, cq) * KS - time * sqrt(9.81 * KS) * 0.62 - 1.5708;   // harja kohdassa 0 (mod 2pi)
+      float crestN = floor(cph / 6.2832 + 0.5);
+      float dm = (cph - crestN * 6.2832) / KS;               // metrejä harjasta: + edessä (myötätuuleen), - takana
+      float along = dot(wd2, cq);
+      const float SEG = 3.2;
+      float segN = floor(along / SEG);
+      vec2 cid = vec2(segN, crestN);
+      float hA = hash12(cid + 11.3), hB = hash12(cid + 27.1), hC = hash12(cid + 4.7);
+      float wn = smoothstep(0.4, 1.0, windAmt);
+      float exists = step(hA, 0.18 + 0.42 * wn);
+      float age = fract(time * 0.11 + hB);                    // murtuu (0-0,15), kuohuu, hajoaa juovaksi (~0,6)
+      float env = smoothstep(0.0, 0.08, age) * (1.0 - smoothstep(0.35, 0.6, age));
+      float trailEnv = smoothstep(0.05, 0.2, age) * (1.0 - smoothstep(0.5, 0.85, age));
+      float c0 = (0.25 + 0.5 * hC) * SEG, halfL = SEG * (0.16 + 0.22 * hash12(cid + 9.9)) * (0.6 + 0.4 * env);
+      float ax = (along - segN * SEG - c0) / max(halfL, 1e-3);
+      float prof = max(0.0, 1.0 - ax * ax);                   // harjan paksuus pituussuunnassa
+      float dith = hash12(floor(cq / capCell) + crestN * 3.7);
+      float core = step(-0.12 * prof, dm) * step(dm, 0.16 * prof) * step(0.05, prof) * env;
+      float body = step(-0.45 * prof, dm) * step(dm, 0.24 * prof) * step(0.02, prof) * env * step(dith, 0.85);
+      float tl = clamp(-dm / (2.4 * sqrt(prof + 0.01)), 0.0, 1.0);
+      float trail = step(0.0, -dm) * step(-dm, 2.4) * step(0.01, prof) * step(dith, (1.0 - tl) * 0.55 * trailEnv);
+      float capOn = exists * storm * (1.0 - bw);
+      // murtuvan harjan etupuolella aallon jyrkkä etupinta: tummempi kaistale (vaahto erottuu päältä)
+      float face = step(0.16 * prof, dm) * step(dm, 0.42 * prof) * step(0.05, prof) * env;
+      float tone = hash12(floor(cq / (capCell * 2.0)) + crestN);   // kaksi sävyä isommissa pikseleissä
+      vec3 fW = foamCol * 1.5 + vec3(0.09), fB = foamCol * 1.18 + vec3(0.02, 0.04, 0.05), fT = foamCol * 0.98 + vec3(0.0, 0.03, 0.04);
+      col = mix(col, col * 0.72, face * capOn * 0.8);
+      col = mix(col, fT, trail * capOn * 0.7);
+      col = mix(col, mix(fB, fW, step(0.6, tone) * 0.6), body * capOn * 0.92);
+      col = mix(col, mix(fW, fB, step(0.82, dith) * 0.7), core * capOn);
       // suoveden pinnalla levää ja limaskaa pikselilauttoina (ajelehtii hitaasti tuulen mukana)
       if (bw > 0.01) {
         vec2 ap = P.xz + algaeOff;

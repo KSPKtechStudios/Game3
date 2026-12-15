@@ -242,14 +242,17 @@ function windify(mat, sway, flutter, key, bush = 0, bend = null) {
         vec3 ip = vec3(0.0);
       #endif
       float hgt = max(position.y - 0.4, 0.0);
+      // puilla taipuma ~ hgt * max(hgt, 18 m): yli 18-metriset kuten ennen (korkeus toiseen), mutta matalat puut
+      // (nuoret ja ohuet koivut) taipuvat suhteessa yhtä paljon eivätkä seiso myrskyssä jäykkinä
+      float hgt2 = ${sway < 0.01 ? 'hgt * max(hgt, 18.0)' : 'hgt * hgt'};
       float gust = 0.55 + 0.45 * sin(uTime * 0.21 + ip.x * 0.012) * sin(uTime * 0.13 + ip.z * 0.015 + 1.0);
       float ph = uTime * 0.85 + ip.x * 0.05 + ip.z * 0.04;
-      float sw = (sin(ph) + 0.35 * sin(ph * 2.1 + 1.3)) * ${sway.toFixed(5)} * hgt * hgt * gust * (0.3 + uWind.z * 1.4);  // tyynellä hiljainen huojunta
+      float sw = (sin(ph) + 0.35 * sin(ph * 2.1 + 1.3)) * ${sway.toFixed(5)} * hgt2 * gust * (0.3 + uWind.z * 1.4);  // tyynellä hiljainen huojunta
       transformed.x += sw;
       transformed.z += sw * 0.6;
       // Puuskassa koko puu taipuu tuulen suuntaan; korkeus toiseen -> korkeat puut taipuvat eniten.
       // Puuskan aikana taipuma myös "pumppaa" hieman (puu ei jähmety kallistukseen).
-      float lean = ${sway.toFixed(5)} * hgt * hgt * uWind.z * 4.5 * (0.85 + 0.15 * sin(uTime * 1.7 + ip.x * 0.2));
+      float lean = ${sway.toFixed(5)} * hgt2 * uWind.z * 4.5 * (0.85 + 0.15 * sin(uTime * 1.7 + ip.x * 0.2));
       transformed += wLocal * lean;
       transformed.y -= lean * lean / max(hgt, 1.0) * 0.5;
       transformed += normal * sin(uTime * 5.0 + position.x * 3.0 + position.z * 3.0 + ip.x) * ${flutter.toFixed(4)} * (0.45 + uWind.z);

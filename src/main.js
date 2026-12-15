@@ -102,6 +102,7 @@ class Game {
     this.setupWorld(save ? save.seed : (Math.random() * 1e9) | 0, save);
     this.ui.showMenu(!!save);
     this.clock = new THREE.Clock();
+    this.bootFrames = 0;
     this.renderer.setAnimationLoop(() => this.loop());
   }
 
@@ -1032,6 +1033,8 @@ class Game {
   }
 
   loop() {
+    // käynnistysruutu pois, kun valikko ja maailma sen takana ovat piirtyneet muutaman kerran (varjostimet käännetty)
+    if (this.bootFrames !== -1 && ++this.bootFrames > 4) { this.bootFrames = -1; window.sarajaSplash?.done(); }
     if (this.touch) this.touch.update();
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const inp = this.input;
