@@ -2167,4 +2167,8 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Kierto 0,62 rad (`sp2` 45 %, `sp3` 55 %), nojaus 0,17 ja rinta 0,05.
   - Lyövän käden solisluu kiertyy 0,24 rad pystyakselin ympäri. Kiertosuunta mitataan kerran: kumpi vie olkavarren eteen.
   - Polvijousto `legIK` 0,03 m `drive`-painolla. Niska kumoaa kierron ja nojauksen.
+- v0.48.6:
+  - Suoja 0,27 / 0,4 s.
+  - Lyönnin jalat: `m.inner.position.z = 0,07 * drive`, ja jalkaterät `legIK`lla -siirtymän verran taakse, jolloin ne pysyvät maassa. Mitattu: jalkaterä liikkuu 0,1 cm, pää 12 cm eteen.
+  - Lyövän puolen nilkka nousee 4 cm, jalkaterän kulma 0,45 ja kierto 0,35 rad. Polvet koukussa 0,025 m asennon painolla (ei `drive`n mukaan).
 

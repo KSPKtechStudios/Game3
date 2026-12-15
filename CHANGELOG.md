@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.48.6] — 2026-12-15
+### Muutettu
+- Suoja nousee 0,27 sekunnissa (ennen 0,36 s) ja laskee 0,4 sekunnissa (ennen 0,5 s).
+- Jalat lyönnissä:
+  - Polvien hetkellinen notkahdus on poistettu.
+  - Nyrkkeilyasennossa polvet ovat koko ajan tasaisesti hieman koukussa.
+  - Iskussa paino siirtyy eteen: vartalo liikkuu iskuun noin 7 cm jalkaterien pysyessä paikallaan. Lyövän puolen kantapää nousee ja jalkaterä kiertyy päkiän varassa, kuin isku lähtisi maasta asti.
+
 ## [0.48.5] — 2026-12-15
 ### Korjattu
 - Suojasta luopuessa kädet laskevat yhtenä pehmeänä liikkeenä alas. Aiemmin ne pysähtyivät hetkeksi nyrkkeilyasentoon ennen laskua, ja käsien paino notkahti kesken siirtymän, mikä näkyi tökkäyksenä.

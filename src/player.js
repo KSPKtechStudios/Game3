@@ -1010,14 +1010,25 @@ export class Player {
       if (lw > 0.01) { applyPose(rp, m.root, lw, LAND); dip = 0.15 * lw; }
     }
     // Suojassa tukeva asento paikallaan: jalat leveämmälle (reidet sivuille), vasen jalka hieman edessä, polvet joustossa
-    // Lyönnissä polvet joustavat iskun mukana (jalkaterät paikallaan)
-    const pd = this.punch && this.unarmed && !this.swimming && this.onGround ? Math.max(0, punchDrive(this.punch.t)) * iw * (1 - (rp.blockW || 0)) : 0;
-    rp.fPunchDrive = pd;
-    if (pd > 0.01) {
-      const L = rp.leg, kd = 0.03, hipH = L.H0 - kd;
-      const [t1, k1] = legIK(L, 0.04, 0, hipH), [t2, k2] = legIK(L, -0.02, 0, hipH);
-      applyPose(rp, m.root, pd, { leg: [[t1, k1, 0], [t2, k2, 0]] });
-      dip += kd * pd;
+    // Jalat nyrkkeilyssä: asennossa polvet hieman koukussa (tasaisesti, ei heilahdusta). Iskussa paino siirtyy eteen:
+    // vartalo liukuu eteen jalkaterien pysyessä maassa (jalat jäävät taakse), ja lyövän puolen kantapää nousee ja
+    // jalkaterä kiertyy päkiän varassa kuin lyönti lähtisi maasta asti.
+    const fgw = this.unarmed && !this.swimming && this.onGround ? (rp.guardW || 0) * iw * (1 - (rp.blockW || 0)) * (1 - (rp.sneakW || 0)) : 0;
+    const drv = this.punch && fgw > 0 ? Math.max(0, punchDrive(this.punch.t)) : 0;
+    const shift = 0.07 * drv * fgw;
+    m.inner.position.z = shift;
+    if (fgw > 0.01) {
+      const L = rp.leg, hipH = L.H0 - 0.025;
+      const ps = this.punch ? this.punch.side : -1;
+      const leg = [0, 1].map((sd) => {
+        const heel = sd === ps ? drv : 0;
+        const [th, kn] = legIK(L, -shift / Math.max(fgw, 0.01), 0.04 * heel, hipH);
+        return [th, kn, 0.45 * heel];
+      });
+      applyPose(rp, m.root, fgw, { leg });
+      // kantapään kierto ulospäin (päkiä paikallaan)
+      if (ps >= 0 && drv > 0.01) { const fb = rp.runBones[ps ? 5 : 2]; if (fb) rotateBoneAboutSide(fb, m.root, (ps ? -1 : 1) * 0.35 * drv * fgw, 0, 1, 0); }
+      dip += 0.025 * fgw;
     }
     const stW = (rp.blockW || 0) * iw * (1 - (rp.airW || 0)) * (1 - (rp.sneakW || 0));
     if (stW > 0.01 && !this.swimming && this.onGround) {
@@ -1249,7 +1260,7 @@ export class Player {
     const ramp = (p, on, up, down) => Math.min(1, Math.max(0, (p || 0) + (on ? dt / up : -dt / down)));
     const sm = (x) => x * x * (3 - 2 * x);
     rp.guardP = ramp(rp.guardP, fighting && (this.fightT > 0 || this.punch), 0.3, 0.6);   // asento häipyy iskun jälkeen
-    rp.blockP = ramp(rp.blockP, this.blocking, 0.36, 0.5);
+    rp.blockP = ramp(rp.blockP, this.blocking, 0.27, 0.4);
     rp.guardW = sm(rp.guardP); rp.blockW = sm(rp.blockP);
     // Taisteluhengitys: syvempi ja tiheämpi kuin levossa, kiihtyy kun kestävyys on vähissä (rinta ja hartiat nousevat,
     // kädet seuraavat hartioita)

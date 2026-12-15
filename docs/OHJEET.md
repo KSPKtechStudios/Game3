@@ -446,3 +446,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 183. Suojatessa kädet tekevät alussa nopeasti jonkin ihmeen räpsyvän liikkeen. Puolustaessa jalkojen pitää olla vähän leveämmällä ja tukevasti, ja hengityksen pitää olla huomattavissa.
 184. Lyömisen ja suojaamisen animaatiot ovat aivan liian vikkeliä, ja nyrkkeilyasento on päällä liian pitkään. Sen saa jäädä vain hetkeksi iskun jälkeen ja häivyttyä sitten pois.
 185. Kun puolustusasennon laittaa pois, animaatio tökkää vähän johonkin. Lyömisanimaatio ja -liike ovat muuten hyviä, mutta kropan pitäisi joustaa enemmän, jotta näyttää, että ukko oikeasti lyö voimalla.
+186. Blokkausanimaatio saa olla hitusen vikkelämpi. Lyödessä polvien jousto näyttää nyt hölmöltä, kun polvi vain vähän heilahtaa: tee ne nyt kunnolla.
