@@ -4,8 +4,8 @@
 // nyrkit ovat oikeasti leuan edessä ja lyönti ojentuu suoraan eteen, eivätkä asennot riipu arvatuista nivelkulmista.
 import * as THREE from 'three';
 
-export const PUNCH_T = 0.26;    // yhden lyönnin kesto (s): nopea isku ja palautus
-export const PUNCH_HIT = 0.08;  // osumahetki: käsi lähes suorana
+export const PUNCH_T = 0.44;    // yhden lyönnin kesto (s): isku, hetken pito ja rauhallisempi palautus
+export const PUNCH_HIT = 0.15;  // osumahetki: käsi lähes suorana
 
 const _H = new THREE.Vector3(), _SL = new THREE.Vector3(), _SR = new THREE.Vector3(), _T = new THREE.Vector3();
 const _F = new THREE.Vector3(), _U = new THREE.Vector3(0, 1, 0), _side = new THREE.Vector3(), _pole = new THREE.Vector3();
@@ -15,8 +15,8 @@ const ss = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2
 export function punchExt(t) {
   if (t < 0) return 0;
   if (t < PUNCH_HIT) return ss(t / PUNCH_HIT) ** 0.8;
-  if (t < PUNCH_HIT + 0.03) return 1;
-  return 1 - ss((t - PUNCH_HIT - 0.03) / (PUNCH_T - PUNCH_HIT - 0.03));
+  if (t < PUNCH_HIT + 0.05) return 1;
+  return 1 - ss((t - PUNCH_HIT - 0.05) / (PUNCH_T - PUNCH_HIT - 0.05));
 }
 
 function bones(rp) {

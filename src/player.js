@@ -244,6 +244,7 @@ function applyRun(rp, root, w, ph) {
 // Vapaa asento juoksun luille (jalkaterän kulma maahan nähden = sääri (reisi + polvi) + nilkka; + = varpaat alas): P = { leg: [[reisi, polvi, jalkaterä maahan nähden] x2], arm: [[sivulle, eteen(-), kyynärpää] x2],
 // spine }; sekoitetaan nykyiseen asentoon painolla w. Jalat ja kädet rakennetaan lepoasennosta.
 const AB_AXIS = [0, 0, 1];
+const GUARD_HOLD = 0.3;   // s: nyrkkeilyasento pysyy iskun (tai suojan) jälkeen vain hetken ja häipyy sitten
 const STANCE_AB = 0.12, STANCE_DIP = 0.06;   // suojan haara-asento: reiden sivukulma (rad) ja polvijousto (m)
 function applyPose(rp, root, w, P) {
   const B = rp.runBones, cur = B.map((b) => b && b.quaternion.clone());
@@ -512,7 +513,7 @@ export class Player {
   startPunch(fx, fz, game) {
     if (this.stamina < 3) return;
     this.punch = { t: 0, side: Math.random() < 0.5 ? 0 : 1, hit: false };   // kumpi käsi iskee: 50/50
-    this.stamina -= 3; this.stDelay = 0.8; this.fightT = 3;
+    this.stamina -= 3; this.stDelay = 0.8; this.fightT = PUNCH_T + GUARD_HOLD;
     this.swingDir = Math.atan2(fx, fz);
     if (this.sneak) this.setSneak(false);
     game.sfx.swish();
@@ -588,7 +589,7 @@ export class Player {
     if (this.blockBreak > 0) this.blockBreak -= dt;
     this.blocking = !!((input.rmb && (input.locked || input.noLock)) || input.down('Block')) && held !== 'vasara' && !this.swimming && this.alive
       && !(this.knockT > 0) && !(this.blockBreak > 0) && this.stamina > 0 && !game.invOpen && !game.buildOpen && !game.mapOpen;
-    if (this.blocking) { this.fightT = 3; this.stDelay = Math.max(this.stDelay || 0, 0.5); }
+    if (this.blocking) { this.fightT = GUARD_HOLD; this.stDelay = Math.max(this.stDelay || 0, 0.5); }
     const sprinting = input.down('ShiftLeft') && len > 0 && this.stamina > 0 && !this.swimming && !this.blocking;
     if (sprinting && !this.punch) this.fightT = 0;   // juostessa kädet laskeutuvat asennosta
     if (sprinting) { speed = 6.2; this.stamina -= 18 * dt; this.stDelay = 1; if (this.sneak) this.setSneak(false); }
@@ -1238,8 +1239,8 @@ export class Player {
     // heitti käden ensimmäisessä kuvassa 25 cm (nykäys suojan alussa).
     const ramp = (p, on, up, down) => Math.min(1, Math.max(0, (p || 0) + (on ? dt / up : -dt / down)));
     const sm = (x) => x * x * (3 - 2 * x);
-    rp.guardP = ramp(rp.guardP, fighting && (this.fightT > 0 || this.punch), 0.22, 0.45);
-    rp.blockP = ramp(rp.blockP, this.blocking, 0.2, 0.3);
+    rp.guardP = ramp(rp.guardP, fighting && (this.fightT > 0 || this.punch), 0.3, 0.6);   // asento häipyy iskun jälkeen
+    rp.blockP = ramp(rp.blockP, this.blocking, 0.36, 0.5);
     rp.guardW = sm(rp.guardP); rp.blockW = sm(rp.blockP);
     // Taisteluhengitys: syvempi ja tiheämpi kuin levossa, kiihtyy kun kestävyys on vähissä (rinta ja hartiat nousevat,
     // kädet seuraavat hartioita)

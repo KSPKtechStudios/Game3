@@ -444,3 +444,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 181. Blokatessa kädet jäävät erikoisesti ristiin eteen. Muutenkin blokkausasento on luonnoton, kädet tärisevät koko ajan ja nivelet venyvät mahdottomiin suuntiin.
 182. Lyönnin pitää olla nopea liike, eikä se saa lyödä vuorotellen kummallakin kädellä. Isku tulee kerran toisella kädellä, ja on 50/50, kummalla kädellä ukko päättää tirvaista vihollista tai asiaa. Suojaus on muuten oikean näköinen, mutta siitä pitää tehdä jykevämpi ja vähemmän nynnymäinen: pää ei saa olla kenossa eikä ukko saa suojautua taaksepäin, vaan hän tuo kädet vähän eteen suojaksi.
 183. Suojatessa kädet tekevät alussa nopeasti jonkin ihmeen räpsyvän liikkeen. Puolustaessa jalkojen pitää olla vähän leveämmällä ja tukevasti, ja hengityksen pitää olla huomattavissa.
+184. Lyömisen ja suojaamisen animaatiot ovat aivan liian vikkeliä, ja nyrkkeilyasento on päällä liian pitkään. Sen saa jäädä vain hetkeksi iskun jälkeen ja häivyttyä sitten pois.

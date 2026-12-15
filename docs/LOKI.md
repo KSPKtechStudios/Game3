@@ -2159,4 +2159,5 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Lyövän käden IK-paino on `max(asento, 1,5 * ojennus)`.
   - Haara-asento `applyPose`lla, jossa käsiosa voi nyt puuttua: `legIK` jalkaterät +0,11 / -0,09 m, polvijousto 0,06 m, reidet sivuille 0,12 rad ja nilkoista takaisin. Paino `blockW * idle`.
   - Hengitys `rp.fBreath`: jakso `2,6 - 1,2 * rasitus` s. `sp3` -0,065, hartiat ±0,11 rad, niska kompensoi. Käden korkeus vaihtelee 3,9 cm.
+- v0.48.4: `PUNCH_T` 0,44, `PUNCH_HIT` 0,15 ja pito 0,05. Suoja 0,36 / 0,5 s, asento 0,3 / 0,6 s, `GUARD_HOLD` 0,3 s (ennen `fightT` 3 s). Mitattu 1/60 s askelin: osuma t = 0,150 s. Asento on täysi 0,3-0,75 s ja häviää 1,3 s kohdalla iskun alusta.
 

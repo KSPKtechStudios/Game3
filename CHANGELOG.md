@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.48.4] — 2026-12-15
+### Muutettu
+- Lyönti on rauhallisempi: koko isku kestää 0,44 s (ennen 0,26 s), osuma tulee 0,15 s kohdalla, ja käsi pysyy ojennettuna hetken ennen palautusta.
+- Suoja nousee 0,36 sekunnissa (ennen 0,2 s) ja laskee 0,5 sekunnissa (ennen 0,3 s).
+- Nyrkkeilyasento jää iskun tai suojan jälkeen vain 0,3 sekunniksi ja häipyy sitten 0,6 sekunnissa. Aiemmin se pysyi 3 sekuntia.
+
 ## [0.48.3] — 2026-12-15
 ### Korjattu
 - Suojan alun nykäys: kädet nousevat nyt pehmeästi noin 0,2 sekunnissa. Aiemmin käsi hyppäsi heti ensimmäisessä kuvassa 25 cm. Sama koskee nyrkkeilyasennon alkua ja levosta lähtevää lyöntiä.
