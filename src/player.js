@@ -5,7 +5,8 @@ import { PLAYER_TEX } from './textures.js';
 import { playerModel, playerRP } from './models.js';
 import { wetU, wetify } from './wet.js';
 import { swimBody, swimLimbs, swimSurge, swimDepth, wipeFace } from './swim.js';
-import { fightBody, fightArms, fists, punchDrive, PUNCH_T, PUNCH_HIT } from './fight.js';
+import { fightBody, fightArms, fists, bones, punchDrive, PUNCH_T, PUNCH_HIT } from './fight.js';
+import { attachAxe, swingBody, swingArms, swingDrive, swingPhase, SWING_T, SWING_HIT } from './axe.js';
 
 // Pikavalikon esineet, joilla lyödään heilauttamalla (muuten nyrkit); vasara ja jousi ovat omia toimintojaan
 const SWING_ITEMS = ['kivikirves', 'nuija', 'keihas', 'soihtu'];
@@ -584,11 +585,12 @@ export class Player {
     let speed = 3.2;
     // Suojaus: hiiren oikea pohjassa (kosketuksella SUOJAA), ei vasara kädessä (silloin oikea avaa rakentamisen).
     // Kestävyyden loputtua suoja murtuu hetkeksi.
-    const held = game.ui.selectedItem();
+    const held = this.heldItem = game.ui.selectedItem();
     this.unarmed = !SWING_ITEMS.includes(held) && held !== 'jousi' && held !== 'vasara';
     if (this.blockBreak > 0) this.blockBreak -= dt;
     this.blocking = !!((input.rmb && (input.locked || input.noLock)) || input.down('Block')) && held !== 'vasara' && !this.swimming && this.alive
-      && !(this.knockT > 0) && !(this.blockBreak > 0) && this.stamina > 0 && !game.invOpen && !game.buildOpen && !game.mapOpen;
+      && !(this.knockT > 0) && !(this.blockBreak > 0) && this.stamina > 0 && !game.invOpen && !game.buildOpen && !game.mapOpen
+      && this.swingT < 0;   // heilautus viedään loppuun ennen suojaa
     if (this.blocking) { this.stDelay = Math.max(this.stDelay || 0, 0.5); }
     const sprinting = input.down('ShiftLeft') && len > 0 && this.stamina > 0 && !this.swimming && !this.blocking;
     if (sprinting && !this.punch) this.fightT = 0;   // juostessa kädet laskeutuvat asennosta
@@ -676,24 +678,22 @@ export class Player {
 
     // Nyrkit (ei heilautettavaa työkalua kädessä): nopea suora, käsi arvotaan joka iskulle. Kesken lyönnin painallus ei
     // jonota uutta. Suojassa ei lyödä. Hahmo kääntyy kameran suuntaan lyönnin alussa nopeasti.
-    if (this.unarmed && !this.swimming && this.swingT < 0) {
-      if (input.consume('Attack') && !this.blocking) {
-        if (!this.punch) this.startPunch(fx, fz, game);   // yksi painallus = yksi isku
-      }
+    // Aloitettu lyönti viedään loppuun, vaikka esine vaihtuisi kesken (ei nykäystä); uidessa ja kaatuessa se katkeaa.
+    if (this.unarmed && !this.swimming && this.swingT < 0 && !this.blocking && !this.punch && input.consume('Attack')) this.startPunch(fx, fz, game);   // yksi painallus = yksi isku
+    if (this.punch && (this.swimming || this.knockT > 0 || !this.alive)) this.punch = null;
+    {
       if (this.punch) {
         const P = this.punch;
         P.t += dt;
         this.facing = wrapAngle(this.facing + wrapAngle(this.swingDir - this.facing) * Math.min(1, dt * 20));
         if (!P.hit && P.t >= PUNCH_HIT) { P.hit = true; game.resolveSwing(true); }
-        if (P.t >= PUNCH_T) {
-          this.punch = null;
-        }
+        if (P.t >= PUNCH_T) this.punch = null;
       }
-    } else this.punch = null;
+    }
     if (this.fightT > 0) this.fightT -= dt;
 
     // Hyökkäys / kirveen isku
-    if (!this.unarmed && input.consume('Attack') && this.swingT < 0 && !this.swimming) {
+    if (!this.unarmed && this.swingT < 0 && !this.swimming && !this.blocking && !this.punch && input.consume('Attack')) {
       if (this.stamina >= 6) {
         this.swingT = 0; this.hitDone = false; this.turnHold = 0; this.turnV = 0;
         this.stamina -= 6; this.stDelay = 1;
@@ -715,11 +715,11 @@ export class Player {
       this.swingTurn = dA - step;                 // jäljellä oleva käännös: ylävartalo kiertyy sitä kohti
       const turning = Math.abs(dA - step) > 0.45 && this.swingT < 0.04 && (this.turnHold = (this.turnHold || 0) + dt) < 0.35;
       if (!turning) {
-        if (this.swingT + dt > 0.2 && this.swingT <= 0.2) this.facing = this.swingDir;   // osumahetkellä suunta täsmälleen
+        if (this.swingT + dt > SWING_HIT && this.swingT <= SWING_HIT) this.facing = this.swingDir;   // osumahetkellä suunta täsmälleen
         this.swingT += dt;
       }
-      if (!this.hitDone && this.swingT > 0.2) { this.hitDone = true; game.resolveSwing(); }
-      if (this.swingT > 0.45) this.swingT = -1;
+      if (!this.hitDone && this.swingT > SWING_HIT) { this.hitDone = true; game.resolveSwing(); }
+      if (this.swingT > SWING_T || this.swimming || this.knockT > 0) this.swingT = -1;
     }
 
     const px = pos.x, pz = pos.z, py = pos.y;
@@ -861,7 +861,7 @@ export class Player {
     m.armL.rotation.x = -s * amp * 0.8;
     let foreR = -0.25;
     if (this.swingT >= 0) {
-      const t = this.swingT / 0.45;
+      const t = Math.min(1, this.swingT / SWING_T);
       m.armR.rotation.x = t < 0.35 ? -0.3 - (t / 0.35) * 2.6 : -2.9 + Math.pow((t - 0.35) / 0.65, 0.5) * 2.5;
       foreR = t < 0.35 ? -0.25 - (t / 0.35) * 0.9 : -1.15 + Math.pow((t - 0.35) / 0.65, 0.5) * 1.0; // kyynärpää koukistuu nostossa
     } else {
@@ -1008,20 +1008,25 @@ export class Player {
     if (this.landT !== undefined && this.landT < 0.45 && this.onGround) {
       const t = this.landT, lw = this.landAmt * (t < 0.07 ? t / 0.07 : Math.pow(1 - (t - 0.07) / 0.38, 2));
       if (lw > 0.01) { applyPose(rp, m.root, lw, LAND); dip = 0.15 * lw; }
-    }
+      rp.landW = Math.max(0, lw);
+    } else rp.landW = 0;
     // Suojassa tukeva asento paikallaan: jalat leveämmälle (reidet sivuille), vasen jalka hieman edessä, polvet joustossa
-    // Jalat nyrkkeilyssä: asennossa polvet hieman koukussa (tasaisesti, ei heilahdusta). Iskussa paino siirtyy eteen:
-    // vartalo liukuu eteen jalkaterien pysyessä maassa (jalat jäävät taakse), ja lyövän puolen kantapää nousee ja
-    // jalkaterä kiertyy päkiän varassa kuin lyönti lähtisi maasta asti.
-    const fgw = this.unarmed && !this.swimming && this.onGround ? (rp.guardW || 0) * iw * (1 - (rp.blockW || 0)) * (1 - (rp.sneakW || 0)) : 0;
-    const drv = this.punch && fgw > 0 ? Math.max(0, punchDrive(this.punch.t)) : 0;
-    const shift = 0.07 * drv * fgw;
+    // Jalkojen taisteluasennot vain, kun jalat ovat vapaina: ei hypyssä (ponnistus, ilma, alastulo), putoamisessa,
+    // hiipiessä, uidessa eikä kaatuneena. Paino on liukuva (ei maakosketuksen totuusarvoa -> ei hyppäystä asentoon).
+    const legFree = (1 - (rp.airW || 0)) * (1 - (rp.prepW || 0)) * (1 - (rp.fallW || 0)) * (1 - (rp.landW || 0)) * (1 - (rp.sneakW || 0)) * (1 - (rp.swimW || 0)) * (this.knockT > 0 || this.getup ? 0 : 1);
+    // Jalat nyrkkeilyssä ja kirveen heilautuksessa: asennossa polvet hieman koukussa (tasaisesti, ei heilahdusta).
+    // Iskussa paino siirtyy eteen: vartalo liukuu eteen jalkaterien pysyessä maassa, ja lyövän puolen kantapää nousee
+    // ja jalkaterä kiertyy päkiän varassa. Kirveen vauhdinotossa paino käy ensin takana.
+    let fgw = (rp.guardW || 0) * (1 - (rp.blockW || 0)), drv = 0, ps = -1, amp = 0.07;
+    if (this.punch) { drv = Math.max(0, punchDrive(this.punch.t)); ps = this.punch.side; fgw = Math.max(fgw, Math.min(1, this.punch.t / 0.08)); }
+    if (this.swingT >= 0) { const sp = swingPhase(this.swingT); fgw = Math.max(fgw, sp.w); drv = swingDrive(this.swingT); ps = 1; amp = 0.09; }
+    fgw *= iw * legFree;
+    const shift = amp * drv * fgw;
     m.inner.position.z = shift;
     if (fgw > 0.01) {
       const L = rp.leg, hipH = L.H0 - 0.025;
-      const ps = this.punch ? this.punch.side : -1;
       const leg = [0, 1].map((sd) => {
-        const heel = sd === ps ? drv : 0;
+        const heel = sd === ps ? Math.max(0, drv) : 0;
         const [th, kn] = legIK(L, -shift / Math.max(fgw, 0.01), 0.04 * heel, hipH);
         return [th, kn, 0.45 * heel];
       });
@@ -1030,8 +1035,8 @@ export class Player {
       if (ps >= 0 && drv > 0.01) { const fb = rp.runBones[ps ? 5 : 2]; if (fb) rotateBoneAboutSide(fb, m.root, (ps ? -1 : 1) * 0.35 * drv * fgw, 0, 1, 0); }
       dip += 0.025 * fgw;
     }
-    const stW = (rp.blockW || 0) * iw * (1 - (rp.airW || 0)) * (1 - (rp.sneakW || 0));
-    if (stW > 0.01 && !this.swimming && this.onGround) {
+    const stW = (rp.blockW || 0) * iw * legFree;
+    if (stW > 0.01) {
       const L = rp.leg, hipH = L.H0 - STANCE_DIP;
       const [t1, k1] = legIK(L, 0.11, 0, hipH), [t2, k2] = legIK(L, -0.09, 0, hipH);
       applyPose(rp, m.root, stW, { leg: [[t1, k1, 0, STANCE_AB], [t2, k2, 0, STANCE_AB]] });
@@ -1228,15 +1233,6 @@ export class Player {
         b.updateMatrixWorld(true);
       }
     }
-    if (this.swingT >= 0 && rp.upR) {
-      const t = this.swingT / 0.45;
-      const up = t < 0.35 ? -(t / 0.35) * 2.7 : -2.7 + Math.pow((t - 0.35) / 0.65, 0.5) * 2.7;
-      const elbow = t < 0.35 ? -(t / 0.35) * 0.9 : -0.9 + Math.pow((t - 0.35) / 0.65, 0.5) * 0.9;
-      m.root.updateMatrixWorld(true);
-      rotateBoneAboutSide(rp.upR, m.root, up);
-      rp.upR.updateMatrixWorld(true);
-      if (rp.loR) rotateBoneAboutSide(rp.loR, m.root, elbow);
-    }
     // ragdollista ylösnousu: animaation asento sekoittuu nuken viimeisestä asennosta
     if (this.getup) {
       const G = this.getup;
@@ -1254,7 +1250,7 @@ export class Player {
     }
     if (rp.wipeW > 0.001) { m.root.updateMatrixWorld(true); wipeFace(rp, this.facing, rp.wipeW, rp.wipeS); }
     // Lähitaistelu nyrkein (src/fight.js): nyrkkeilyasento lyönnin jälkeen hetken, suojaus nopeasti kädet kasvoille
-    const fighting = this.unarmed && !this.swimming && this.alive && !(this.knockT > 0);
+    const fighting = this.unarmed && !this.swimming && this.alive && !(this.knockT > 0) && this.swingT < 0;
     // Painot ajastettuina ja pehmeästi (smoothstep): liike alkaa ja päättyy levosta. Eksponentiaalinen lähestyminen
     // heitti käden ensimmäisessä kuvassa 25 cm (nykäys suojan alussa).
     const ramp = (p, on, up, down) => Math.min(1, Math.max(0, (p || 0) + (on ? dt / up : -dt / down)));
@@ -1268,15 +1264,32 @@ export class Player {
     rp.fBreathPh = ((rp.fBreathPh || 0) + dt * 2 * Math.PI / (2.6 - 1.2 * exert)) % (2 * Math.PI);
     rp.fBreath = Math.sin(rp.fBreathPh) * (0.8 + 0.4 * exert);
     rp.flinch = Math.max(0, (rp.flinch || 0) - dt * 3.5);
-    if (!this.swimming && (rp.guardW > 0.01 || rp.blockW > 0.01 || (this.punch && fighting))) {
+    // uimaan mentäessä taisteluasennot häipyvät uinnin alle (ei hyppäystä vedenrajassa)
+    const dry = 1 - (rp.swimW || 0);
+    const P = this.punch && !this.swimming ? this.punch : null;
+    const rot = (b, a, x, y, z) => rotateBoneAboutSide(b, m.root, a, x, y, z);
+    if (dry > 0.01 && (rp.guardW > 0.01 || rp.blockW > 0.01 || P)) {
       m.root.updateMatrixWorld(true);
-      const rot = (b, a, x, y, z) => rotateBoneAboutSide(b, m.root, a, x, y, z);
-      const P = fighting ? this.punch : null;
       rp.fFacing = this.facing;
-      fightBody(rp, rot, rp.guardW * (1 - rp.blockW), rp.blockW, P, this.time);
+      fightBody(rp, rot, rp.guardW * (1 - rp.blockW) * dry, rp.blockW * dry, P, this.time);
       m.root.updateMatrixWorld(true);
-      fightArms(rp, this.facing, rp.guardW, rp.blockW, P, this.time, rp.flinch);   // paino max(asento, suoja): ei notkahdusta siirtymässä
+      fightArms(rp, this.facing, rp.guardW * dry, rp.blockW * dry, P, this.time, rp.flinch);   // paino max(asento, suoja): ei notkahdusta siirtymässä
     }
-    fists(rp, this.swimming ? 0 : Math.max(rp.guardW, rp.blockW * 0.85));
+    // Kirveen (ja muiden varrellisten) heilautus: vartalo, oikea käsi kaarella ja vasen tasapainona (src/axe.js)
+    if (this.swingT >= 0 && dry > 0.01) {
+      m.root.updateMatrixWorld(true);
+      swingBody(rp, rot, this.swingT);
+      m.root.updateMatrixWorld(true);
+      bones(rp);   // käsien ja pään luut haetaan kerran
+      swingArms(rp, this.facing, this.swingT, rp.fHand?.[1], rp.fHand?.[0]);
+    }
+    // Esine kädessä: kirves näkyy oikeassa kädessä, ja oikea käsi puristaa vartta
+    const held = this.heldItem;
+    const tool = SWING_ITEMS.includes(held) && !this.swimming;
+    rp.holdP = ramp(rp.holdP, tool, 0.15, 0.2);
+    if (held === 'kivikirves' && !rp.axeMesh) { let h = null; rp.model.traverse((o) => { if (!h && o.isBone && o.name.endsWith('_hand_r')) h = o; }); if (h) attachAxe(rp, h); }
+    if (rp.axeMesh) rp.axeMesh.visible = held === 'kivikirves' && !this.swimming;
+    const fw = Math.max(rp.guardW, rp.blockW * 0.85) * dry;
+    fists(rp, [fw, Math.max(fw, sm(rp.holdP) * 0.9)]);
   }
 }

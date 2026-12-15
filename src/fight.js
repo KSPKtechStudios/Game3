@@ -19,7 +19,7 @@ export function punchExt(t) {
   return 1 - ss((t - PUNCH_HIT - 0.05) / (PUNCH_T - PUNCH_HIT - 0.05));
 }
 
-function bones(rp) {
+export function bones(rp) {
   if (!rp.fHand) {
     const f = (n) => { let r = null; rp.model.traverse((o) => { if (!r && o.isBone && o.name.endsWith(n)) r = o; }); return r; };
     rp.fHand = [f('_hand_l'), f('_hand_r')];
@@ -84,12 +84,12 @@ const _S = new THREE.Vector3(), _E = new THREE.Vector3(), _W = new THREE.Vector3
 const _n = new THREE.Vector3(), _h = new THREE.Vector3(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3();
 const _rq = new THREE.Quaternion(), _pw = new THREE.Quaternion(), _pwi = new THREE.Quaternion(), _wq = new THREE.Quaternion();
 const HINGE = new THREE.Vector3(0, 0, -1);
-function rotW(bone, q) {
+export function rotW(bone, q) {
   bone.parent.getWorldQuaternion(_pw); _pwi.copy(_pw).invert();
   bone.quaternion.premultiply(_pwi.multiply(q).multiply(_pw));
   bone.updateMatrixWorld(true);
 }
-function armIK(up, lo, hand, target, pole) {
+export function armIK(up, lo, hand, target, pole) {
   up.getWorldPosition(_S); lo.getWorldPosition(_E); hand.getWorldPosition(_W);
   const la = _S.distanceTo(_E), lb = _E.distanceTo(_W);
   _d.copy(target).sub(_S);
@@ -175,12 +175,15 @@ export function fightArms(rp, facing, guardW, blockW, punch, t, flinch) {
 // (jos luu on yhä siinä asennossa, johon se jätettiin), ettei käyristys kasaannu.
 const _q = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _ax = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const CURL = [1.35, 1.6, 1.1], TCURL = [0.25, 0.7, 0.8];
-export function fists(rp, w) {
-  if (!rp.fFing) { if (w < 0.01 || !bones(rp)) return; }
+export function fists(rp, wIn) {
+  const W2 = Array.isArray(wIn) ? wIn : [wIn, wIn], wm = Math.max(W2[0], W2[1]);
+  if (!rp.fFing) { if (wm < 0.01 || !bones(rp)) return; }
   const S = rp.fFistSave || (rp.fFistSave = new Map());
   for (const [b, v] of S) if (b.quaternion.equals(v.post)) b.quaternion.copy(v.pre);
-  if (w < 0.01) { S.clear(); return; }
+  if (wm < 0.01) { S.clear(); return; }
   for (let h = 0; h < 2; h++) {
+    const w = W2[h];
+    if (w < 0.01) continue;
     const F = rp.fFing[h], hand = rp.fHand[h];
     if (!F[0][0] || !F[3][0]) continue;
     hand.updateMatrixWorld(true);
@@ -203,4 +206,14 @@ export function fists(rp, w) {
       }
     }
   }
+}
+
+// Vartalon kehys: hartioiden keskipiste M, sivu (vasemmasta oikeaan, vaakataso), eteen (katseen puolelle), ylös
+export function bodyFrame(rp, facing) {
+  const B = rp.runBones, L = B[6].getWorldPosition(new THREE.Vector3()), R = B[8].getWorldPosition(new THREE.Vector3());
+  const M = new THREE.Vector3().addVectors(L, R).multiplyScalar(0.5);
+  const side = new THREE.Vector3().subVectors(R, L).setY(0).normalize();
+  const U = new THREE.Vector3(0, 1, 0), FB = new THREE.Vector3().crossVectors(side, U);
+  if (FB.dot(new THREE.Vector3(Math.sin(facing), 0, Math.cos(facing))) < 0) FB.negate();
+  return { M, side, FB, U };
 }
