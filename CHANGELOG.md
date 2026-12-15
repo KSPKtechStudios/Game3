@@ -2,6 +2,17 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.48.5] — 2026-12-15
+### Korjattu
+- Suojasta luopuessa kädet laskevat yhtenä pehmeänä liikkeenä alas. Aiemmin ne pysähtyivät hetkeksi nyrkkeilyasentoon ennen laskua, ja käsien paino notkahti kesken siirtymän, mikä näkyi tökkäyksenä.
+
+### Muutettu
+- Lyönnissä on nyt vartalon voima:
+  - Ensin tulee pieni vastakierto ja nojaus taakse, eli vauhdinotto.
+  - Sitten lantio ja rintakehä kiertyvät iskuun ennen kättä, ja lyövä olkapää työntyy eteen.
+  - Ylävartalo nojaa iskuun, ja polvet joustavat.
+  - Palautuksessa on pieni ylijousto ennen asentoa. Katse pysyy kohteessa.
+
 ## [0.48.4] — 2026-12-15
 ### Muutettu
 - Lyönti on rauhallisempi: koko isku kestää 0,44 s (ennen 0,26 s), osuma tulee 0,15 s kohdalla, ja käsi pysyy ojennettuna hetken ennen palautusta.

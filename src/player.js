@@ -5,7 +5,7 @@ import { PLAYER_TEX } from './textures.js';
 import { playerModel, playerRP } from './models.js';
 import { wetU, wetify } from './wet.js';
 import { swimBody, swimLimbs, swimSurge, swimDepth, wipeFace } from './swim.js';
-import { fightBody, fightArms, fists, PUNCH_T, PUNCH_HIT } from './fight.js';
+import { fightBody, fightArms, fists, punchDrive, PUNCH_T, PUNCH_HIT } from './fight.js';
 
 // Pikavalikon esineet, joilla lyödään heilauttamalla (muuten nyrkit); vasara ja jousi ovat omia toimintojaan
 const SWING_ITEMS = ['kivikirves', 'nuija', 'keihas', 'soihtu'];
@@ -244,7 +244,7 @@ function applyRun(rp, root, w, ph) {
 // Vapaa asento juoksun luille (jalkaterän kulma maahan nähden = sääri (reisi + polvi) + nilkka; + = varpaat alas): P = { leg: [[reisi, polvi, jalkaterä maahan nähden] x2], arm: [[sivulle, eteen(-), kyynärpää] x2],
 // spine }; sekoitetaan nykyiseen asentoon painolla w. Jalat ja kädet rakennetaan lepoasennosta.
 const AB_AXIS = [0, 0, 1];
-const GUARD_HOLD = 0.3;   // s: nyrkkeilyasento pysyy iskun (tai suojan) jälkeen vain hetken ja häipyy sitten
+const GUARD_HOLD = 0.3;   // s: nyrkkeilyasento pysyy iskun jälkeen vain hetken ja häipyy sitten
 const STANCE_AB = 0.12, STANCE_DIP = 0.06;   // suojan haara-asento: reiden sivukulma (rad) ja polvijousto (m)
 function applyPose(rp, root, w, P) {
   const B = rp.runBones, cur = B.map((b) => b && b.quaternion.clone());
@@ -589,7 +589,7 @@ export class Player {
     if (this.blockBreak > 0) this.blockBreak -= dt;
     this.blocking = !!((input.rmb && (input.locked || input.noLock)) || input.down('Block')) && held !== 'vasara' && !this.swimming && this.alive
       && !(this.knockT > 0) && !(this.blockBreak > 0) && this.stamina > 0 && !game.invOpen && !game.buildOpen && !game.mapOpen;
-    if (this.blocking) { this.fightT = GUARD_HOLD; this.stDelay = Math.max(this.stDelay || 0, 0.5); }
+    if (this.blocking) { this.stDelay = Math.max(this.stDelay || 0, 0.5); }
     const sprinting = input.down('ShiftLeft') && len > 0 && this.stamina > 0 && !this.swimming && !this.blocking;
     if (sprinting && !this.punch) this.fightT = 0;   // juostessa kädet laskeutuvat asennosta
     if (sprinting) { speed = 6.2; this.stamina -= 18 * dt; this.stDelay = 1; if (this.sneak) this.setSneak(false); }
@@ -1010,6 +1010,15 @@ export class Player {
       if (lw > 0.01) { applyPose(rp, m.root, lw, LAND); dip = 0.15 * lw; }
     }
     // Suojassa tukeva asento paikallaan: jalat leveämmälle (reidet sivuille), vasen jalka hieman edessä, polvet joustossa
+    // Lyönnissä polvet joustavat iskun mukana (jalkaterät paikallaan)
+    const pd = this.punch && this.unarmed && !this.swimming && this.onGround ? Math.max(0, punchDrive(this.punch.t)) * iw * (1 - (rp.blockW || 0)) : 0;
+    rp.fPunchDrive = pd;
+    if (pd > 0.01) {
+      const L = rp.leg, kd = 0.03, hipH = L.H0 - kd;
+      const [t1, k1] = legIK(L, 0.04, 0, hipH), [t2, k2] = legIK(L, -0.02, 0, hipH);
+      applyPose(rp, m.root, pd, { leg: [[t1, k1, 0], [t2, k2, 0]] });
+      dip += kd * pd;
+    }
     const stW = (rp.blockW || 0) * iw * (1 - (rp.airW || 0)) * (1 - (rp.sneakW || 0));
     if (stW > 0.01 && !this.swimming && this.onGround) {
       const L = rp.leg, hipH = L.H0 - STANCE_DIP;
@@ -1252,9 +1261,10 @@ export class Player {
       m.root.updateMatrixWorld(true);
       const rot = (b, a, x, y, z) => rotateBoneAboutSide(b, m.root, a, x, y, z);
       const P = fighting ? this.punch : null;
+      rp.fFacing = this.facing;
       fightBody(rp, rot, rp.guardW * (1 - rp.blockW), rp.blockW, P, this.time);
       m.root.updateMatrixWorld(true);
-      fightArms(rp, this.facing, rp.guardW * (1 - rp.blockW), rp.blockW, P, this.time, rp.flinch);
+      fightArms(rp, this.facing, rp.guardW, rp.blockW, P, this.time, rp.flinch);   // paino max(asento, suoja): ei notkahdusta siirtymässä
     }
     fists(rp, this.swimming ? 0 : Math.max(rp.guardW, rp.blockW * 0.85));
   }

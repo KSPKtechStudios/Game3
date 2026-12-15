@@ -32,20 +32,47 @@ function bones(rp) {
 
 // Vartalo ennen käsiä: lyönnissä ylävartalo kiertyy lyövän käden mukana (oikea suora enemmän), suojassa selkä
 // köyristyy ja leuka painuu. rot(bone, ang, ax, ay, az) = player.js:n rotateBoneAboutSide hahmon juuren suhteen.
+// Vartalon voimankäyttö lyönnissä (0 = asento, 1 = täysi kierto iskuun): ensin pieni vastakierto (vauhdinotto),
+// sitten kierto iskuun hieman ennen kättä, pito osuman yli ja palautuksessa pieni ylijousto ennen asentoa.
+export function punchDrive(t) {
+  if (t < 0) return 0;
+  if (t < 0.06) return -0.28 * ss(t / 0.06);
+  if (t < 0.16) return -0.28 + 1.28 * ss((t - 0.06) / 0.1);
+  if (t < 0.22) return 1;
+  if (t < 0.37) return 1 - 1.14 * ss((t - 0.22) / 0.15);
+  return -0.14 * (1 - ss((t - 0.37) / (PUNCH_T - 0.37)));
+}
+
 export function fightBody(rp, rot, guardW, blockW, punch, t) {
-  const e = punch ? punchExt(punch.t) : 0, sgn = punch ? (punch.side ? -1 : 1) : 0;   // side 1 = oikea käsi
-  const tw = e * sgn * 0.34;
+  const e = punch ? punchExt(punch.t) : 0, d = punch ? punchDrive(punch.t) : 0, sgn = punch ? (punch.side ? -1 : 1) : 0;   // side 1 = oikea käsi
+  const tw = d * sgn * 0.62;
+  const lean = 0.17 * Math.max(0, d) - 0.03 * Math.min(0, d);   // nojaus iskuun, vauhdinotossa hieman taakse
   // suojassa ryhti pysyy pystyssä (vain hento nojaus eteen ja leuka hieman alas): kädet tuodaan eteen, ei kyyristytä
-  if (rp.sp2) { rot(rp.sp2, tw * 0.45, 0, 1, 0); rot(rp.sp2, 0.08 * guardW + 0.13 * blockW + 0.06 * e); rp.sp2.updateMatrixWorld(true); }
+  if (rp.sp2) { rot(rp.sp2, tw * 0.45, 0, 1, 0); rot(rp.sp2, 0.08 * guardW + 0.13 * blockW + lean); rp.sp2.updateMatrixWorld(true); }
   // hengitys (rp.fBreath, player.js): sisäänhengityksessä rinta nousee ja hartiat kohoavat; kädet seuraavat hartioita
   const fw = Math.max(guardW, blockW), br = (rp.fBreath || 0) * fw;
-  if (rp.sp3) { rot(rp.sp3, tw * 0.55, 0, 1, 0); rot(rp.sp3, -0.065 * br); rp.sp3.updateMatrixWorld(true); }
+  if (rp.sp3) { rot(rp.sp3, tw * 0.55, 0, 1, 0); rot(rp.sp3, -0.065 * br + 0.05 * Math.max(0, d)); rp.sp3.updateMatrixWorld(true); }
   if (rp.shL) { rot(rp.shL, 0.11 * br, 0, 0, 1); rp.shL.updateMatrixWorld(true); }
   if (rp.shR) { rot(rp.shR, -0.11 * br, 0, 0, 1); rp.shR.updateMatrixWorld(true); }
+  // lyövä olkapää työntyy eteen (solisluu pystyakselin ympäri); kiertosuunta mitataan kerran: kumpi vie olkavarren eteen
+  if (punch && d > 0) {
+    const sh = punch.side ? rp.shR : rp.shL, up = rp.runBones[punch.side ? 8 : 6];
+    if (sh && up) {
+      if (rp.protSign == null || rp.protSign[punch.side] == null) {
+        rp.protSign = rp.protSign || [];
+        const q = sh.quaternion.clone(), a = up.getWorldPosition(new THREE.Vector3());
+        rot(sh, 0.2, 0, 1, 0); sh.updateMatrixWorld(true);
+        const b = up.getWorldPosition(new THREE.Vector3()), f = new THREE.Vector3(Math.sin(rp.fFacing || 0), 0, Math.cos(rp.fFacing || 0));
+        rp.protSign[punch.side] = b.sub(a).dot(f) >= 0 ? 1 : -1;
+        sh.quaternion.copy(q); sh.updateMatrixWorld(true);
+      }
+      rot(sh, 0.24 * d * rp.protSign[punch.side], 0, 1, 0); sh.updateMatrixWorld(true);
+    }
+  }
   if (rp.neck) {
-    // katse pysyy eteenpäin (kumoaa lyönnin kierron)
-    rot(rp.neck, -tw * 0.7, 0, 1, 0);
-    rot(rp.neck, 0.12 * guardW * (1 - blockW) + 0.06 * blockW - 0.08 * e + 0.045 * br); rp.neck.updateMatrixWorld(true);
+    // katse pysyy eteenpäin (kumoaa lyönnin kierron ja nojauksen)
+    rot(rp.neck, -tw * 0.8, 0, 1, 0);
+    rot(rp.neck, 0.12 * guardW * (1 - blockW) + 0.06 * blockW - 0.08 * e - 0.12 * Math.max(0, d) + 0.045 * br); rp.neck.updateMatrixWorld(true);
   }
 }
 

@@ -2160,4 +2160,11 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Haara-asento `applyPose`lla, jossa käsiosa voi nyt puuttua: `legIK` jalkaterät +0,11 / -0,09 m, polvijousto 0,06 m, reidet sivuille 0,12 rad ja nilkoista takaisin. Paino `blockW * idle`.
   - Hengitys `rp.fBreath`: jakso `2,6 - 1,2 * rasitus` s. `sp3` -0,065, hartiat ±0,11 rad, niska kompensoi. Käden korkeus vaihtelee 3,9 cm.
 - v0.48.4: `PUNCH_T` 0,44, `PUNCH_HIT` 0,15 ja pito 0,05. Suoja 0,36 / 0,5 s, asento 0,3 / 0,6 s, `GUARD_HOLD` 0,3 s (ennen `fightT` 3 s). Mitattu 1/60 s askelin: osuma t = 0,150 s. Asento on täysi 0,3-0,75 s ja häviää 1,3 s kohdalla iskun alusta.
+- v0.48.5:
+  - Tökkäyksen mittaus 1/60 s askelin: suojasta luovuttaessa rannenopeus 4,6 -> 0,5 -> 3,7 cm/kuva, eli kaksi liikettä, koska suoja piti asentoa 0,3 s. Lisäksi IK-paino oli `max(asento * (1 - suoja), suoja)`, joka on 0,5 kesken siirtymän.
+  - Nyt suoja ei pidä asentoa, ja IK-paino on `max(asento, suoja)`. Rannenopeus kulkee 0,8 -> 4,6 -> 0 cm/kuva noin 0,5 s:ssa.
+  - Lyönnin `punchDrive(t)`: -0,28 (0-0,06 s) -> 1 (0,16-0,22 s) -> -0,14 (0,37 s) -> 0.
+  - Kierto 0,62 rad (`sp2` 45 %, `sp3` 55 %), nojaus 0,17 ja rinta 0,05.
+  - Lyövän käden solisluu kiertyy 0,24 rad pystyakselin ympäri. Kiertosuunta mitataan kerran: kumpi vie olkavarren eteen.
+  - Polvijousto `legIK` 0,03 m `drive`-painolla. Niska kumoaa kierron ja nojauksen.
 
