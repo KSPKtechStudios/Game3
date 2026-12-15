@@ -431,3 +431,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 168. Ruokaruudut voisivat olla vähän läpinäkyvämpiä ja ympyrän mallisia. Lisäile peliin erilaisia asioita, joita tarvittaisiin.
 169. Ukolle pitää tihkua vettä, kun se on märkänä, ja muutenkin parannella märkyysefektiä: on typerää, että se vain kiiltää eikä siinä näy mitään vettä.
 170. Uiminen ei ole yhtään oikean näköinen.
+171. Ei tuo uiminen ole yhtään oikeanlainen. Poista se kokonaan ja lähde tekemään aivan uutta.

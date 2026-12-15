@@ -4,6 +4,7 @@ import { WATER_LEVEL, WORLD_RADIUS, smooth } from './terrain.js';
 import { PLAYER_TEX } from './textures.js';
 import { playerModel, playerRP } from './models.js';
 import { wetU, wetify } from './wet.js';
+import { swimBody, swimLimbs, swimSurge, swimDepth } from './swim.js';
 import { Ragdoll } from './ragdoll.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { tunicTexture, pantsTexture, furTexture, leatherTexture, skinTexture, hairTexture, barkTexture } from './textures.js';
@@ -341,42 +342,7 @@ function kneelPose(L, lean, side = 0) {
   if (side) { P.leg.reverse(); P.arm.reverse(); }   // vasen polvi maassa (peilikuva)
   return P;
 }
-// Rintauinti (vartalo vaakatasossa), vaiheet kuten uimaopetuksessa: liuku (kädet suorana eteen, jalat yhdessä),
-// ulkovetö (kädet kaartuvat leveälle sivuille), sisävetö (kyynärpäät ~90° koukussa edessä, kädet leuan alle; pää nousee
-// ilmaan), palautus (kädet ojentuvat yhdessä eteen samalla kun kantapäät vedetään pakaraan) ja potku (jalat ojentuvat
-// ja puristuvat yhteen), jonka jälkeen taas liuku. Vaihe 0..1 = yksi sykli.
-// Vartalon kallistus (rad pystystä): liu'ussa lähes vaakatasossa, sisävedossa hartiat ja pää nousevat hengitykseen,
-// palautuksessa ja potkussa vartalo syöksyy taas eteen vaakatasoon (rintauinnin aaltoileva rytmi)
-const SW_PITCH = [[0, 1.52], [0.2, 1.5], [0.42, 1.3], [0.58, 1.15], [0.68, 1.22], [0.8, 1.45], [0.9, 1.55], [1, 1.52]];
-// kädet: liu'ussa ojennettuina eteen hieman alaspäin (veden alla, ei pinnan yläpuolelle)
-const SW_FW = [[0, -2.9], [0.2, -2.9], [0.4, -2.72], [0.55, -2.25], [0.62, -2.25], [0.78, -2.9], [1, -2.9]];
-const SW_AB = [[0, -0.32], [0.2, -0.32], [0.4, 0.85], [0.55, 0.7], [0.62, 0.55], [0.78, -0.25], [1, -0.32]];
-const SW_EL = [[0, 0], [0.2, 0], [0.4, 0.15], [0.55, 0.45], [0.62, 0.4], [0.78, 0], [1, 0]];          // käsi painuu veden alle
-const SW_IN = [[0, 0], [0.2, 0], [0.4, 0.3], [0.55, 1.8], [0.62, 1.9], [0.78, 0.1], [1, 0]];       // kyynärvarret kääntyvät leuan alle
-// Jalat: liu'ussa suorana yhdessä; palautuksessa kantapäät nousevat pakaraa kohti (polvet koukkuun ja erilleen,
-// lonkka koukistuu vain vähän, ei "askelta"); potkussa jalkaterät koukussa kaartuvat ulos ja taakse ja puristuvat yhteen.
-const SW_TH = [[0, 0.05], [0.5, 0.05], [0.66, -0.8], [0.72, -0.78], [0.84, 0.1], [1, 0.05]];   // lonkka koukistuu: polvet painuvat alas
-const SW_KN = [[0, 0.05], [0.5, 0.05], [0.66, 1.75], [0.71, 1.7], [0.84, 0.15], [1, 0.05]];
-const SW_LAB = [[0, 0], [0.5, 0], [0.66, 0.3], [0.76, 0.46], [0.86, 0.04], [1, 0]];
-const SW_FLEX = [[0, 0], [0.52, 0], [0.62, 1], [0.78, 1], [0.86, 0], [1, 0]];   // jalkaterä koukussa (työntää vettä)
-// Aktiivinen tahti: vedot seuraavat toisiaan, liuku on lyhyt (noin 0,4 s). Avainkehykset on tehty pitkän liu'un
-// aikajanalle; swimT muuntaa nykyisen vaiheen siihen (paloittain lineaarinen), jolloin liuku lyhenee ja vedot nopeutuvat.
-const SW_NEW = [0, 0.03, 0.22, 0.4, 0.58, 0.78, 1], SW_OLD = [0, 0.2, 0.4, 0.62, 0.78, 0.86, 1];   // liuku noin viidennes syklistä
-function swimT(ph) {
-  for (let i = 1; i < SW_NEW.length; i++) if (ph <= SW_NEW[i]) return SW_OLD[i - 1] + (SW_OLD[i] - SW_OLD[i - 1]) * (ph - SW_NEW[i - 1]) / (SW_NEW[i] - SW_NEW[i - 1]);
-  return ph;
-}
-const SW_SURGE = [[0, 1.4], [0.2, 0.75], [0.38, 0.55], [0.55, 1.35], [0.66, 0.4], [0.76, 0.35], [0.88, 1.9], [1, 1.4]];
-const SW_RISE = [[0, -0.15], [0.35, 0], [0.55, 1], [0.65, 1], [0.85, -0.4], [1, -0.15]];
-const SW_SP = [[0, 0], [0.35, 0], [0.5, -0.2], [0.62, -0.2], [0.78, 0], [1, 0]];   // rinta ja pää nousevat sisävedossa
-function swimPose(ph, pitch) {
-  const arm = [0, 1].map(() => [keyAt(SW_AB, ph), keyAt(SW_FW, ph), keyAt(SW_EL, ph), keyAt(SW_IN, ph)]);
-  const leg = [0, 1].map((sd) => {
-    const th = keyAt(SW_TH, ph), kn = keyAt(SW_KN, ph), fl = keyAt(SW_FLEX, ph);
-    return [th, kn, th + kn + 0.75 - 0.95 * fl, keyAt(SW_LAB, ph)];   // nilkka ojennettuna liu'ussa, koukussa potkussa
-  });
-  return { leg, arm, spine: keyAt(SW_SP, ph), abAxis: [0, -Math.sin(pitch), Math.cos(pitch)] };
-}
+// Uinti: src/swim.js (radat ja käänteiskinematiikka)
 // Putoaminen: korkeammalta pudotessa kädet huitovat ja jalat polkevat (yritys tulla alas jaloilleen);
 // todella korkealta raajat sekoilevat ja vartalo alkaa pyöriä
 function fallPose(t, chaos) {
@@ -594,7 +560,7 @@ export class Player {
     if (this.swimming) {
       // Rintauinnin vauhti sykkii vedon mukana: potkun jälkeen nopein liuku, joka hidastuu; käsien sisäveto antaa
       // toisen työnnön; jalkojen palautuksessa (polvet koukkuun) vauhti melkein pysähtyy. Ei tasaista liukumista.
-      speed = (ahti ? 5 : 2.3) * keyAt(SW_SURGE, swimT(this.model?.rp?.swimPh || 0));
+      speed = (ahti ? 5 : 2.3) * swimSurge(this.model?.rp);
       if (!ahti && len > 0) { this.stamina -= 6 * dt; this.stDelay = 1; }
     }
     speed *= analog * (this.bogSlow ?? 1);   // suolla rimmessä kahlataan hitaasti
@@ -627,7 +593,7 @@ export class Player {
       this.swimming = false;
       input.consume('Space');
     } else if (this.swimming) {
-      const targetY = WATER_LEVEL - 1.18;   // selkä pinnan tasalla, ei koholla
+      const targetY = WATER_LEVEL + (this.model?.rp ? swimDepth(this.model.rp) : -1.05);   // polkiessa hartiat pinnalla, uidessa selkä
       vel.y += ((targetY - pos.y) * 10 - vel.y * 4) * dt;
       input.consume('Space');
     } else {
@@ -869,7 +835,9 @@ export class Player {
     if (rp.stillT > 0 && rp.stillT - dt <= 0.25 && rp.stillT > 0.25 && (rp.kneelW || 0) < 0.05) rp.kneelSide = Math.random() < 0.5 ? 1 : 0;   // polvi arvotaan joka kerta
     rp.kneelW = (rp.kneelW || 0) + ((rp.stillT > 0.25 ? 1 : 0) - (rp.kneelW || 0)) * Math.min(1, dt * (rp.stillT > 0.25 ? 3.2 : 9));
     const sLean = SNEAK_LEAN + (KNEEL_LEAN - SNEAK_LEAN) * rp.kneelW;
-    m.inner.rotation.x += ((this.swimming ? keyAt(SW_PITCH, swimT(rp.swimPh || 0)) : 0.05 * run + sLean * (rp.sneakW || 0)) - m.inner.rotation.x) * Math.min(1, dt * 8);
+    const SB = this.swimming ? swimBody(rp, dt, hs, this.time) : null;
+    if (SB) rp.swNeck = SB.neck;
+    m.inner.rotation.x += ((SB ? SB.pitch : 0.05 * run + sLean * (rp.sneakW || 0)) - m.inner.rotation.x) * Math.min(1, dt * 8);
     rp.sneakW = (rp.sneakW || 0) + ((this.sneak && !this.swimming ? 1 : 0) - (rp.sneakW || 0)) * Math.min(1, dt * 7);
     rp.swimW = (rp.swimW || 0) + ((this.swimming ? 1 : 0) - (rp.swimW || 0)) * Math.min(1, dt * 5);
     // Kävelyklipin tahti: kierros (neljä askelta) vastaa 5,6 m:ä (3,2 m/s -> noin 2,3 askelta/s, rauhallinen ja raskas). Pysähtyessä klippi hidastuu (ei kelausta taaksepäin),
@@ -882,8 +850,6 @@ export class Player {
     // Juoksusykli: kaksi askelta 3,8 m:llä (6,2 m/s -> noin 3,3 askelta/s)
     if (moving && grounded) rp.runPhase = (rp.runPhase + dt * hs / 3.8) % 1;
     if (grounded && hs > 0.1) rp.sneakPh = ((rp.sneakPh || 0) + dt * hs / SNEAK_CYCLE) % 1;
-    rp.swimHs = (rp.swimHs || 0) + (Math.min(hs, 2.6) - (rp.swimHs || 0)) * Math.min(1, dt * 1.2);   // vedon tahti keskinopeudesta (ei sykkivästä)
-    rp.swimPh = ((rp.swimPh || 0) + dt * (this.swimming ? 0.32 + rp.swimHs * 0.2 : 0)) % 1;   // uidessa noin 0,8 vetoa/s
     rp.idleW += ((moving ? 0 : 1) - rp.idleW) * Math.min(1, dt * 3.5);
     const iw = rp.idleW * rp.idleW * (3 - 2 * rp.idleW);
     this.idleTime = moving || this.swingT >= 0 || !this.onGround ? 0 : (this.idleTime || 0) + dt;
@@ -923,7 +889,6 @@ export class Player {
       if (rp.kneelW > 0.01) { const k = rp.kneelW * rp.kneelW * (3 - 2 * rp.kneelW); P = mixPose(P, kneelPose(rp.leg, sLean, rp.kneelSide || 0), k); d += (kneelDip(rp.leg) - SNEAK_DIP) * k; }
       applyPose(rp, m.root, rp.sneakW, P); dip = d * rp.sneakW;
     }
-    if (rp.swimW > 0.01) applyPose(rp, m.root, rp.swimW, swimPose(swimT(rp.swimPh || 0), m.inner.rotation.x));
     // Putoaminen korkealta: huitominen tai sekoilu
     const falling = !this.onGround && !this.swimming && this.fallMode > 0;
     rp.fallW = (rp.fallW || 0) + ((falling ? 1 : 0) - (rp.fallW || 0)) * Math.min(1, dt * (falling ? 5 : 14));
@@ -993,7 +958,7 @@ export class Player {
     // rintauinnissa vartalo ei kierry sivuttain (se kuului kroolaukseen ja teki käsistä epäsymmetriset);
     // sisävedossa hartiat nousevat hieman vedestä ja liu'ussa painuvat
     m.inner.rotation.y = 0;
-    if (rp.swimW > 0.01) m.inner.position.y += (keyAt(SW_RISE, swimT(rp.swimPh || 0)) * 0.16) * rp.swimW;
+    if (rp.swimW > 0.01 && SB) m.inner.position.y += SB.heave * rp.swimW;   // uidessa nousu hengittämään ja syöksy
     // korkealta pudotessa vartalo alkaa pyöriä (satunnaiseen suuntaan, kiihtyen): kyljelleen, pää alaspäin...
     if (this.fallMode === 2 && !this.onGround) {
       if (!rp.spin) rp.spin = { x: (Math.random() < 0.5 ? -1 : 1) * (1.6 + Math.random() * 1.6), z: (Math.random() - 0.5) * 2.4, ax: m.inner.rotation.x, az: 0 };
@@ -1085,7 +1050,7 @@ export class Player {
     }
     if (rp.sp3 && Math.abs(aY) > 0.05) { rotateBoneAboutSide(rp.sp3, m.root, aY * 0.18, 0, 1, 0); rp.sp3.updateMatrixWorld(true); }
     if (rp.neck) {
-      rotateBoneAboutSide(rp.neck, m.root, -0.1 - 0.17 * rw + L.pitch * 0.4 - 0.75 * (rp.swimW || 0) - (0.3 - 0.22 * (rp.kneelW || 0)) * (rp.sneakW || 0));   // uidessa pää nousee, katse eteen
+      rotateBoneAboutSide(rp.neck, m.root, -0.1 - 0.17 * rw + L.pitch * 0.4 - (rp.swNeck || 0) * (rp.swimW || 0) - (0.3 - 0.22 * (rp.kneelW || 0)) * (rp.sneakW || 0));   // uidessa pää nousee, katse eteen
       rotateBoneAboutSide(rp.neck, m.root, (L.yaw + aY) * 0.4, 0, 1, 0);
       rotateBoneAboutSide(rp.neck, m.root, aP * 0.4); rp.neck.updateMatrixWorld(true);
     }
@@ -1193,6 +1158,12 @@ export class Player {
       for (const [b, q] of G.q) { _q.copy(b.quaternion); b.quaternion.copy(q).slerp(_q, e); }
       G.hip.position.lerpVectors(G.hp, _v3.copy(G.hip.position), e);
       if (u >= 1) this.getup = null;
+    }
+    // Uinti: kämmenet ja nilkat ratoihinsa käänteiskinematiikalla (src/swim.js), viimeisenä muiden asentojen päälle
+    if ((rp.swimW || 0) > 0.01) {
+      rp.swAnkle ||= (b, ang) => { rotateBoneAboutSide(b, m.root, ang); b.updateMatrixWorld(true); };
+      m.root.updateMatrixWorld(true);
+      swimLimbs(rp, this.facing, rp.swimW);
     }
   }
 }

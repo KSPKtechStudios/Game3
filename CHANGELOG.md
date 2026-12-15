@@ -2,6 +2,18 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.46.3] — 2026-12-15
+### Muutettu
+- Uinti tehty kokonaan uudelleen; vanha uintianimaatio on poistettu:
+  - Kädet ja jalat kulkevat ennalta määriteltyjä ratoja olkapään ja lantion suhteen, ja kyynärpäät ja polvet asettuvat käänteiskinematiikalla (IK). Raajat eivät siksi enää harppo tai nouse vedestä oudosti.
+  - Paikallaan pelaaja polkee vettä pystyasennossa: pää vedenpinnan yllä, kädet melovat rinnan korkeudella pinnan alla ja jalat polkevat vuorotellen.
+  - Liikkeessä uinti on rintauintia:
+    - Kädet: liuku kädet yhdessä eteen, veto ulos, sisäveto kasvojen alle ja ojennus eteen.
+    - Jalat: sammakkopotku symmetrisesti, polvet leveällä ja kantapäät pakaraa kohti, sitten potku ulos ja jalat yhteen.
+    - Pää nousee hengittämään vedon aikana, ja selkä pysyy pinnan tasalla.
+  - Vauhti vaihtelee vedon mukaan: potku ja veto kiihdyttävät, palautus hidastaa. Pelkkää tasaista liukumista ei enää ole.
+  - Siirtyminen polkemisesta rintauintiin ja takaisin on pehmeä.
+
 ## [0.46.2] — 2026-12-15
 ### Muutettu
 - Rintauinti uusiksi kokonaisen syklin kuvasarjoista (sivulta, ylhäältä ja edestä, myös kuivalla maalla, jotta koko keho näkyy):
