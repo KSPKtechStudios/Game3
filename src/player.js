@@ -345,25 +345,29 @@ function kneelPose(L, lean, side = 0) {
 // ulkovetö (kädet kaartuvat leveälle sivuille), sisävetö (kyynärpäät ~90° koukussa edessä, kädet leuan alle; pää nousee
 // ilmaan), palautus (kädet ojentuvat yhdessä eteen samalla kun kantapäät vedetään pakaraan) ja potku (jalat ojentuvat
 // ja puristuvat yhteen), jonka jälkeen taas liuku. Vaihe 0..1 = yksi sykli.
-const SW_FW = [[0, -3.0], [0.2, -3.0], [0.4, -2.8], [0.55, -2.3], [0.62, -2.3], [0.78, -3.0], [1, -3.0]];
+// Vartalon kallistus (rad pystystä): liu'ussa lähes vaakatasossa, sisävedossa hartiat ja pää nousevat hengitykseen,
+// palautuksessa ja potkussa vartalo syöksyy taas eteen vaakatasoon (rintauinnin aaltoileva rytmi)
+const SW_PITCH = [[0, 1.52], [0.2, 1.5], [0.42, 1.3], [0.58, 1.15], [0.68, 1.22], [0.8, 1.45], [0.9, 1.55], [1, 1.52]];
+// kädet: liu'ussa ojennettuina eteen hieman alaspäin (veden alla, ei pinnan yläpuolelle)
+const SW_FW = [[0, -2.9], [0.2, -2.9], [0.4, -2.72], [0.55, -2.25], [0.62, -2.25], [0.78, -2.9], [1, -2.9]];
 const SW_AB = [[0, -0.32], [0.2, -0.32], [0.4, 0.85], [0.55, 0.7], [0.62, 0.55], [0.78, -0.25], [1, -0.32]];
 const SW_EL = [[0, 0], [0.2, 0], [0.4, 0.15], [0.55, 0.45], [0.62, 0.4], [0.78, 0], [1, 0]];          // käsi painuu veden alle
 const SW_IN = [[0, 0], [0.2, 0], [0.4, 0.3], [0.55, 1.8], [0.62, 1.9], [0.78, 0.1], [1, 0]];       // kyynärvarret kääntyvät leuan alle
 // Jalat: liu'ussa suorana yhdessä; palautuksessa kantapäät nousevat pakaraa kohti (polvet koukkuun ja erilleen,
 // lonkka koukistuu vain vähän, ei "askelta"); potkussa jalkaterät koukussa kaartuvat ulos ja taakse ja puristuvat yhteen.
-const SW_TH = [[0, 0.05], [0.5, 0.05], [0.66, -0.3], [0.72, -0.28], [0.84, 0.1], [1, 0.05]];
-const SW_KN = [[0, 0.05], [0.5, 0.05], [0.66, 1.65], [0.71, 1.6], [0.84, 0.15], [1, 0.05]];
+const SW_TH = [[0, 0.05], [0.5, 0.05], [0.66, -0.8], [0.72, -0.78], [0.84, 0.1], [1, 0.05]];   // lonkka koukistuu: polvet painuvat alas
+const SW_KN = [[0, 0.05], [0.5, 0.05], [0.66, 1.75], [0.71, 1.7], [0.84, 0.15], [1, 0.05]];
 const SW_LAB = [[0, 0], [0.5, 0], [0.66, 0.3], [0.76, 0.46], [0.86, 0.04], [1, 0]];
 const SW_FLEX = [[0, 0], [0.52, 0], [0.62, 1], [0.78, 1], [0.86, 0], [1, 0]];   // jalkaterä koukussa (työntää vettä)
 // Aktiivinen tahti: vedot seuraavat toisiaan, liuku on lyhyt (noin 0,4 s). Avainkehykset on tehty pitkän liu'un
 // aikajanalle; swimT muuntaa nykyisen vaiheen siihen (paloittain lineaarinen), jolloin liuku lyhenee ja vedot nopeutuvat.
-const SW_NEW = [0, 0.06, 0.24, 0.4, 0.55, 0.68, 1], SW_OLD = [0, 0.2, 0.4, 0.62, 0.78, 0.86, 1];
+const SW_NEW = [0, 0.03, 0.22, 0.4, 0.58, 0.78, 1], SW_OLD = [0, 0.2, 0.4, 0.62, 0.78, 0.86, 1];   // liuku noin viidennes syklistä
 function swimT(ph) {
   for (let i = 1; i < SW_NEW.length; i++) if (ph <= SW_NEW[i]) return SW_OLD[i - 1] + (SW_OLD[i] - SW_OLD[i - 1]) * (ph - SW_NEW[i - 1]) / (SW_NEW[i] - SW_NEW[i - 1]);
   return ph;
 }
 const SW_SURGE = [[0, 1.4], [0.2, 0.75], [0.38, 0.55], [0.55, 1.35], [0.66, 0.4], [0.76, 0.35], [0.88, 1.9], [1, 1.4]];
-const SW_RISE = [[0, 0], [0.35, 0], [0.55, 1], [0.65, 1], [0.85, -0.3], [1, 0]];
+const SW_RISE = [[0, -0.15], [0.35, 0], [0.55, 1], [0.65, 1], [0.85, -0.4], [1, -0.15]];
 const SW_SP = [[0, 0], [0.35, 0], [0.5, -0.2], [0.62, -0.2], [0.78, 0], [1, 0]];   // rinta ja pää nousevat sisävedossa
 function swimPose(ph, pitch) {
   const arm = [0, 1].map(() => [keyAt(SW_AB, ph), keyAt(SW_FW, ph), keyAt(SW_EL, ph), keyAt(SW_IN, ph)]);
@@ -623,7 +627,7 @@ export class Player {
       this.swimming = false;
       input.consume('Space');
     } else if (this.swimming) {
-      const targetY = WATER_LEVEL - 1.05;
+      const targetY = WATER_LEVEL - 1.18;   // selkä pinnan tasalla, ei koholla
       vel.y += ((targetY - pos.y) * 10 - vel.y * 4) * dt;
       input.consume('Space');
     } else {
@@ -865,7 +869,7 @@ export class Player {
     if (rp.stillT > 0 && rp.stillT - dt <= 0.25 && rp.stillT > 0.25 && (rp.kneelW || 0) < 0.05) rp.kneelSide = Math.random() < 0.5 ? 1 : 0;   // polvi arvotaan joka kerta
     rp.kneelW = (rp.kneelW || 0) + ((rp.stillT > 0.25 ? 1 : 0) - (rp.kneelW || 0)) * Math.min(1, dt * (rp.stillT > 0.25 ? 3.2 : 9));
     const sLean = SNEAK_LEAN + (KNEEL_LEAN - SNEAK_LEAN) * rp.kneelW;
-    m.inner.rotation.x += ((this.swimming ? 1.3 : 0.05 * run + sLean * (rp.sneakW || 0)) - m.inner.rotation.x) * Math.min(1, dt * 8);
+    m.inner.rotation.x += ((this.swimming ? keyAt(SW_PITCH, swimT(rp.swimPh || 0)) : 0.05 * run + sLean * (rp.sneakW || 0)) - m.inner.rotation.x) * Math.min(1, dt * 8);
     rp.sneakW = (rp.sneakW || 0) + ((this.sneak && !this.swimming ? 1 : 0) - (rp.sneakW || 0)) * Math.min(1, dt * 7);
     rp.swimW = (rp.swimW || 0) + ((this.swimming ? 1 : 0) - (rp.swimW || 0)) * Math.min(1, dt * 5);
     // Kävelyklipin tahti: kierros (neljä askelta) vastaa 5,6 m:ä (3,2 m/s -> noin 2,3 askelta/s, rauhallinen ja raskas). Pysähtyessä klippi hidastuu (ei kelausta taaksepäin),

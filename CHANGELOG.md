@@ -2,6 +2,15 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.46.2] — 2026-12-15
+### Muutettu
+- Rintauinti uusiksi kokonaisen syklin kuvasarjoista (sivulta, ylhäältä ja edestä, myös kuivalla maalla, jotta koko keho näkyy):
+  - Vartalon kallistus aaltoilee vedon mukana: liu'ussa lähes vaakatasossa (87°), sisävedossa hartiat ja pää nousevat hengitykseen (66°), potkussa vartalo syöksyy taas eteen vaakaan. Ennen kallistus oli koko ajan sama 75°, jolloin eteen ojennetut kädet osoittivat ylöspäin ja nousivat vedestä.
+  - Kädet pysyvät veden alla: liu'ussa ojennettuina eteen hieman alaspäin.
+  - Jalkojen palautuksessa lonkka koukistuu ja polvet painuvat alas (kantapäät pakaraa kohti pinnan alla); ennen reidet pysyivät vartalon linjassa ja sääret nousivat pystyyn vedestä.
+  - Liuku lyhyempi (noin viidennes syklistä, ennen puolet), joten uinti on aktiivista vetoa eikä liukumista.
+  - Uintisyvyys 13 cm alemmas: selkä pinnan tasalla eikä koholla.
+
 ## [0.46.1] — 2026-12-15
 ### Muutettu
 - Märkyys näkyy vetenä eikä pelkkänä kiiltona:

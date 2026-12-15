@@ -2110,3 +2110,4 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - Tuohi/pihka `resolveSwing`ssa puun kaatuessa; sieni `TYPES.sieni.pick`; soihtu PointLight pelaajan kädessä.
 - Ei vielä: arkun säilytys, työpenkin valmistus, katon päällä kävely (katoilla ei törmäystä).
 - v0.46.1: `src/wet.js`: `wetify` pelaajan Phong-materiaaleihin (norot, helmet, tummuus, kiilto vain märkänä), `WetDrips` (420 pisaraa, luiden kohdista, oma pyöreä pistevarjostin, roiske maahan).
+- v0.46.2: uinnin kuvatesti kuivalla maalla (swimming pakotettu, animate korvattu kiinteällä vaiheella): SW_PITCH (vartalon kallistus vaiheen mukaan), SW_FW -2.9, SW_TH -0.8 palautuksessa, SW_NEW lyhyempi liuku, targetY -1.18.
