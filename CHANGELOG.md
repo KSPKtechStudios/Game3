@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.48.3] — 2026-12-15
+### Korjattu
+- Suojan alun nykäys: kädet nousevat nyt pehmeästi noin 0,2 sekunnissa. Aiemmin käsi hyppäsi heti ensimmäisessä kuvassa 25 cm. Sama koskee nyrkkeilyasennon alkua ja levosta lähtevää lyöntiä.
+
+### Lisätty
+- Suojassa paikallaan ollessa ukko seisoo tukevasti: jalat leveämmällä, vasen jalka hieman edessä, polvet joustossa ja hartiat lantion päällä.
+- Taisteluhengitys nyrkkeilyasennossa ja suojassa: rinta nousee ja hartiat kohoavat, ja kädet liikkuvat mukana noin 4 cm. Rytmi on noin 2,6 s, ja se kiihtyy ja syvenee, kun kestävyys on vähissä.
+
 ## [0.48.2] — 2026-12-15
 ### Muutettu
 - Nyrkkilyönti:

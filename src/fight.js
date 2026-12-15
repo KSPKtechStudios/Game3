@@ -36,12 +36,16 @@ export function fightBody(rp, rot, guardW, blockW, punch, t) {
   const e = punch ? punchExt(punch.t) : 0, sgn = punch ? (punch.side ? -1 : 1) : 0;   // side 1 = oikea käsi
   const tw = e * sgn * 0.34;
   // suojassa ryhti pysyy pystyssä (vain hento nojaus eteen ja leuka hieman alas): kädet tuodaan eteen, ei kyyristytä
-  if (rp.sp2) { rot(rp.sp2, tw * 0.45, 0, 1, 0); rot(rp.sp2, 0.08 * guardW + 0.04 * blockW + 0.06 * e); rp.sp2.updateMatrixWorld(true); }
-  if (rp.sp3) { rot(rp.sp3, tw * 0.55, 0, 1, 0); rp.sp3.updateMatrixWorld(true); }
+  if (rp.sp2) { rot(rp.sp2, tw * 0.45, 0, 1, 0); rot(rp.sp2, 0.08 * guardW + 0.13 * blockW + 0.06 * e); rp.sp2.updateMatrixWorld(true); }
+  // hengitys (rp.fBreath, player.js): sisäänhengityksessä rinta nousee ja hartiat kohoavat; kädet seuraavat hartioita
+  const fw = Math.max(guardW, blockW), br = (rp.fBreath || 0) * fw;
+  if (rp.sp3) { rot(rp.sp3, tw * 0.55, 0, 1, 0); rot(rp.sp3, -0.065 * br); rp.sp3.updateMatrixWorld(true); }
+  if (rp.shL) { rot(rp.shL, 0.11 * br, 0, 0, 1); rp.shL.updateMatrixWorld(true); }
+  if (rp.shR) { rot(rp.shR, -0.11 * br, 0, 0, 1); rp.shR.updateMatrixWorld(true); }
   if (rp.neck) {
     // katse pysyy eteenpäin (kumoaa lyönnin kierron)
     rot(rp.neck, -tw * 0.7, 0, 1, 0);
-    rot(rp.neck, 0.12 * guardW * (1 - blockW) + 0.06 * blockW - 0.08 * e); rp.neck.updateMatrixWorld(true);
+    rot(rp.neck, 0.12 * guardW * (1 - blockW) + 0.06 * blockW - 0.08 * e + 0.045 * br); rp.neck.updateMatrixWorld(true);
   }
 }
 
@@ -122,7 +126,7 @@ export function fightArms(rp, facing, guardW, blockW, punch, t, flinch) {
       const P = new THREE.Vector3().copy(sh).addScaledVector(_F, reach).addScaledVector(_side, -0.1 - 0.06 * s).addScaledVector(_U, 0.05);
       _T.lerp(P, ext);
       _pole.lerp(new THREE.Vector3().copy(_side).addScaledVector(_U, -0.8), ext);
-      wa = 1;
+      wa = Math.max(wa, Math.min(1, ext * 1.5));   // levosta lyötäessä käsi ei hyppää ensin asentoon
     }
     armIK(up, lo, hand, _T, _pole);
     // nyrkki suoraan kyynärvarren jatkeena (ei velttona roikkuvaa eikä taaksepäin taittunutta rannetta)

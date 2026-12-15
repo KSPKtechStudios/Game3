@@ -244,6 +244,7 @@ function applyRun(rp, root, w, ph) {
 // Vapaa asento juoksun luille (jalkaterän kulma maahan nähden = sääri (reisi + polvi) + nilkka; + = varpaat alas): P = { leg: [[reisi, polvi, jalkaterä maahan nähden] x2], arm: [[sivulle, eteen(-), kyynärpää] x2],
 // spine }; sekoitetaan nykyiseen asentoon painolla w. Jalat ja kädet rakennetaan lepoasennosta.
 const AB_AXIS = [0, 0, 1];
+const STANCE_AB = 0.12, STANCE_DIP = 0.06;   // suojan haara-asento: reiden sivukulma (rad) ja polvijousto (m)
 function applyPose(rp, root, w, P) {
   const B = rp.runBones, cur = B.map((b) => b && b.quaternion.clone());
   const rot = (i, ang, ax = 1, ay = 0, az = 0) => { if (B[i]) rotateBoneAboutSide(B[i], root, ang, ax, ay, az); };
@@ -254,7 +255,7 @@ function applyPose(rp, root, w, P) {
     if (lab) { const ax = P.abAxis || AB_AXIS; rot(o, lab * (side === 0 ? 1 : -1), ax[0], ax[1], ax[2]); }   // reisi sivulle (uinnin potku)
     rot(o, th); reset(o + 1); rot(o + 1, kn); reset(o + 2); rot(o + 2, fa - th - kn);
   }
-  for (let side = 0; side < 2; side++) {
+  for (let side = 0; side < 2 && P.arm; side++) {
     const [ab, fw, el, elIn] = P.arm[side], sg = side === 0 ? 1 : -1, o = 6 + side * 2;
     const ax = P.abAxis || AB_AXIS;
     reset(o); rot(o, ab * sg, ax[0], ax[1], ax[2]); rot(o, fw); reset(o + 1); rot(o + 1, el);
@@ -1007,6 +1008,17 @@ export class Player {
       const t = this.landT, lw = this.landAmt * (t < 0.07 ? t / 0.07 : Math.pow(1 - (t - 0.07) / 0.38, 2));
       if (lw > 0.01) { applyPose(rp, m.root, lw, LAND); dip = 0.15 * lw; }
     }
+    // Suojassa tukeva asento paikallaan: jalat leveämmälle (reidet sivuille), vasen jalka hieman edessä, polvet joustossa
+    const stW = (rp.blockW || 0) * iw * (1 - (rp.airW || 0)) * (1 - (rp.sneakW || 0));
+    if (stW > 0.01 && !this.swimming && this.onGround) {
+      const L = rp.leg, hipH = L.H0 - STANCE_DIP;
+      const [t1, k1] = legIK(L, 0.11, 0, hipH), [t2, k2] = legIK(L, -0.09, 0, hipH);
+      applyPose(rp, m.root, stW, { leg: [[t1, k1, 0, STANCE_AB], [t2, k2, 0, STANCE_AB]] });
+      // jalkaterät takaisin maan suuntaisiksi (reiden sivukallistus kumotaan nilkasta)
+      if (rp.runBones[2]) rotateBoneAboutSide(rp.runBones[2], m.root, -STANCE_AB * stW, 0, 0, 1);
+      if (rp.runBones[5]) rotateBoneAboutSide(rp.runBones[5], m.root, STANCE_AB * stW, 0, 0, 1);
+      dip += STANCE_DIP * stW;
+    }
     m.inner.position.y = 0.9 + (this.swimming ? Math.sin(this.time * 2) * 0.05 : rp.bounce * rw * (1 - (rp.airW || 0))) - dip;
     const t = this.time, idle = iw;
     const breath = Math.sin(t * 2 * Math.PI / 4.2);           // rauhallinen hengitys, noin 4 s
@@ -1222,8 +1234,18 @@ export class Player {
     if (rp.wipeW > 0.001) { m.root.updateMatrixWorld(true); wipeFace(rp, this.facing, rp.wipeW, rp.wipeS); }
     // Lähitaistelu nyrkein (src/fight.js): nyrkkeilyasento lyönnin jälkeen hetken, suojaus nopeasti kädet kasvoille
     const fighting = this.unarmed && !this.swimming && this.alive && !(this.knockT > 0);
-    rp.guardW = (rp.guardW || 0) + (((fighting && (this.fightT > 0 || this.punch)) ? 1 : 0) - (rp.guardW || 0)) * Math.min(1, dt * 7);
-    rp.blockW = (rp.blockW || 0) + ((this.blocking ? 1 : 0) - (rp.blockW || 0)) * Math.min(1, dt * (this.blocking ? 16 : 6));
+    // Painot ajastettuina ja pehmeästi (smoothstep): liike alkaa ja päättyy levosta. Eksponentiaalinen lähestyminen
+    // heitti käden ensimmäisessä kuvassa 25 cm (nykäys suojan alussa).
+    const ramp = (p, on, up, down) => Math.min(1, Math.max(0, (p || 0) + (on ? dt / up : -dt / down)));
+    const sm = (x) => x * x * (3 - 2 * x);
+    rp.guardP = ramp(rp.guardP, fighting && (this.fightT > 0 || this.punch), 0.22, 0.45);
+    rp.blockP = ramp(rp.blockP, this.blocking, 0.2, 0.3);
+    rp.guardW = sm(rp.guardP); rp.blockW = sm(rp.blockP);
+    // Taisteluhengitys: syvempi ja tiheämpi kuin levossa, kiihtyy kun kestävyys on vähissä (rinta ja hartiat nousevat,
+    // kädet seuraavat hartioita)
+    const exert = 1 - this.stamina / this.maxSt;
+    rp.fBreathPh = ((rp.fBreathPh || 0) + dt * 2 * Math.PI / (2.6 - 1.2 * exert)) % (2 * Math.PI);
+    rp.fBreath = Math.sin(rp.fBreathPh) * (0.8 + 0.4 * exert);
     rp.flinch = Math.max(0, (rp.flinch || 0) - dt * 3.5);
     if (!this.swimming && (rp.guardW > 0.01 || rp.blockW > 0.01 || (this.punch && fighting))) {
       m.root.updateMatrixWorld(true);

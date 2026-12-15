@@ -2153,4 +2153,10 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - `startPunch` arpoo käden: 1000 iskussa vasen/oikea 502/498. Jono ja vuorottelu poistettu.
   - Suojassa `sp2` 0,04 (ennen 0,12), `sp3` 0 (ennen 0,08), niskan kääntö 0 ja leuka 0,06 (ennen 0,25).
   - Kyynärpää eteen 0,25 (ennen 0,21) ja sivulle 0,085 (ennen 0,065).
+- v0.48.3:
+  - Nykäyksen mittaus 1/60 s askeleella: ensimmäisessä kuvassa ranne liikkui 25 cm ja kyynärvarsi 39°. Syy oli eksponentiaalinen lähestyminen `dt * 16`, jossa nopeus on suurin heti alussa.
+  - Nyt `guardP` ja `blockP` ovat lineaarisia ajastimia, ja painot lasketaan niistä smoothstepillä (suoja ylös 0,2 s, alas 0,3 s; asento 0,22 s / 0,45 s). Rannenopeus kulkee 2 -> 11 -> 0 cm/kuva.
+  - Lyövän käden IK-paino on `max(asento, 1,5 * ojennus)`.
+  - Haara-asento `applyPose`lla, jossa käsiosa voi nyt puuttua: `legIK` jalkaterät +0,11 / -0,09 m, polvijousto 0,06 m, reidet sivuille 0,12 rad ja nilkoista takaisin. Paino `blockW * idle`.
+  - Hengitys `rp.fBreath`: jakso `2,6 - 1,2 * rasitus` s. `sp3` -0,065, hartiat ±0,11 rad, niska kompensoi. Käden korkeus vaihtelee 3,9 cm.
 
