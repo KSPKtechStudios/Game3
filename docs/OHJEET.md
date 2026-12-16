@@ -459,3 +459,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 196. Kartta on jäänyt liikaa jumiin 90-luvun pikselitaideteemaan. Kartasta pitää tehdä menun tai repun kaltainen: tosi laadukas ja hieno, mutta maustettu sopivalla määrällä pikselitaidetta. Karttamerkit voisivat olla geneerisiä muinaissuomalaisia tai skandinaavisia riimuja ja symboleita, himmeinä, etteivät ne hypi liikaa silmille. Siellä täällä hieno piirros tursaasta.
 197. Pelaajan kuvake kartalla ei saa olla tuollainen pikselikasa: keksi siihen jotain fiksua.
 198. Kartta-ikkuna hienomman näköiseksi samaa siistiä tyyliä kuin valikossa ja repussa: pikselitaidetta ja hienoja, tunnelmallisia elementtejä. Lisäksi aina kun M:llä avaa kartan, se aukeaa vanhasta paperirullasta, ja sitten itse sisältö häivytetään kartalle pikaisesti mutta pehmeästi.
+199. Kun painaa M, peli menee pauselle: mikä ongelma?

@@ -455,7 +455,7 @@ class Game {
   }
 
   onLockChange(locked) {
-    if (!locked && this.invOpen) return;   // inventaario avattiin: ei taukoa
+    if (!locked && (this.invOpen || this.mapOpen || this.buildOpen)) return;   // reppu, kartta tai rakennusvalikko avattiin: ei taukoa
     if (!locked && this.dev && this.dev.open) return; // työkalut auki: ei taukoa
     if (!locked && this.state === 'play' && !this.input.noLock) { this.paused = true; this.ui.showPause(true); this.save(); }
     if (locked) { this.paused = false; this.ui.showPause(false); }

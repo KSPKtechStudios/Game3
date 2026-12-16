@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.55.1] — 2026-12-16
+### Korjattu
+- Kartan avaaminen (M) ei enää laita peliä tauolle. Kartta vapauttaa hiiren osoittimen, ja peli luuli sitä tauon pyynnöksi. Sama korjaus koskee rakennusvalikkoa.
+
 ## [0.55.0] — 2026-12-16
 ### Lisätty
 - Kartta aukeaa vanhana paperirullana: kun painat M, karttalehti avautuu keskeltä kahdeksi pergamenttirullaksi, jotka kiertyvät auki kohti kehyksen reunoja (noin 0,55 s). Heti perään kartan sisältö häivytetään tyhjältä pergamentilta esiin nopeasti mutta pehmeästi. Rullat ovat pikselitaidetta, ja niiden päissä on tervatut puunupit.
