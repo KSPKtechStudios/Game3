@@ -90,7 +90,7 @@ const HINGE = new THREE.Vector3(0, 0, -1);
 // lapsiluille (kiertoluu ja kyynärvarsi): kyynärvarren ja käden asento maailmassa ei muutu, mutta olkapään juuri
 // kiertyy vain osan. Kierto mitataan perusasennosta (runBase).
 const _tq = new THREE.Quaternion(), _tc = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0);
-export function twistSplit(rp, w, k = 0.55) {
+export function twistSplit(rp, w, k = 0.7) {
   if (w < 0.01) return;
   if (!rp.uaTw) { const f = (n) => { let b = null; rp.model.traverse((o) => { if (!b && o.isBone && o.name.endsWith(n)) b = o; }); return b; }; rp.uaTw = [f('_upperarm_twist_l'), f('_upperarm_twist_r')]; }
   for (const h of [0, 1]) {
@@ -98,7 +98,9 @@ export function twistSplit(rp, w, k = 0.55) {
     if (!up || !lo || !base) continue;
     _tq.copy(base).invert().multiply(up.quaternion);
     if (_tq.w < 0) { _tq.x = -_tq.x; _tq.y = -_tq.y; _tq.z = -_tq.z; _tq.w = -_tq.w; }
-    const a = -k * w * 2 * Math.atan2(_tq.x, _tq.w);
+    // kierto ±180° kohdalla kulma hyppää puolelta toiselle: jako häivytetään pois rajan läheltä, ettei käsi pyörähdä kuvassa
+    const th = 2 * Math.atan2(_tq.x, _tq.w), m = Math.min(1, Math.max(0, (Math.PI - Math.abs(th)) / 0.9));
+    const a = -k * w * th * m * m * (3 - 2 * m);
     up.quaternion.multiply(_tc.setFromAxisAngle(_X, a));
     _tc.setFromAxisAngle(_X, -a);
     lo.quaternion.premultiply(_tc);
@@ -123,8 +125,8 @@ export function clavicle(rp, h, F, lift, fwd) {
     rp.clavSign[h] = [b.dot(F.U) >= 0 ? 1 : -1, c.dot(F.FB) >= 0 ? 1 : -1];
   }
   const [se, sp] = rp.clavSign[h];
-  if (lift > 0.01) rotW(sh, _tq.setFromAxisAngle(F.FB, se * 0.34 * lift));
-  if (fwd > 0.01) rotW(sh, _tq.setFromAxisAngle(F.U, sp * 0.2 * fwd));
+  if (lift > 0.01) rotW(sh, _tq.setFromAxisAngle(F.FB, se * 0.75 * lift));
+  if (fwd > 0.01) rotW(sh, _tq.setFromAxisAngle(F.U, sp * 0.35 * fwd));
 }
 
 export function rotW(bone, q) {

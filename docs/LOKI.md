@@ -2192,3 +2192,15 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - `twistSplit` (fight.js) mittaa kierron `runBase`sta swing-twist-hajotelmalla. 55 % kierrosta poistetaan olkavarresta ja lisätään lapsiluille (kyynärvarsi ja kiertoluu) esikertolaskuna saman akselin ympäri. Lapset ovat X-akselilla, joten niiden paikka ja maailma-asento eivät muutu.
   - Kiertoluut ja solisluut ovat kävelyklipin raidoilla, joten mixer palauttaa ne joka kuva eikä korjaus kasaannu.
   - `clavicle` (fight.js): nosto 0,34 rad eteenpäin-akselin ympäri ja työntö 0,2 rad pystyakselin ympäri. Etumerkit mitataan kerran siitä, kumpi kierto vie olkavarren ylös ja eteen. Kutsutaan heilautuksessa ennen IK:ta: nosto kahvan keskikohdan korkeudesta, työntö sen etäisyydestä eteen.
+- v0.49.4:
+  - **Olkapään sauma.** RP-mallin iho on metreissä, mutta luiden latausajan maailmapaikat ovat eri mittakaavassa ja akseleissa, joten etäisyydet lasketaan painoista.
+    - Mallissa vain noin 15 verteksiä jakaa painon `upperarm`- ja `shoulder`/`spine`-luiden kesken, joten sauma on jyrkkä.
+    - `smoothShoulderWeights` (models.js) etsii nivelen keskipisteeksi niiden verteksien keskiarvon, joilla on painoa sekä olkavarressa että vartaloluussa (> 0,01).
+    - Säteellä 0,2 m painoja tasoitetaan 12 kierrosta naapuriverteksien keskiarvolla (0,7 × vaikutus). Verteksit yhdistetään ensin paikan mukaan, jotta UV-saumat eivät repeä. Lopuksi neljä suurinta painoa normitetaan.
+  - **`placeArm`** (axe.js):
+    - Kyynärpää sijoitetaan rystysten suunnasta ranteen kyynärpoikkeaman verran käännettynä.
+    - Kämmenen kierto kyynärvarren akselin ympäri jaetaan: 80 % kyynärvarteen ja 15 % kiertoluuhun.
+    - Ranne rajataan 0,95 rad päähän animaation lepoasennosta. Mitattu ranne enintään 58° (ennen 140-150°).
+  - **Kyynärpäiden suunta.** Iskusta eteenpäin (`low`) kyynärpään napa liukuu kohti suuntaa `-0,85 U - 0,3 FB ± 0,35 sivu`.
+  - **Napasuunnan kääntymisnopeus** rajattu 9 rad/s. Alaslyönnissä oikea käsi suoristui (taivutus 88° -> 16°), ja napa kääntyi kuvassa. Tämä pyöräytti olkavartta 154°/kuva. Nyt suurin muutos on 35°/kuva kaikissa kirvesyhdistelmissä.
+  - `twistSplit`: k 0,7, häivytys ±180° rajan lähellä. `clavicle`: nosto 0,75, työntö 0,35.

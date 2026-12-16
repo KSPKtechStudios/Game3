@@ -451,3 +451,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 188. Joistakin kaatuneista puunrungoista näkee läpi. Kirvesanimaatio on omituinen ja liian kevyt: kirvestä käytetään kahdella kädellä.
 189. Kirveeniskussa kädet ovat aivan erikoisesti taittuneena, ja muutenkin animaatio on aivan liian vikkelä ja terävä.
 190. Animaatio on tosi hyvä, mutta (johtunee ukon mallista) olkapää- ja kainaloalue menee aina niin ohueksi, kun käsi kääntyy eteenpäin: se taittuu siitä erikoisesti läpi.
+191. Olkapäät menevät edelleen tosi ohuiksi, ja niissä on edelleen kolo. Kirveeniskun liikerata on muuten ok, mutta kädet taipuvat luonnottomiin asentoihin ja ranteet menevät jotenkin kieroon.

@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.49.4] — 2026-12-16
+### Korjattu
+- Olkapään kolo: ukon mallissa olkavarren ja hartian välinen iho oli sidottu luihin jyrkällä saumalla, joten käden noustessa sauma painui kuopalle. Ihon luupainot tasoitetaan latauksessa olkanivelen ympäriltä, ja hartia pysyy pyöreänä.
+- Ranteet eivät enää käänny kieroon kirveeniskussa: kämmenen kierto jaetaan kyynärvarrelle, ja ranteeseen jää enintään noin 55° taivutus (ennen jopa 150°).
+- Iskussa ja osumassa kyynärpäät osoittavat alas lantiota kohti eivätkä ylös tai sivuille, ja olkapäät kohoavat ja työntyvät eteen enemmän.
+- Alaslyönnissä oikea olkavarsi saattoi pyörähtää yhdessä kuvassa noin 150°. Nyt suurin muutos on 35°/kuva.
+
 ## [0.49.3] — 2026-12-16
 ### Korjattu
 - Olkapää ja kainalo eivät enää ohene eivätkä taitu, kun käsi kääntyy eteen tai ylös (kirveenisku, nyrkkeily, suoja):

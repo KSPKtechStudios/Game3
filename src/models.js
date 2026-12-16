@@ -50,6 +50,65 @@ import pelaajaGlb from '../assets/models/pelaaja.glb';
 import pelaajaRpGlb from '../assets/models/pelaaja_rp.glb';
 
 // Blenderissä tehdyt puumallit (tools/blender/make_trees.py -> assets/models/*.glb), upotettu pakettiin
+// Olkapäiden skinnauspainojen tasoitus. Fotoskannatun hahmon olkapään iho vaihtuu vartalon luilta olkavarren luulle
+// hyvin kapealla vyöhykkeellä. Kun käsi nousee pään yli tai kääntyy eteen, lineaarinen skinnaus painaa tämän vyöhykkeen
+// kasaan, ja olkapäähän tulee kulmikas kolo. Painot tasoitetaan latauksessa olkanivelen ympärillä (säde 0,7 x olkavarren
+// pituus, vaikutus heikkenee reunaa kohti) naapuriverteksien keskiarvolla, jolloin iho venyy laajemmalta alueelta.
+// Saumojen kahdennetut verteksit yhdistetään paikan perusteella, ettei saumaan jää railoa.
+function smoothShoulderWeights(mesh) {
+  const geo = mesh.geometry, P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, idx = geo.index;
+  const bones = mesh.skeleton.bones, bi = (n) => bones.findIndex((b) => b.name.endsWith(n));
+  // nivelen paikka painoista: siirtymävyöhykkeen (olkavarren paino 0,2-0,8) verteksien keskipiste, mallin omissa
+  // koordinaateissa (luiden paikat ovat GLB:ssä eri mittakaavassa kuin verteksit)
+  const joints = [];
+  for (const sd of ['l', 'r']) {
+    const ua = bi('_upperarm_' + sd), body = [bi('_shoulder_' + sd), bi('_spine_03'), bi('_spine_02')];
+    if (ua < 0) continue;
+    const c = new THREE.Vector3(), v = new THREE.Vector3(); let n = 0;
+    for (let i = 0; i < P.count; i++) {
+      let w = 0, wb = 0;
+      for (let k = 0; k < 4; k++) { const b = SI.getComponent(i, k), x = SW.getComponent(i, k); if (b === ua) w += x; else if (body.includes(b)) wb += x; }
+      if (w > 0.01 && wb > 0.01) { c.add(v.fromBufferAttribute(P, i)); n++; }
+    }
+    if (n > 3) joints.push({ a: c.multiplyScalar(1 / n), r: 0.2 });
+  }
+  if (!joints.length || !idx) return 0;
+  // verteksit ryhmiksi paikan mukaan (saumat)
+  const key = (i) => `${Math.round(P.getX(i) * 1e4)},${Math.round(P.getY(i) * 1e4)},${Math.round(P.getZ(i) * 1e4)}`;
+  const gid = new Int32Array(P.count), groups = [], kmap = new Map();
+  for (let i = 0; i < P.count; i++) { const k = key(i); let g = kmap.get(k); if (g == null) { g = groups.length; kmap.set(k, g); groups.push([]); } gid[i] = g; groups[g].push(i); }
+  // vaikutus ryhmälle: 0 nivelestä kaukana, 1 nivelen kohdalla
+  const v = new THREE.Vector3(), infl = new Float32Array(groups.length);
+  groups.forEach((g, n) => { v.fromBufferAttribute(P, g[0]); for (const j of joints) { const d = v.distanceTo(j.a); if (d < j.r) infl[n] = Math.max(infl[n], 1 - d / j.r); } });
+  const nb = groups.map(() => new Set());
+  for (let t = 0; t < idx.count; t += 3) {
+    const a = gid[idx.getX(t)], b = gid[idx.getX(t + 1)], c = gid[idx.getX(t + 2)];
+    if (!infl[a] && !infl[b] && !infl[c]) continue;
+    nb[a].add(b); nb[a].add(c); nb[b].add(a); nb[b].add(c); nb[c].add(a); nb[c].add(b);
+  }
+  let W = groups.map((g) => { const m = new Map(); for (let k = 0; k < 4; k++) { const w = SW.getComponent(g[0], k); if (w > 0) m.set(SI.getComponent(g[0], k), w); } return m; });
+  const act = []; infl.forEach((f, n) => { if (f > 0) act.push(n); });
+  for (let it = 0; it < 12; it++) {
+    const next = W.slice();
+    for (const n of act) {
+      const avg = new Map(); let cnt = 0;
+      for (const o of nb[n]) { cnt++; for (const [b, w] of W[o]) avg.set(b, (avg.get(b) || 0) + w); }
+      if (!cnt) continue;
+      const k = 0.7 * Math.min(1, infl[n] * 1.4), m = new Map();
+      for (const [b, w] of W[n]) m.set(b, w * (1 - k));
+      for (const [b, w] of avg) m.set(b, (m.get(b) || 0) + (w / cnt) * k);
+      next[n] = m;
+    }
+    W = next;
+  }
+  for (const n of act) {
+    const top = [...W[n]].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = top.reduce((a, x) => a + x[1], 0) || 1;
+    for (const i of groups[n]) for (let k = 0; k < 4; k++) { SI.setComponent(i, k, top[k] ? top[k][0] : 0); SW.setComponent(i, k, top[k] ? top[k][1] / sum : 0); }
+  }
+  SI.needsUpdate = SW.needsUpdate = true;
+  return act.length;
+}
+
 export const treeModels = {};
 const GLBS = {
   kuusi: [kuusiGlb, 'spruce'], aarnikuusi: [aarnikuusiGlb, 'spruce'], manty: [mantyGlb, 'pine'], honka: [hankaGlb, 'pine'],
@@ -172,6 +231,7 @@ export async function loadTreeModels() {
       // sileä varjostus (Valheimin tapaan). Phong ilman kiiltoa näyttää samalta kuin Lambert; märkänä kiilto nostetaan.
       o.material = new THREE.MeshPhongMaterial({ map, specular: 0x000000, shininess: 38 });
       mats.push(o.material);
+      if (o.isSkinnedMesh) smoothShoulderWeights(o);
     });
     // Animaation ensimmäinen ruutu on riggauksen T-asento (ei kävelyä): leikataan pois, muuten hahmo välähtää T-asennossa
     const full = g.animations[0];

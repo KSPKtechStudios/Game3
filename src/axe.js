@@ -234,8 +234,8 @@ const KEYS = [
   { c: [0.36, -0.3, 0.08], h: [0.55, 0.8, 0.1] },       // 0 valmius: kirves pystyssä edessä
   { c: [-0.02, 0.36, 0.17], h: [-0.72, -0.4, 0.22] },   // 1 oikean olan yli: kädet olan yläpuolella, terä selän takana
   { c: [0.2, 0.36, 0.1], h: [0.15, 0.98, 0.06] },       //   puolivälissä kirves pystyssä pään oikealla puolella
-  { c: [0.35, -0.26, 0.04], h: [0.86, -0.5, 0] },        // 2 osuma: kädet vyötärön edessä, terä eteen-alas
-  { c: [0.22, -0.41, 0.01], h: [0.5, -0.87, 0] },       // 2.3 puraisu: terä painuu hieman
+  { c: [0.4, -0.34, 0.0], h: [0.62, -0.78, 0] },        // 2 osuma: kädet vyötärön edessä, terä eteen-alas
+  { c: [0.33, -0.44, -0.02], h: [0.3, -0.95, 0] },       // 2.3 puraisu: terä painuu hieman
 ];
 function pose(p, F) {
   // p -> kahden avainasennon väli; nosto (0-1) kulkee kaarena kasvojen edestä, isku (1-2) pystykirveen kautta
@@ -271,12 +271,66 @@ function leftAxes(rp, hand) {
   return rp.lhAx;
 }
 
+// Käsivarsi kohti annettua käden asentoa (Rw maailmassa) kuten oikea käsi:
+// 1) Kyynärpää valitaan niin, että kyynärvarsi osoittaa käden suuntaan (ihannepiste = ranne - sormien suunta *
+//    kyynärvarren pituus). Muuten ranne joutuisi taittumaan, kun käden asento tulee kirveestä.
+// 2) Käden kierto kyynärvarren akselin ympäri (pronaatio) tehdään kyynärvarressa: 80 % kyynärvarren luuhun ja
+//    lisäksi 15 % sen kiertoluuhun. Ranteeseen jää vain taivutus ja pieni osa kierrosta.
+const WRIST_MAX = 0.95, POLE_RATE = 9; // rad/s
+let _swT = 0;
+const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _pc = new THREE.Vector3(), _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _ha = new THREE.Vector3();
+function placeArm(up, lo, hand, tw, wrist, Rw, fingers, rest, F, sd, dev, low) {
+  lo.getWorldPosition(_pa); hand.getWorldPosition(_pb);
+  const lb = _pa.distanceTo(_pb);
+  up.getWorldPosition(_pc);
+  // kyynärvarren suunta: rystysten suunta käännettynä varren suuntaan ranteen kyynärpoikkeaman verran (dev, rad):
+  // iskussa ranne kääntyy pikkusormen puolelle, jolloin varsi jatkaa käsien linjaa
+  _pa.copy(fingers).applyQuaternion(Rw).normalize().addScaledVector(_H, Math.tan(dev)).normalize();
+  const ideal = _pa.multiplyScalar(-lb).add(wrist);                      // ihanteellinen kyynärpää
+  const pole = ideal.sub(_pc).normalize().addScaledVector(F.U, -0.12).addScaledVector(F.side, 0.05 * sd).normalize();
+  // iskussa ja osumassa kyynärpäät osoittavat alas ja hieman taakse ja ulos (kohti lantiota)
+  if (low > 0) pole.multiplyScalar(1 - low).addScaledVector(_pb.copy(F.U).multiplyScalar(-0.85).addScaledVector(F.FB, -0.3).addScaledVector(F.side, 0.35 * sd).normalize(), low);
+  pole.normalize();
+  // kyynärpään suunnan kääntymisnopeus rajataan: kun käsi lähes suoristuu alaslyönnissä, suunta voi muuten kääntyä
+  // yhdessä kuvassa ja koko olkavarsi pyörähtää (mitattu 154°/kuva)
+  const st = up.userData.swPole, dt = _swT - (st ? st.t : -1);
+  if (st && dt > 0 && dt < 0.1) {
+    const ang = st.p.angleTo(pole), mx = POLE_RATE * dt;
+    if (ang > mx) {
+      _ha.crossVectors(st.p, pole); if (_ha.lengthSq() < 1e-8) _ha.copy(F.U);
+      pole.copy(st.p).applyAxisAngle(_ha.normalize(), mx);
+    }
+  }
+  if (st) { st.p.copy(pole); st.t = _swT; } else up.userData.swPole = { p: pole.clone(), t: _swT };
+  armIK(up, lo, hand, wrist, pole);
+  // käden haluttu paikallinen asento ja sen kierto kyynärvarren akselin ympäri lepoasentoon nähden
+  lo.getWorldQuaternion(_hq);
+  const L = _hq2.copy(_hq).invert().multiply(Rw);
+  const D = _hq.copy(L).multiply(_hq2.copy(rest).invert());
+  _ha.copy(hand.position).normalize();
+  if (D.w < 0) { D.x = -D.x; D.y = -D.y; D.z = -D.z; D.w = -D.w; }
+  const th = 2 * Math.atan2(D.x * _ha.x + D.y * _ha.y + D.z * _ha.z, D.w);
+  lo.quaternion.multiply(_hq.setFromAxisAngle(_ha, 0.8 * th));
+  lo.updateMatrixWorld(true);
+  if (tw) { tw.quaternion.premultiply(_hq.setFromAxisAngle(_ha, 0.15 * th)); tw.updateMatrixWorld(true); }
+  lo.getWorldQuaternion(_hq);
+  hand.quaternion.copy(_hq.invert().multiply(Rw));
+  // ranteen raja: taivutus (ja jäljelle jäänyt kierto) lepoasentoon nähden enintään WRIST_MAX; yli menevä osa jää
+  // kirveen asennosta pois (kirves kääntyy kädessä luonnollisemmaksi, ranne ei väänny mahdottomaksi)
+  const R0 = _hq2.setFromAxisAngle(_ha, 0.2 * th).multiply(rest);
+  const ang = hand.quaternion.angleTo(R0);
+  if (ang > WRIST_MAX) hand.quaternion.copy(R0.clone().slerp(hand.quaternion, WRIST_MAX / ang));
+  hand.updateMatrixWorld(true);
+}
+
 export function swingArms(rp, facing, t, hand, handL) {
   const P = swingPhase(t);
   if (P.w < 0.005) return;
+  _swT = t;
   const B = rp.runBones, up = B[8], lo = B[9], upL = B[6], loL = B[7];
   if (!up || !lo || !hand) return;
-  const save = [up, lo, hand, upL, loL, handL].map((b) => b && b.quaternion.clone());
+  const tws = rp.laTw || [];
+  const save = [up, lo, hand, upL, loL, handL, tws[0], tws[1]].map((b) => b && b.quaternion.clone());
   for (const i of [6, 7, 8, 9]) if (B[i]) B[i].quaternion.copy(rp.runBase[i]);
   B[8].parent.updateMatrixWorld(true); B[6].parent.updateMatrixWorld(true);
   let F = bodyFrame(rp, facing);
@@ -289,6 +343,7 @@ export function swingArms(rp, facing, t, hand, handL) {
   F = bodyFrame(rp, facing);
   pose(P.p, F);
   const sc = new THREE.Vector3(); hand.getWorldScale(sc);
+  if (!rp.laTw) { const f = (n) => { let r = null; rp.model.traverse((o) => { if (!r && o.isBone && o.name.endsWith(n)) r = o; }); return r; }; rp.laTw = [f('_lowerarm_twist_l'), f('_lowerarm_twist_r')]; }
   // oikea käsi: kirves on käden lapsi, joten käden asento = kirveen asento (terä Eg, varsi H)
   _m1.makeBasis(_Eg, _H, _v.crossVectors(_Eg, _H));
   _m2.makeBasis(XL, HL, _v2.crossVectors(XL, HL));
@@ -296,11 +351,9 @@ export function swingArms(rp, facing, t, hand, handL) {
   // ote: oikea 6 cm keskikohdan yläpuolella, vasen 6 cm alapuolella; ranne = ote - nyrkin keskipiste
   _G.copy(_C).addScaledVector(_H, 0.06);
   const wr = _G.clone().sub(_v.copy(GRIP).multiplyScalar(sc.x).applyQuaternion(_q));
-  // Kyynärpää: vasaraotteessa peukalon puoli osoittaa terää kohti, joten kyynärpää on varren vastakkaisella puolella
-  // (-H) ja alhaalla. Näin ranne ei joudu vääntymään, kun käden asento tulee kirveestä.
-  armIK(up, lo, hand, wr, _A.copy(_H).multiplyScalar(-0.7).addScaledVector(F.side, 0.35).addScaledVector(F.U, -0.4));
-  hand.parent.getWorldQuaternion(_pq);
-  hand.quaternion.copy(_pq.invert().multiply(_q));
+  const dev = P.p < 1.2 ? 0.25 : P.p < 2 ? 0.25 + 0.55 * ss((P.p - 1.2) / 0.8) : 0.8 + 0.1 * Math.min(1, P.p - 2);
+  const low = P.p < 1.45 ? 0 : P.p < 1.85 ? ss((P.p - 1.45) / 0.4) : 1;
+  placeArm(up, lo, hand, rp.laTw[1], wr, _q, XL, save[2], F, 1, dev, low);
   // vasen käsi: sormet kiertävät vartta samaan suuntaan kuin oikealla, etusormi terää kohti, kämmen vastakkain
   const ax = handL && leftAxes(rp, handL);
   if (upL && loL && ax) {
@@ -311,10 +364,8 @@ export function swingArms(rp, facing, t, hand, handL) {
     const sl = new THREE.Vector3(); handL.getWorldScale(sl);
     _G.copy(_C).addScaledVector(_H, -0.06);
     const wl = _G.clone().sub(ax.grip.clone().multiplyScalar(sl.x).applyQuaternion(_ql));
-    armIK(upL, loL, handL, wl, _A.copy(_H).multiplyScalar(-0.7).addScaledVector(F.side, -0.35).addScaledVector(F.U, -0.4));
-    handL.parent.getWorldQuaternion(_pq);
-    handL.quaternion.copy(_pq.invert().multiply(_ql));
+    placeArm(upL, loL, handL, rp.laTw[0], wl, _ql, ax.f, save[5], F, -1, dev, low);
   }
   // sekoitus animaatioon
-  [up, lo, hand, upL, loL, handL].forEach((b, i) => { if (!b) return; const r = b.quaternion.clone(); b.quaternion.copy(save[i]).slerp(r, P.w); b.updateMatrixWorld(true); });
+  [up, lo, hand, upL, loL, handL, tws[0], tws[1]].forEach((b, i) => { if (!b) return; const r = b.quaternion.clone(); b.quaternion.copy(save[i]).slerp(r, P.w); b.updateMatrixWorld(true); });
 }
