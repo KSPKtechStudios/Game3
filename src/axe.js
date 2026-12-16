@@ -14,7 +14,7 @@
 // takajalalla), ylhäällä on hetken jännittynyt pito, ja sitten isku kiihtyy pään yli alas eteen. Vartalo nojaa
 // iskuun, polvet notkahtavat ja terä puree kohteeseen: liike pysähtyy raskaasti ennen palautusta.
 import * as THREE from 'three';
-import { armIK, bodyFrame, rotW } from './fight.js';
+import { armIK, bodyFrame, clavicle, rotW } from './fight.js';
 import { canvasTex } from './textures.js';
 
 export const SWING_T = 1.5;     // koko heilautus (s): raskas kirves
@@ -279,7 +279,14 @@ export function swingArms(rp, facing, t, hand, handL) {
   const save = [up, lo, hand, upL, loL, handL].map((b) => b && b.quaternion.clone());
   for (const i of [6, 7, 8, 9]) if (B[i]) B[i].quaternion.copy(rp.runBase[i]);
   B[8].parent.updateMatrixWorld(true); B[6].parent.updateMatrixWorld(true);
-  const F = bodyFrame(rp, facing);
+  let F = bodyFrame(rp, facing);
+  pose(P.p, F);
+  // olkapäät seuraavat käsiä: kohoavat kun kädet ovat pään korkeudella, työntyvät eteen kun kädet ovat edessä
+  const hu = _v.subVectors(_C, F.M).dot(F.U), hf = _v.dot(F.FB);
+  const lift = P.w * Math.min(1, Math.max(0, (hu + 0.1) / 0.45)), fwd = P.w * Math.min(1, Math.max(0, hf / 0.4));
+  clavicle(rp, 1, F, lift, fwd); clavicle(rp, 0, F, lift * 0.8, fwd);
+  B[8].parent.updateMatrixWorld(true); B[6].parent.updateMatrixWorld(true);
+  F = bodyFrame(rp, facing);
   pose(P.p, F);
   const sc = new THREE.Vector3(); hand.getWorldScale(sc);
   // oikea käsi: kirves on käden lapsi, joten käden asento = kirveen asento (terä Eg, varsi H)

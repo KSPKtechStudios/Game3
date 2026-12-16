@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.49.3] — 2026-12-16
+### Korjattu
+- Olkapää ja kainalo eivät enää ohene eivätkä taitu, kun käsi kääntyy eteen tai ylös (kirveenisku, nyrkkeily, suoja):
+  - Olkavarren kierrosta noin puolet siirretään olkavarren kiertoluulle ja kyynärvarrelle, joten olkapään iho ei kierry kuin karkkipaperi. Käden asento ei muutu.
+  - Kirveeniskussa olkapäät kohoavat käsien noustessa pään korkeudelle ja työntyvät eteen, kun kädet ovat edessä.
+
 ## [0.49.2] — 2026-12-15
 ### Muutettu
 - Kirveenisku on hitaampi ja pehmeämpi: koko liike kestää 1,5 s (ennen 1,1 s), nosto 0,6 s ja osuma tulee 0,92 s kohdalla. Isku kiihtyy, mutta osumassa ei ole äkkipysähdystä: terä hidastuu tasaisesti, kun se painuu kohteeseen.

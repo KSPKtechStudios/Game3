@@ -84,6 +84,49 @@ const _S = new THREE.Vector3(), _E = new THREE.Vector3(), _W = new THREE.Vector3
 const _n = new THREE.Vector3(), _h = new THREE.Vector3(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3();
 const _rq = new THREE.Quaternion(), _pw = new THREE.Quaternion(), _pwi = new THREE.Quaternion(), _wq = new THREE.Quaternion();
 const HINGE = new THREE.Vector3(0, 0, -1);
+// Olkavarren kierron jako: IK kiertää olkavartta oman akselinsa (paikallinen X) ympäri, ja koko kierto
+// kohdistui olkapään juuren ihoon (kiertoluu on vasta olkavarren puolivälissä), jolloin olkapää ja kainalo
+// kiertyivät ohueksi kuin karkkipaperi. Osa kierrosta (k) siirretään pois olkavarresta ja annetaan takaisin
+// lapsiluille (kiertoluu ja kyynärvarsi): kyynärvarren ja käden asento maailmassa ei muutu, mutta olkapään juuri
+// kiertyy vain osan. Kierto mitataan perusasennosta (runBase).
+const _tq = new THREE.Quaternion(), _tc = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0);
+export function twistSplit(rp, w, k = 0.55) {
+  if (w < 0.01) return;
+  if (!rp.uaTw) { const f = (n) => { let b = null; rp.model.traverse((o) => { if (!b && o.isBone && o.name.endsWith(n)) b = o; }); return b; }; rp.uaTw = [f('_upperarm_twist_l'), f('_upperarm_twist_r')]; }
+  for (const h of [0, 1]) {
+    const up = rp.runBones[h ? 8 : 6], lo = rp.runBones[h ? 9 : 7], tw = rp.uaTw[h], base = rp.runBase[h ? 8 : 6];
+    if (!up || !lo || !base) continue;
+    _tq.copy(base).invert().multiply(up.quaternion);
+    if (_tq.w < 0) { _tq.x = -_tq.x; _tq.y = -_tq.y; _tq.z = -_tq.z; _tq.w = -_tq.w; }
+    const a = -k * w * 2 * Math.atan2(_tq.x, _tq.w);
+    up.quaternion.multiply(_tc.setFromAxisAngle(_X, a));
+    _tc.setFromAxisAngle(_X, -a);
+    lo.quaternion.premultiply(_tc);
+    if (tw) tw.quaternion.premultiply(_tc);
+    up.updateMatrixWorld(true);
+  }
+}
+
+// Solisluu mukaan: kun käsi nousee pään korkeudelle, olkapää kohoaa, ja kun käsi ojentuu eteen, olkapää työntyy eteen.
+// Ilman tätä hartian iho venyi ja painui kasaan. Kiertosuunnat mitataan kerran (kumpi vie olkavarren ylös / eteen).
+// Kutsutaan ennen käden IK:ta, joten IK huomioi uuden olkapään paikan.
+export function clavicle(rp, h, F, lift, fwd) {
+  const sh = h ? rp.shR : rp.shL, up = rp.runBones[h ? 8 : 6];
+  if (!sh || !up || (lift < 0.01 && fwd < 0.01)) return;
+  rp.clavSign = rp.clavSign || [];
+  if (!rp.clavSign[h]) {
+    const q = sh.quaternion.clone(), a = up.getWorldPosition(new THREE.Vector3());
+    rotW(sh, _tq.setFromAxisAngle(F.FB, 0.2)); const b = up.getWorldPosition(new THREE.Vector3()).sub(a);
+    sh.quaternion.copy(q); sh.updateMatrixWorld(true);
+    rotW(sh, _tq.setFromAxisAngle(F.U, 0.2)); const c = up.getWorldPosition(new THREE.Vector3()).sub(a);
+    sh.quaternion.copy(q); sh.updateMatrixWorld(true);
+    rp.clavSign[h] = [b.dot(F.U) >= 0 ? 1 : -1, c.dot(F.FB) >= 0 ? 1 : -1];
+  }
+  const [se, sp] = rp.clavSign[h];
+  if (lift > 0.01) rotW(sh, _tq.setFromAxisAngle(F.FB, se * 0.34 * lift));
+  if (fwd > 0.01) rotW(sh, _tq.setFromAxisAngle(F.U, sp * 0.2 * fwd));
+}
+
 export function rotW(bone, q) {
   bone.parent.getWorldQuaternion(_pw); _pwi.copy(_pw).invert();
   bone.quaternion.premultiply(_pwi.multiply(q).multiply(_pw));

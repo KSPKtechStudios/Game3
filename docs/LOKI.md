@@ -2187,3 +2187,8 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Ajoitus 1,5 s: nosto 0,6 s, pito 0,72 asti, isku 0,2 s (`0,35 x² + 0,65 smoothstep`), osuma 0,92, puraisu 0,25 s neliöllisellä hidastuksella.
   - Mitattu 1/60 s askelin: suurin kyynärvarren muutos 25°/kuva (ennen 55°).
   - Kyynärpää ei enää lukitu suoraksi: osuma 52° ja puraisu 52 -> 28° (ennen 7°). Osuman ja puraisun avainasennot tuotiin hartioista 0,44-0,47 m päähän.
+- v0.49.3 olkapää:
+  - Rigissä `upperarm_twist` on olkavarren puolivälissä (14 yks.), joten olkapään juuren verteksit seuraavat suoraan `upperarm`-luuta. Kun `armIK` kiertää olkavartta sen akselin (paikallinen X) ympäri, koko kierto osui olkapään juureen.
+  - `twistSplit` (fight.js) mittaa kierron `runBase`sta swing-twist-hajotelmalla. 55 % kierrosta poistetaan olkavarresta ja lisätään lapsiluille (kyynärvarsi ja kiertoluu) esikertolaskuna saman akselin ympäri. Lapset ovat X-akselilla, joten niiden paikka ja maailma-asento eivät muutu.
+  - Kiertoluut ja solisluut ovat kävelyklipin raidoilla, joten mixer palauttaa ne joka kuva eikä korjaus kasaannu.
+  - `clavicle` (fight.js): nosto 0,34 rad eteenpäin-akselin ympäri ja työntö 0,2 rad pystyakselin ympäri. Etumerkit mitataan kerran siitä, kumpi kierto vie olkavarren ylös ja eteen. Kutsutaan heilautuksessa ennen IK:ta: nosto kahvan keskikohdan korkeudesta, työntö sen etäisyydestä eteen.
