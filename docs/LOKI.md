@@ -2321,3 +2321,24 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Jälkeen: kyynärpään kierto −38…+11°.
 - Lyönti: `PUNCH_RATE = 0,85` (`P.t += dt · 0,85`, ja `fightT` jaetaan sillä).
 
+## v0.58.0 — vino puunhakkuuisku ja sileät 3D-kuvakkeet
+- Kirveenisku (`axe.js`):
+  - Syy pään läpi meneviin käsiin: nostoasennon `c` oli (−0,02; 0,36; 0,17), eli suoraan pään yläpuolella, ja noston kaari kulki kasvojen edestä.
+  - Uudet avainasennot (`c` ja `h` [eteen, ylös, oikealle]):
+    - valmius (0,3; −0,26; 0,06) / (0,45; 0,85; 0,25);
+    - nosto (0,14; 0,05; 0,27) / (−0,55; 0,55; 0,62);
+    - puoliväli (0,3; −0,05; 0,23) / (0,05; 0,35; 0,94);
+    - osuma (0,42; −0,38; −0,02) / (0,85; 0; −0,52);
+    - puraisu (0,4; −0,44; −0,08) / (0,62; −0,12; −0,78).
+  - Terän suunta: iskutason normaali `N = h(nosto) × h(osuma)`, ja terä on `N × varsi`. Tämä korvaa sivuakseliin perustuvan terän ja sen etumerkin käännön.
+  - `swingPhase`:
+    - nosto: lean −0,06 ja coil 0,45;
+    - isku: lean −0,09 → 0,24 ja coil 0,49 → −0,3;
+    - puraisu: coil −0,35.
+  - `WRIST_MAX` 0,6 → 0,75.
+  - Mitattu kirveen varsi osumassa (eteen, ylös, oikealle): ennen (0,5; 0,84; 0,21) eli ylös kasvoja kohti, jälkeen (0,87; 0,45; −0,21).
+  - Kädet ovat osumassa 0,45 m pään alapuolella (ennen 0,3 m).
+- Kuvakkeet:
+  - `itemicons.js` renderöi koolla `min(512, 3n)` (`antialias`, `premultipliedAlpha: false`) ja pienentää puolittaen `imageSmoothingQuality = 'high'`. Puolikas tarkkuus, lähin naapuri -suurennus, alfan kynnystys ja musta ääriviiva on poistettu.
+  - `invui.iconCv` käyttää `devicePixelRatio`-arvoa (enintään 3).
+  - CSS `#inv canvas.ic` on `image-rendering: auto`.

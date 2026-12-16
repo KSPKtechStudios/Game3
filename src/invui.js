@@ -363,10 +363,10 @@ export class InvUI {
     if (maxWu) el.style.width = this.px(maxWu);
   }
 
-  // kuvakkeet pikselitaiteena: yksi kuvakkeen pikseli = yksi CSS-pikseli
+  // kuvakkeet näytön todellisella tarkkuudella (3D-renderöinti pysyy terävänä myös tarkoilla näytöillä)
   iconCv(cv, u, x, y) {
-    const n = Math.max(8, Math.round(u * this.sc));
-    cv.width = cv.height = n; cv._k = undefined;
+    const n = Math.max(8, Math.round(u * this.sc)), dpr = Math.min(3, devicePixelRatio || 1);
+    cv.width = cv.height = Math.round(n * dpr); cv._k = undefined;
     Object.assign(cv.style, { width: n + 'px', height: n + 'px' });
     if (x != null) Object.assign(cv.style, { left: this.px(x), top: this.px(y) });
   }

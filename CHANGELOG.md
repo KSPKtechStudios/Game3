@@ -2,6 +2,18 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.58.0] — 2026-12-16
+### Muutettu
+- Kirveenisku on suunniteltu kokonaan uudelleen vinoksi puunhakkuuiskuksi:
+  - Kirves nousee oikean olan taakse pään sivulle, ei enää pään yli. Kädet pysyvät koko liikkeen ajan pään edessä tai sivulla ja hartioiden alapuolella, joten ne eivät enää kulje pään läpi.
+  - Isku tulee ylhäältä oikealta vinosti alas eteen ja vasemmalle rungon korkeudelle. Osumassa kädet ovat edessä vyötärön korkeudella, ja varsi osoittaa eteen.
+  - Vartalo kiertyy nostossa oikealle ja iskussa vasemmalle, ja terä on koko ajan iskun suuntaan, eikä se voi kääntyä toisin päin kesken liikkeen.
+  - Ranteella on hieman enemmän liikkumavaraa (noin 43°), jotta varsi pysyy iskussa linjassa käsivarsien kanssa eikä käänny ylös kasvoja kohti.
+- Repun ja pikavalikon esinekuvakkeet ovat nyt sileitä 3D-renderöintejä esineiden omista malleista:
+  - Malli renderöidään reunanpehmennyksellä kolminkertaisella tarkkuudella ja pienennetään laadukkaasti.
+  - Kuvake piirretään näytön todellisella pikselitiheydellä.
+  - Pikselöinti ja musta ääriviiva on poistettu.
+
 ## [0.57.0] — 2026-12-16
 ### Muutettu
 - Kartta:
