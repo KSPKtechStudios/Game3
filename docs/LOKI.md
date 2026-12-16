@@ -2268,3 +2268,11 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - kupolipää viivoituksella ja kaksi silmää kulmakarvoineen;
   - neljä S-kaarista lonkeroa, joiden kärjessä on kiertyvä spiraali ja varressa imukuppipisteet.
   - Syvä vesi: tursas yli 0,93, käärme yli 0,88, valas yli 0,82, laiva yli 0,74.
+
+## v0.54.1 — pelaajan neula kartalla
+- Pikselisprite `this.arrow` korvattu vektorineulalla `draw()`-funktiossa:
+  - mitat `L = 19·S`, `T = 8·S`, `Wd = 6,5·S`, kun `S = 1 + min(0,5; zoom · 0,25)`;
+  - puolikkaat `#a3321c` ja `#d98a5c`, ääriviiva `#2a170a`;
+  - keskellä pronssiniitti `#c8944e`.
+- Näkökeila: radiaaligradientti ±0,42 rad, 46·S, alfa 0,22.
+- Sykäys: 1,6 s jakso, säde 9 → 25·S.

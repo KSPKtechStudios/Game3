@@ -569,14 +569,27 @@ export class GameMap {
       drawMark(g, m.type, m.color, p.x, p.y, P + (m === hov ? 1 : 0));
       if (m.name && z > 0.1) this.label(g, m.name, p.x, p.y + 6.5 * P + 10, '#2a1e12');
     }
-    // pelaaja: pikselinuoli katseen suuntaan
-    const pl = this.g.player, pp = this.toScreen(pl.pos.x, pl.pos.z);
-    if (!this.arrow) this.arrow = sprite(['....k....', '...kxk...', '...kxk...', '..kxxxk..', '..kxwxk..', '.kxxwxxk.', '.kxxxxxk.', 'kxxkkkxxk', 'kkk...kkk'], (ch) => (ch === 'k' ? '#1c0e06' : ch === 'w' ? '#f0a070' : '#c0321e'));
-    g.imageSmoothingEnabled = false;
-    g.save(); g.translate(Math.round(pp.x), Math.round(pp.y)); g.rotate(-pl.facing + Math.PI);
-    const A = this.arrow, as = P + 1;
-    g.drawImage(A, -A.width * as / 2, -A.height * as / 2, A.width * as, A.height * as); g.restore();
-    g.imageSmoothingEnabled = true;
+    // pelaaja: kaiverrettu kompassineula kuten tuuliruusun sakara. Edessä hento näkökeila, keskellä pronssirengas
+    // ja ympärillä hitaasti laajeneva sykäys, joten oman paikan löytää heti mutta merkki pysyy kartan tyylissä.
+    const pl = this.g.player, pp = this.toScreen(pl.pos.x, pl.pos.z), S = 1 + Math.min(0.5, z * 0.25);
+    g.save(); g.translate(pp.x, pp.y);
+    const ph = (performance.now() / 1600) % 1;
+    g.strokeStyle = `rgba(120, 36, 18, ${0.45 * (1 - ph)})`; g.lineWidth = 1.4;
+    g.beginPath(); g.arc(0, 0, (9 + ph * 16) * S, 0, Math.PI * 2); g.stroke();
+    g.rotate(-pl.facing + Math.PI);
+    const cone = g.createRadialGradient(0, 0, 4 * S, 0, 0, 46 * S);
+    cone.addColorStop(0, 'rgba(120, 40, 20, 0.22)'); cone.addColorStop(1, 'rgba(120, 40, 20, 0)');
+    g.fillStyle = cone; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 46 * S, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42); g.closePath(); g.fill();
+    const L = 19 * S, T = 8 * S, Wd = 6.5 * S;   // kärki, häntä, puolileveys
+    g.lineJoin = 'round';
+    g.shadowColor = 'rgba(30, 16, 6, 0.45)'; g.shadowBlur = 3; g.shadowOffsetY = 1;
+    g.fillStyle = '#a3321c'; g.beginPath(); g.moveTo(0, -L); g.lineTo(-Wd, 0); g.lineTo(0, T); g.closePath(); g.fill();
+    g.shadowColor = 'transparent';
+    g.fillStyle = '#d98a5c'; g.beginPath(); g.moveTo(0, -L); g.lineTo(Wd, 0); g.lineTo(0, T); g.closePath(); g.fill();
+    g.strokeStyle = '#2a170a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, -L); g.lineTo(-Wd, 0); g.lineTo(0, T); g.lineTo(Wd, 0); g.closePath(); g.moveTo(0, -L); g.lineTo(0, T); g.stroke();
+    g.fillStyle = '#c8944e'; g.beginPath(); g.arc(0, 0, 3 * S, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#2a170a'; g.lineWidth = 1; g.stroke();
+    g.restore();
     // reunojen vanhentuma, tuuliruusu, kehys
     const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.78);
     vg.addColorStop(0, 'rgba(90, 58, 24, 0)'); vg.addColorStop(1, 'rgba(90, 58, 24, 0.38)');

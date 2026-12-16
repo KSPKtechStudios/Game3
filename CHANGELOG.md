@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.54.1] — 2026-12-16
+### Muutettu
+- Pelaajan merkki kartalla on nyt kaiverretun kompassineulan näköinen, kuten tuuliruusun sakara: toinen puoli tumman punamullan värinen, toinen vaaleampi, ja keskellä pronssinen niitti. Edessä on hento näkökeila katseen suuntaan, ja ympärillä laajenee hidas sykäys, josta oman paikan löytää helposti. Neula kasvaa hieman lähelle zoomattaessa.
+
 ## [0.54.0] — 2026-12-16
 ### Muutettu
 - Kartta on nyt samaa tyyliä kuin reppu ja valikko. Taustalla on himmennetty maailma, karttalehti on pronssikehyksessä kulmakoristein, ylhäällä on otsikko, hannunvaakunaviiva ja pronssinen sulkemisnappi, ja merkkiluettelolla on oma tumma paneelinsa. Napit, luettelo ja merkin muokkaus ovat tummaa savua ja pronssia, kirjasimina Cinzel ja EB Garamond.
