@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.52.0] — 2026-12-16
+### Muutettu
+- Kartta uusittu:
+  - Tarkkuus kaksinkertaistui (6 m solut, ennen 12 m). Maasto on nyt pikselitaidetta: biomikohtaiset paletit, rasteroitu rinnevarjostus, puupilkut metsissä, veden syvyysvyöhykkeet ja aallonharjat, musteinen rantaviiva ja korkeuskäyrät. Jo tutkittu alue siirtyy uuteen karttaan.
+  - Tutkimaton alue on pergamenttia, jolle on piirretty muinaisten karttojen tapaan koristeita. Ne vastaavat sitä, mitä kohdassa oikeasti on: merellä aaltoja ja välillä tursas, havu- ja aarnimetsissä kuusia, lehdoissa koivuja, tuntureilla (lumihuippuisia) vuoria, soilla ruokoja ja niityillä heinätupsuja. Löytämättömän seidan lähellä on riimukivi. Koriste katoaa, kun alue tutkitaan.
+  - Uusi ulkoasu: puukehys pronssinastoineen, otsikkonauha, kompassiruusu, pikselimittakaava, osoittimen koordinaatit ja tyylitellyt painikkeet. Löydetyt seidat näkyvät kartalla riimukivinä nimineen.
+  - Karttamerkit: 10 pikselikuvaa (koti, risti, pallo, kolmio, tähti, lippu, vaara, puu, nuotio, luola), 10 valmista väriä ja oma värivalitsin. Merkkiluettelo etäisyyksineen sivussa: napsautus keskittää kartan merkkiin. Uusi merkki muistaa edellisen muodon ja värin.
+
 ## [0.51.0] — 2026-12-16
 ### Muutettu
 - Hirven ja peuran havaitseminen:

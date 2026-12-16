@@ -2225,3 +2225,11 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
     - peura: myötätuulessa pako alkaa jo 49 m päästä;
     - peura ei reagoi paikallaan seisovaan pelaajaan 20 m päässä;
     - tiheikössä 8 pakoa, yksi jumi, joka purkautui.
+- v0.52.0 kartta:
+  - N = 2000 (6 m). Sumu tallennetaan avaimelle `saraja-kartta2-<siemen>`. Vanha `saraja-kartta-` (12 m) puretaan 2 × 2 soluiksi.
+  - Ladatut solut piirretään jonosta noin 3 ms kuvaa kohden, lähimmät ensin.
+  - `paintCell`: sävy 0/1/2 rinteestä + Bayer 4×4. Vesi kolmena syvyysvyöhykkeenä (> 6, > 2,5, < 2,5 m). Muste: ranta 0,75, korkeuskäyrä 8 m välein 0,22.
+  - Koristeruudukko 100 × 2^k m niin, että väli ruudulla on vähintään 90 px. Paikka ja koriste tulevat hajautuksesta (pysyvät paikallaan), ja koriste valitaan korkeudesta ja biomista. Välimuisti `deco`, enintään 6000 ruutua.
+  - Riimukiven paikka on seidan paikka ± 60 m.
+  - Kehys ja kompassi piirretään taidepikseleinä (P = min(W, H) / 320) ja suurennetaan lähimmän naapurin menetelmällä.
+  - Merkkien vanhat tyypit muunnetaan: `ympyra` -> `pallo` ja `talo` -> `koti`.

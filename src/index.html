@@ -218,24 +218,43 @@
   #inv .ghost { position:fixed; left:-999px; top:0; pointer-events:none; display:none; transform:scale(1.04); opacity:.92; z-index:31; }
   #inv .ghost.on { display:block; }
   /* Kartta */
-  #map { position:fixed; inset:0; z-index:30; touch-action:none; user-select:none; background:#3a2a1a; }
+  #map { position:fixed; inset:0; z-index:30; touch-action:none; user-select:none; background:#2a1a0e; }
   #map.hidden { display:none; }
-  #map .mc { position:absolute; inset:0; cursor:grab; } #map .mc:active { cursor:grabbing; }
-  #map .mtitle { position:absolute; left:50%; top:14px; transform:translateX(-50%); font:700 22px 'Cinzel', Georgia, serif; letter-spacing:.12em; color:#2a1e12; text-shadow:0 1px 0 rgba(240,224,190,.6); pointer-events:none; }
-  #map .mbtns { position:absolute; right:16px; top:14px; display:flex; flex-direction:column; gap:6px; }
-  #map .mbtns button, #map .macts button { font:600 16px 'Cinzel', Georgia, serif; color:#f0dcb0; background:rgba(40,28,16,.85); border:1px solid #b8823e; min-width:38px; height:34px; cursor:pointer; }
-  #map .mbtns button:hover, #map .macts button:hover { background:rgba(70,48,26,.95); }
-  #map .mhint { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); font:italic 13px 'EB Garamond', Georgia, serif; color:#2a1e12; text-shadow:0 1px 0 rgba(240,224,190,.5); pointer-events:none; white-space:nowrap; }
-  #map .mpop { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(36,25,15,.95); border:1px solid #b8823e; box-shadow:0 6px 24px rgba(0,0,0,.6); padding:14px; display:flex; flex-direction:column; gap:10px; min-width:250px; }
+  #map .mc { position:absolute; inset:0; cursor:grab; image-rendering:pixelated; } #map .mc:active { cursor:grabbing; }
+  #map button { font-family:'Cinzel', Georgia, serif; }
+  #map .mbtns { position:absolute; right:26px; top:26px; display:flex; flex-direction:column; gap:4px; }
+  #map .mbtns button, #map .macts button { font-weight:700; font-size:17px; color:#f2dca8; background:linear-gradient(#6b4524,#4a2f18); border:2px solid #1c0e06; box-shadow:inset 0 2px 0 #8a5c30, inset 0 -2px 0 #2a1a0e, 0 2px 0 rgba(0,0,0,.4); min-width:38px; height:36px; cursor:pointer; text-shadow:0 1px 0 #1c0e06; }
+  #map .mbtns button:hover, #map .macts button:hover { background:linear-gradient(#8a5c30,#5a3a1e); color:#fff0c8; }
+  #map .mbtns button:active, #map .macts button:active { box-shadow:inset 0 2px 0 #2a1a0e; transform:translateY(1px); }
+  #map .mlist { position:absolute; right:74px; top:26px; width:230px; max-height:min(60vh,520px); display:flex; flex-direction:column; background:rgba(232,214,174,.94); border:2px solid #1c0e06; box-shadow:inset 0 0 0 2px #c8a050, inset 0 0 0 4px #6b4524, 0 4px 14px rgba(0,0,0,.45); padding:8px 6px; }
+  #map .mlist.hidden { display:none; }
+  #map .mlh { font:700 15px 'Cinzel', Georgia, serif; letter-spacing:.1em; color:#3b2a18; text-align:center; padding:2px 0 6px; border-bottom:1px solid rgba(59,42,24,.35); margin:0 6px 4px; }
+  #map .mli { overflow-y:auto; display:flex; flex-direction:column; }
+  #map .mlr { display:flex; align-items:center; gap:6px; padding:3px 6px; cursor:pointer; color:#2a1e12; font:15px 'EB Garamond', Georgia, serif; }
+  #map .mlr:hover { background:rgba(107,69,36,.18); }
+  #map .mlr canvas { width:26px; height:26px; image-rendering:pixelated; flex:none; }
+  #map .mlr .n { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #map .mlr .d { font:600 11px 'Cinzel', Georgia, serif; color:#6b5236; }
+  #map .mle { font:italic 13px 'EB Garamond', Georgia, serif; color:#6b5236; padding:6px; text-align:center; }
+  #map .mcoord { position:absolute; right:30px; bottom:26px; font:600 12px 'Cinzel', Georgia, serif; color:#3b2a18; text-shadow:0 1px 0 rgba(240,224,190,.7); pointer-events:none; }
+  #map .mhint { position:absolute; left:50%; bottom:24px; transform:translateX(-50%); font:italic 13px 'EB Garamond', Georgia, serif; color:#3b2a18; text-shadow:0 1px 0 rgba(240,224,190,.6); pointer-events:none; white-space:nowrap; }
+  #map .mpop { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:#e4d0a4; border:3px solid #1c0e06; box-shadow:inset 0 0 0 2px #c8a050, inset 0 0 0 5px #6b4524, 0 10px 30px rgba(0,0,0,.6); padding:16px 18px; display:flex; flex-direction:column; gap:10px; min-width:300px; }
   #map .mpop.hidden { display:none; }
-  #map .mname { font:16px 'EB Garamond', Georgia, serif; background:#e4d4b0; color:#2a1e12; border:1px solid #6a4a28; padding:6px 8px; }
-  #map .mtypes, #map .mcols, #map .macts { display:flex; gap:6px; justify-content:center; }
-  #map .mtypes button { width:34px; height:34px; background:#d8c49a; border:1px solid #6a4a28; cursor:pointer; padding:5px; }
-  #map .mtypes button.on { box-shadow:0 0 0 2px #f0d090; }
-  #map .mcols button { width:26px; height:26px; border:2px solid #1c140c; cursor:pointer; }
-  #map .mcols button.on { box-shadow:0 0 0 2px #f0d090; }
-  #map .macts button { font-size:13px; padding:0 10px; }
-  body.touch #map .mhint { font-size:11px; white-space:normal; width:90%; text-align:center; }
+  #map .mph { font:700 16px 'Cinzel', Georgia, serif; letter-spacing:.1em; color:#3b2a18; text-align:center; }
+  #map .mname { font:17px 'EB Garamond', Georgia, serif; background:#f2e6c8; color:#2a1e12; border:2px solid #6b4524; padding:6px 8px; outline:none; }
+  #map .mname:focus { border-color:#a8742a; }
+  #map .mtypes { display:grid; grid-template-columns:repeat(5, 40px); gap:5px; justify-content:center; }
+  #map .mcols, #map .macts { display:flex; gap:5px; justify-content:center; flex-wrap:wrap; }
+  #map .mtypes button { width:40px; height:40px; background:#d6c094; border:2px solid #6b4524; cursor:pointer; padding:4px; display:flex; align-items:center; justify-content:center; }
+  #map .mtypes button canvas { width:30px; height:30px; image-rendering:pixelated; }
+  #map .mtypes button:hover { background:#e8d6aa; }
+  #map .mtypes button.on { background:#f4e6c0; border-color:#1c0e06; box-shadow:0 0 0 2px #c8a050; }
+  #map .mcols button, #map .mcustom { width:24px; height:24px; border:2px solid #1c0e06; cursor:pointer; padding:0; }
+  #map .mcols button.on, #map .mcustom.on { box-shadow:0 0 0 2px #f4e6c0, 0 0 0 4px #1c0e06; }
+  #map .mcustom { position:relative; display:flex; align-items:center; justify-content:center; background:conic-gradient(#c0392b,#e3b53b,#5e9b3a,#2f8a86,#3a63a8,#7b4aa0,#c0392b); font:700 16px Georgia, serif; color:#fff; text-shadow:0 0 2px #000; }
+  #map .mcustom input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+  #map .macts button { font-size:13px; padding:0 12px; height:32px; }
+  body.touch #map .mhint { font-size:11px; white-space:normal; width:80%; text-align:center; }
   /* Rakennusvalikko: sama tyyli kuin repussa */
   #bld { position:fixed; inset:0; z-index:30; touch-action:none; user-select:none; -webkit-user-select:none; background:rgba(4,3,2,.5); font-family:'EB Garamond', Georgia, serif; }
   #bld.hidden { display:none; }
@@ -486,7 +505,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.51.0</div>
+  <div class="ver">versio 0.52.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">
