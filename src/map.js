@@ -15,6 +15,8 @@
 // (10 pikselikuvaa), väri (valmiit tai oma värivalitsin) ja nimi. Merkkiluettelo sivussa: napsautus keskittää.
 import { BIOME, WORLD_RADIUS } from './terrain.js';
 import { artSprite, ART_SIZE, compassRose } from './mapart.js';
+import { Canvas } from './hud.js';
+import { panel, rule, closeBtn } from './invui.js';
 
 const CELL = 6;                                    // m / kartan solu
 const N = Math.ceil(WORLD_RADIUS * 2 / CELL);      // 2000 x 2000 solua
@@ -36,7 +38,7 @@ const MARKS = {
   luola: ['...kkkkk...', '..kxxxxxk..', '.kxxkkkxxk.', '.kxk...kxk.', 'kxxk...kxxk', 'kxk.....kxk', 'kxk.....kxk', 'kkk.....kkk'],
 };
 export const MARK_TYPES = Object.keys(MARKS);
-const MARK_NAMES = { koti: 'Koti', risti: 'Risti', pallo: 'Pallo', kolmio: 'Kolmio', tahti: 'Tähti', lippu: 'Lippu', kallo: 'Vaara', puu: 'Puu', nuotio: 'Nuotio', luola: 'Luola' };
+const MARK_NAMES = { koti: 'Koti (othala)', risti: 'Risti (gebo)', pallo: 'Aurinko', kolmio: 'Kolmio', tahti: 'Tähti (hagal)', lippu: 'Suunta (tiwaz)', kallo: 'Vaara (thurisaz)', puu: 'Puu (algiz)', nuotio: 'Tuli (kenaz)', luola: 'Luola (uruz)' };
 export const MARK_COLORS = ['#c0392b', '#e07b2a', '#e3b53b', '#5e9b3a', '#2f8a86', '#3a63a8', '#7b4aa0', '#e8e0cc', '#2a221a', '#8a5a32'];
 const OLD_TYPES = { ympyra: 'pallo', talo: 'koti' };
 
@@ -60,19 +62,42 @@ function sprite(rows, col) {
   rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = col(ch); g.fillRect(x, y, 1, 1); } }));
   return c;
 }
-const _markCache = new Map();
-function markSprite(type, color) {
-  const id = type + color;
-  if (!_markCache.has(id)) _markCache.set(id, sprite(MARKS[type] || MARKS.risti, (ch) => (ch === 'k' ? '#1c140c' : ch === 'w' ? 'rgba(255,250,235,.85)' : color)));
-  return _markCache.get(id);
+// Karttamerkit muinaisina riimuina ja symboleina, kaiverrettuina ja himmeinä (väri sekoitetaan musteeseen).
+// Viivat yksikköruudussa [-1, 1]; 'c' = ympyrä [cx, cy, r], 'd' = täytetty piste.
+const GLYPHS = {
+  koti: [[[0, -0.95], [0.62, -0.3], [-0.6, 0.92]], [[0, -0.95], [-0.62, -0.3], [0.6, 0.92]]],          // othala: kotitila, perintö
+  risti: [[[-0.72, -0.92], [0.72, 0.92]], [[0.72, -0.92], [-0.72, 0.92]]],                              // gebo
+  pallo: [['c', 0, 0, 0.72], ['d', 0, 0, 0.2]],                                                          // aurinkopyörä
+  kolmio: [[[0, -0.9], [0.82, 0.7], [-0.82, 0.7], [0, -0.9]], [[0, -0.25], [0.3, 0.38], [-0.3, 0.38], [0, -0.25]]],
+  tahti: [[[0, -0.95], [0, 0.95]], [[-0.62, -0.5], [0.62, 0.5]], [[0.62, -0.5], [-0.62, 0.5]]],         // hagal
+  lippu: [[[0, -0.92], [0, 0.95]], [[-0.62, -0.32], [0, -0.92], [0.62, -0.32]]],                         // tiwaz
+  kallo: [[[-0.35, -0.95], [-0.35, 0.95]], [[-0.35, -0.5], [0.45, 0], [-0.35, 0.5]]],                    // thurisaz: vaara
+  puu: [[[0, -0.95], [0, 0.95]], [[-0.62, -0.92], [0, -0.25], [0.62, -0.92]]],                           // algiz: suoja, puu
+  nuotio: [[[0.45, -0.75], [-0.4, 0], [0.45, 0.75]]],                                                    // kenaz: tuli
+  luola: [[[-0.55, 0.92], [-0.55, -0.92], [0.55, -0.4], [0.55, 0.92]]],                                 // uruz
+};
+const INK = [44, 32, 20];
+function mute(color, k = 0.35) {
+  const n = parseInt((color || '#888').slice(1), 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  if (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 < 60) return 'rgb(92,78,62)';   // musta kaiverrus näkyy myös tummalla pohjalla
+  return `rgb(${c.map((v, i) => Math.round(v + (INK[i] - v) * k)).join(',')})`;
 }
-// merkki pikselitaiteena (koko = taidepikselin koko CSS-pikseleinä)
+function glyphPath(g, type, x, y, R) {
+  g.beginPath();
+  for (const st of GLYPHS[type] || GLYPHS.risti) {
+    if (st[0] === 'c') { g.moveTo(x + (st[1] + st[3]) * R, y + st[2] * R); g.arc(x + st[1] * R, y + st[2] * R, st[3] * R, 0, Math.PI * 2); continue; }
+    if (st[0] === 'd') continue;
+    st.forEach(([u, v], i) => (i ? g.lineTo(x + u * R, y + v * R) : g.moveTo(x + u * R, y + v * R)));
+  }
+}
+// px = koko (2 = normaali). Varjoviiva tummana, päälle värillinen kaiverrus; himmeä eikä hypi silmille.
 export function drawMark(g, type, color, x, y, px = 2) {
-  const s = markSprite(type, color);
-  g.imageSmoothingEnabled = false;
-  g.globalAlpha = 0.35; g.drawImage(s, Math.round(x - s.width * px / 2 + px), Math.round(y - s.height * px / 2 + px), s.width * px, s.height * px);
-  g.globalAlpha = 1; g.filter = 'none';
-  g.drawImage(s, Math.round(x - s.width * px / 2), Math.round(y - s.height * px / 2), s.width * px, s.height * px);
+  const R = px * 4.6, lw = Math.max(1.6, px * 1.15);
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  g.globalAlpha = 0.5; g.strokeStyle = 'rgba(30,20,10,.9)'; g.lineWidth = lw + 2.2; glyphPath(g, type, x + 0.6, y + 0.8, R); g.stroke();
+  g.globalAlpha = 0.88; g.strokeStyle = mute(color); g.lineWidth = lw; glyphPath(g, type, x, y, R); g.stroke();
+  for (const st of GLYPHS[type] || []) if (st[0] === 'd') { g.fillStyle = mute(color); g.beginPath(); g.arc(x + st[1] * R, y + st[2] * R, st[3] * R + lw * 0.3, 0, Math.PI * 2); g.fill(); }
+  g.restore();
 }
 
 export class GameMap {
@@ -183,65 +208,68 @@ export class GameMap {
       Tl.dirty = true;
     }
   }
+  // Maalauksellinen maasto: liukuva rinnevalo paletin tummasta vaaleaan, hiukan kohinaa ja vain hienovarainen
+  // Bayer-porrastus (8 sävyporrasta), joten pinta näyttää maalatulta mutta pikselin tuntu säilyy lähelle zoomattaessa.
   cellColor(T, x, z, h, hE, hS, ix, iz) {
-    const bay = (BAYER[(iz & 3) * 4 + (ix & 3)] + 0.5) / 16, rnd = hash2(ix, iz);
-    let pal, tone;
+    const bay = (BAYER[(iz & 3) * 4 + (ix & 3)] + 0.5) / 16 - 0.5, rnd = hash2(ix, iz);
+    const lerp3 = (P, t) => { t = Math.max(0, Math.min(2, t * 2)); const i = Math.min(1, t | 0), f = t - i; return [0, 1, 2].map((q) => P[i][q] + (P[i + 1][q] - P[i][q]) * f); };
+    let c;
+    const sh = Math.max(-1, Math.min(1, ((h - hE) + (h - hS)) * 0.55));   // valo luoteesta
     if (h < 0) {
-      // vesi: syvyysvyöhykkeet rasteroituina, aallonharjoja
-      const dep = -h;
-      pal = dep > 6 ? PAL.deep : dep > 2.5 ? PAL.mid : PAL.shallow;
-      tone = 1;
-      const edge = dep > 6 ? (dep - 6) / 4 : dep > 2.5 ? (dep - 2.5) / 3.5 : dep / 2.5;
-      if (edge < 0.3 && bay > edge / 0.3) tone = 2;
-      if (dep > 2 && ((ix + iz * 3) % 13 === 0) && ((iz >> 1) % 4 === 0) && rnd < 0.6) tone = 2;   // aallonharja
+      const dep = -h, t = Math.min(1, dep / 12);
+      const A = lerp3(PAL.shallow, 0.7 - t * 0.4), B = lerp3(PAL.deep, 0.55 - t * 0.35), m = Math.min(1, Math.max(0, (dep - 1.5) / 7));
+      c = A.map((v, q) => v + (B[q] - v) * m);
+      const wv = Math.sin(x * 0.06 + Math.sin(z * 0.045) * 2.2) * Math.sin(z * 0.08 - x * 0.02);   // hento aaltokuvio
+      const k = 1 + wv * 0.035 * Math.min(1, dep / 3) + (rnd - 0.5) * 0.025;
+      c = c.map((v) => v * k);
     } else {
       const b = T.biome(x, z, h);
-      pal = b === BIOME.RANTA ? PAL.sand : b === BIOME.NIITTY ? PAL.niitty : b === BIOME.HAVU ? PAL.havu : b === BIOME.AARNI ? PAL.aarni
+      const pal = b === BIOME.RANTA ? PAL.sand : b === BIOME.NIITTY ? PAL.niitty : b === BIOME.HAVU ? PAL.havu : b === BIOME.AARNI ? PAL.aarni
         : b === BIOME.SUO ? PAL.suo : b === BIOME.TUNTURI ? (h > 46 ? PAL.snow : PAL.tunturi) : b === BIOME.LEHTO ? PAL.lehto : PAL.niitty;
-      const sh = Math.max(-1, Math.min(1, ((h - hE) + (h - hS)) * 0.6)) * 0.5 + 0.5;   // 0 = varjo, 1 = valo
-      tone = sh * 2 + (bay - 0.5) * 0.9;
-      tone = tone < 0.6 ? 0 : tone < 1.45 ? 1 : 2;
-      // puut: latvus (tumma) ja sen valopuoli, mättäät suolla
+      const n = hash2(ix >> 2, iz >> 2) * 0.5 + hash2(ix >> 1, iz >> 1) * 0.3 + rnd * 0.2;
+      let t = 0.5 + sh * 0.42 + (n - 0.5) * 0.16;
+      // metsän latvukset pehmeinä tummina täplinä, joiden luoteisreuna saa valon
       const tr = hash2(ix >> 1, iz >> 1);
-      if ((b === BIOME.HAVU && tr < 0.3) || (b === BIOME.AARNI && tr < 0.5)) tone = (ix & 1) && !(iz & 1) ? 1 : 0;
-      else if (b === BIOME.LEHTO && tr < 0.22) tone = (ix & 1) ? 0 : 2;
-      else if (b === BIOME.SUO && rnd < 0.1) tone = 2;
-      else if (b === BIOME.NIITTY && rnd < 0.04) tone = 0;
+      if ((b === BIOME.HAVU && tr < 0.32) || (b === BIOME.AARNI && tr < 0.5) || (b === BIOME.LEHTO && tr < 0.22)) t -= ((ix & 1) || (iz & 1)) ? 0.22 : 0.06;
+      else if (b === BIOME.SUO && rnd < 0.1) t += 0.18;
+      c = lerp3(pal, t);
     }
-    const c = pal[tone];
+    // hienovarainen porrastus: 8 tasoa / kanava
+    c = c.map((v) => Math.round((v + bay * 9) / 9) * 9);
     const shore = (h < 0) !== (hE < 0) || (h < 0) !== (hS < 0);
     const contour = h > 0 && (Math.floor(h / 8) !== Math.floor(hE / 8) || Math.floor(h / 8) !== Math.floor(hS / 8));
-    const ink = shore ? 0.75 : contour ? 0.22 : 0;
-    return [0, 1, 2].map((q) => c[q] * (1 - ink) + PAL.ink[q] * ink);
+    const ink = shore ? 0.62 : contour ? 0.14 : 0;
+    return [0, 1, 2].map((q) => Math.max(0, Math.min(255, c[q] * (1 - ink) + PAL.ink[q] * ink)));
   }
 
   // ---------- käyttöliittymä ----------
   build() {
     const root = this.root = document.createElement('div');
     root.id = 'map'; root.className = 'hidden';
-    root.innerHTML = `<canvas class="mc"></canvas>
-      <div class="mbtns"><button data-a="in" title="Lähemmäs">+</button><button data-a="out" title="Kauemmas">−</button><button data-a="me" title="Keskitä itseesi">◎</button><button data-a="list" title="Merkit">☰</button><button data-a="close" title="Sulje (M)">✕</button></div>
-      <div class="mlist"><div class="mlh">Merkit</div><div class="mli"></div></div>
+    root.innerHTML = `<canvas class="mc"></canvas><div class="mttl">Kartta</div><div class="mx" title="Sulje (M)"></div>
+      <div class="mbtns"><button data-a="in" title="Lähemmäs">+</button><button data-a="out" title="Kauemmas">−</button><button data-a="me" title="Keskitä itseesi">◎</button><button data-a="list" class="mlb" title="Merkit">☰</button></div>
+      <div class="mlist"><div class="mlh">Karttamerkit</div><div class="mli"></div></div>
       <div class="mcoord"></div>
       <div class="mhint">Vedä: siirrä · rulla: zoomaa · oikea napsautus tai kaksoisnapsautus: uusi merkki · napsauta merkkiä: muokkaa</div>
       <div class="mpop hidden"><div class="mph">Karttamerkki</div><input class="mname" maxlength="24" placeholder="Merkin nimi">
         <div class="mtypes">${MARK_TYPES.map((t) => `<button data-t="${t}" title="${MARK_NAMES[t]}"><canvas></canvas></button>`).join('')}</div>
         <div class="mcols">${MARK_COLORS.map((c) => `<button data-c="${c}" style="background:${c}"></button>`).join('')}<label class="mcustom" title="Oma väri"><input type="color" value="#c0392b"><span>+</span></label></div>
         <div class="macts"><button data-x="save">Tallenna</button><button data-x="del">Poista</button><button data-x="cancel">Peru</button></div></div>`;
+    this.bgc = new Canvas(); this.bgc.c.className = 'mbg'; root.prepend(this.bgc.c);
     document.body.appendChild(root);
     this.cv = root.querySelector('.mc'); this.c2 = this.cv.getContext('2d');
     this.pop = root.querySelector('.mpop');
     this.list = root.querySelector('.mlist'); this.listItems = root.querySelector('.mli');
-    this.coord = root.querySelector('.mcoord');
+    this.coord = root.querySelector('.mcoord'); this.hint = root.querySelector('.mhint'); this.ttl = root.querySelector('.mttl'); this.xbtn = root.querySelector('.mx'); this.btns = root.querySelector('.mbtns');
+    this.xbtn.addEventListener('click', () => this.g.toggleMap(false));
+    addEventListener('resize', () => { if (this.open) this.resize(); });
     this.paper = this.makePaper();
-    if (matchMedia('(pointer: coarse)').matches) this.list.classList.add('hidden');
     root.querySelectorAll('.mbtns button').forEach((b) => b.addEventListener('click', () => {
       const a = b.dataset.a;
-      if (a === 'in') this.zoomAt(innerWidth / 2, innerHeight / 2, 1.5);
-      if (a === 'out') this.zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.5);
+      if (a === 'in') this.zoomAt(this.R.w / 2, this.R.h / 2, 1.5);
+      if (a === 'out') this.zoomAt(this.R.w / 2, this.R.h / 2, 1 / 1.5);
       if (a === 'me') { const p = this.g.player.pos; this.view.x = p.x; this.view.z = p.z; }
       if (a === 'list') this.list.classList.toggle('hidden');
-      if (a === 'close') this.g.toggleMap(false);
       this.g.sfx.uiSound('klikkaus', 0.18);
     }));
     // panorointi ja zoomaus (hiiri ja kosketus)
@@ -250,41 +278,41 @@ export class GameMap {
     this.cv.addEventListener('pointerdown', (e) => {
       if (!this.pop.classList.contains('hidden')) return;
       this.cv.setPointerCapture(e.pointerId);
-      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      pts.set(e.pointerId, { x: (e.clientX - this.R.x), y: (e.clientY - this.R.y) });
       moved = 0;
-      if (e.button === 2) { this.markerAt(e.clientX, e.clientY); return; }
+      if (e.button === 2) { this.markerAt((e.clientX - this.R.x), (e.clientY - this.R.y)); return; }
       if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: this.view.zoom }; clearTimeout(longT); }
       else {
-        last = { x: e.clientX, y: e.clientY };
-        if (e.pointerType !== 'mouse') longT = setTimeout(() => { if (moved < 8) this.markerAt(e.clientX, e.clientY); }, 650);
+        last = { x: (e.clientX - this.R.x), y: (e.clientY - this.R.y) };
+        if (e.pointerType !== 'mouse') longT = setTimeout(() => { if (moved < 8) this.markerAt((e.clientX - this.R.x), (e.clientY - this.R.y)); }, 650);
       }
     });
     this.cv.addEventListener('pointermove', (e) => {
-      this.mouse = { x: e.clientX, y: e.clientY };
+      this.mouse = { x: (e.clientX - this.R.x), y: (e.clientY - this.R.y) };
       if (!pts.has(e.pointerId)) return;
-      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      pts.set(e.pointerId, { x: (e.clientX - this.R.x), y: (e.clientY - this.R.y) });
       if (pinch && pts.size === 2) {
         const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-        this.view.zoom = Math.min(6, Math.max(0.04, pinch.z * d / Math.max(10, pinch.d)));
+        this.view.zoom = Math.min(1.5, Math.max(0.04, pinch.z * d / Math.max(10, pinch.d)));
         return;
       }
       if (!last) return;
-      const dx = e.clientX - last.x, dy = e.clientY - last.y; moved += Math.abs(dx) + Math.abs(dy);
+      const dx = (e.clientX - this.R.x) - last.x, dy = (e.clientY - this.R.y) - last.y; moved += Math.abs(dx) + Math.abs(dy);
       this.view.x -= dx / this.view.zoom; this.view.z -= dy / this.view.zoom;
-      last = { x: e.clientX, y: e.clientY };
+      last = { x: (e.clientX - this.R.x), y: (e.clientY - this.R.y) };
     });
     const up = (e) => {
       pts.delete(e.pointerId); clearTimeout(longT);
       if (pts.size < 2) pinch = null;
       if (pts.size === 0) {
-        if (last && moved < 6 && e.button === 0) { const m = this.hitMarker(e.clientX, e.clientY); if (m) this.edit(m); }
+        if (last && moved < 6 && e.button === 0) { const m = this.hitMarker((e.clientX - this.R.x), (e.clientY - this.R.y)); if (m) this.edit(m); }
         last = null;
       }
     };
     this.cv.addEventListener('pointerup', up); this.cv.addEventListener('pointercancel', up);
     this.cv.addEventListener('pointerleave', () => { this.mouse = null; });
-    this.cv.addEventListener('dblclick', (e) => { if (!this.hitMarker(e.clientX, e.clientY)) this.markerAt(e.clientX, e.clientY); });
-    this.cv.addEventListener('wheel', (e) => { e.preventDefault(); this.zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.18 : 1 / 1.18); }, { passive: false });
+    this.cv.addEventListener('dblclick', (e) => { if (!this.hitMarker((e.clientX - this.R.x), (e.clientY - this.R.y))) this.markerAt((e.clientX - this.R.x), (e.clientY - this.R.y)); });
+    this.cv.addEventListener('wheel', (e) => { e.preventDefault(); this.zoomAt((e.clientX - this.R.x), (e.clientY - this.R.y), e.deltaY < 0 ? 1.18 : 1 / 1.18); }, { passive: false });
     root.addEventListener('contextmenu', (e) => e.preventDefault());
     // merkin muokkaus
     this.pop.querySelectorAll('.mtypes button').forEach((b) => b.addEventListener('click', () => { this.cur.type = b.dataset.t; this.syncPop(); }));
@@ -324,22 +352,55 @@ export class GameMap {
     if (v) { const p = this.g.player.pos; this.view.x = p.x; this.view.z = p.z; this.resize(); this.renderList(); this.draw(); }
     else this.saveFog();
   }
+  // Asettelu kuten repussa: näkymä 480 x 270 yksikköä, yksi taidepikseli = yksi CSS-pikseli. Vasemmalla karttalehti
+  // pronssikehyksessä, oikealla merkkipaneeli, ylhäällä otsikko hannunvaakunaviivalla ja sulkemisnappi.
   resize() {
+    const UW = 480, UH = 270;
+    const cw = Math.floor(Math.min(innerWidth * 0.98, innerHeight * 0.98 * UW / UH)), sc = cw / UW, ch = Math.round(UH * sc);
+    const ox = Math.round((innerWidth - cw) / 2), oy = Math.round((innerHeight - ch) / 2);
+    const side = innerWidth < 700 ? 0 : 1;   // kapealla ruudulla merkkiluettelo kartan päällä
+    const MV = { x0: 10, y0: 26, x1: side ? 352 : 470, y1: 262 }, SP = { x0: 360, y0: 26, x1: 470, y1: 262 };
+    const px = (u) => Math.round(u * sc);
+    this.sc = sc; this.UI = { MV, SP, side };
+    this.R = { x: ox + px(MV.x0 + 3), y: oy + px(MV.y0 + 3), w: px(MV.x1 - MV.x0 - 6), h: px(MV.y1 - MV.y0 - 6) };
     const dpr = Math.min(2, devicePixelRatio || 1);
     this.dpr = dpr;
-    this.cv.width = innerWidth * dpr; this.cv.height = innerHeight * dpr;
-    Object.assign(this.cv.style, { width: innerWidth + 'px', height: innerHeight + 'px' });
-    this.P = Math.max(2, Math.round(Math.min(innerWidth, innerHeight) / 320));   // taidepikselin koko
-    this.frame = null;
+    this.cv.width = this.R.w * dpr; this.cv.height = this.R.h * dpr;
+    Object.assign(this.cv.style, { left: this.R.x + 'px', top: this.R.y + 'px', width: this.R.w + 'px', height: this.R.h + 'px' });
+    this.P = 2;
+    // pronssikehykset ja paneelit (repun piirtorutiinit)
+    const bg = this.bgc; bg.size(cw, ch);
+    Object.assign(bg.c.style, { left: ox + 'px', top: oy + 'px', width: cw + 'px', height: ch + 'px' });
+    const run = (it) => { for (const _ of it); };
+    run(panel(bg, sc, MV, true, false));
+    if (side) run(panel(bg, sc, SP));
+    run(rule(bg, sc, 60, 420, 18, 0, true));
+    run(closeBtn(bg, sc, UW - 16, 11));
+    bg.flush();
+    const at = (el, x, y, w, h) => Object.assign(el.style, { left: ox + px(x) + 'px', top: oy + px(y) + 'px', width: w != null ? px(w) + 'px' : '', height: h != null ? px(h) + 'px' : '' });
+    at(this.ttl, 140, 2, 200, 12); this.ttl.style.fontSize = Math.max(13, 6.2 * sc) + 'px';
+    at(this.xbtn, UW - 27, 0, 22, 22);
+    const fs = Math.max(11, 4.4 * sc) + 'px';
+    this.root.style.setProperty('--mf', fs); this.root.style.setProperty('--mfh', Math.max(12, 5.2 * sc) + 'px');
+    this.root.classList.toggle('narrow', !side);
+    if (!side && this._side !== 0) this.list.classList.add('hidden');
+    if (side) this.list.classList.remove('hidden');
+    this._side = side;
+    if (side) { at(this.list, SP.x0 + 6, SP.y0 + 6, SP.x1 - SP.x0 - 12, SP.y1 - SP.y0 - 12); this.list.classList.remove('float'); }
+    else { Object.assign(this.list.style, { left: this.R.x + this.R.w - 210 + 'px', top: this.R.y + 44 + 'px', width: '200px', height: '' }); this.list.classList.add('float'); }
+    Object.assign(this.btns.style, { left: this.R.x + this.R.w - 44 + 'px', top: this.R.y + 8 + 'px' });
+    Object.assign(this.coord.style, { left: '', right: innerWidth - this.R.x - this.R.w + 12 + 'px', top: this.R.y + this.R.h - 24 + 'px' });
+    this.hint.style.display = innerHeight < 560 ? 'none' : '';
+    Object.assign(this.hint.style, { left: this.R.x + this.R.w / 2 + 'px', top: oy + ch - px(7) + 'px' });
   }
   zoomAt(sx, sy, f) {
     const w = this.toWorld(sx, sy);
-    this.view.zoom = Math.min(6, Math.max(0.04, this.view.zoom * f));
+    this.view.zoom = Math.min(1.5, Math.max(0.04, this.view.zoom * f));
     const w2 = this.toWorld(sx, sy);
     this.view.x += w.x - w2.x; this.view.z += w.z - w2.z;
   }
-  toWorld(sx, sy) { return { x: this.view.x + (sx - innerWidth / 2) / this.view.zoom, z: this.view.z + (sy - innerHeight / 2) / this.view.zoom }; }
-  toScreen(x, z) { return { x: innerWidth / 2 + (x - this.view.x) * this.view.zoom, y: innerHeight / 2 + (z - this.view.z) * this.view.zoom }; }
+  toWorld(sx, sy) { return { x: this.view.x + (sx - this.R.w / 2) / this.view.zoom, z: this.view.z + (sy - this.R.h / 2) / this.view.zoom }; }
+  toScreen(x, z) { return { x: this.R.w / 2 + (x - this.view.x) * this.view.zoom, y: this.R.h / 2 + (z - this.view.z) * this.view.zoom }; }
   hitMarker(sx, sy) {
     let best = null, bd = 18;
     for (const m of this.markers) { const p = this.toScreen(m.x, m.z), d = Math.hypot(p.x - sx, p.y - sy); if (d < bd) { bd = d; best = m; } }
@@ -412,7 +473,7 @@ export class GameMap {
     if (Math.hypot(x, z) < WORLD_RADIUS + 1800 && r > 0.15) {
       const h = Math.hypot(x, z) > WORLD_RADIUS - 60 ? -20 : T.height(x, z), b = h < 0 ? -1 : T.biome(x, z, h), q = hash2(j * 3 + S, i * 5);
       let kind = null;
-      if (h < -5) kind = q > 0.9 ? 'serpent' : q > 0.82 ? 'whale' : q > 0.74 ? 'ship' : 'waves';
+      if (h < -5) kind = q > 0.93 ? 'tursas' : q > 0.88 ? 'serpent' : q > 0.82 ? 'whale' : q > 0.74 ? 'ship' : 'waves';
       else if (h < 0) kind = 'waves';
       else if (b === BIOME.TUNTURI) kind = 'mountain';
       else if (b === BIOME.HAVU || b === BIOME.AARNI) kind = q > 0.9 ? 'elk' : 'spruce';
@@ -453,57 +514,18 @@ export class GameMap {
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   }
 
-  // ---------- kehys: kaiverrettu asteikkoreuna, kulmaruusukkeet ja otsikkokartussi ----------
-  drawFrame(g, W, H) {
-    const B = 16, ink = '#3a2816';
-    g.save();
-    g.fillStyle = 'rgba(214,190,140,.96)';
-    g.fillRect(0, 0, W, B); g.fillRect(0, H - B, W, B); g.fillRect(0, 0, B, H); g.fillRect(W - B, 0, B, H);
-    g.strokeStyle = ink;
-    g.lineWidth = 2.2; g.strokeRect(2.5, 2.5, W - 5, H - 5);
-    g.lineWidth = 1; g.strokeRect(B - 0.5, B - 0.5, W - 2 * B + 1, H - 2 * B + 1);
-    g.lineWidth = 0.7; g.strokeRect(7.5, 7.5, W - 15, H - 15);
-    // asteikko: vuorottain mustat ja vaaleat lohkot ulommassa kaistassa
-    g.fillStyle = ink;
-    const seg = 34;
-    for (let x = B, k = 0; x < W - B; x += seg, k++) if (k % 2) { g.fillRect(x, 3.5, Math.min(seg, W - B - x), 4); g.fillRect(x, H - 7.5, Math.min(seg, W - B - x), 4); }
-    for (let y = B, k = 0; y < H - B; y += seg, k++) if (k % 2) { g.fillRect(3.5, y, 4, Math.min(seg, H - B - y)); g.fillRect(W - 7.5, y, 4, Math.min(seg, H - B - y)); }
-    // kulmaruusukkeet
-    for (const [x, y] of [[B / 2, B / 2], [W - B / 2, B / 2], [B / 2, H - B / 2], [W - B / 2, H - B / 2]]) {
-      g.fillStyle = '#e4cf9e'; g.fillRect(x - B / 2 + 1, y - B / 2 + 1, B - 2, B - 2);
-      g.strokeRect(x - B / 2 + 1.5, y - B / 2 + 1.5, B - 3, B - 3);
-      g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.stroke();
-      g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * (k % 2 ? 3 : 6), y + Math.sin(a) * (k % 2 ? 3 : 6)); } g.stroke();
-    }
-    // otsikkokartussi: kääröpaperi kiertyvine päineen
-    const tw = 300, th = 38, tx = W / 2 - tw / 2, ty = B + 6;
-    const roll = (x, dir) => {
-      g.fillStyle = '#e0c994'; g.beginPath(); g.ellipse(x, ty + th / 2, 9, th / 2 + 3, 0, 0, 7); g.fill(); g.lineWidth = 1.2; g.stroke();
-      g.beginPath(); g.ellipse(x + dir * 2, ty + th / 2, 4, th / 2 - 4, 0, 0, 7); g.lineWidth = 0.8; g.stroke();
-    };
-    roll(tx - 4, -1); roll(tx + tw + 4, 1);
-    const pg = g.createLinearGradient(0, ty, 0, ty + th); pg.addColorStop(0, '#ecdbb0'); pg.addColorStop(1, '#d6bd88');
-    g.fillStyle = pg; g.fillRect(tx, ty, tw, th);
-    g.lineWidth = 1.3; g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + tw, ty); g.moveTo(tx, ty + th); g.lineTo(tx + tw, ty + th); g.stroke();
-    g.lineWidth = 0.6; g.strokeRect(tx + 6.5, ty + 4.5, tw - 13, th - 9);
-    g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = "700 21px 'Cinzel', Georgia, serif"; g.fillText('SARAJAN  KARTTA', W / 2, ty + th / 2 + 1);
-    for (const sd of [-1, 1]) { const x = W / 2 + sd * 118; g.beginPath(); g.moveTo(x - 7, ty + th / 2); g.lineTo(x, ty + th / 2 - 4); g.lineTo(x + 7, ty + th / 2); g.lineTo(x, ty + th / 2 + 4); g.closePath(); g.fill(); }
-    g.restore();
-  }
-
   // ---------- piirto ----------
   draw() {
     if (!this.open) return;
     for (const T of this.tiles) if (T && T.dirty) { T.ctx.putImageData(T.data, 0, 0); T.dirty = false; }
-    const g = this.c2, dpr = this.dpr, W = innerWidth, H = innerHeight, z = this.view.zoom, P = this.P;
+    const g = this.c2, dpr = this.dpr, W = this.R.w, H = this.R.h, z = this.view.zoom, P = this.P;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.artScale = 1.25;
     // pergamentti ja koristeet tuntemattomalle alueelle
     const pw = this.toScreen(0, 0);
     g.save(); g.translate(Math.round(pw.x % 512), Math.round(pw.y % 512)); g.fillStyle = this.paper; g.fillRect(-512, -512, W + 1024, H + 1024); g.restore();
     // suuntaviivat tuuliruususta yli kartan (kuten vanhoissa merikartoissa)
-    const rc = { x: 96, y: H - 104 };
+    const cr = Math.max(26, Math.min(44, H * 0.11)), rc = { x: cr + 30, y: H - cr - 34 };
     g.save(); g.strokeStyle = 'rgba(58,40,22,.16)'; g.lineWidth = 0.8; g.beginPath();
     for (let k = 0; k < 32; k++) { const a = k * Math.PI / 16; g.moveTo(rc.x, rc.y); g.lineTo(rc.x + Math.sin(a) * 3000, rc.y - Math.cos(a) * 3000); }
     g.stroke(); g.restore();
@@ -559,10 +581,9 @@ export class GameMap {
     const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.78);
     vg.addColorStop(0, 'rgba(90, 58, 24, 0)'); vg.addColorStop(1, 'rgba(90, 58, 24, 0.38)');
     g.fillStyle = vg; g.fillRect(0, 0, W, H);
-    g.globalAlpha = 0.9; compassRose(g, rc.x, rc.y, 52); g.globalAlpha = 1;
-    this.drawFrame(g, W, H);
+    g.globalAlpha = 0.9; compassRose(g, rc.x, rc.y, cr); g.globalAlpha = 1;
     // mittakaava: kaiverrettu tanko
-    const sl = Math.round(step * z), sx = 170, sy = H - 34;
+    const sl = Math.round(step * z), sx = rc.x + cr + 22, sy = H - 22;
     g.fillStyle = '#3a2816';
     for (let k = 0; k < 4; k++) if (!(k % 2)) g.fillRect(Math.round(sx + k * sl / 4), sy, Math.round(sl / 4), 4);
     g.strokeStyle = '#3a2816'; g.lineWidth = 1; g.strokeRect(sx + 0.5, sy + 0.5, sl, 4);

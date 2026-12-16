@@ -2243,3 +2243,28 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Koristeruudukko vähintään 90 px. Merikoristeita myös maailman reunan takana (+1,8 km).
     - Syvä vesi: käärme 10 %, valas 8 %, laiva 8 %, muuten aallot.
     - Metsä: hirvi 10 %.
+
+## v0.54.0 — kartta repun tyyliin
+- `GameMap.resize()` asettelee kartan repun tapaan 480 x 270 yksikön ruudukkoon (`sc = cw / 480`):
+  - karttalehti `MV` (10, 26)–(352, 262); merkkipaneeli `SP` (360, 26)–(470, 262);
+  - alle 700 px leveällä ruudulla ei sivupaneelia: luettelo kelluu ja avautuu ☰-napista (luokka `narrow`).
+- Kehykset piirretään kerran asettelua kohden `hud.Canvas`-kankaalle (`.mbg`) invui.js:n generaattoreilla, ajettuna synkronisesti:
+  - `panel(..., MV, true, false)` ilman täyttöä;
+  - `panel(SP)`;
+  - `rule(..., knot = true)`;
+  - `closeBtn`.
+- Kartta-canvas `.mc` on vain karttalehden kokoinen. `this.R = {x, y, w, h}` korvaa `innerWidth`- ja `innerHeight`-arvot: osoittimen koordinaatit vähennetään `R.x`- ja `R.y`-arvoista, ja `toWorld`/`toScreen` laskevat keskipisteen `R.w / 2`- ja `R.h / 2`-arvoista. Vektorikehys `drawFrame` poistettu.
+- `cellColor`:
+  - liukuva sävy `lerp3(pal, t)`, kun `t = 0,5 + rinne · 0,42 + kohina · 0,16`; latvukset −0,22 tai −0,06;
+  - kvantisointi 9 askeleen porrastuksella ja Bayer-matriisilla (±4,5);
+  - rantaviiva 0,62, korkeuskäyrät 0,14.
+  - Vesi: matalan ja syvän paletin sekoitus syvyyden mukaan sekä siniaaltokuvio ±3,5 %.
+- Zoomaus rajattu 0,04–1,5.
+- Merkit `GLYPHS`-vektoriviivoina [-1, 1]-ruudussa, kun `R = px · 4,6`:
+  - varjoviiva alfalla 0,5, päälle `mute(color)` alfalla 0,88: väri sekoitetaan 35 % musteeseen (44, 32, 20);
+  - liian tumma väri nostetaan arvoon (92, 78, 62).
+  - Entiset tyyppiavaimet säilyvät, joten tallennukset toimivat.
+- mapart.js `tursas` [84 x 54]:
+  - kupolipää viivoituksella ja kaksi silmää kulmakarvoineen;
+  - neljä S-kaarista lonkeroa, joiden kärjessä on kiertyvä spiraali ja varressa imukuppipisteet.
+  - Syvä vesi: tursas yli 0,93, käärme yli 0,88, valas yli 0,82, laiva yli 0,74.

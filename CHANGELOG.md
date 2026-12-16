@@ -2,6 +2,16 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.54.0] — 2026-12-16
+### Muutettu
+- Kartta on nyt samaa tyyliä kuin reppu ja valikko. Taustalla on himmennetty maailma, karttalehti on pronssikehyksessä kulmakoristein, ylhäällä on otsikko, hannunvaakunaviiva ja pronssinen sulkemisnappi, ja merkkiluettelolla on oma tumma paneelinsa. Napit, luettelo ja merkin muokkaus ovat tummaa savua ja pronssia, kirjasimina Cinzel ja EB Garamond.
+- Maasto on maalauksellisempi: liukuva rinnevalo ja hento kohina, ja vain hienovarainen pikselirasteri, joka näkyy lähelle zoomattaessa. Vedessä on syvyyden mukaan liukuva sävy ja hento aaltokuvio. Suurin zoomaus on rajattu (1,5 px/m), jotta pikselit pysyvät pieninä.
+- Karttamerkit ovat himmeitä, kaiverrettuja riimuja ja symboleita entisten pikselikuvien sijaan:
+  - othala (koti), gebo (risti), aurinkopyörä, kolmio, hagal (tähti), tiwaz (suunta), thurisaz (vaara), algiz (puu), kenaz (tuli) ja uruz (luola).
+  - Väri sekoitetaan musteeseen, ettei merkki hypi silmille.
+- Uusi merikoriste: tursas. Kupolipäinen merihirviö nousee aalloista kiertyvine lonkeroineen, siellä täällä syvällä merellä.
+- Kapealla ruudulla merkkiluettelo avautuu ☰-napista kartan päälle. Kompassi pienenee matalalla ruudulla.
+
 ## [0.53.0] — 2026-12-16
 ### Muutettu
 - Kartan maasto on taas kaksi kertaa tarkempi: 3 m pikselit (ennen 6 m). Kartta piirretään 500 x 500 px ruutuina, jotka luodaan vasta, kun alueelta on tutkittu jotain.

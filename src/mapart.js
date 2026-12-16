@@ -65,6 +65,35 @@ const ART = {
     seaWaves(g, P, r, W, H, 9);
     for (let x = 6; x < W - 6; x += 9) waveCurl(P, x, base + 3, 4.2, r);
   },
+  // tursas: muinainen merihirviö; pyöreä kupolipää, isot silmät ja lonkerot kiertyvät ylös aalloista
+  tursas(g, P, r, W, H) {
+    const b = H * 0.74, cx = W / 2;
+    // lonkerot taakse: S-kaari ja kierteinen kärki
+    const tent = (x0, dir, hgt, w) => {
+      const pts = [];
+      for (let t = 0; t <= 1.001; t += 0.08) pts.push([x0 + dir * (Math.sin(t * 3.4) * 7 + t * 10), b - t * hgt]);
+      const [ex, ey] = pts[pts.length - 1];
+      for (let a = 0.4; a < 7.4; a += 0.45) { const rr = 4.2 * (1 - a / 8.5); pts.push([ex - dir * 4.2 + dir * Math.cos(a) * rr, ey - Math.sin(a) * rr]); }
+      P.path(pts, w);
+      for (let k = 2; k < 10; k += 2) { const [px, py] = pts[k]; g.fillStyle = '#3a2816'; g.beginPath(); g.arc(px + dir * 1.6, py, 0.55, 0, 7); g.fill(); }   // imukupit
+    };
+    tent(cx - 26, -1, 30 + r() * 6, 1.2); tent(cx - 16, -1, 22 + r() * 5, 1.05);
+    tent(cx + 26, 1, 32 + r() * 6, 1.2); tent(cx + 17, 1, 21 + r() * 5, 1.05);
+    // pää
+    const head = [];
+    for (let a = 0; a <= Math.PI + 0.01; a += 0.2) head.push([cx + Math.cos(a) * 15, b - 2 - Math.sin(a) * 17]);
+    P.path(head, 1.4, false, '#e6d3a8');
+    P.hatch([[cx + 4, b - 18], [cx + 15, b - 8], [cx + 15, b - 2], [cx + 5, b - 2]], 0.9, 1.5, 0.45);
+    for (const ex of [-6, 6]) {   // silmät
+      g.fillStyle = '#efe0bb'; g.beginPath(); g.ellipse(cx + ex, b - 9, 3.4, 2.6, 0, 0, 7); g.fill();
+      P.path([[cx + ex - 3.4, b - 9], [cx + ex, b - 11.8], [cx + ex + 3.4, b - 9], [cx + ex, b - 6.4], [cx + ex - 3.4, b - 9]], 0.9);
+      g.fillStyle = '#3a2816'; g.beginPath(); g.arc(cx + ex + 0.4, b - 9, 1.2, 0, 7); g.fill();
+      P.line(cx + ex - 4, b - 13 - (ex > 0 ? 0 : 1), cx + ex + 3, b - 13.5 + (ex > 0 ? -1 : 0), 0.9);   // kulmat
+    }
+    for (let k = -2; k <= 2; k++) P.line(cx + k * 5, b - 16 + Math.abs(k) * 1.5, cx + k * 6.5, b - 21 + Math.abs(k) * 2.5, 0.7);   // piikit
+    seaWaves(g, P, r, W, H, 9);
+    for (let x = 5; x < W - 5; x += 8) waveCurl(P, x, b + 2, 4.2, r);
+  },
   // valas: kyttyräselkä, suihku, pyrstö
   whale(g, P, r, W, H) {
     const b = H * 0.72;
@@ -179,7 +208,7 @@ const ART = {
     P.line(4, b, W - 4, b, 0.6);
   },
 };
-export const ART_SIZE = { serpent: [84, 44], whale: [76, 40], ship: [64, 56], waves: [70, 30], spruce: [56, 44], birch: [50, 38], mountain: [70, 40], reeds: [50, 26], grass: [40, 18], rune: [40, 40], elk: [62, 44] };
+export const ART_SIZE = { tursas: [84, 54], serpent: [84, 44], whale: [76, 40], ship: [64, 56], waves: [70, 30], spruce: [56, 44], birch: [50, 38], mountain: [70, 40], reeds: [50, 26], grass: [40, 18], rune: [40, 40], elk: [62, 44] };
 
 // esipiirretyt muunnelmat (dpr-tarkkuudella)
 const cache = new Map();
