@@ -2276,3 +2276,24 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - keskellä pronssiniitti `#c8944e`.
 - Näkökeila: radiaaligradientti ±0,42 rad, 46·S, alfa 0,22.
 - Sykäys: 1,6 s jakso, säde 9 → 25·S.
+
+## v0.55.0 — kartan tunnelma ja paperirulla
+- Uusi `mapui.js`:
+  - `buttonArt`: pronssireunainen savulaatta ja 7 x 7 merkki (`in`, `out`, `me`, `list`);
+  - `burntEdge`: kärventyneet reunat ja ruostetäplät, piirretään `ep`-kertaisena;
+  - `ribbon`: otsikkonauha (pääskynpyrstöpäät ja taitteet);
+  - `scrollRoll`: paperirulla puunuppeineen;
+  - `swatch`: selitteen maastoruutu;
+  - `Embers`: kipinät ja pöly kankaalla `.mfx`, joka on koko ruudun kokoinen ja `pointer-events:none`.
+- Taidepikseli `ep = max(2, round(sc · 0,66))` CSS-pikseliä.
+- `GameMap.unroll()` piirretään `draw()`-funktion lopussa:
+  - rullat avautuvat 0,55 s (ease-out-kuutio), ja rullan leveys kapenee 18 → 9 taidepikseliä;
+  - sisältö häivytetään 0,4–0,85 s välillä peittämällä se tyhjällä pergamentilla ja reunakuvalla, jonka alfa on `1 − smoothstep`;
+  - avaamattoman osan alue tyhjennetään `clearRect`-kutsulla, jolloin kehyksen läpi näkyy himmennetty maailma.
+- Sivupaneelin uudet osiot piirretään `bg`-kankaalle aina avattaessa (`sidePanel`):
+  - `rule`-viivat y = 129, 152 ja 183;
+  - `bar` ja sen täyttö;
+  - viisi `stone`-kiveä (vienti lisätty `invui.js`:ään);
+  - `explored` lasketaan joka toisesta solusta saaren ympyrän sisältä.
+- Kynttilänvalo: vinjetin alfa 0,42 ± 0,035 ja `screen`-valokeila 0,09 ± 0,02, kolmen siniaallon lepatus.
+

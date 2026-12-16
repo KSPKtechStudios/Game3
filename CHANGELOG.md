@@ -2,6 +2,23 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.55.0] — 2026-12-16
+### Lisätty
+- Kartta aukeaa vanhana paperirullana: kun painat M, karttalehti avautuu keskeltä kahdeksi pergamenttirullaksi, jotka kiertyvät auki kohti kehyksen reunoja (noin 0,55 s). Heti perään kartan sisältö häivytetään tyhjältä pergamentilta esiin nopeasti mutta pehmeästi. Rullat ovat pikselitaidetta, ja niiden päissä on tervatut puunupit.
+- Sivupaneelissa on merkkiluettelon alla uusia osioita:
+  - Tutkittu: pronssinen palkki ja prosenttiluku siitä, kuinka suuren osan saaresta olet nähnyt.
+  - Seidat: viisi seitakiveä, joista herätetyissä on punamultainen hahmo, sekä luku herätetyistä.
+  - Selite: maastojen pikselitaiteiset ruudut nimineen (havumetsä, aarnimetsä, lehto, niitty, suo, tunturi, ranta ja vesi).
+- Tunnelma:
+  - Karttalehden reunat ovat kärventyneet ja tummuneet pikseleittäin, ja paperissa on harvakseltaan ruostetäpliä.
+  - Kartan yllä lepattaa hiljaa lämmin kynttilänvalo.
+  - Ruudun alareunasta nousee hehkuvia kipinöitä ja ilmassa leijuu pölyä.
+  - Taustan alareunassa on hento tulen hehku.
+- Kartan vasemmassa yläkulmassa on pergamenttinauha, jossa lukee SARAJA.
+### Muutettu
+- Zoomaus- ja keskityspainikkeet ovat pikselitaiteisia pronssilaattoja kuten repussa. Ne syttyvät hieman, kun osoitin on niiden päällä.
+- Karttamerkin muokkausikkunalla on sama savupaneeli ja pronssikehys kuin repulla.
+
 ## [0.54.1] — 2026-12-16
 ### Muutettu
 - Pelaajan merkki kartalla on nyt kaiverretun kompassineulan näköinen, kuten tuuliruusun sakara: toinen puoli tumman punamullan värinen, toinen vaaleampi, ja keskellä pronssinen niitti. Edessä on hento näkökeila katseen suuntaan, ja ympärillä laajenee hidas sykäys, josta oman paikan löytää helposti. Neula kasvaa hieman lähelle zoomattaessa.
