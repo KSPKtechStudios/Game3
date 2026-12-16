@@ -2342,3 +2342,34 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - `itemicons.js` renderöi koolla `min(512, 3n)` (`antialias`, `premultipliedAlpha: false`) ja pienentää puolittaen `imageSmoothingQuality = 'high'`. Puolikas tarkkuus, lähin naapuri -suurennus, alfan kynnystys ja musta ääriviiva on poistettu.
   - `invui.iconCv` käyttää `devicePixelRatio`-arvoa (enintään 3).
   - CSS `#inv canvas.ic` on `image-rendering: auto`.
+
+## v0.59.0 — kirveenisku mittausten pohjalta
+- Mittaustyökalu (testiselain):
+  - Hahmon skinnatun verkon vartalopisteet ja normaalit lasketaan jokaisessa kuvassa (luut hip, spine_01–03, neck, head, jaw, upperleg).
+  - Käsivarsien ja kirveen näytepisteiden tunkeutuma lasketaan 8 lähimmän pisteen normaaleista. Olkavarren säde on 5 cm, kyynärvarren 4,2 cm.
+  - Lisäksi mitataan kyynärpään ja ranteen kulmat, ranteen raja-arvon ylitys, kyynärvarren kierto, varren ja terän suunta sekä vartalon kierto.
+- Löydökset ennen korjausta:
+  - Vasen käsivarsi upposi nostossa rintaan 19 cm (kyynärpää rintakehän keskellä).
+  - Oikea kyynärpää taittui 20°:een.
+  - Vasen ranne oli koko ajan rajalla.
+  - `swingBody` käänsi rintaa väärään suuntaan: coil +0,49 tarkoitti 32° vasemmalle.
+  - Iskutaso oli 60° kallellaan, ja puolivälin asento oli 0,48 tason ulkopuolella.
+  - Oikean käden kiertotarve osumassa oli 115–155°, ja ranteen jäännöskulma 80–100°.
+- Korjaukset (`axe.js`):
+  - `swingBody`: `tw = −coil`.
+  - Vartalon malli `TORSO`:
+    - elliptinen sylinteri lantion luusta kaulan luuhun (puolisyvyys 0,10–0,16, puolileveys 0,12–0,20);
+    - poikkileikkauksen kierto liukuu lantion suunnasta rinnan suuntaan;
+    - pää on ellipsoidi (0,13 / 0,15 / 0,10).
+  - `makeHull` ja `hullPen` laskevat tunkeutuman, ja kahvan keskikohta työnnetään ulos, jos ote osuisi vartaloon.
+  - `swivel`: kyynärpään kiertokulman kustannus 10° välein. Kustannus koostuu tunkeutumasta² · 2500, ranteen taivutuksesta yli 25° · 2,2, poikkeamasta luontevasta suunnasta (alas ja ulos) · 0,6 ja kyynärpään noususta olkapään tasolle · 10.
+  - `placeArm` ratkaisee käsivarren oikeasti jokaiselle ehdokkaalle, joka on enintään 1,2 parhaasta, ja lisää kyynärvarren todellisen kierron (`twistOf`): `max(0, |θ| − 1)² · 3 + 0,12·|θ|`. Lisäksi muutos edelliseen kuvaan maksaa 0,8 · (1 − cos), ja valinta hienosäädetään paraabelilla.
+  - Vasemman käden kierto varren ympäri: rystyset poispäin vasemmasta olkapäästä, enintään ±1,2 rad.
+  - Avainasennot 45° iskutasossa: nosto 135°, puoliväli 80°, osuma −10° ja puraisu −25°. Osuman `c` on (0,30; −0,28; −0,10) ja puraisun (0,27; −0,34; −0,15).
+  - Kyynärpoikkeama `dev` on enintään 0,55 rad (ennen 0,9).
+- Tulos 0,02 s välein koko heilautuksen ajan:
+  - tunkeutuma enintään 5,0 cm (oikea) ja 4,1 cm (vasen), molemmat olkavarren kosketus rintaan;
+  - oikea kyynärpää nostossa 52° ja osumassa 136–173°;
+  - kyynärvarren kierto osumassa noin 60°;
+  - varsi osumassa (0,96; 0,08; −0,26) eteen ja vasemmalle vaakasuoraan;
+  - ei yksittäisiä kyynärpään hyppyjä.

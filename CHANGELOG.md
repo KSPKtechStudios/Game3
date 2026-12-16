@@ -2,6 +2,17 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.59.0] — 2026-12-16
+### Korjattu
+- Kirveenisku on rakennettu uudelleen mittausten pohjalta. Kädet eivät enää mene vartalon tai pään läpi, ja nivelet taipuvat luonnollisesti:
+  - Vartalon kierto oli väärin päin: nostossa rinta kääntyi 32° vasemmalle, vaikka sen piti kääntyä oikealle. Siksi kädet päätyivät kasvojen eteen. Nyt rinta kiertyy nostossa oikealle ja iskussa vasemmalle.
+  - Nostossa vasen kyynärpää oli rintakehän sisällä, ja käsivarsi upposi vartaloon jopa 19 cm. Käsivarret ratkaistaan nyt vartalon muodon mukaan (pää, kaula, rinta, vatsa ja lantio mitattu hahmon mallista), ja kyynärpää valitaan niin, ettei olka- tai kyynärvarsi mene vartalon läpi. Jäljellä on enintään noin 5 cm kosketus, kun olkavarsi painuu rintaa vasten.
+  - Kyynärvarsi joutui osumassa kiertymään jopa 155°, mikä on ihmiselle mahdotonta (raja noin 80°). Nyt kierto tulee olkapäästä kuten oikeasti, ja kyynärvarsi kiertyy noin 60°.
+  - Kirves kulkee yhdessä tasaisessa, 45° kallistetussa iskutasossa: oikean olan takaa ylhäältä eteen vasemmalle. Ennen taso oli lähes pystysuora ja puolivälin asento oli sen ulkopuolella, joten kirves kulki mutkitellen. Osumassa varsi osoittaa vaakasuoraan runkoa kohti, ja terä osuu vasemmalle alaviistoon.
+  - Vasen käsi saa kiertyä varren ympäri vapaasti, joten ranne ei taitu sen takia, että käsi olisi pakotettu oikean käden peilikuvaksi.
+  - Ranteen sivutaivutus on enintään noin 30° (ennen 52°).
+  - Kyynärpää ei nykäise asennosta toiseen: valintaa hienosäädetään kulmien välissä, ja suunnan muutoksella on pieni kustannus.
+
 ## [0.58.0] — 2026-12-16
 ### Muutettu
 - Kirveenisku on suunniteltu kokonaan uudelleen vinoksi puunhakkuuiskuksi:
