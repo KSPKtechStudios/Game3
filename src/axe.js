@@ -30,8 +30,8 @@ const PAL = {
   s: [[42, 42, 40], [66, 64, 60], [90, 88, 82], [116, 112, 104], [144, 140, 130], [184, 178, 166]],   // rae-kivi
   c: [[52, 42, 28], [92, 76, 50], [130, 110, 76], [166, 146, 104], [198, 180, 136]],          // kuitunaru
 };
-const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) ^ 0x5bd1e995; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-function axeTexture() {
+export const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) ^ 0x5bd1e995; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+export function axeTexture() {
   return canvasTex(64, 64, (g) => {
     const img = g.createImageData(64, 64);
     const put = (x, y, c) => { const i = (y * 64 + x) * 4; img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255; };
@@ -84,7 +84,7 @@ function axeTexture() {
 
 // ---------- Geometria ----------
 // Litteä varjostus: jokainen kolmio omilla kärjillään (fasetoitu, low poly)
-function flatGeo(tris) {
+export function flatGeo(tris) {
   const pos = [], uv = [];
   for (const [a, b, c] of tris) { pos.push(...a.p, ...b.p, ...c.p); uv.push(...a.uv, ...b.uv, ...c.uv); }
   const g = new THREE.BufferGeometry();
@@ -94,7 +94,7 @@ function flatGeo(tris) {
   return g;
 }
 // Prisma y-akselin suuntaan: renkaat [y, säde, x-siirto], n sivua; u-alue ja v-alue tekstuurissa (0-1)
-function prism(rings, n, u0, u1, v0, v1, rot = 0) {
+export function prism(rings, n, u0, u1, v0, v1, rot = 0) {
   const tris = [], y0 = rings[0][0], y1 = rings[rings.length - 1][0];
   const P = (ri, k) => { const [y, rad, ox = 0, oz = 0] = rings[ri], a = rot + (k / n) * Math.PI * 2; return [ox + Math.cos(a) * rad, y, oz + Math.sin(a) * rad]; };
   const V = (y) => v0 + (v1 - v0) * (y1 - y) / (y1 - y0);
@@ -112,7 +112,7 @@ function prism(rings, n, u0, u1, v0, v1, rot = 0) {
   return tris;
 }
 // Kivi: kupera, muhkurainen monitahokas (x = terän suunta, y = varren suunta, z = paksuus), epäsymmetrinen
-function stoneHead() {
+export function stoneHead() {
   const px = (x) => 0.5 + 0.49 * (x + 0.056) / 0.216;   // u: perä -> terä
   const L = [
     [-0.05, 0.026, 0.021], [-0.056, -0.02, 0.018], [-0.047, 0.022, -0.023], [-0.053, -0.025, -0.019],
@@ -131,7 +131,7 @@ function stoneHead() {
   return F.map(([a, b, c]) => [v(a), v(b), v(c)]);
 }
 // Kolmioiden muunnos: kierto z-akselin ympäri (xy-taso), x-akselin ympäri ja siirto
-const xf = (tris, { rz = 0, rx = 0, t = [0, 0, 0] }) => tris.map((tri) => tri.map((q) => {
+export const xf = (tris, { rz = 0, rx = 0, t = [0, 0, 0] }) => tris.map((tri) => tri.map((q) => {
   let [x, y, z] = q.p;
   [x, y] = [x * Math.cos(rz) - y * Math.sin(rz), x * Math.sin(rz) + y * Math.cos(rz)];
   [y, z] = [y * Math.cos(rx) - z * Math.sin(rx), y * Math.sin(rx) + z * Math.cos(rx)];
@@ -171,15 +171,17 @@ export function makeAxe() {
 // Kiinnitys oikean käden luuhun: nyrkin aukko (mitattu luun yksiköissä), varsi +Z, terä -X
 const GRIP = new THREE.Vector3(-8.6, -3.2, 0.2);
 const AXE_BASIS = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0));
-export function attachAxe(rp, hand) {
-  if (rp.axeMesh) return rp.axeMesh;
-  const m = makeAxe();
+// Kädessä pidettävä työkalu (kirves, nuija): sama ote, varsi mallin +Y
+export function attachTool(rp, hand, key, make) {
+  rp.tools = rp.tools || {};
+  if (rp.tools[key]) return rp.tools[key];
+  const m = make();
   const s = new THREE.Vector3(); hand.getWorldScale(s);   // mallin koko metreinä maailmassa
   m.position.copy(GRIP);
   m.quaternion.setFromRotationMatrix(AXE_BASIS);
   m.scale.setScalar(1 / s.x);
   hand.add(m);
-  rp.axeMesh = m;
+  rp.tools[key] = m;
   return m;
 }
 

@@ -2,6 +2,17 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.50.0] — 2026-12-16
+### Lisätty
+- Nuijalle oma low poly -malli ja 64 x 64 px pikselitekstuuri. Nuija on veistetty juurakosta: muhkurainen nuppi oksankyhmyineen ja lyöntijälkineen, nahkasuikale kahvassa ja naru nupin juuressa. Nuija näkyy nyt kädessä.
+- Esineiden kuvakkeet renderöidään 3D-malleista (inventaario, pikavalikko, ruokapaikat ja löydöt). Kirves ja nuija käyttävät pelin omia malleja, muut esineet yksinkertaisia low poly -malleja. Renderöinti tehdään puolella resoluutiolla ja ääriviivalla, joten kuvakkeet sopivat pikselityyliin.
+- Tietoruutu: kun osoitin on esineen päällä, näkyy nimi, lyhyt luonnehdinta ja speksit palkkeineen:
+  - aseet ja työkalut: hyökkäys, vahinko hiisiin, ulottuvuus, iskunopeus, puunkaato, louhinta;
+  - ruoat: elinvoima, kestävyys, kesto;
+  - materiaalit: pinon koko ja mihin niitä käytetään.
+### Muutettu
+- Tehokkuus on nyt oikea pelimekaniikka: kivikirves kaataa puut kaksinkertaisella teholla ja vasara louhii kiveä kaksinkertaisella teholla.
+
 ## [0.49.4] — 2026-12-16
 ### Korjattu
 - Olkapään kolo: ukon mallissa olkavarren ja hartian välinen iho oli sidottu luihin jyrkällä saumalla, joten käden noustessa sauma painui kuopalle. Ihon luupainot tasoitetaan latauksessa olkanivelen ympäriltä, ja hartia pysyy pyöreänä.

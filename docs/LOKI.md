@@ -2204,3 +2204,10 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - **Kyynärpäiden suunta.** Iskusta eteenpäin (`low`) kyynärpään napa liukuu kohti suuntaa `-0,85 U - 0,3 FB ± 0,35 sivu`.
   - **Napasuunnan kääntymisnopeus** rajattu 9 rad/s. Alaslyönnissä oikea käsi suoristui (taivutus 88° -> 16°), ja napa kääntyi kuvassa. Tämä pyöräytti olkavartta 154°/kuva. Nyt suurin muutos on 35°/kuva kaikissa kirvesyhdistelmissä.
   - `twistSplit`: k 0,7, häivytys ±180° rajan lähellä. `clavicle`: nosto 0,75, työntö 0,35.
+- v0.50.0:
+  - `itemicons.js`: oma pieni `WebGLRenderer` (alfa, `preserveDrawingBuffer`).
+    - Malli käännetään kameran tasoon ja sovitetaan rajauslaatikosta ortokameraan.
+    - Renderöidään n/2 px koossa (18-48), lisätään 1 px tumma ääriviiva ja suurennetaan lähimmän naapurin menetelmällä. Välimuisti avaimella `k|n`.
+    - Esineet ilman mallia (ei yhtään nyt) käyttävät edelleen `iconPainter`ia.
+  - `WEAPONS` (inventory.js) on ainoa lähde vahingolle, ulottuvuudelle ja `chop`/`mine`-teholle. main.js käyttää sitä osumissa, ja tietoruutu näyttää samat arvot.
+  - Käsimallit `attachTool` (axe.js) ja `HELD_MODELS` (player.js): kirves ja nuija samalla otteella.

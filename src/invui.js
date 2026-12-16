@@ -9,7 +9,8 @@
 // Siirtely: napsautus valitsee esineen (ponnahtaa ja välkkyy) ja toinen napsautus vie sen ruutuun (tyhjään siirtyy,
 // samaan pinoutuu, muuten vaihtaa paikkaa). Painike pohjassa raahaaminen siirtää vetämällä. Shift+napsautus on
 // pikasiirto pikavalikon ja repun välillä. Numeronäppäin kursorin ollessa ruudun päällä vie esineen pikavalikkoon.
-import { ITEMS, RECIPES, HOTBAR_N } from './inventory.js';
+import { itemIcon } from './itemicons.js';
+import { ITEMS, RECIPES, HOTBAR_N, itemStats } from './inventory.js';
 import { clamp, mixc, sstep, fbm, hash, shade, Canvas, pixelize, BAYER, bronzeCol, iconPainter } from './hud.js';
 import { GODS } from './lore.js';
 import { MENU_VOL } from './audio.js';
@@ -254,7 +255,7 @@ export class InvUI {
       <div class="tabs">${TABS.map((_, i) => `<div class="tab" data-t="${i}"></div>`).join('')}<div class="tab close" title="Sulje (Tab)"></div></div>
       <div class="pg" data-p="0"><div class="view"></div><div class="stats"></div><div class="slots">${sl}</div>
         <div class="bagttl"></div><div class="bagn"></div>
-        <div class="info"><canvas class="ic big"></canvas><div class="hd"><div class="nm"></div><div class="kd"></div></div><div class="ds"></div></div>
+        <div class="info"><canvas class="ic big"></canvas><div class="hd"><div class="nm"></div><div class="kd"></div></div><div class="tg"></div><div class="sp"></div><div class="ds"></div></div>
         <div class="cr"><div class="ttl"></div><div class="recs"></div><div class="det"><canvas class="ic"></canvas><div class="nm"></div><div class="need"></div></div></div>
         <button class="mk"></button><div class="hint"></div></div>
       <div class="pg" data-p="1"></div><div class="pg" data-p="2"></div><div class="pg" data-p="3"></div></div>
@@ -270,7 +271,7 @@ export class InvUI {
     this.slots = [...root.querySelectorAll('.slot')].map((el) => ({ el, cv: el.querySelector('canvas'), n: el.querySelector('.n'), hk: el.querySelector('.hk'), key: '' }));
     this.stats = $('.stats');
     this.bagTtl = $('.bagttl'); this.bagN = $('.bagn'); this.hint = $('.hint');
-    this.info = { hd: $('.info .hd'), el: $('.info'), ic: $('.info canvas'), nm: $('.info .nm'), kd: $('.info .kd'), ds: $('.info .ds') };
+    this.info = { hd: $('.info .hd'), el: $('.info'), ic: $('.info canvas'), nm: $('.info .nm'), kd: $('.info .kd'), ds: $('.info .ds'), tg: $('.info .tg'), sp: $('.info .sp') };
     this.cr = { el: $('.cr'), ttl: $('.cr .ttl'), recs: $('.cr .recs'), ic: $('.det canvas'), nm: $('.det .nm'), need: $('.det .need') };
     this.btn = $('button.mk');
     this.btn.addEventListener('click', () => this.craft());
@@ -372,6 +373,7 @@ export class InvUI {
   iconImg(k, n) {
     const id = k + n;
     if (!this.icons[id]) {
+      const m = itemIcon(k, n); if (m) return (this.icons[id] = m);
       const c = new Canvas(); c.size(n, n);
       c.paint(n / 16, 0, 0, 16, 16, iconPainter(k));
       pixelize(c.d, n, 0, 0, n, n, true); c.flush();
@@ -616,6 +618,17 @@ export class InvUI {
     this.txt(I.nm, nm, 'b', C.text);
     this.txt(I.kd, kd, 'n', C.dim);
     this.txt(I.ds, ds, 'n', icon ? C.text : C.faint, w);
+    this.txt(I.tg, icon ? '“' + (ITEMS[icon].tag || '') + '”' : '', 'n', C.dim, w);
+    const sk = (icon || '') + '|' + this.sc;
+    if (I.sp._k !== sk) {
+      I.sp._k = sk; I.sp.replaceChildren();
+      if (icon) for (const [a, v, f] of itemStats(icon, FOODS, 30)) {
+        const row = document.createElement('div'); row.className = 'st';
+        row.innerHTML = '<span class="a"></span><span class="v"></span>' + (f != null ? `<i style="--p:${Math.round(Math.min(1, f) * 100)}%"></i>` : '');
+        this.txt(row.children[0], a, 'n', C.dim); this.txt(row.children[1], v, 'n', C.text);
+        I.sp.appendChild(row);
+      }
+    }
     I.el.classList.toggle('empty', !icon);
   }
 

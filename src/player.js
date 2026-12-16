@@ -6,9 +6,11 @@ import { playerModel, playerRP } from './models.js';
 import { wetU, wetify } from './wet.js';
 import { swimBody, swimLimbs, swimSurge, swimDepth, wipeFace } from './swim.js';
 import { fightBody, fightArms, fists, bones, punchDrive, twistSplit, PUNCH_T, PUNCH_HIT } from './fight.js';
-import { attachAxe, swingBody, swingArms, swingDrive, swingDip, swingPhase, SWING_T, SWING_HIT } from './axe.js';
+import { makeAxe, attachTool, swingBody, swingArms, swingDrive, swingDip, swingPhase, SWING_T, SWING_HIT } from './axe.js';
 
 // Pikavalikon esineet, joilla lyödään heilauttamalla (muuten nyrkit); vasara ja jousi ovat omia toimintojaan
+import { makeClub } from './club.js';
+const HELD_MODELS = { kivikirves: makeAxe, nuija: makeClub };
 const SWING_ITEMS = ['kivikirves', 'nuija', 'keihas', 'soihtu'];
 import { Ragdoll } from './ragdoll.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -1288,8 +1290,9 @@ export class Player {
     const held = this.heldItem;
     const tool = SWING_ITEMS.includes(held) && !this.swimming;
     rp.holdP = ramp(rp.holdP, tool, 0.15, 0.2);
-    if (held === 'kivikirves' && !rp.axeMesh) { let h = null; rp.model.traverse((o) => { if (!h && o.isBone && o.name.endsWith('_hand_r')) h = o; }); if (h) attachAxe(rp, h); }
-    if (rp.axeMesh) rp.axeMesh.visible = held === 'kivikirves' && !this.swimming;
+    const mk = HELD_MODELS[held];
+    if (mk && !rp.tools?.[held]) { let h = null; rp.model.traverse((o) => { if (!h && o.isBone && o.name.endsWith('_hand_r')) h = o; }); if (h) attachTool(rp, h, held, mk); }
+    if (rp.tools) for (const k in rp.tools) rp.tools[k].visible = k === held && !this.swimming;
     const fw = Math.max(rp.guardW, rp.blockW * 0.85) * dry;
     const sw = this.swingT >= 0 && !this.swimming ? swingPhase(this.swingT).w : 0;   // heilautuksessa myös vasen puristaa vartta
     fists(rp, [Math.max(fw, sw), Math.max(fw, sm(rp.holdP) * 0.9)]);

@@ -11,6 +11,7 @@
 //  - tervattu mäntykehys ja päätypalassa lautanauhan vinoneliökuvio
 // Pikavalikko on kevyt: läpikuultavat ruudut, ohut puureuna, narusidokset kulmissa ja naru ruutujen välissä.
 
+import { itemIcon } from './itemicons.js';
 import { ITEMS, HOTBAR_N } from './inventory.js';
 export { HOTBAR_N };
 
@@ -470,6 +471,7 @@ export class PixelHud {
     this.icons = {};
     const ip = P * ICON / 16;
     for (const k of Object.keys(ITEMS)) {
+      const m = itemIcon(k, Math.round(16 * ip)); if (m) { this.icons[k] = { c: m }; continue; }
       const c = new Canvas(); c.size(Math.round(16 * ip), Math.round(16 * ip)); c.paint(ip, 0, 0, 16, 16, iconPainter(k)); c.flush(); this.icons[k] = c;
     }
     fit(this.hb, HOTBAR_N * SLOT_STEP + 1, 27, P);

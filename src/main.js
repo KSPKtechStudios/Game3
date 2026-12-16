@@ -22,7 +22,7 @@ import { UI } from './ui.js';
 import { Input } from './input.js';
 import { TouchControls, isTouchDevice } from './touch.js';
 import { GODS, INTRO, ITEM_NAMES } from './lore.js';
-import { Inventory, ITEMS } from './inventory.js';
+import { Inventory, ITEMS, WEAPONS } from './inventory.js';
 
 // inventaarion ollessa auki pelaajan ohjaus on vapaa (ukko seisoo paikallaan, maailma jatkaa)
 const NULL_INPUT = { down: () => false, consume: () => false, moveX: 0, moveZ: 0, moveMag: 0 };
@@ -564,7 +564,7 @@ class Game {
     }
     if (hitAny) return;
     // metsästys: lyönti tai keihäs eläimeen tai jänikseen edessä
-    const wpn = this.ui.selectedItem(), dmg = { kivikirves: 14, nuija: 18, keihas: 26 }[wpn] || 6, reach = wpn === 'keihas' ? 3.3 : 2.4;
+    const wpn = this.ui.selectedItem(), W = WEAPONS[wpn] || WEAPONS._nyrkki, dmg = W.dmg, reach = W.reach;
     for (const a of this.animals.list) {
       if (a.dead) continue;
       const dx = a.pos.x - p.pos.x, dz = a.pos.z - p.pos.z, d = Math.hypot(dx, dz) - a.S.r * a.s;
@@ -586,7 +586,7 @@ class Game {
     }
     if (!best) return;
     const def = TYPES[best.type];
-    best.hp--;
+    best.hp -= def.rock ? W.mine : W.chop;   // kirves kaataa puuta, vasara louhii kiveä tehokkaammin
     const hy = Math.max(best.y, p.pos.y) + 1;
     if (!def.rock) { this.sfx.chop(); this.particles.emit(best.x, hy, best.z, 8, 0xc9a26b, { speed: 3, up: 3 }); }
     else { this.sfx.stone(); this.particles.emit(best.x, hy - 0.4, best.z, 8, 0x8a8a86, { speed: 3, up: 3 }); }

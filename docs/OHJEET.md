@@ -452,3 +452,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 189. Kirveeniskussa kädet ovat aivan erikoisesti taittuneena, ja muutenkin animaatio on aivan liian vikkelä ja terävä.
 190. Animaatio on tosi hyvä, mutta (johtunee ukon mallista) olkapää- ja kainaloalue menee aina niin ohueksi, kun käsi kääntyy eteenpäin: se taittuu siitä erikoisesti läpi.
 191. Olkapäät menevät edelleen tosi ohuiksi, ja niissä on edelleen kolo. Kirveeniskun liikerata on muuten ok, mutta kädet taipuvat luonnottomiin asentoihin ja ranteet menevät jotenkin kieroon.
+192. Alkukantaiselle nuijalle hieno mutta simppeli 3D-malli tyylikkäällä pikselitaiteella. Inventaariossa ja pikavalikossa EI saa olla piirrettyjä pikselikuvia esineistä, vaan renderöinti esineen oikeasta 3D-mallista. Kun hiiri menee esineen päälle, sivussa järkevässä paikassa lukee esineen nimi, lyhyt tieto (esim. kivikirves: "Alkukantainen, mutta ajaa asiansa") ja kaikki speksit: hyökkäysvoima, kestävyys, tehokkuus ja niin edelleen.
