@@ -5,11 +5,7 @@
 // aallonharjat, rannoilla musteviiva ja korkeuskäyrät 8 m välein. Alue piirtyy sitä mukaa kuin pelaaja kulkee
 // (näkösäde noin 60 m).
 //
-// Tuntematon alue on paljasta pergamenttia, jolle muinaisten karttojen tapaan on piirretty koristeita. Ne eivät ole
-// sattumaa: jokainen koriste vastaa sitä, mitä kohdassa oikeasti on. Merellä on aaltoja ja joskus tursas, metsissä
-// kuusia, lehdoissa koivuja, tuntureilla vuoria, soilla ruokoja, niityillä heinätupsuja ja seitojen lähellä
-// riimukivi. Koristeet sijoitetaan ruudukkoon, jonka tiheys riippuu zoomista. Paikat ovat kiinteät (hajautus), ja
-// koriste katoaa, kun kohta on tutkittu.
+// Tuntematon alue on paljasta pergamenttia ilman merkintöjä. Pelaaja on pieni nuoli katseen suuntaan.
 //
 // Omat karttamerkit: oikea napsautus, kaksoisnapsautus tai pitkä painallus luo merkin. Merkille valitaan muoto
 // (10 riimua), väri (valmiit tai oma värivalitsin) ja nimi. Merkit näkyvät kartalla nimineen.
@@ -23,11 +19,6 @@ const CELL = 6;                                    // m / kartan solu
 const N = Math.ceil(WORLD_RADIUS * 2 / CELL);      // 2000 x 2000 solua
 const REVEAL = 62;                                 // näkösäde (m)
 const FX = N * 2, FCELL = CELL / 2, TILE = 500, NT = Math.ceil(FX / TILE);   // piirtotarkkuus 3 m, 500 px ruuduissa
-// pelaajan merkin siluetti: pää tukkineen, parta ja hartiat (x = siluetti, h = valon reuna, r = punertava parta)
-const PLAYER_BUST = [
-  '.....hhh.....', '...hhxxxhh...', '..hxxxxxxxh..', '..xxxxxxxxx..', '..xxxxxxxxx..', '..xxxxxxxxx..', '...xxxxxxx...',
-  '...xrrrrrx...', '....xrrrx....', '..hhhxrxhhh..', '.hxxxxxxxxxh.', 'hxxxxxxxxxxxh', 'xxxxxxxxxxxxx', 'xxxxxxxxxxxxx',
-];
 const CLOSE_T = 0.3;                               // sulkemisanimaation kesto (s)
 const OLD_CELL = 12, OLD_N = Math.ceil(WORLD_RADIUS * 2 / OLD_CELL);
 
@@ -117,7 +108,6 @@ export class GameMap {
     this.view = { x: 0, z: 0, zoom: 0.5 };   // keskipiste maailmassa, CSS-pikseliä / m
     this.revealT = 0;
     this.queue = [];                          // ladatut mutta vielä piirtämättömät solut
-    this.deco = new Map();
     this.build();
   }
 
@@ -125,7 +115,7 @@ export class GameMap {
   key() { return 'saraja-kartta2-' + this.g.world.seed; }
   load(markers) {
     this.markers = Array.isArray(markers) ? markers.filter((m) => m && isFinite(m.x)).map((m) => ({ ...m, type: OLD_TYPES[m.type] || (MARKS[m.type] ? m.type : 'risti') })) : [];
-    this.fog.fill(0); this.tiles.fill(null); this.queue = []; this.deco.clear();
+    this.fog.fill(0); this.tiles.fill(null); this.queue = [];
     const decode = (s, len, put) => {
       const b = atob(s); let i = 0, o = 0;
       while (i + 2 < b.length && o < len) {
@@ -474,58 +464,11 @@ export class GameMap {
     this.pop.classList.add('hidden');
     this.g.save();
   }
-  // ---------- koristeet ----------
-  // Koristeruudukko: ruutu (m) valitaan niin, että koristeiden väli ruudulla on vähintään noin 110 px. Paikka ja
-  // muunnelma tulevat hajautuksesta (pysyvät paikallaan), aihe kohdan korkeudesta ja biomista.
-  decoAt(S, i, j) {
-    const id = S + '|' + i + '|' + j;
-    let d = this.deco.get(id);
-    if (d !== undefined) return d;
-    const T = this.g.world.terrain, r = hash2(i * 7 + S, j * 13 - S);
-    const x = (i + 0.2 + hash2(i, j + S) * 0.6) * S, z = (j + 0.2 + hash2(i + S, j) * 0.6) * S;
-    d = null;
-    if (Math.hypot(x, z) < WORLD_RADIUS + 1800 && r > 0.45) {   // noin kaksi kolmasosaa entisestä määrästä
-      const h = Math.hypot(x, z) > WORLD_RADIUS - 60 ? -20 : T.height(x, z), b = h < 0 ? -1 : T.biome(x, z, h), q = hash2(j * 3 + S, i * 5);
-      let kind = null;
-      if (h < -5) kind = q > 0.93 ? 'tursas' : q > 0.88 ? 'serpent' : q > 0.82 ? 'whale' : q > 0.74 ? 'ship' : 'waves';
-      else if (h < 0) kind = 'waves';
-      else if (b === BIOME.TUNTURI) kind = 'mountain';
-      else if (b === BIOME.HAVU || b === BIOME.AARNI) kind = q > 0.9 ? 'elk' : 'spruce';
-      else if (b === BIOME.LEHTO) kind = 'birch';
-      else if (b === BIOME.SUO) kind = 'reeds';
-      else if (b === BIOME.NIITTY) kind = 'grass';
-      if (kind) d = { x, z, kind, v: (q * 3) | 0, flip: hash2(i, j * 7) < 0.5, snow: kind === 'mountain' && h > 40 };
-    }
-    this.deco.set(id, d);
-    if (this.deco.size > 6000) this.deco.clear();
-    return d;
-  }
-  art(g, kind, v, sx, sy, alpha, flip = false, snow = false) {
-    const sc = this.artScale, spr = artSprite(kind, v, sc * this.dpr, snow), [W, H] = ART_SIZE[kind];
+  // löydetyn seidan riimukivi (kaiverruskuva mapart.js:stä)
+  art(g, kind, v, sx, sy, alpha) {
+    const sc = this.artScale, spr = artSprite(kind, v, sc * this.dpr), [W, H] = ART_SIZE[kind];
     g.globalAlpha = alpha;
-    if (flip) { g.save(); g.translate(Math.round(sx), 0); g.scale(-1, 1); g.drawImage(spr, Math.round(-W * sc / 2), Math.round(sy - H * sc), W * sc, H * sc); g.restore(); }
-    else g.drawImage(spr, Math.round(sx - W * sc / 2), Math.round(sy - H * sc), W * sc, H * sc);
-  }
-  drawDeco(g, W, H) {
-    const z = this.view.zoom;
-    let S = 100; while (S * z < 90) S *= 2;
-    const w0 = this.toWorld(-90, -90), w1 = this.toWorld(W + 90, H + 90);
-    g.imageSmoothingEnabled = true;
-    g.globalCompositeOperation = 'multiply';
-    for (let j = Math.floor(w0.z / S); j <= Math.floor(w1.z / S); j++) for (let i = Math.floor(w0.x / S); i <= Math.floor(w1.x / S); i++) {
-      const d = this.decoAt(S, i, j);
-      if (!d || this.isKnown(d.x, d.z) || this.isKnown(d.x + 30, d.z) || this.isKnown(d.x - 30, d.z)) continue;
-      const p = this.toScreen(d.x, d.z);
-      this.art(g, d.kind, d.v, p.x, p.y, d.kind === 'waves' || d.kind === 'grass' ? 0.42 : 0.66, d.flip, d.snow);
-    }
-    // seitojen riimukivet: vihje noin 60 m tarkkuudella, kunnes seita on löydetty
-    for (const s of this.g.world.seitas || []) {
-      if (this.isKnown(s.x, s.z)) continue;
-      const ox = (hash2(s.x | 0, 1) - 0.5) * 120, oz = (hash2(s.z | 0, 2) - 0.5) * 120, p = this.toScreen(s.x + ox, s.z + oz);
-      if (p.x < -60 || p.y < -60 || p.x > W + 60 || p.y > H + 60) continue;
-      this.art(g, 'rune', 0, p.x, p.y + 12, 0.72);
-    }
-    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.drawImage(spr, Math.round(sx - W * sc / 2), Math.round(sy - H * sc), W * sc, H * sc);
   }
 
   // ---------- piirto ----------
@@ -536,14 +479,9 @@ export class GameMap {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.artScale = 1.25;
     // pergamentti ja koristeet tuntemattomalle alueelle
+    const cr = Math.max(26, Math.min(44, H * 0.11)), rc = { x: cr + 30, y: H - cr - 34 };   // tuuliruusun paikka
     const pw = this.toScreen(0, 0);
     g.save(); g.translate(Math.round(pw.x % 512), Math.round(pw.y % 512)); g.fillStyle = this.paper; g.fillRect(-512, -512, W + 1024, H + 1024); g.restore();
-    // suuntaviivat tuuliruususta yli kartan (kuten vanhoissa merikartoissa)
-    const cr = Math.max(26, Math.min(44, H * 0.11)), rc = { x: cr + 30, y: H - cr - 34 };
-    g.save(); g.strokeStyle = 'rgba(58,40,22,.16)'; g.lineWidth = 0.8; g.beginPath();
-    for (let k = 0; k < 32; k++) { const a = k * Math.PI / 16; g.moveTo(rc.x, rc.y); g.lineTo(rc.x + Math.sin(a) * 3000, rc.y - Math.cos(a) * 3000); }
-    g.stroke(); g.restore();
-    this.drawDeco(g, W, H);
     // paljastettu maasto ruuduittain: lähellä pikselit näkyvät terävinä
     const tsz = TILE * FCELL * z;
     g.imageSmoothingEnabled = z * FCELL < 1.2;
@@ -554,16 +492,7 @@ export class GameMap {
       g.drawImage(T.cv, p.x, p.y, tsz + 0.5, tsz + 0.5);
     }
     g.imageSmoothingEnabled = true;
-    // maailman reuna (meren raja)
-    const wr = WORLD_RADIUS * z, c0 = this.toScreen(0, 0);
-    g.beginPath(); g.arc(c0.x, c0.y, wr, 0, Math.PI * 2); g.lineWidth = 1.5; g.strokeStyle = 'rgba(59,42,24,.45)'; g.setLineDash([5, 5]); g.stroke(); g.setLineDash([]);
-    // ruudukko (100 m, 500 m tai 1 km)
-    const step = z > 0.6 ? 100 : z > 0.12 ? 500 : 1000;
-    g.strokeStyle = 'rgba(60, 46, 30, 0.1)'; g.lineWidth = 1; g.beginPath();
-    const w0 = this.toWorld(0, 0), w1 = this.toWorld(W, H);
-    for (let x = Math.ceil(w0.x / step) * step; x < w1.x; x += step) { const s = Math.round(this.toScreen(x, 0).x) + 0.5; g.moveTo(s, 0); g.lineTo(s, H); }
-    for (let q = Math.ceil(w0.z / step) * step; q < w1.z; q += step) { const s = Math.round(this.toScreen(0, q).y) + 0.5; g.moveTo(0, s); g.lineTo(W, s); }
-    g.stroke();
+    const step = z > 0.6 ? 100 : z > 0.12 ? 500 : 1000;   // mittakaavan pituus
     // nuotiot ja löydetyt seidat
     for (const f of this.g.campfires.list) {
       if (!this.isKnown(f.x, f.z)) continue;
@@ -653,40 +582,18 @@ export class GameMap {
     }
     g.restore();
   }
-  // Pelaaja: pikselinen pään ja hartioiden siluetti vaalealla pronssireunaisella kiekolla. Kiekon takana on
-  // Google Mapsin tapaan hehkuva valokeila katseen suuntaan, ympärillä hento hehku ja hidas sykäys.
+  // Pelaaja: pieni perusnuoli (navigointiosoitin) katseen suuntaan, vaalea reunus erottaa sen kaikilta pohjilta.
   drawPlayer(g, z) {
-    const pl = this.g.player, pp = this.toScreen(pl.pos.x, pl.pos.z), S = 1 + Math.min(0.5, z * 0.25);
-    const x = Math.round(pp.x), y = Math.round(pp.y), Rd = Math.round(14 * S), now = performance.now();
-    g.save(); g.translate(x, y);
-    // hehku ja sykäys
-    const halo = g.createRadialGradient(0, 0, Rd * 0.6, 0, 0, Rd * 2.4);
-    halo.addColorStop(0, 'rgba(255, 196, 110, 0.4)'); halo.addColorStop(1, 'rgba(255, 196, 110, 0)');
-    g.fillStyle = halo; g.beginPath(); g.arc(0, 0, Rd * 2.4, 0, Math.PI * 2); g.fill();
-    const ph = (now / 1700) % 1;
-    g.strokeStyle = `rgba(150, 70, 24, ${0.5 * (1 - ph)})`; g.lineWidth = 1.5;
-    g.beginPath(); g.arc(0, 0, Rd + 2 + ph * 18 * S, 0, Math.PI * 2); g.stroke();
-    // valokeila katseen suuntaan
-    g.save(); g.rotate(-pl.facing + Math.PI);
-    const L = 66 * S, A = 0.5, cone = g.createRadialGradient(0, 0, Rd * 0.8, 0, 0, L);
-    cone.addColorStop(0, 'rgba(255, 214, 130, 0.8)'); cone.addColorStop(0.45, 'rgba(255, 176, 84, 0.34)'); cone.addColorStop(1, 'rgba(255, 160, 70, 0)');
-    g.fillStyle = cone; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, L, -Math.PI / 2 - A, -Math.PI / 2 + A); g.closePath(); g.fill();
-    g.fillStyle = 'rgba(255, 236, 190, 0.35)';   // kirkkaampi ydin keskellä
-    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, L * 0.6, -Math.PI / 2 - A * 0.35, -Math.PI / 2 + A * 0.35); g.closePath(); g.fill();
-    g.restore();
-    // kiekko: tumma ääriviiva, pronssirengas ja vaalea pergamenttipohja
-    g.shadowColor = 'rgba(20, 10, 4, 0.55)'; g.shadowBlur = 4; g.shadowOffsetY = 1.5;
-    g.fillStyle = '#2a170a'; g.beginPath(); g.arc(0, 0, Rd + 1.5, 0, Math.PI * 2); g.fill();
+    const pl = this.g.player, pp = this.toScreen(pl.pos.x, pl.pos.z), S = 1 + Math.min(0.4, z * 0.2);
+    const L = 10 * S, Wd = 7 * S, T = 7 * S, N = 2.5 * S;   // kärki, puolileveys, takakulmat, lovi
+    g.save(); g.translate(Math.round(pp.x), Math.round(pp.y)); g.rotate(-pl.facing + Math.PI);
+    g.beginPath(); g.moveTo(0, -L); g.lineTo(Wd, T); g.lineTo(0, N); g.lineTo(-Wd, T); g.closePath();
+    g.lineJoin = 'round';
+    g.shadowColor = 'rgba(20, 10, 4, 0.5)'; g.shadowBlur = 3; g.shadowOffsetY = 1;
+    g.strokeStyle = '#f4e8cc'; g.lineWidth = 3.5; g.stroke();
     g.shadowColor = 'transparent';
-    g.fillStyle = '#c8944e'; g.beginPath(); g.arc(0, 0, Rd, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#f1e3c2'; g.beginPath(); g.arc(0, 0, Rd - 2, 0, Math.PI * 2); g.fill();
-    // siluetti pikseleinä kiekon sisään rajattuna
-    g.save(); g.beginPath(); g.arc(0, 0, Rd - 2, 0, Math.PI * 2); g.clip();
-    const ps = Math.max(2, Math.round(1.5 * S)), B = PLAYER_BUST, bw = B[0].length, bh = B.length;
-    const ox = -Math.round(bw * ps / 2), oy = -(Rd - 2) + Math.max(1, Math.round((2 * (Rd - 2) - bh * ps) / 2) + ps);
-    const col = { x: '#2c1b0f', h: '#6b4526', r: '#7a3416' };
-    B.forEach((row, j) => [...row].forEach((ch, i) => { if (col[ch]) { g.fillStyle = col[ch]; g.fillRect(ox + i * ps, oy + j * ps, ps, ps); } }));
-    g.restore();
+    g.fillStyle = '#9c2a14'; g.fill();
+    g.strokeStyle = '#2a140a'; g.lineWidth = 1; g.stroke();
     g.restore();
   }
   label(g, txt, x, y, col) {

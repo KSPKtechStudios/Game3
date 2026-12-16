@@ -2308,3 +2308,16 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - kiekko `Rd = 14·S`; `PLAYER_BUST` on 13 x 14 pikseliä, pikselikoko `max(2, round(1,5·S))`, ja siluetti rajataan kiekon sisään;
   - keila on radiaaligradientti ±0,5 rad ja `66·S` pitkä, ja sen sisällä on kirkkaampi ydin ±0,175 rad.
 
+## v0.57.0 — kartta pelkistetyksi, kirveeniskun venymät ja lyönnin tahti
+- Kartta:
+  - poistettu `decoAt`, `drawDeco`, seitojen riimuvihjeet, suuntaviivat, ruudukko ja reunan katkoviiva;
+  - `art()` on jäljellä vain löydetyn seidan riimukiveä varten;
+  - `drawPlayer` on nyt nuoli: kärki `10·S`, puolileveys `7·S`, lovi `2,5·S`, kun `S = 1 + min(0,4; zoom · 0,2)`.
+- Kirveeniskun mittaus (luiden paikallinen kierto lepoasentoon nähden, testiselain):
+  - Ennen: `lowerarm_r` kiertyi −82…+96° ja vaihtoi suuntaa iskun aikana. Ranteen taivutus oli 54–61° eli rajalla koko ajan. Käsivarret olivat osumassa täysin suorina (kahvan keskikohta 0,55 m hartioista, eli koko käden ulottuma).
+  - `placeArm`: kyynärvarteen `LO_TW = 0,35`, kiertoluuhun `MID_TW = 0,3`, ja ranteen rajan vertailuasennossa on kierto `(1 − LO_TW)·θ`. `WRIST_MAX` 0,95 → 0,6 rad.
+  - Avainasennot: osuma `c` (0,4; −0,34; 0) → (0,35; −0,29; 0) ja puraisu (0,33; −0,44; −0,02) → (0,3; −0,36; −0,02).
+  - `clavicle`: nosto · 0,6 / 0,5 ja eteentyöntö · 0,45.
+  - Jälkeen: kyynärpään kierto −38…+11°.
+- Lyönti: `PUNCH_RATE = 0,85` (`P.t += dt · 0,85`, ja `fightT` jaetaan sillä).
+

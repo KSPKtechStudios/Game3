@@ -5,7 +5,7 @@ import { PLAYER_TEX } from './textures.js';
 import { playerModel, playerRP } from './models.js';
 import { wetU, wetify } from './wet.js';
 import { swimBody, swimLimbs, swimSurge, swimDepth, wipeFace } from './swim.js';
-import { fightBody, fightArms, fists, bones, punchDrive, twistSplit, PUNCH_T, PUNCH_HIT } from './fight.js';
+import { fightBody, fightArms, fists, bones, punchDrive, twistSplit, PUNCH_T, PUNCH_HIT, PUNCH_RATE } from './fight.js';
 import { makeAxe, attachTool, swingBody, swingArms, swingDrive, swingDip, swingPhase, SWING_T, SWING_HIT } from './axe.js';
 
 // Pikavalikon esineet, joilla lyödään heilauttamalla (muuten nyrkit); vasara ja jousi ovat omia toimintojaan
@@ -516,7 +516,7 @@ export class Player {
   startPunch(fx, fz, game) {
     if (this.stamina < 3) return;
     this.punch = { t: 0, side: Math.random() < 0.5 ? 0 : 1, hit: false };   // kumpi käsi iskee: 50/50
-    this.stamina -= 3; this.stDelay = 0.8; this.fightT = PUNCH_T + GUARD_HOLD;
+    this.stamina -= 3; this.stDelay = 0.8; this.fightT = PUNCH_T / PUNCH_RATE + GUARD_HOLD;
     this.swingDir = Math.atan2(fx, fz);
     if (this.sneak) this.setSneak(false);
     game.sfx.swish();
@@ -686,7 +686,7 @@ export class Player {
     {
       if (this.punch) {
         const P = this.punch;
-        P.t += dt;
+        P.t += dt * PUNCH_RATE;
         this.facing = wrapAngle(this.facing + wrapAngle(this.swingDir - this.facing) * Math.min(1, dt * 20));
         if (!P.hit && P.t >= PUNCH_HIT) { P.hit = true; game.resolveSwing(true); }
         if (P.t >= PUNCH_T) this.punch = null;

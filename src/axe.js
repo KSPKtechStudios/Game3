@@ -236,8 +236,9 @@ const KEYS = [
   { c: [0.36, -0.3, 0.08], h: [0.55, 0.8, 0.1] },       // 0 valmius: kirves pystyssä edessä
   { c: [-0.02, 0.36, 0.17], h: [-0.72, -0.4, 0.22] },   // 1 oikean olan yli: kädet olan yläpuolella, terä selän takana
   { c: [0.2, 0.36, 0.1], h: [0.15, 0.98, 0.06] },       //   puolivälissä kirves pystyssä pään oikealla puolella
-  { c: [0.4, -0.34, 0.0], h: [0.62, -0.78, 0] },        // 2 osuma: kädet vyötärön edessä, terä eteen-alas
-  { c: [0.33, -0.44, -0.02], h: [0.3, -0.95, 0] },       // 2.3 puraisu: terä painuu hieman
+  // osumassa kädet eivät ole aivan suorina: täysin ojennettu käsi veti hartian ihon venyksiin
+  { c: [0.35, -0.29, 0.0], h: [0.62, -0.78, 0] },       // 2 osuma: kädet vyötärön edessä, terä eteen-alas
+  { c: [0.3, -0.36, -0.02], h: [0.3, -0.95, 0] },       // 2.3 puraisu: terä painuu hieman
 ];
 function pose(p, F) {
   // p -> kahden avainasennon väli; nosto (0-1) kulkee kaarena kasvojen edestä, isku (1-2) pystykirveen kautta
@@ -276,9 +277,12 @@ function leftAxes(rp, hand) {
 // Käsivarsi kohti annettua käden asentoa (Rw maailmassa) kuten oikea käsi:
 // 1) Kyynärpää valitaan niin, että kyynärvarsi osoittaa käden suuntaan (ihannepiste = ranne - sormien suunta *
 //    kyynärvarren pituus). Muuten ranne joutuisi taittumaan, kun käden asento tulee kirveestä.
-// 2) Käden kierto kyynärvarren akselin ympäri (pronaatio) tehdään kyynärvarressa: 80 % kyynärvarren luuhun ja
-//    lisäksi 15 % sen kiertoluuhun. Ranteeseen jää vain taivutus ja pieni osa kierrosta.
-const WRIST_MAX = 0.95, POLE_RATE = 9; // rad/s
+// 2) Käden kierto kyynärvarren akselin ympäri (pronaatio) jaetaan pitkin kyynärvartta kuten oikeassa kädessä:
+//    kyynärvarren luuhun 35 % (kyynärpään iho kiertyy vähän) ja sen kiertoluuhun lisäksi 30 % (keskivarsi 65 %).
+//    Käsi saa loput 35 % kyynärvarteen nähden, jolloin ranteen iho seuraa kiertoluuta eikä kierry ohueksi. Aiemmin
+//    80 % meni kyynärpäähän, ja iho kiertyi siinä jopa 95°. Ranteeseen jää taivutus, enintään WRIST_MAX.
+const LO_TW = 0.35, MID_TW = 0.3;
+const WRIST_MAX = 0.6, POLE_RATE = 9; // ranteen taivutus enintään noin 35°; kyynärpään suunnan muutos rad/s
 let _swT = 0;
 const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _pc = new THREE.Vector3(), _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _ha = new THREE.Vector3();
 function placeArm(up, lo, hand, tw, wrist, Rw, fingers, rest, F, sd, dev, low) {
@@ -312,14 +316,14 @@ function placeArm(up, lo, hand, tw, wrist, Rw, fingers, rest, F, sd, dev, low) {
   _ha.copy(hand.position).normalize();
   if (D.w < 0) { D.x = -D.x; D.y = -D.y; D.z = -D.z; D.w = -D.w; }
   const th = 2 * Math.atan2(D.x * _ha.x + D.y * _ha.y + D.z * _ha.z, D.w);
-  lo.quaternion.multiply(_hq.setFromAxisAngle(_ha, 0.8 * th));
+  lo.quaternion.multiply(_hq.setFromAxisAngle(_ha, LO_TW * th));
   lo.updateMatrixWorld(true);
-  if (tw) { tw.quaternion.premultiply(_hq.setFromAxisAngle(_ha, 0.15 * th)); tw.updateMatrixWorld(true); }
+  if (tw) { tw.quaternion.premultiply(_hq.setFromAxisAngle(_ha, MID_TW * th)); tw.updateMatrixWorld(true); }
   lo.getWorldQuaternion(_hq);
   hand.quaternion.copy(_hq.invert().multiply(Rw));
   // ranteen raja: taivutus (ja jäljelle jäänyt kierto) lepoasentoon nähden enintään WRIST_MAX; yli menevä osa jää
   // kirveen asennosta pois (kirves kääntyy kädessä luonnollisemmaksi, ranne ei väänny mahdottomaksi)
-  const R0 = _hq2.setFromAxisAngle(_ha, 0.2 * th).multiply(rest);
+  const R0 = _hq2.setFromAxisAngle(_ha, (1 - LO_TW) * th).multiply(rest);
   const ang = hand.quaternion.angleTo(R0);
   if (ang > WRIST_MAX) hand.quaternion.copy(R0.clone().slerp(hand.quaternion, WRIST_MAX / ang));
   hand.updateMatrixWorld(true);
@@ -340,7 +344,7 @@ export function swingArms(rp, facing, t, hand, handL) {
   // olkapäät seuraavat käsiä: kohoavat kun kädet ovat pään korkeudella, työntyvät eteen kun kädet ovat edessä
   const hu = _v.subVectors(_C, F.M).dot(F.U), hf = _v.dot(F.FB);
   const lift = P.w * Math.min(1, Math.max(0, (hu + 0.1) / 0.45)), fwd = P.w * Math.min(1, Math.max(0, hf / 0.4));
-  clavicle(rp, 1, F, lift, fwd); clavicle(rp, 0, F, lift * 0.8, fwd);
+  clavicle(rp, 1, F, lift * 0.6, fwd * 0.45); clavicle(rp, 0, F, lift * 0.5, fwd * 0.45);   // maltillisesti: iso nosto venytti hartian ihoa
   B[8].parent.updateMatrixWorld(true); B[6].parent.updateMatrixWorld(true);
   F = bodyFrame(rp, facing);
   pose(P.p, F);

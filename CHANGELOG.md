@@ -2,6 +2,19 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.57.0] — 2026-12-16
+### Muutettu
+- Kartta:
+  - Pergamentilta on poistettu kaikki koristepiirrokset (merieläimet, puut, vuoret yms.), seitojen riimuvihjeet, tuuliruusun suuntaviivat, ruudukko ja maailman reunan katkoviiva. Tuuliruusu ja mittakaava jäivät.
+  - Pelaajan merkki on pieni, perinteinen navigointinuoli katseen suuntaan: punaruskea täyttö, vaalea reunus ja tumma ääriviiva.
+- Nyrkkilyönti on noin 15 % hitaampi (koko lyönti 0,52 s, ennen 0,44 s), ja nyrkkeilyasento pysyy sen mukaisesti hieman pidempään.
+### Korjattu
+- Kirveeniskussa ranteet ja olkapäät eivät enää veny:
+  - Kyynärvarren kierto jaetaan tasaisesti kyynärpäästä ranteeseen (35 % kyynärvarteen, keskivarteen yhteensä 65 %, loput käteen). Ennen 80 % meni kyynärpäähän, ja iho kiertyi siinä jopa 95°.
+  - Ranteen taivutus on enintään noin 35° (ennen 54°, ja raja oli käytössä lähes koko iskun ajan).
+  - Osumassa ja puraisussa kädet ovat lähempänä vartaloa. Kädet eivät enää ojennu täysin suoriksi ristiin, mikä venytti hartioita, vaan kyynärpäät jäävät hieman koukkuun.
+  - Olkapäiden nosto ja eteentyöntö iskussa on maltillisempi.
+
 ## [0.56.0] — 2026-12-16
 ### Muutettu
 - Karttaikkuna on yksinkertaisempi:
