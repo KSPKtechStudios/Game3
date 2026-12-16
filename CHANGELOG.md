@@ -2,6 +2,15 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.53.0] — 2026-12-16
+### Muutettu
+- Kartan maasto on taas kaksi kertaa tarkempi: 3 m pikselit (ennen 6 m). Kartta piirretään 500 x 500 px ruutuina, jotka luodaan vasta, kun alueelta on tutkittu jotain.
+- Tuntemattoman alueen koristeet piirretään nyt kaiverrustyyliin vanhojen merikarttojen (Carta Marina) tapaan: seepiamusteella, ohuilla vapailla viivoilla ja varjostettuina viivoituksella, himmeästi paperiin painuneina. Aiheet vastaavat edelleen sitä, mitä kohdassa oikeasti on:
+  - merellä aaltokiehkuroita, merikäärmeitä, valaita ja laivoja, myös maailman reunan takana;
+  - metsissä kuusikoita ja välillä hirvi, lehdoissa lehtipuita, tuntureilla viivoitettuja (lumihuippuisia) vuoria, soilla ruokoja ja niityillä heinää;
+  - löytämättömän seidan lähellä riimukivi.
+- Kompassi on kaiverrettu 32-sakarainen tuuliruusu, josta suuntaviivat kulkevat kartan poikki. Kehyksenä on asteikkoreuna kulmaruusukkein, otsikkona kääröpaperikartussi. Paperi on pehmeää, vanhentunutta pergamenttia. Painikkeet, merkkiluettelo ja merkin muokkaus ovat samaa paperia ja mustetta.
+
 ## [0.52.0] — 2026-12-16
 ### Muutettu
 - Kartta uusittu:

@@ -2233,3 +2233,13 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Riimukiven paikka on seidan paikka ± 60 m.
   - Kehys ja kompassi piirretään taidepikseleinä (P = min(W, H) / 320) ja suurennetaan lähimmän naapurin menetelmällä.
   - Merkkien vanhat tyypit muunnetaan: `ympyra` -> `pallo` ja `talo` -> `koti`.
+- v0.53.0 kartta:
+  - Sumu pysyy 6 m (N = 2000), piirto on 3 m.
+    - `paintCell` laskee 3 × 3 korkeutta ja kirjoittaa neljä pikseliä ruutuun (`TILE` 500, 8 × 8 ruutua, luodaan laiskasti).
+    - Alfa päivittyy `setAlpha`-funktiolla kaikkiin neljään pikseliin.
+  - `mapart.js`: kynä vapisee kiinteällä näennäissatunnaisuudella, ja `hatch` viivoittaa leikkauksen sisään.
+    - Aiheet: `serpent`, `whale`, `ship`, `waves`, `spruce`, `birch`, `mountain`, `reeds`, `grass`, `rune`, `elk`.
+    - Kolme muunnelmaa, jotka esipiirretään dpr-tarkkuudella. Piirto `multiply`-sekoituksella, alfa 0,66 (aallot ja heinä 0,42).
+  - Koristeruudukko vähintään 90 px. Merikoristeita myös maailman reunan takana (+1,8 km).
+    - Syvä vesi: käärme 10 %, valas 8 %, laiva 8 %, muuten aallot.
+    - Metsä: hirvi 10 %.
