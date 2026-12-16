@@ -2211,3 +2211,17 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
     - Esineet ilman mallia (ei yhtään nyt) käyttävät edelleen `iconPainter`ia.
   - `WEAPONS` (inventory.js) on ainoa lähde vahingolle, ulottuvuudelle ja `chop`/`mine`-teholle. main.js käyttää sitä osumissa, ja tietoruutu näyttää samat arvot.
   - Käsimallit `attachTool` (axe.js) ja `HELD_MODELS` (player.js): kirves ja nuija samalla otteella.
+- v0.51.0 eläimet:
+  - **`los()`:** näkölinjaa näytteistetään 2,5 metrin välein. Maasto alle 0,15 m näkölinjan alapuolella katkaisee näkölinjan. Rungot kertovat näkyvyyden 0,42:lla, kivet (alle 1,1 m korkeudella) 0,2:lla ja `COVER`-pensaat (tyyppikohtainen korkeus) 0,5:llä. Tulos lasketaan välimuistiin 0,2–0,3 s välein eläintä kohti.
+  - **Liikekerroin:** paikallaan 0,14, hiipien 0,38 + 0,2 × nopeus, kävellen 0,72, juosten 1. Kyyry × 0,75.
+  - **Haju:** `windState` (main.js `updateWind`). `align` on pelaajasta eläimeen osoittavan vektorin ja tuulen suunnan kosini. Haju = 7 m + `smell` × kerroin, kun `align` > 0,55.
+  - **Uhan paikka:** paikka `a.tx`/`a.tz` päivittyy vain havaittaessa. Pako lähtee tästä paikasta eikä pelaajan todellisesta sijainnista.
+  - **Pakoetäisyys (FID):** `fleeDist` × (0,45 + 0,55 × min(1, nopeus / 3,2)) + lähestyessä nopeus × 4,5 (vastaa noin 4,5 s aikaa törmäykseen).
+  - **Pakosuunta:** 16 ehdokasta ±150° alueelta. Pisteytys: poispäin uhasta × 2,2, jatkuvuus × 0,8 ja puut 5, 10 ja 16 m päässä (suojaa, mutta ei ryteikköä). Vesi −3 ja jyrkänne −2.
+  - **Este-tunnustelu:** kaksi etäisyyttä (½ ja 1 × (1,2 + 0,55 × nopeus)). Rungot tarkistetaan janan etäisyytenä. Kokeillaan poikkeamia ±0,35…3 rad, paetessa ei kohti uhkaa.
+  - **Jumiutuminen:** jos 0,8 s aikana eläin etenee alle 30 % odotetusta matkasta, se kääntyy 1,4–2,2 rad sivuun 1,2 sekunnin ajaksi.
+  - **Simulaatiomittaukset (`anisim.cjs`):**
+    - peura: juokseva pelaaja havaitaan ja pako alkaa noin 28 m päästä, kävelijän noin 21 m päästä ja vastatuuleen hiipivän vasta 8 m päästä;
+    - peura: myötätuulessa pako alkaa jo 49 m päästä;
+    - peura ei reagoi paikallaan seisovaan pelaajaan 20 m päässä;
+    - tiheikössä 8 pakoa, yksi jumi, joka purkautui.

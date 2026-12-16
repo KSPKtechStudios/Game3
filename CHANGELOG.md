@@ -2,6 +2,22 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.51.0] — 2026-12-16
+### Muutettu
+- Hirven ja peuran havaitseminen:
+  - Näkö: eläimet huomaavat liikkeen. Paikallaan seisova pelaaja on lähes näkymätön, hiipijä vaikea huomata, kävelijä ja juoksija helppo.
+  - Näköesteet: mäet katkaisevat näkölinjan kokonaan, puunrungot ja kivet peittävät osittain, ja pensaat ja taimikko piilottavat kyyryssä hiipivän.
+  - Kuulo: askelten ääni riippuu nopeudesta. Hidas hiipiminen kuuluu vain muutaman metrin päähän, juoksu kymmenien metrien päähän ja uinnin loiskinta kauas.
+  - Haju: kun eläin on pelaajasta tuulen alapuolella, se haistaa pelaajan jopa 50–70 metrin päästä. Vastatuuleen voi hiipiä lähelle.
+  - Pakoetäisyys kasvaa, kun pelaaja lähestyy nopeasti, ja pienenee hiivittäessä hitaasti.
+- Pakeneminen:
+  - Lyhyt ryntäys (1,5–2,5 s), jonka jälkeen tasainen vauhti: peura laukkaa ja loikkii noin 5 m/s, hirvi ravaa noin 4 m/s. Ennen huippunopeudet olivat 8,4 ja 6,6 m/s koko paon ajan.
+  - Pakosuunta suunnitellaan uudelleen noin sekunnin välein: poispäin uhasta, kohti suojaavaa metsää, vettä ja jyrkänteitä vältellen. Peura mutkittelee.
+  - Peura pysähtyy 40–110 metrin ja hirvi 70–170 metrin jälkeen katsomaan taakse, kylki uhkaan päin. Jos pelaaja yhä lähestyy, pako jatkuu.
+  - Haistettuaan pelaajan hirvi poistuu usein vain ravaten.
+### Korjattu
+- Eläimet eivät enää jää jumiin esteisiin: eteenpäin tunnustellaan puunrungot, kivet, vesi ja jyrkät kohdat. Jos eläin ei silti etene, se kääntyy selvästi sivuun.
+
 ## [0.50.0] — 2026-12-16
 ### Lisätty
 - Nuijalle oma low poly -malli ja 64 x 64 px pikselitekstuuri. Nuija on veistetty juurakosta: muhkurainen nuppi oksankyhmyineen ja lyöntijälkineen, nahkasuikale kahvassa ja naru nupin juuressa. Nuija näkyy nyt kädessä.
