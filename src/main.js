@@ -841,7 +841,7 @@ class Game {
     else if (this.buildOpen && (inp.consume('Escape') || inp.consume('Tab'))) this.toggleBuild(false);
     else if (!this.mapOpen && (inp.consume('Tab') || (this.invOpen && inp.consume('Escape')))) this.toggleInventory();
     this.map.update(dt, p.pos);
-    if (this.mapOpen) this.map.draw();
+    if (this.mapOpen || this.map.closing) this.map.draw();
     // vasara kädessä: lyönti avaa rakennusvalikon (ei heilautusta)
     // vasara: oikea (tai valitsematta palaa vasen) avaa rakennusvalikon; pala valittuna vasen rakentaa
     const hammer = !this.invOpen && !this.buildOpen && !this.mapOpen && this.ui.selectedItem() === 'vasara';

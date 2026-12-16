@@ -460,3 +460,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 197. Pelaajan kuvake kartalla ei saa olla tuollainen pikselikasa: keksi siihen jotain fiksua.
 198. Kartta-ikkuna hienomman näköiseksi samaa siistiä tyyliä kuin valikossa ja repussa: pikselitaidetta ja hienoja, tunnelmallisia elementtejä. Lisäksi aina kun M:llä avaa kartan, se aukeaa vanhasta paperirullasta, ja sitten itse sisältö häivytetään kartalle pikaisesti mutta pehmeästi.
 199. Kun painaa M, peli menee pauselle: mikä ongelma?
+200. Kartasta pois: koko oikeanpuoleinen ikkuna (siinä ei ole mitään hyödyllistä, merkit näkyvät kartalla) ja teksti "Sarajan kartta". Pergamentin piirroksia saa hieman keventää. Kartan sulkemiseen nopea, napakka animaatio (esim. menee alas tai kääritään takaisin), ettei se ole töksähtävä. Pelaajan ikoni hienommaksi: esim. hieman pikselinen pelaajan yläkropan tai pään siluetti, jossa on Google Mapsin tyyliin hehkuva alue siihen suuntaan, johon pelaaja katsoo.

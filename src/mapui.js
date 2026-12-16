@@ -1,5 +1,5 @@
-// Kartan tunnelmaosat pikselitaiteena: pronssinapit, karttalehden kärventyneet reunat, otsikkonauha, selitteen
-// maastoruudut ja ruudun alareunasta nousevat kipinät. Kaikki pikselit ovat CSS-pikselin kokoisia tai
+// Kartan tunnelmaosat pikselitaiteena: pronssinapit, karttalehden kärventyneet reunat, paperirulla ja ruudun
+// alareunasta nousevat kipinät. Kaikki pikselit ovat CSS-pikselin kokoisia tai
 // kokonaislukumonikertoja, ja sävyt porrastetaan Bayer-rasterilla kuten repussa ja valikossa.
 import { fbm, hash, mixc, sstep, clamp, bronzeCol, pixelize, BAYER } from './hud.js';
 
@@ -73,48 +73,6 @@ export function burntEdge(w, h, seed = 3) {
   return cv;
 }
 
-// ---------- otsikkonauha: pergamenttinauha kiertyvine, lovipäisine päineen (pikselit) ----------
-export function ribbon(W, H) {
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const g = cv.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-  const T = Math.round(H * 0.18), bandTop = 1, bandBot = H - T - 2, tail = Math.round(H * 0.7);
-  const put = (x, y, c, a = 1) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = a * 255; };
-  const paper = (x, y, k) => { const n = fbm(x * 0.2, y * 0.3, 2); return mixc([226, 206, 160], [244, 230, 194], n).map((q) => q * k); };
-  const sag = (x) => Math.round(Math.sin(x / (W - 1) * Math.PI) * 1.5);   // nauha notkahtaa keskeltä
-  // takana kiertyvät päät
-  for (let side = 0; side < 2; side++) for (let i = 0; i < tail; i++) {
-    const x = side ? W - 1 - i : i, y0 = T + 1, y1 = H - 1;
-    for (let y = y0; y <= y1; y++) {
-      const mid = (y0 + y1) / 2, nd = Math.round(Math.max(0, 4 - Math.abs(y - mid) * 0.9));   // lovi (pääskynpyrstö)
-      if (i < nd) continue;
-      const edge = i === nd || y === y0 || y === y1 || i === tail - 1;
-      put(x, y, edge ? [46, 30, 16] : paper(x, y, 0.72 - 0.12 * (y - y0) / (y1 - y0)));
-    }
-  }
-  // taitteet: tumma kolmio nauhan ja pään välissä
-  for (let side = 0; side < 2; side++) for (let k = 0; k < T + 2; k++) for (let j = 0; j <= k; j++) {
-    const x = side ? W - tail - 1 + j : tail - j, y = bandBot + 1 + k - j;
-    if (y <= H - 1) put(x, y, j === k ? [46, 30, 16] : [92, 62, 34]);
-  }
-  // varsinainen nauha
-  for (let x = tail - 3; x <= W - tail + 2; x++) {
-    const s = sag(x), y0 = bandTop + s, y1 = bandBot + s;
-    for (let y = y0; y <= y1; y++) {
-      const t = (y - y0) / (y1 - y0);
-      if (x === tail - 3 || x === W - tail + 2 || y === y0 || y === y1) { put(x, y, [46, 30, 16]); continue; }
-      let k = 1.02 - t * 0.2;
-      if (y === y0 + 1) k = 1.1; else if (y >= y1 - 1) k = 0.82;
-      const c = paper(x, y, k), b = bay(x, y) - 0.5;
-      put(x, y, c.map((q) => Math.round((q + b * 10) / 10) * 10));
-    }
-    // ohut kaksoisviiva nauhan sisällä
-    if (x > tail + 1 && x < W - tail - 2) { put(x, y0 + 2 + 0, [150, 112, 66], 0.55); put(x, y1 - 2, [150, 112, 66], 0.55); }
-  }
-  g.putImageData(im, 0, 0);
-  cv.band = { y0: bandTop, y1: bandBot, x0: tail - 3, x1: W - tail + 2 };
-  return cv;
-}
-
 // ---------- paperirulla: pystysuora pergamenttilieriö, päissä tervattu puukeppi ----------
 export function scrollRoll(n, h) {
   const cv = document.createElement('canvas'); cv.width = n; cv.height = h;
@@ -141,30 +99,6 @@ export function scrollRoll(n, h) {
     }
     if (!c) continue;
     const o = (y * n + x) * 4;
-    d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
-  }
-  g.putImageData(im, 0, 0);
-  return cv;
-}
-
-// ---------- selitteen maastoruutu ----------
-export function swatch(w, h, pal, kind, seed) {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  const g = cv.getContext('2d'), im = g.createImageData(w, h), d = im.data;
-  const lerp3 = (t) => { t = Math.max(0, Math.min(2, t * 2)); const i = Math.min(1, t | 0), f = t - i; return [0, 1, 2].map((q) => pal[i][q] + (pal[i + 1][q] - pal[i][q]) * f); };
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let c;
-    if (x === 0 || y === 0 || x === w - 1 || y === h - 1) c = [20, 13, 8];
-    else {
-      let t = 0.62 - (y / h) * 0.25 + (fbm(x * 0.35 + seed, y * 0.35, 2) - 0.5) * 0.5;
-      if (kind === 'forest' && hash(x >> 1, (y >> 1) + seed) < 0.38) t -= (x & 1) || (y & 1) ? 0.3 : 0.08;
-      if (kind === 'water') t += Math.sin(x * 0.9 + y * 2.2) > 0.8 ? 0.35 : 0;
-      if (kind === 'snow' && hash(x, y + seed) < 0.12) t -= 0.25;
-      if (kind === 'swamp' && hash(x, y + seed) < 0.14) t += 0.35;
-      c = lerp3(t).map((q) => Math.round((q + (bay(x, y) - 0.5) * 12) / 12) * 12);
-      if (x === 1 || y === 1) c = c.map((q) => Math.min(255, q * 1.1));
-    }
-    const o = (y * w + x) * 4;
     d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
   }
   g.putImageData(im, 0, 0);

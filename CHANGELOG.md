@@ -2,6 +2,16 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.56.0] — 2026-12-16
+### Muutettu
+- Karttaikkuna on yksinkertaisempi:
+  - Oikean reunan sivupaneeli on poistettu (merkkiluettelo, Tutkittu, Seidat ja Selite), ja karttalehti vie nyt koko leveyden. Merkit näkyvät kartalla nimineen, ja niitä muokataan napsauttamalla kuten ennenkin.
+  - Otsikko "Kartta" ja SARAJA-nauha on poistettu.
+- Pergamentin piirroksia on noin kolmannes vähemmän.
+- Pelaajan merkki on pikselitaiteinen pään ja hartioiden siluetti (tukka, punertava parta) vaalealla, pronssireunaisella kiekolla. Kiekon takana hehkuu Google Mapsin tapaan lämmin valokeila siihen suuntaan, johon pelaaja katsoo. Ympärillä on hento hehku ja hidas sykäys.
+### Lisätty
+- Sulkemisanimaatio (0,3 s): kartan sisältö häipyy, ja lehti kelautuu kiihtyen takaisin keskelle kahdeksi rullaksi, samalla kun ikkuna himmenee. Kun kartta on sulkeutumassa, M avaa sen heti uudelleen.
+
 ## [0.55.1] — 2026-12-16
 ### Korjattu
 - Kartan avaaminen (M) ei enää laita peliä tauolle. Kartta vapauttaa hiiren osoittimen, ja peli luuli sitä tauon pyynnöksi. Sama korjaus koskee rakennusvalikkoa.

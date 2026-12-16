@@ -2297,3 +2297,14 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - `explored` lasketaan joka toisesta solusta saaren ympyrän sisältä.
 - Kynttilänvalo: vinjetin alfa 0,42 ± 0,035 ja `screen`-valokeila 0,09 ± 0,02, kolmen siniaallon lepatus.
 
+## v0.56.0 — kartta kevyemmäksi, sulkemisanimaatio, pelaajan siluetti
+- Sivupaneeli, merkkiluettelo (`renderList`), `stats()`, `sidePanel()`, otsikko `.mttl` ja nauha poistettu, samoin `mapui.js`:n `ribbon` ja `swatch`. Karttalehti on nyt `MV = (10, 26)–(470, 262)`.
+- Koristeista piirretään ruudut, joilla `r > 0,45` (ennen 0,15).
+- Sulkeminen:
+  - `show(false)` asettaa `closing`-aikaleiman ja luokan `.closing` (CSS `mapOut`), ja piilotus tehdään vasta `CLOSE_T = 0,3 s` jälkeen;
+  - `main.js` piirtää kartan myös, kun `map.closing` on asetettu;
+  - `unroll()` laskee sulkiessa `cf = 1 − smoothstep(tc / 0,3)`, rullien alfan `smoothstep(tc / 0,18)` ja avautuman `p = 1 − q²`, kun `q = (tc − 0,12) / 0,88`.
+- `drawPlayer()`:
+  - kiekko `Rd = 14·S`; `PLAYER_BUST` on 13 x 14 pikseliä, pikselikoko `max(2, round(1,5·S))`, ja siluetti rajataan kiekon sisään;
+  - keila on radiaaligradientti ±0,5 rad ja `66·S` pitkä, ja sen sisällä on kirkkaampi ydin ±0,175 rad.
+
