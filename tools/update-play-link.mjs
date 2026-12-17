@@ -5,8 +5,8 @@ import { execSync } from 'child_process';
 import fs from 'fs';
 
 const sha = execSync('git rev-parse HEAD').toString().trim();
-const url = `https://rawcdn.githack.com/KSPKtechStudios/game3/${sha}/dist/saraja.html`;
+const url = `https://rawcdn.githack.com/KSPKtechStudios/Saraja/${sha}/dist/saraja.html`;
 const s = fs.readFileSync('README.md', 'utf8')
-  .replace(/https:\/\/raw(cdn)?\.githack\.com\/KSPKtechStudios\/game3\/[^/\s)]+\/dist\/saraja\.html/g, url);
+  .replace(/https:\/\/raw(cdn)?\.githack\.com\/KSPKtechStudios\/(?:game3|Saraja)\/[^/\s)]+\/dist\/saraja\.html/g, url);
 fs.writeFileSync('README.md', s);
 console.log('Pelauslinkki ->', url);

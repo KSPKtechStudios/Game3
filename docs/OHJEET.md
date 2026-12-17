@@ -483,3 +483,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 215. Enintään 3 ruoka-ainetta voi vaikuttaa samaan aikaan. Saman tyypin ruokia (esim. lakka, mustikka ja vadelma) voi syödä, mutta samaa ruokaa vain kerran.
 216. Taistelussa, kun elinvoima on vähissä ja tarvitset kestävyyttä, täysi vatsa ei saa estää syömistä. Nälkäpalkki pidetään, mutta syödä voi aina, kun ruokapaikka on vapaana.
 217. Tee vasarasta kunnollinen, rakentajaystävällinen rakennustila Valheimin hirsirakennustyylillä ja pelin nykyisellä GUI-tyylillä. Hiiren rulla kiertää palaa, vasen asettaa ja oikea purkaa. Keskity rakennustilan toimivuuteen; älä muuta muuta aihetta, lisää uusia materiaaleja tai tee uusia assetteja.
+218. Päivitä README:n pelauslinkki osoittamaan ajantasaiseen Saraja-repon buildiin, ei vanhaan versioon. Jatkossa anna buildin jälkeen toimiva, suoraan testattava pelilinkki.

@@ -7,6 +7,7 @@ Tähän kirjataan, mitä kussakin sessiossa tehtiin, mitä päätettiin ja miksi
 - `BuildSystem.update`: hiiren rulla kiertää valittua rakennuspalaa 90° per pykälä; R säilyy vaihtoehtoisena kiertokomentona.
 - `main.js`: ilman valittua palaa vasen tai oikea avaa rakennusvalikon; palan valinnan jälkeen vasen asettaa ja oikea purkaa tähtätyn rakennuspalan.
 - B avaa rakennusvalikon uudelleen myös valinnan jälkeen, joten eri rakennuspalojen välillä voi vaihtaa suoraan.
+- Buildin commit `fd8778db6cb840d11d948713d458da3cd7240b7e` puskettiin Claude-haaraan. `tools/update-play-link.mjs` päivittää README:n linkin nyt Saraja-repoon ja linkittää tähän build-committiin; sama linkki asetetaan README:n molempiin kohtiin.
 - Purku palauttaa palan kaikki rakennusaineet reppuun, päivittää käyttöliittymän, näyttää palautusviestin ja tallentaa rakennustilan.
 - Rakennusohje kertoo ohjaimet haamun kohdalla. Uusia materiaaleja tai assetteja ei lisätty.
 - Tarkistus: `npm run build`; lisäksi tarkistetaan, että `dist/saraja.html` sisältää uuden 0.67.0-version.
