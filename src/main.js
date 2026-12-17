@@ -728,7 +728,6 @@ class Game {
     const lasting = F.st || F.hp;
     if (lasting && p.buffs.some((b) => b.k === k)) { this.ui.toast(`Olet jo syönyt ${F.name}. Samaa ruokaa ei voi syödä uudelleen ennen kuin sen vaikutus loppuu.`, 'bad'); return false; }
     if (lasting && p.buffs.length >= FOOD_MAX) { this.ui.toast(`Vatsassa on jo ${FOOD_MAX} ruokaa. Odota, että jonkin vaikutus loppuu.`, 'bad'); return false; }
-    if (p.hunger >= 97) { this.ui.toast('Vatsa on täynnä.', 'bad'); return false; }
     if (i != null && this.inv.slots[i]?.k === k) this.inv.takeAt(i); else if (!this.inv.remove(k, 1) && !this.inv.count(k)) return false;
     p.hunger = Math.min(100, p.hunger + F.fill);
     const parts = [`+${F.fill} kylläisyyttä`];

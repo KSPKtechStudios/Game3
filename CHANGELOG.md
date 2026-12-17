@@ -2,6 +2,10 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.66.1] — 2026-12-17
+### Muutettu
+- Täysi nälkäpalkki ei enää estä syömistä. Syödä voi aina, kun jokin kolmesta ruokapaikasta on vapaana, myös keskellä taistelua. Ylimääräinen kylläisyys menee hukkaan. Nälkäpalkki toimii muuten ennallaan.
+
 ## [0.66.0] — 2026-12-17
 ### Muutettu
 - Vatsassa voi olla enintään 3 eri ruokaa kerrallaan:

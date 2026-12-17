@@ -481,3 +481,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     - Valinta: bonusosa palkin sisällä. Palkit ovat aina saman mittaisia, ja ruokabonus näkyy palkin lopussa kultareunaisena osana, jonka alussa on lovi.
 214. Laajenna devtoolseja niin, että saan kaikki esineet ja ruoat itselleni yms., niin testaaminen helpottuu.
 215. Enintään 3 ruoka-ainetta voi vaikuttaa samaan aikaan. Saman tyypin ruokia (esim. lakka, mustikka ja vadelma) voi syödä, mutta samaa ruokaa vain kerran.
+216. Taistelussa, kun elinvoima on vähissä ja tarvitset kestävyyttä, täysi vatsa ei saa estää syömistä. Nälkäpalkki pidetään, mutta syödä voi aina, kun ruokapaikka on vapaana.
