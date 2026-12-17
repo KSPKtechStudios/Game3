@@ -5,6 +5,7 @@
 // ja joiden läpi ei pääse (askel enintään 0,55 m, joten portaat nousevat).
 import * as THREE from 'three';
 import { PIECES } from './building.js';
+import { makeFireStones } from './models.js';
 
 const G = 2;                 // ruudukko (m)
 const STEP_UP = 0.55;
@@ -88,6 +89,8 @@ export const BP = {
   arkku: { kind: 'item', make: (M) => [box(1, 0.5, 0.6, M.plank, 0, 0.25), box(1.02, 0.14, 0.62, M.plank, 0, 0.57), box(1.04, 0.08, 0.08, M.iron, 0, 0.3, 0.29), box(0.12, 0.14, 0.04, M.iron, 0, 0.45, 0.31)], cols: [[-0.5, 0, -0.3, 0.5, 0.64, 0.3]] },
   vuode: { kind: 'item', make: (M) => [box(2, 0.3, 1, M.plank, 0, 0.15), box(1.9, 0.14, 0.9, M.straw, 0, 0.37), box(0.5, 0.12, 0.7, M.wool, -0.6, 0.48)], cols: [[-1, 0, -0.5, 1, 0.45, 0.5]] },
   aita: { kind: 'wall', make: (M) => [box(0.12, 1.1, 0.12, M.log, -0.94, 0.55), box(0.12, 1.1, 0.12, M.log, 0.94, 0.55), box(2, 0.08, 0.08, M.log, 0, 0.45), box(2, 0.08, 0.08, M.log, 0, 0.85)], cols: [[-1, 0, -0.06, 1, 1, 0.06]] },
+  // Nuotio käyttää pelin olemassa olevaa kivikehämallia myös haamun kuvana.
+  nuotio: { kind: 'item', make: (M) => [new THREE.Mesh(makeFireStones(), M.stone)], cols: [[-0.7, 0, -0.7, 0.7, 0.5, 0.7]] },
 };
 
 export class BuildSystem {
@@ -169,6 +172,12 @@ export class BuildSystem {
       const t = rayBox(o, d, B);
       if (t && t.t < best) { best = t.t; hitB = b; nrm = t.n; }
     }
+    let hitFire = null;
+    for (const fire of this.g.campfires.list) {
+      if (Math.hypot(fire.x - p.x, fire.z - p.z) > REACH + 2) continue;
+      const t = rayBox(o, d, { x0: fire.x - 0.8, x1: fire.x + 0.8, y0: fire.y, y1: fire.y + 1.1, z0: fire.z - 0.8, z1: fire.z + 0.8 });
+      if (t && t.t < best) { best = t.t; hitB = { id: 'nuotio', ...fire, fire }; nrm = t.n; hitFire = true; }
+    }
     let tT = Infinity;
     for (let t = 0.5; t < 30; t += 0.25) {
       const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;
@@ -178,7 +187,7 @@ export class BuildSystem {
     if (!isFinite(t)) return null;
     const P = o.clone().addScaledVector(d, t);
     if (Math.hypot(P.x - p.x, P.z - p.z) > REACH) return null;
-    return { P, b: t === best ? hitB : null, n: t === best ? nrm : null };
+    return { P, b: t === best ? hitB : null, n: t === best ? nrm : null, fire: t === best && hitFire };
   }
 
   // haamun paikka palalle id: ruudukko, kääntö ja pohjan korkeus
@@ -213,31 +222,37 @@ export class BuildSystem {
     const pc = PIECES.find((p) => p.id === id);
     return !pc || Object.entries(pc.cost).every(([k, n]) => this.g.inv.count(k) >= n);
   }
-  occupied(id, S) { return this.list.some((b) => b.id === id && Math.abs(b.x - S.x) < 0.05 && Math.abs(b.z - S.z) < 0.05 && Math.abs(b.y - S.y) < 0.05 && (b.rot & 1) === (S.rot & 1)); }
+  occupied(id, S) {
+    if (id === 'nuotio' && this.g.campfires.list.some((f) => Math.hypot(f.x - S.x, f.z - S.z) < 1.1)) return true;
+    const kind = BP[id]?.kind;
+    // Estä saman rakennusruudun täyttäminen kahdesti, vaikka palan tyyppi vaihtuisi
+    // (esim. seinä ikkunaseinäksi). Lattia ja irtokalusteet ovat eri ruudukkoja.
+    return this.list.some((b) => BP[b.id]?.kind === kind && Math.abs(b.x - S.x) < 0.05 && Math.abs(b.z - S.z) < 0.05 && Math.abs(b.y - S.y) < 0.05 && (b.rot & 1) === (S.rot & 1));
+  }
 
   // ---------- joka ruutu: haamu ja toiminnot (vasara valittuna ja pala valittuna) ----------
   update(dt, inp, active) {
     const id = this.g.buildSel;
     if (!active || !id) { this.hideGhost(); return false; }
-    // Rullalla käännetään yksi neljänneskierros per pykälä. R jää vaihtoehdoksi.
-    if (inp.wheel) {
-      const turns = Math.min(4, Math.abs(inp.wheel));
-      this.rot = (this.rot + Math.sign(inp.wheel) * turns + 4) & 3;
-      inp.wheel = 0;
+    // Rakennuskierto tulee Inputin omasta jonosta; kamera ei voi syödä rullan tapahtumaa.
+    if (inp.buildWheel) {
+      this.rot = (this.rot + inp.buildWheel + 8) & 3;
+      inp.buildWheel = 0;
     }
     if (inp.consume('KeyR')) this.rot = (this.rot + 1) & 3;
     const A = this.aim();
-    if (!A) { this.hideGhost(); this.g.ui.prompt(`${this.name(id)} · tähtää rakennuskohtaan · rulla/R kääntää · oikea/X purkaa · B vaihtaa palaa`); const right = inp.consume('Attack2'), key = inp.consume('KeyX'); if (right || key) this.removeAimed(); return true; }
+    if (!A) { this.hideGhost(); this.g.ui.prompt(`${this.name(id)} · tähtää rakennuskohtaan · rulla/R kääntää · X purkaa · oikea avaa valikon`); if (inp.consume('KeyX')) this.removeAimed(); return true; }
     const S = this.snap(id, A);
     if (this.ghostId !== id) { this.hideGhost(); this.ghost = this.build(id); this.ghost.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; } }); this.ghostId = id; this.scene.add(this.ghost); }
-    const ok = this.canAfford(id) && !this.occupied(id, S);
+    const affordable = this.canAfford(id), alreadyPlaced = this.occupied(id, S), ok = affordable && !alreadyPlaced;
     this.ghost.traverse((m) => { if (m.isMesh) m.material = ok ? this.ghostMat : this.badMat; });
     this.ghost.position.set(S.x, S.y, S.z); this.ghost.rotation.y = S.rot * Math.PI / 2; this.ghost.visible = true;
     const pc = PIECES.find((p) => p.id === id);
     const cost = Object.entries(pc.cost).map(([k, n]) => `${n} ${k}`).join(', ');
-    this.g.ui.prompt(`<b>[Vasen]</b> rakenna ${pc.name} (${cost}) · <b>[Rulla]</b> / <b>[R]</b> käännä · <b>[Oikea]</b> pura · <b>[B]</b> vaihda palaa`);
+    const status = !affordable ? ' · <b>EI RIITTÄVÄSTI AINEITA</b>' : alreadyPlaced ? ' · <b>RUUTU ON JO KÄYTÖSSÄ</b>' : ' · <b>PAIKKA VAPAA</b>';
+    this.g.ui.prompt(`<b>[Vasen]</b> aseta ${pc.name} (${cost})${status} · <b>[Rulla]</b> / <b>[R]</b> kierrä · <b>[X]</b> pura · <b>[Oikea]</b> valikko`);
     if (inp.consume('Attack')) {
-      if (!ok) this.g.ui.toast(this.canAfford(id) ? 'Paikalla on jo sama pala.' : `Aineet eivät riitä: ${cost}.`, 'bad');
+      if (!ok) this.g.ui.toast(!affordable ? `Aineet eivät riitä: ${cost}.` : 'Tämä rakennusruutu on jo käytössä.', 'bad');
       else {
         for (const [k, n] of Object.entries(pc.cost)) this.g.inv.remove(k, n);
         if (id === 'nuotio') { this.g.campfires.add(S.x, S.z); this.g.respawn = { x: S.x, z: S.z }; this.g.sfx.fire(); }
@@ -246,14 +261,22 @@ export class BuildSystem {
         this.g.ui.inv(this.g.inv); this.g.save();
       }
     }
-    const right = inp.consume('Attack2'), key = inp.consume('KeyX');
-    if (right || key) this.removeAimed();
+    if (inp.consume('KeyX')) this.removeAimed();
     return true;
   }
   removeAimed() {
     const A = this.aim();
     if (!A || !A.b) { this.g.ui.toast('Tähtää purettavaan palaan.', 'bad'); return; }
     const b = A.b;
+    if (b.fire) {
+      this.scene.remove(b.group);
+      this.g.campfires.list = this.g.campfires.list.filter((f) => f !== b.fire);
+      if (this.g.respawn && Math.hypot(this.g.respawn.x - b.x, this.g.respawn.z - b.z) < 0.1) this.g.respawn = { x: this.g.spawnPoint.x, z: this.g.spawnPoint.z };
+      const pcFire = PIECES.find((p) => p.id === 'nuotio');
+      for (const [k, n] of Object.entries(pcFire?.cost || {})) this.g.gain(k, n);
+      this.g.ui.inv(this.g.inv); this.g.ui.toast('Nuotio purettu. Aineet palautettiin.', 'good'); this.g.sfx.chop(); this.g.save();
+      return;
+    }
     this.scene.remove(b.obj); this.list = this.list.filter((q) => q !== b);
     const pc = PIECES.find((p) => p.id === b.id);
     for (const [k, n] of Object.entries(pc?.cost || {})) this.g.gain(k, n);

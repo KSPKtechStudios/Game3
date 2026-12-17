@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.68.0] — 2026-12-17
+### Muutettu
+- Rakennusvalikko uudistettiin työpajamaiseksi näkymäksi: viisi osastoa, nimetyt rakennuspalat, kuvakkeet, hinta ja varastossa oleva määrä näkyvät valinnan yhteydessä.
+- Valitun osan tietopaneeli näyttää kuvauksen, sijoitusruudukon ja rakentamiseen tarvittavat aineet.
+- Rakennusruutu ilmaisee, onko sijoitus vapaa, jo käytössä tai estyykö se aineiden puutteen vuoksi. Samassa rakennusruudussa ei voi enää korvata yhtä rakennusosaa toisella.
+- Hiiren oikea avaa rakennusvalikon. Vasen sijoittaa, X purkaa, ja rulla kiertää 90 astetta askelta kohti; kamerazoom ja rakennuskierto keräävät rullan liikkeen erikseen.
+- Peli näkyy versiona 0.68.0.
+
 ## [0.67.0] — 2026-12-17
 ### Muutettu
 - Rakennustilassa hiiren rulla kääntää valittua palaa 90° kerrallaan; R-näppäin toimii varavaihtoehtona.

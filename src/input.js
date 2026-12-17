@@ -8,7 +8,7 @@ export class Input {
     this.game = game;
     this.keys = new Set();
     this.pressed = new Set();
-    this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0;
+    this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0; this.buildWheel = 0; this.wheelRemainder = { camera: 0, build: 0 };
     this.locked = false; this.rmb = false; this.noLock = false;
     this.moveX = 0; this.moveZ = 0; this.moveMag = 0;   // virtuaalitatti (analoginen)
     this.touch = isTouchDevice();
@@ -34,7 +34,21 @@ export class Input {
     addEventListener('mousemove', (e) => {
       if (this.locked || this.rmb) { this.mouseDX += e.movementX || 0; this.mouseDY += e.movementY || 0; }
     });
-    canvas.addEventListener('wheel', (e) => { this.wheel += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
+    // Osoittimen lukitus ja selaimen vierityskohde vaihtelevat selaimittain. Kuuntele
+    // koko ikkunaa ja reititä rulla erikseen rakennuskiertoon tai kamerazoomiin.
+    window.addEventListener('wheel', (e) => {
+      if (game.state !== 'play' || game.buildOpen || game.invOpen || game.mapOpen) return;
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+      const buildMode = !game.buildOpen && !game.invOpen && !game.mapOpen && game.buildSel && game.ui?.selectedItem() === 'vasara';
+      const lane = buildMode ? 'build' : 'camera';
+      this.wheelRemainder[lane] += dy;
+      const steps = Math.trunc(this.wheelRemainder[lane] / 80);
+      if (!steps) { e.preventDefault(); return; }
+      this.wheelRemainder[lane] -= steps * 80;
+      if (buildMode) this.buildWheel = Math.max(-8, Math.min(8, this.buildWheel + steps));
+      else this.wheel = Math.max(-8, Math.min(8, this.wheel + steps));
+      e.preventDefault();
+    }, { passive: false });
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === canvas;
       game.onLockChange(this.locked);
@@ -53,5 +67,5 @@ export class Input {
   release(code) { this.keys.delete(code); }
   down(code) { return this.keys.has(code); }
   consume(code) { if (this.pressed.has(code)) { this.pressed.delete(code); return true; } return false; }
-  endFrame() { this.pressed.clear(); this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0; }
+  endFrame() { this.pressed.clear(); this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0; this.buildWheel = 0; }
 }

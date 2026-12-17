@@ -851,11 +851,11 @@ class Game {
     else if (!this.mapOpen && (inp.consume('Tab') || (this.invOpen && inp.consume('Escape')))) this.toggleInventory();
     this.map.update(dt, p.pos);
     if (this.mapOpen || this.map.closing) this.map.draw();
-    // Vasara: ilman valittua palaa vasen tai oikea avaa valikon. Pala valittuna vasen rakentaa,
-    // oikea purkaa tähtätyn rakennuspalan.
+    // Vasara: oikea avaa aina rakennusvalikon; vasen avaa sen vain, kun palaa ei ole valittu.
+    // Valittua palaa asetetaan vasemmalla ja puretaan X:llä.
     const hammer = !this.invOpen && !this.buildOpen && !this.mapOpen && this.ui.selectedItem() === 'vasara';
     if (hammer && inp.consume('KeyB')) this.toggleBuild(true); // vaihda rakennettavaa palaa avaamatta muuta käyttöliittymää
-    if (hammer && !this.buildSel && (inp.consume('Attack2') || inp.consume('Attack'))) this.toggleBuild(true);
+    if (hammer && (inp.consume('Attack2') || (!this.buildSel && inp.consume('Attack')))) this.toggleBuild(true);
     this.building = this.builds.update(dt, inp, hammer && !this.buildOpen && !p.swimming);
     document.body.classList.toggle('building', !!hammer);
     if (!this.invOpen && !this.buildOpen && !this.mapOpen && this.ui.selectedItem() === 'jousi' && !p.swimming && inp.consume('Attack')) this.shoot();

@@ -2491,3 +2491,12 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 
 ### v0.66.1
 - `eatItem`: ehto `hunger >= 97` poistettu, ja täyttö rajataan arvoon 100. Testattu: uudessa pelissä (nälkä 100) lakka, mustikka, paisti ja sieni onnistuvat; toinen lakka ja neljäs ruoka hylätään.
+## 2026-12-17 — Rakennustilan käyttöliittymän ja sijoituspalautteen overhaul (v0.68.0)
+- Käyttäjän pyyntö 219: panosta rakennuselementtiin, älä muuta muuta aihetta tai tee uusia materiaaleja; tee työkalusta selkeä ja hyvin toimiva. Vasen sijoittaa, rulla kiertää ja oikea avaa valikon, koska se on varattava valikon käyttöön. Aiempi rullakierto ei toiminut.
+- `src/buildui.js`: rakennusvalikko järjestettiin osastoihin, nimettyihin palakortteihin ja tekniseen tietopaneeliin. Kuvakkeet käyttävät nykyisiä rakennuskuvia; materiaalit ja mallit pysyivät ennallaan.
+- `src/index.html`: rakennusvalikon korttien ja osastojen pronssikehykset, valinta- ja hover-tilat sekä versio 0.68.0.
+- `src/builds.js`: haamupaikan HUD-palaute kertoo, onko ruutu vapaa, jo käytössä vai estyykö rakentaminen aineiden puutteen vuoksi. Korvaava rakennusosa ei voi enää mennä samaan rakennusruutuun. Oikea hiiri ei pura; X purkaa.
+- Nuotio käyttää haamussa olemassa olevaa kivikehämallia. Nuotion voi myös purkaa X:llä; materiaalit palautuvat ja herätyspaikka vaihtuu aloituspaikkaan, jos se oli purettu nuotio.
+- `src/input.js`: ikkunatason rullakuuntelu normalisoi vierityksen ja käyttää erillisiä kertymiä rakennuskiertoon ja kamera-zoomaukseen. Rullaa ei nollata, jos yhden askelen raja ei vielä täyty.
+- `src/main.js`: oikea hiiri avaa aina rakennusvalikon vasemman hiiren avatessa sen vain, jos rakennusosaa ei ole valittu.
+- Tarkistus: JavaScriptin `node --check` kaikille muokatuille lähdemoduuleille ja `npm run build`; build loi `dist/saraja.html`.

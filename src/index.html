@@ -274,6 +274,22 @@
   #bld .slot:hover::after { background:rgba(255,236,200,.07); }
   #bld .slot.sel::after { box-shadow:inset 0 0 0 1px #d6b27a, inset 0 0 0 2px rgba(0,0,0,.6); }
   #bld .slot.sel canvas { animation:invFlick 1.4s ease-in-out infinite; }
+  #bld .bcat, #bld .bcard { position:absolute; border:0; padding:0; background:transparent; color:#dfcfb3; font-family:inherit; cursor:pointer; }
+  #bld .bcat { display:flex; align-items:center; justify-content:center; letter-spacing:.04em; }
+  #bld .bcat:hover, #bld .bcard:hover { background:rgba(255,236,200,.08); }
+  #bld .bcat.on { color:#f0d8a8; background:rgba(214,170,96,.12); box-shadow:inset 0 0 0 1px #b8823e; }
+  #bld .bcard { text-align:left; }
+  #bld .bcard.off { display:none; }
+  #bld .bcard.sel { background:rgba(214,170,96,.14); box-shadow:inset 0 0 0 1px #d6b27a, inset 0 0 0 2px rgba(0,0,0,.65); }
+  #bld .bcard canvas { position:absolute; filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+  #bld .bcard .bn, #bld .bcard .bc { position:absolute; display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  #bld .bcard .bc { opacity:.9; }
+  #bld .det .nm { text-align:center; }
+  #bld .det .ds { min-height:2.5em; }
+  #bld .det .tip { line-height:1.15; }
+  #bld .det .need { display:flex; flex-direction:column; gap:4px; margin-top:5px; }
+  #bld .det .bneed { display:flex; justify-content:space-between; gap:8px; }
+  #bld .det .bneed b { color:#d5c3a3; font-weight:normal; }
   #bld canvas.pop { animation:invPop .32s ease-out; }
   #bld .det { line-height:1.25; }
   #bld button.mk { padding:0; border:0; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; font-family:inherit; }
@@ -506,7 +522,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.67.0</div>
+  <div class="ver">versio 0.68.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">
