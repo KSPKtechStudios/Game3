@@ -70,7 +70,7 @@ export class DevTools {
     $('dv-all').onclick = () => Object.keys(ITEMS).forEach((k) => give(k, Math.min(10, ITEMS[k].stack || 1)));
     $('dv-empty').onclick = () => { game.inv.slots.fill(null); game.inv.changed?.(); game.ui.inv(game.inv); };
     el.querySelectorAll('[data-h]').forEach((b) => b.onclick = () => { game.player.hunger = parseFloat(b.dataset.h); game.updateFood(0); });
-    $('dv-nobuff').onclick = () => { game.player.buffs = {}; game.player.slowT = 0; game.updateFood(0); };
+    $('dv-nobuff').onclick = () => { game.player.buffs = []; game.player.slowT = 0; game.updateFood(0); };
     el.querySelectorAll('[data-w]').forEach((b) => b.onclick = () => { game.weather.set(b.dataset.w); this.mark('[data-w]', b); });
     const wind = $('dv-wind');
     wind.oninput = () => { this.windOverride = Math.max(0, parseFloat(wind.value)); $('dv-windv').textContent = this.windOverride.toFixed(2); };

@@ -11,7 +11,7 @@ import { Arrows } from './arrows.js';
 import { GameMap } from './map.js';
 import { BuildSystem } from './builds.js';
 import { WetDrips } from './wet.js';
-import { FOODS, BASE_HP, BASE_ST, BONUS_T, HUNGER_T, HUNGRY } from './food.js';
+import { FOODS, BASE_HP, BASE_ST, BONUS_T, HUNGER_T, HUNGRY, FOOD_MAX } from './food.js';
 import { Sky } from './sky.js';
 import { Particles } from './particles.js';
 import { Gore } from './gore.js';
@@ -147,7 +147,7 @@ class Game {
       removed: [...this.world.removed], fires: this.campfires.list.map((f) => [f.x, f.z]),
       awake: this.world.seitas.filter((s) => s.awake).map((s) => s.god.id),
       t: this.sky.t, day: this.sky.day, respawn: this.respawn, won: this.won,
-      hunger: Math.round((p.hunger ?? 100) * 10) / 10, buffs: Object.fromEntries(Object.entries(p.buffs || {}).map(([s, b]) => [s, [b.k, Math.round(b.t)]])), slowT: Math.round(p.slowT || 0), markers: this.map?.markers || [], builds: this.builds?.toJSON() || [],
+      hunger: Math.round((p.hunger ?? 100) * 10) / 10, buffs: (p.buffs || []).map((b) => [b.k, Math.round(b.t)]), slowT: Math.round(p.slowT || 0), markers: this.map?.markers || [], builds: this.builds?.toJSON() || [],
     };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch { /* tallennustila täynnä */ }
   }
@@ -213,8 +213,7 @@ class Game {
       if (this.won) this.sky.auroraBoost = 1;
     }
     this.applyBlessings();
-    p.hunger = save?.hunger ?? 100; p.slowT = save?.slowT || 0; p.buffs = {};
-    for (const [sd, b] of Object.entries(save?.buffs || {})) if (FOODS[b[0]] && b[1] > 0) p.buffs[sd] = { k: b[0], t: b[1] };
+    p.hunger = save?.hunger ?? 100; p.slowT = save?.slowT || 0; p.buffs = (Array.isArray(save?.buffs) ? save.buffs : []).filter((b) => FOODS[b[0]] && b[1] > 0).slice(0, FOOD_MAX).map(([k, t]) => ({ k, t }));
     this.updateFood(0);
     if (save) p.hp = clamp(save.hp ?? p.maxHp, 1, p.maxHp);
     p.facing = this.camYaw + Math.PI;
@@ -699,7 +698,7 @@ class Game {
   updateFood(dt) {
     const p = this.player;
     if (!p) return;
-    p.buffs ||= {}; p.hunger ??= 100;
+    if (!Array.isArray(p.buffs)) p.buffs = []; p.hunger ??= 100;
     if (dt > 0) {
       const h0 = p.hunger;
       const slow = p.slowT > 0 ? 0.5 : 1;
@@ -707,13 +706,13 @@ class Game {
       if (p.slowT > 0) p.slowT = Math.max(0, p.slowT - dt);
       if (h0 >= HUNGRY && p.hunger < HUNGRY) this.ui.toast('Olet nälkäinen. Elinvoima ei enää palaudu kunnolla.', 'bad');
       if (h0 > 0 && p.hunger <= 0) this.ui.toast('Nälkä heikentää sinua: kestävyys palautuu hitaasti ja kaikki on raskaampaa.', 'bad');
-      for (const [sd, b] of Object.entries(p.buffs)) {
-        b.t -= dt;
-        if (b.t <= 0) { delete p.buffs[sd]; this.ui.toast(`${sd === 'hp' ? 'Elinvoima' : 'Kestävyys'}bonus loppui (${ITEMS[b.k].name.toLowerCase()}).`); }
-      }
+      for (const b of p.buffs) b.t -= dt;
+      const gone = p.buffs.filter((b) => b.t <= 0);
+      if (gone.length) { p.buffs = p.buffs.filter((b) => b.t > 0); this.ui.toast(`Ruoan vaikutus loppui (${gone.map((b) => ITEMS[b.k].name.toLowerCase()).join(', ')}).`); }
     }
     const mul = this.blessed.has('mielikki') ? 1.25 : 1;
-    const hpB = p.buffs.hp ? FOODS[p.buffs.hp.k].hp * mul : 0, stB = p.buffs.st ? FOODS[p.buffs.st.k].st : 0;
+    let hpB = 0, stB = 0;
+    for (const b of p.buffs) { hpB += (FOODS[b.k].hp || 0) * mul; stB += FOODS[b.k].st || 0; }   // eri ruoat pinoutuvat
     p.bonusHp = Math.round(hpB); p.bonusSt = Math.round(stB);
     p.maxHp = Math.round(BASE_HP + (p.blessHp || 0) + hpB);
     p.maxSt = Math.round(BASE_ST + (p.blessSt || 0) + stB);
@@ -725,13 +724,17 @@ class Game {
   eatItem(k, i = null) {
     const p = this.player, F = FOODS[k];
     if (!F) { if (k === 'raakaliha') this.ui.toast('Raakaa lihaa ei syödä. Paista se nuotiolla (E nuotion vieressä).', 'bad'); return false; }
-    p.buffs ||= {}; p.hunger ??= 100;
+    if (!Array.isArray(p.buffs)) p.buffs = []; p.hunger ??= 100;
+    const lasting = F.st || F.hp;
+    if (lasting && p.buffs.some((b) => b.k === k)) { this.ui.toast(`Olet jo syönyt ${F.name}. Samaa ruokaa ei voi syödä uudelleen ennen kuin sen vaikutus loppuu.`, 'bad'); return false; }
+    if (lasting && p.buffs.length >= FOOD_MAX) { this.ui.toast(`Vatsassa on jo ${FOOD_MAX} ruokaa. Odota, että jonkin vaikutus loppuu.`, 'bad'); return false; }
     if (p.hunger >= 97) { this.ui.toast('Vatsa on täynnä.', 'bad'); return false; }
     if (i != null && this.inv.slots[i]?.k === k) this.inv.takeAt(i); else if (!this.inv.remove(k, 1) && !this.inv.count(k)) return false;
     p.hunger = Math.min(100, p.hunger + F.fill);
     const parts = [`+${F.fill} kylläisyyttä`];
-    if (F.st) { p.buffs.st = { k, t: BONUS_T }; parts.push(`kestävyys +${F.st} (${BONUS_T / 60} min)`); }
-    if (F.hp) { p.buffs.hp = { k, t: BONUS_T }; parts.push(`elinvoima +${Math.round(F.hp * (this.blessed.has('mielikki') ? 1.25 : 1))} (${BONUS_T / 60} min)`); }
+    if (lasting) p.buffs.push({ k, t: BONUS_T });
+    if (F.st) { parts.push(`kestävyys +${F.st} (${BONUS_T / 60} min)`); }
+    if (F.hp) { parts.push(`elinvoima +${Math.round(F.hp * (this.blessed.has('mielikki') ? 1.25 : 1))} (${BONUS_T / 60} min)`); }
     if (F.slow) { p.slowT = F.slow; parts.push('sulaa hitaasti'); }
     this.updateFood(0);
     p.hp = Math.min(p.maxHp, p.hp + (F.heal || 0) + F.fill * 0.25);   // syödessä vähän elinvoimaa heti (sieni enemmän)
@@ -831,7 +834,7 @@ class Game {
       p.vel.set(0, 0, 0);
       p.hp = p.maxHp * 0.6; p.stamina = p.maxSt; p.alive = true;
       for (const k of ['mustikka', 'vadelma', 'lakka', 'paisti', 'raakaliha']) { const c = this.inv.count(k); this.inv.remove(k, c - Math.floor(c / 2)); }
-      p.buffs = {}; p.slowT = 0; p.hunger = Math.max(p.hunger ?? 0, 50); this.updateFood(0); p.hp = p.maxHp * 0.6;
+      p.buffs = []; p.slowT = 0; p.hunger = Math.max(p.hunger ?? 0, 50); this.updateFood(0); p.hp = p.maxHp * 0.6;
       this.hiisi.clearAll();
       this.ui.showDeath(false);
       this.state = 'play';

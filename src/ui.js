@@ -108,18 +108,20 @@ export class UI {
   bonusIcons(p) {
     const v = this.$('vitals');
     if (!v || !this.hud.bonusAnchor) return;
-    this.bonusEl ||= {};
-    for (const sd of ['hp', 'st']) {
-      const b = p.buffs?.[sd];
-      let el = this.bonusEl[sd];
+    this.bonusEl ||= [];
+    const list = Array.isArray(p.buffs) ? p.buffs : [], n = { hp: 0, st: 0 };
+    for (let i = 0; i < 3; i++) {
+      const b = list[i];
+      let el = this.bonusEl[i];
       if (!el) {
-        el = this.bonusEl[sd] = document.createElement('div'); el.className = 'bonus';
+        el = this.bonusEl[i] = document.createElement('div'); el.className = 'bonus';
         el.innerHTML = '<i></i><canvas width="28" height="28"></canvas>'; v.appendChild(el);
       }
       el.style.display = b ? '' : 'none';
       if (!b) continue;
-      const A = this.hud.bonusAnchor(sd), sz = Math.round(A.s + 4), pos = `${A.x.toFixed(0)}|${A.y.toFixed(0)}|${sz}`;
-      if (el._pos !== pos) { el._pos = pos; Object.assign(el.style, { left: A.x.toFixed(0) + 'px', top: A.y.toFixed(0) + 'px', width: sz + 'px', height: sz + 'px' }); }
+      const sd = FOODS[b.k].hp ? 'hp' : 'st', A = this.hud.bonusAnchor(sd), sz = Math.round(A.s + 4), x = A.x + n[sd]++ * (sz + 3);
+      const pos = `${x.toFixed(0)}|${A.y.toFixed(0)}|${sz}`;
+      if (el._pos !== pos) { el._pos = pos; Object.assign(el.style, { left: x.toFixed(0) + 'px', top: A.y.toFixed(0) + 'px', width: sz + 'px', height: sz + 'px' }); }
       const cv = el.querySelector('canvas');
       if (cv._k !== b.k) { cv._k = b.k; const g = cv.getContext('2d'); g.clearRect(0, 0, 28, 28); g.drawImage(this.invui.iconImg(b.k, 28), 0, 0); }
       const r = Math.max(0, b.t / BONUS_T);

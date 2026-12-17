@@ -13,6 +13,7 @@ export const FOODS = {
   sieni: { fill: 10, heal: 15, name: 'sieniä' },
 };
 export const BASE_HP = 50, BASE_ST = 60;
+export const FOOD_MAX = 3;          // enintään 3 eri ruokaa vaikuttaa kerrallaan; samaa ruokaa vain kerran
 export const BONUS_T = 240;          // bonuksen kesto (s), täysi koko ajan
 export const HUNGER_T = 1200;        // täydestä tyhjään perustahdilla (s)
 export const HUNGRY = 25;            // tästä alaspäin "nälkäinen"

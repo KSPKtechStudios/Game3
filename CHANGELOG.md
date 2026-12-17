@@ -2,6 +2,15 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.66.0] — 2026-12-17
+### Muutettu
+- Vatsassa voi olla enintään 3 eri ruokaa kerrallaan:
+  - Eri ruokien bonukset pinoutuvat. Esimerkiksi lakka, mustikka ja vadelma yhdessä pidentävät kestävyyspalkkia +60.
+  - Samaa ruokaa voi syödä vain kerran, kunnes sen vaikutus loppuu.
+  - Kun 3 ruokaa on vaikuttamassa, uutta ei voi syödä ennen kuin jonkin vaikutus loppuu.
+  - Sieni (heti-parannus) ei vie ruokapaikkaa.
+- Jokaisella ruoalla on oma kuvake sen palkin perässä, jota se pidentää. Kuvakkeet ovat rivissä, ja niissä on oma aikakehä.
+
 ## [0.65.2] — 2026-12-17
 ### Lisätty
 - Kehittäjätyökaluihin (F2) testausapuja:

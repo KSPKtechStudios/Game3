@@ -480,3 +480,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 213. On typerää, että palkit ovat nyt eri mittaisia. Uusi nälkäpalkki on ohuempi kuin muut, ja pyöreät ikonit ovat aivan erikokoisia. Ratkaistaan palkkihomma niin, etteivät ne ole eri mittaisia.
     - Valinta: bonusosa palkin sisällä. Palkit ovat aina saman mittaisia, ja ruokabonus näkyy palkin lopussa kultareunaisena osana, jonka alussa on lovi.
 214. Laajenna devtoolseja niin, että saan kaikki esineet ja ruoat itselleni yms., niin testaaminen helpottuu.
+215. Enintään 3 ruoka-ainetta voi vaikuttaa samaan aikaan. Saman tyypin ruokia (esim. lakka, mustikka ja vadelma) voi syödä, mutta samaa ruokaa vain kerran.

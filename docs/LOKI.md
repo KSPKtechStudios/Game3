@@ -2473,3 +2473,8 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 
 ### v0.65.2 — devtools
 - `devtools.js`: esineen anto (`select` + määrä), kaikki ruoat, työkalut ja esineet, repun tyhjennys, nälän asetus ja bonusten poisto. Vanha `dv-res` iteroi `Inventory`-olion kenttiä, nyt se lisää `kind === Materiaali` -esineet. Testattu selaimessa.
+
+### v0.66.0 — 3 ruokaa kerrallaan
+- `p.buffs` on nyt taulukko [{k, t}], ja `FOOD_MAX` = 3. Bonukset summataan. Sama `k` hylätään, kun se on aktiivinen, eikä 4. ruokaa voi syödä. Sieni ei vie paikkaa.
+- `ui.bonusIcons` asettaa 3 kuvaketta rivissä oman palkin perään. Tallennus on muodossa `buffs: [[k, t]]`.
+- Testattu: kaksi lakkaa hylätään, lakka + mustikka antaa maxSt 105, neljäs ruoka hylätään.
