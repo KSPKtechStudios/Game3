@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.67.0] — 2026-12-17
+### Muutettu
+- Rakennustilassa hiiren rulla kääntää valittua palaa 90° kerrallaan; R-näppäin toimii varavaihtoehtona.
+- Hiiren vasen asettaa haamuna näkyvän palan ja oikea purkaa tähtätyn rakennuspalan. Purkaessa aineet palautuvat, ja valikko avautuu oikealla tai vasemmalla vain, kun rakennuspalaa ei ole valittu.
+- B avaa rakennusvalikon myös palan valinnan jälkeen, joten rakennustyökalua ei tarvitse nollata palan vaihtamiseksi.
+- Rakennustilan ohje näyttää suoraan hiiren, kierron ja palanvaihdon komennot.
+
 ## [0.66.1] — 2026-12-17
 ### Muutettu
 - Täysi nälkäpalkki ei enää estä syömistä. Syödä voi aina, kun jokin kolmesta ruokapaikasta on vapaana, myös keskellä taistelua. Ylimääräinen kylläisyys menee hukkaan. Nälkäpalkki toimii muuten ennallaan.

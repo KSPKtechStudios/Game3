@@ -137,6 +137,6 @@ export class BuildUI {
     this.g.buildSel = p.id;
     this.snd('klikkaus');
     this.g.toggleBuild(false);
-    this.g.ui.toast(`Valittu: ${p.name}. Rakenna hiiren vasemmalla (vasara kädessä), R kääntää, X purkaa, oikea avaa valikon.`, 'myth');
+    this.g.ui.toast(`Valittu: ${p.name}. Vasen rakentaa, rulla/R kääntää, oikea/X purkaa. B vaihtaa palaa.`, 'myth');
   }
 }

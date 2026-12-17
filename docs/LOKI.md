@@ -2,6 +2,15 @@
 
 Tähän kirjataan, mitä kussakin sessiossa tehtiin, mitä päätettiin ja miksi.
 
+## 2026-12-17 — Rakennustilan hiiriohjaus (v0.67.0)
+- Jatkettiin haarassa `claude/gallant-knuth-qv8irj`.
+- `BuildSystem.update`: hiiren rulla kiertää valittua rakennuspalaa 90° per pykälä; R säilyy vaihtoehtoisena kiertokomentona.
+- `main.js`: ilman valittua palaa vasen tai oikea avaa rakennusvalikon; palan valinnan jälkeen vasen asettaa ja oikea purkaa tähtätyn rakennuspalan.
+- B avaa rakennusvalikon uudelleen myös valinnan jälkeen, joten eri rakennuspalojen välillä voi vaihtaa suoraan.
+- Purku palauttaa palan kaikki rakennusaineet reppuun, päivittää käyttöliittymän, näyttää palautusviestin ja tallentaa rakennustilan.
+- Rakennusohje kertoo ohjaimet haamun kohdalla. Uusia materiaaleja tai assetteja ei lisätty.
+- Tarkistus: `npm run build`; lisäksi tarkistetaan, että `dist/saraja.html` sisältää uuden 0.67.0-version.
+
 ## 2026-12-12 — Sessio 1: Sarajan perusta
 
 **Päätökset**

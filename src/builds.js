@@ -219,9 +219,15 @@ export class BuildSystem {
   update(dt, inp, active) {
     const id = this.g.buildSel;
     if (!active || !id) { this.hideGhost(); return false; }
+    // Rullalla käännetään yksi neljänneskierros per pykälä. R jää vaihtoehdoksi.
+    if (inp.wheel) {
+      const turns = Math.min(4, Math.abs(inp.wheel));
+      this.rot = (this.rot + Math.sign(inp.wheel) * turns + 4) & 3;
+      inp.wheel = 0;
+    }
     if (inp.consume('KeyR')) this.rot = (this.rot + 1) & 3;
     const A = this.aim();
-    if (!A) { this.hideGhost(); this.g.ui.prompt(`Rakenna: ${this.name(id)} — tähtää lähemmäs`); if (inp.consume('KeyX')) this.removeAimed(); return true; }
+    if (!A) { this.hideGhost(); this.g.ui.prompt(`${this.name(id)} · tähtää rakennuskohtaan · rulla/R kääntää · oikea/X purkaa · B vaihtaa palaa`); const right = inp.consume('Attack2'), key = inp.consume('KeyX'); if (right || key) this.removeAimed(); return true; }
     const S = this.snap(id, A);
     if (this.ghostId !== id) { this.hideGhost(); this.ghost = this.build(id); this.ghost.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; } }); this.ghostId = id; this.scene.add(this.ghost); }
     const ok = this.canAfford(id) && !this.occupied(id, S);
@@ -229,7 +235,7 @@ export class BuildSystem {
     this.ghost.position.set(S.x, S.y, S.z); this.ghost.rotation.y = S.rot * Math.PI / 2; this.ghost.visible = true;
     const pc = PIECES.find((p) => p.id === id);
     const cost = Object.entries(pc.cost).map(([k, n]) => `${n} ${k}`).join(', ');
-    this.g.ui.prompt(`<b>[Hiiri]</b> Rakenna: ${pc.name} (${cost}) · <b>[R]</b> käännä · <b>[X]</b> pura · <b>[Oikea]</b> valikko`);
+    this.g.ui.prompt(`<b>[Vasen]</b> rakenna ${pc.name} (${cost}) · <b>[Rulla]</b> / <b>[R]</b> käännä · <b>[Oikea]</b> pura · <b>[B]</b> vaihda palaa`);
     if (inp.consume('Attack')) {
       if (!ok) this.g.ui.toast(this.canAfford(id) ? 'Paikalla on jo sama pala.' : `Aineet eivät riitä: ${cost}.`, 'bad');
       else {
@@ -240,7 +246,8 @@ export class BuildSystem {
         this.g.ui.inv(this.g.inv); this.g.save();
       }
     }
-    if (inp.consume('KeyX')) this.removeAimed();
+    const right = inp.consume('Attack2'), key = inp.consume('KeyX');
+    if (right || key) this.removeAimed();
     return true;
   }
   removeAimed() {
@@ -250,6 +257,7 @@ export class BuildSystem {
     this.scene.remove(b.obj); this.list = this.list.filter((q) => q !== b);
     const pc = PIECES.find((p) => p.id === b.id);
     for (const [k, n] of Object.entries(pc?.cost || {})) this.g.gain(k, n);
+    this.g.ui.inv(this.g.inv); this.g.ui.toast(`${pc?.name || 'Rakennuspala'} purettu. Aineet palautettiin.`, 'good');
     this.g.sfx.chop(); this.g.save();
   }
   hideGhost() { if (this.ghost) this.ghost.visible = false; }
