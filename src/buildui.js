@@ -23,6 +23,12 @@ const PLACE_TIPS = {
   tyopenkki: 'Vapaa sijoitus · puolen metrin ruudukko', arkku: 'Vapaa sijoitus · puolen metrin ruudukko',
   vuode: 'Vapaa sijoitus · puolen metrin ruudukko', nuotio: 'Maastoon · pidä suojaan sateelta', aita: 'Reunaruudukko · jatka pihan rajaa',
 };
+const ENGINEERING = {
+  lattia: 'Puurungon tukiraja 8 m', kivilattia: 'Kivituki 14 m', portaat: 'Tukeudu maahan tai lattiaan',
+  pylvas: 'Puurungon tukiraja 8 m', palkki: 'Ylikuorma laskee kantavuutta', seina: 'Puurungon tukiraja 8 m',
+  ikkuna: 'Puurungon tukiraja 8 m', ovi: 'Puurungon tukiraja 8 m', kiviseina: 'Kivirungon tukiraja 14 m',
+  katto: 'Vaatii kaksi kantavaa tukea', harja: 'Vaatii kaksi kantavaa tukea', aita: 'Puurungon tukiraja 8 m',
+};
 
 export class BuildUI {
   constructor(game) {
@@ -32,15 +38,16 @@ export class BuildUI {
     root.innerHTML = `<div class="panel"><canvas class="bg"></canvas><div class="ttl"></div><div class="close" title="Sulje (Esc)"></div>
       <div class="cats"></div><div class="pieces"></div>
       <div class="det"><canvas class="ic big"></canvas><div class="nm"></div><div class="ds"></div><div class="tip"></div><div class="nt"></div><div class="need"></div></div>
-      <button class="mk"></button><div class="hint"></div></div>`;
+      <button class="snap"></button><button class="mk"></button><div class="hint"></div></div>`;
     document.body.appendChild(root);
     const $ = (q) => root.querySelector(q);
     this.bg = new Canvas(); $('canvas.bg').replaceWith(this.bg.c); this.bg.c.className = 'bg';
     this.panel = $('.panel'); this.ttl = $('.ttl'); this.close = $('.close'); this.cats = $('.cats'); this.pieces = $('.pieces');
     this.det = { ic: $('.det canvas'), nm: $('.det .nm'), ds: $('.det .ds'), tip: $('.det .tip'), nt: $('.det .nt'), need: $('.det .need'), el: $('.det') };
-    this.btn = $('button.mk'); this.hint = $('.hint');
+    this.btn = $('button.mk'); this.snapBtn = $('button.snap'); this.hint = $('.hint');
     this.close.addEventListener('pointerdown', (e) => { e.preventDefault(); this.g.toggleBuild(false); });
     this.btn.addEventListener('click', () => this.choose());
+    this.snapBtn.addEventListener('click', () => { this.g.builds.snapEnabled = !this.g.builds.snapEnabled; this.snd('klikkaus'); this.render(); });
     this.btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.snd('naps'); });
     root.addEventListener('contextmenu', (e) => e.preventDefault());
   }
@@ -89,6 +96,7 @@ export class BuildUI {
     this.place(this.det.el, DET.x0 + 12, DET.y0 + 10, DET.x1 - DET.x0 - 24, 276);
     this.iconCv(this.det.ic, 44);
     this.place(this.btn, BTN.x0, BTN.y0, BTN.x1 - BTN.x0, BTN.y1 - BTN.y0);
+    this.place(this.snapBtn, DET.x0 + 20, 299, DET.x1 - DET.x0 - 40, 26);
     this.place(this.hint, NAV.x0, NAV.y1 + 8, W - NAV.x0 * 2, 15);
     this.paintBg();
   }
@@ -114,6 +122,7 @@ export class BuildUI {
     for (let i = 0; i < BUILD_CATS.length; i++) run(slot(b, pv, NAV.x0 + 8, NAV.y0 + 10 + i * CAT_H, NAV.x1 - NAV.x0 - 16, 34));
     for (const el of this.cards) { const i = +el.dataset.i, local = PIECES.filter((p) => p.cat === PIECES[i].cat).findIndex((p) => p.id === PIECES[i].id); run(slot(b, pv, CARD_X + (local % 2) * (CARD_W + CARD_GAP_X), CARD_Y + Math.floor(local / 2) * (CARD_H + CARD_GAP_Y), CARD_W, CARD_H)); }
     run(slot(b, pv, DET.x0 + 86, DET.y0 + 13, 48)); run(rule(b, pv, DET.x0 + 15, DET.x1 - 15, DET.y0 + 77, 0, true));
+    run(button(b, pv, { x0: DET.x0 + 20, y0: 299, x1: DET.x1 - 20, y1: 325 }));
     run(button(b, pv, BTN)); b.flush();
   }
   render() {
@@ -131,14 +140,15 @@ export class BuildUI {
     Object.assign(this.det.ic.style, { position: 'absolute', left: this.px((DET.x1 - DET.x0) / 2 - 22 - 12), top: this.px(3) });
     this.det.nm.style.marginTop = this.px(55); this.det.nm.style.textAlign = 'center'; this.txt(this.det.nm, p.name, 'b', C.text);
     this.det.ds.style.marginTop = this.px(11); this.txt(this.det.ds, p.desc, 'n', C.dim);
-    this.det.tip.style.marginTop = this.px(9); this.txt(this.det.tip, PLACE_TIPS[p.id] || 'Kohdista ruudukkoon', 's', C.head);
+    this.det.tip.style.marginTop = this.px(9); this.txt(this.det.tip, `${PLACE_TIPS[p.id] || 'Kohdista ruudukkoon'} · ${ENGINEERING[p.id] || 'Ei kantava rakennusosa'}`, 's', C.head);
     this.det.nt.style.marginTop = this.px(15); this.txt(this.det.nt, 'Tarvittavat aineet  ·  mukana', 's', C.head); this.det.nt.style.letterSpacing = '.08em';
     this.det.need.innerHTML = Object.entries(p.cost).map(([k, n]) => {
       const have = inv.count(k), ok = have >= n;
       return `<div class="bneed" data-f="n" style="color:${ok ? C.ok : C.no}"><span>${ITEMS[k]?.name || k}</span><b>${have} / ${n}</b></div>`;
     }).join('');
+    this.txt(this.snapBtn, `Ruudukkonapsautus  ·  ${this.g.builds.snapEnabled ? 'PÄÄLLÄ' : 'POIS'}`, 's', this.g.builds.snapEnabled ? C.head : C.dim);
     this.txt(this.btn, 'Valitse rakennusosa', 't', C.text);
-    this.txt(this.hint, 'VASEN NAPSAUTUS valitsee  ·  KAKSOISNAPSAUTUS valitsee heti  ·  ESC sulkee', 's', C.faint);
+    this.txt(this.hint, 'Ruudukko muuttaa siirtotarkkuutta; kierto 90° kerrallaan. Sijoituksen kantavuus näkyy haamun ohjeessa.', 's', C.faint);
   }
   choose() {
     const p = PIECES[this.sel]; this.g.buildSel = p.id; this.snd('klikkaus'); this.g.toggleBuild(false);

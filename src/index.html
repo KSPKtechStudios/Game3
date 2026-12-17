@@ -266,7 +266,7 @@
   #bld [data-f] { font-size:var(--fn); } #bld [data-f="b"] { font-size:var(--fb); font-family:'Cinzel',Georgia,serif; font-weight:700; letter-spacing:.04em; }
   #bld [data-f="t"] { font-size:var(--ft); font-family:'Cinzel',Georgia,serif; font-weight:600; letter-spacing:.08em; }
   #bld [data-f="s"] { font-size:var(--fs); font-weight:600; }
-  #bld .ttl, #bld .close, #bld .cats > *, #bld .slot, #bld .det, #bld .hint, #bld button.mk { position:absolute; }
+  #bld .ttl, #bld .close, #bld .cats > *, #bld .slot, #bld .det, #bld .hint, #bld button.mk, #bld button.snap { position:absolute; }
   #bld .ttl { display:flex; align-items:center; justify-content:center; }
   #bld .close { cursor:pointer; }
   #bld .slot { cursor:pointer; } #bld .slot canvas { position:absolute; filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
@@ -294,6 +294,8 @@
   #bld .det { line-height:1.25; }
   #bld button.mk { padding:0; border:0; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; font-family:inherit; }
   #bld button.mk:hover { background:rgba(255,236,200,.1); }
+  #bld button.snap { padding:0 6px; border:0; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; font-family:inherit; }
+  #bld button.snap:hover { background:rgba(255,236,200,.1); }
   #inv .ghost canvas.ic { position:relative; }
   #inv .info { display:flex; flex-direction:column; gap:1px; pointer-events:none; overflow:hidden; }
   #inv .info canvas.ic { position:absolute; }
@@ -522,7 +524,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.68.0</div>
+  <div class="ver">versio 0.69.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">

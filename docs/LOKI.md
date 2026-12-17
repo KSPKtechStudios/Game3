@@ -2500,3 +2500,9 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - `src/input.js`: ikkunatason rullakuuntelu normalisoi vierityksen ja käyttää erillisiä kertymiä rakennuskiertoon ja kamera-zoomaukseen. Rullaa ei nollata, jos yhden askelen raja ei vielä täyty.
 - `src/main.js`: oikea hiiri avaa aina rakennusvalikon vasemman hiiren avatessa sen vain, jos rakennusosaa ei ole valittu.
 - Tarkistus: JavaScriptin `node --check` kaikille muokatuille lähdemoduuleille ja `npm run build`; build loi `dist/saraja.html`.
+## 2026-12-17 — Rakennuskierto, ruudukkoasetus ja kantavuus (v0.69.0)
+- Käyttäjän pyyntö 220: korjaa toimimaton hiiren rulla ja R, tuo napsautuksen asetus näkyviin ja toteuta rakenteiden tuenta/kuormitus niin, että liian korkea seinäpino ei pysy pystyssä.
+- `src/input.js`: R, rulla ja kosketuksen KÄÄNNÄ ohittavat frame-pohjaisen pressed-jonon ja kutsuvat yhteistä `BuildSystem.rotate`-metodia. Rullakertymät säilyvät laitekohtaisesti, eikä kamera zoomaa rakennustilassa.
+- `src/builds.js`: lisättiin ruudukkonapsautuksen päälle/pois (vapaa vaakasuuntainen sijoitus), rakennuskappaleiden tukiketjun tarkistus, materiaalikohtaiset korkeusrajat, yläpuolisen kuorman vaikutus ja kahden tuen vaatimus katoille sekä korotetuille lattioille. Estetty sijoitus näkyy punaisena. Tukiosan poistaminen romahduttaa siitä riippuvat epävakaat osat ja palauttaa materiaalit.
+- `src/buildui.js` ja `src/index.html`: ruudukkonapsautuksen painike sekä suunta- ja kantavuuspalautteet; versio 0.69.0. Uusia materiaaleja tai assetteja ei lisätty.
+- Tarkistus: lähdekoodin syntaksitarkistus, rakenteellisen tuennan simulaatio ja `npm run build`.

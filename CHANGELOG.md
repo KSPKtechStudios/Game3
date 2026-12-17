@@ -2,6 +2,15 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.69.0] — 2026-12-17
+### Korjattu
+- Rakennuskierto käsitellään suoraan näppäin- ja rullatapahtumasta, joten se ei katoa pelisilmukan input-nollauksessa. R ja kosketusohjauksen kääntöpainike käyttävät samaa kiertoa.
+### Lisätty
+- Rakennusvalikossa on näkyvä ruudukkonapsautuksen päälle/pois-asetus; pois päältä palat voi sijoittaa ilman vaakasuuntaista ruudukkoa.
+- Rakennusosille lasketaan kantava tukiketju ja rajallinen kuormitus: puurungon korkeusraja on 8 m, kivituen 14 m, ja kuorma pienentää tukien kapasiteettia. Katto ja korotettu lattia vaativat vähintään kaksi kantavaa tukea.
+- Ylikuormitettu tai tuettomaksi jäävä osa näkyy punaisena eikä sitä voi asettaa. Tuen purkaminen romahduttaa siitä riippuvat osat ja palauttaa niiden aineet.
+- Rakennushaamu ja HUD näyttävät suunnan, kantavuustilan ja sijoituksen estävän syyn.
+
 ## [0.68.0] — 2026-12-17
 ### Muutettu
 - Rakennusvalikko uudistettiin työpajamaiseksi näkymäksi: viisi osastoa, nimetyt rakennuspalat, kuvakkeet, hinta ja varastossa oleva määrä näkyvät valinnan yhteydessä.

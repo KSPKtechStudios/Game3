@@ -8,14 +8,17 @@ export class Input {
     this.game = game;
     this.keys = new Set();
     this.pressed = new Set();
-    this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0; this.buildWheel = 0; this.wheelRemainder = { camera: 0, build: 0 };
+    this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0; this.wheelRemainder = { camera: 0, build: 0 };
     this.locked = false; this.rmb = false; this.noLock = false;
     this.moveX = 0; this.moveZ = 0; this.moveMag = 0;   // virtuaalitatti (analoginen)
     this.touch = isTouchDevice();
     if (this.touch) this.noLock = true;
 
     addEventListener('keydown', (e) => {
-      if (!this.keys.has(e.code)) this.pressed.add(e.code);
+      if (!this.keys.has(e.code)) {
+        if (e.code === 'KeyR' && this.buildActive()) { game.builds?.rotate(1); e.preventDefault(); }
+        else this.pressed.add(e.code);
+      }
       this.keys.add(e.code);
       if (['Space', 'Tab'].includes(e.code)) e.preventDefault();
     });
@@ -39,13 +42,13 @@ export class Input {
     window.addEventListener('wheel', (e) => {
       if (game.state !== 'play' || game.buildOpen || game.invOpen || game.mapOpen) return;
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-      const buildMode = !game.buildOpen && !game.invOpen && !game.mapOpen && game.buildSel && game.ui?.selectedItem() === 'vasara';
+      const buildMode = this.buildActive();
       const lane = buildMode ? 'build' : 'camera';
       this.wheelRemainder[lane] += dy;
       const steps = Math.trunc(this.wheelRemainder[lane] / 80);
       if (!steps) { e.preventDefault(); return; }
       this.wheelRemainder[lane] -= steps * 80;
-      if (buildMode) this.buildWheel = Math.max(-8, Math.min(8, this.buildWheel + steps));
+      if (buildMode) game.builds?.rotate(steps);
       else this.wheel = Math.max(-8, Math.min(8, this.wheel + steps));
       e.preventDefault();
     }, { passive: false });
@@ -63,9 +66,19 @@ export class Input {
     } catch { this.noLock = true; }
   }
 
-  press(code) { if (!this.keys.has(code)) this.pressed.add(code); this.keys.add(code); }
+  press(code) {
+    if (!this.keys.has(code)) {
+      if (code === 'KeyR' && this.buildActive()) this.game.builds?.rotate(1);
+      else this.pressed.add(code);
+    }
+    this.keys.add(code);
+  }
+  buildActive() {
+    const g = this.game;
+    return g.state === 'play' && !g.buildOpen && !g.invOpen && !g.mapOpen && g.buildSel && g.ui?.selectedItem() === 'vasara';
+  }
   release(code) { this.keys.delete(code); }
   down(code) { return this.keys.has(code); }
   consume(code) { if (this.pressed.has(code)) { this.pressed.delete(code); return true; } return false; }
-  endFrame() { this.pressed.clear(); this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0; this.buildWheel = 0; }
+  endFrame() { this.pressed.clear(); this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0; }
 }

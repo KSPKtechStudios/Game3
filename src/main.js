@@ -925,14 +925,22 @@ class Game {
     this.ui.status(st.join('<br>'));
     // Näppäinvihjeet oikeassa alakulmassa: vain tilanteeseen sopivat toiminnot
     const K = [];
-    K.push([focus?.kind === 'chop' ? 'Kaada' : focus?.kind === 'mine' ? 'Louhi' : 'Lyö', 'LMB']);
-    if (!p.swimming && this.ui.selectedItem() !== 'vasara') K.push(['Suojaa', 'RMB']);
-    if (!p.swimming) K.push([p.sneak ? 'Nouse' : 'Hiivi', 'Ctrl']);
-    if (!p.swimming && !p.sneak) K.push(['Juokse', 'Shift']);
-    if (Object.keys(FOODS).some((k) => this.inv.count(k))) K.push(['Syö', 'F']);
-    if (!warm && this.inv.count('puu') >= 5 && this.inv.count('kivi') >= 3) K.push(['Nuotio', 'B']);
-    if (this.blessed.has('vainamoinen') && this.songCd <= 0) K.push(['Laulu', 'Q']);
-    K.push(['Reppu', 'Tab']);
+    const buildTool = !this.invOpen && !this.buildOpen && !this.mapOpen && this.ui.selectedItem() === 'vasara';
+    if (buildTool) {
+      K.push([this.buildSel ? 'Sijoita rakennusosa' : 'Valitse rakennusosa', 'LMB']);
+      K.push(['Kierrä', 'RULLA']);
+      if (this.buildSel) { K.push(['Kierrä myös', 'R']); K.push(['Pura pala', 'X']); }
+      K.push(['Rakennusvalikko', 'RMB']);
+    } else {
+      K.push([focus?.kind === 'chop' ? 'Kaada' : focus?.kind === 'mine' ? 'Louhi' : 'Lyö', 'LMB']);
+      if (!p.swimming) K.push(['Suojaa', 'RMB']);
+      if (!p.swimming) K.push([p.sneak ? 'Nouse' : 'Hiivi', 'Ctrl']);
+      if (!p.swimming && !p.sneak) K.push(['Juokse', 'Shift']);
+      if (Object.keys(FOODS).some((k) => this.inv.count(k))) K.push(['Syö', 'F']);
+      if (!warm && this.inv.count('puu') >= 5 && this.inv.count('kivi') >= 3) K.push(['Nuotio', 'B']);
+      if (this.blessed.has('vainamoinen') && this.songCd <= 0) K.push(['Laulu', 'Q']);
+      K.push(['Reppu', 'Tab']);
+    }
     this.ui.keyHints(K);
     this.songCd = Math.max(0, this.songCd - dt);
 
