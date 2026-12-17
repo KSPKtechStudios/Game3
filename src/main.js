@@ -714,6 +714,7 @@ class Game {
     }
     const mul = this.blessed.has('mielikki') ? 1.25 : 1;
     const hpB = p.buffs.hp ? FOODS[p.buffs.hp.k].hp * mul : 0, stB = p.buffs.st ? FOODS[p.buffs.st.k].st : 0;
+    p.bonusHp = Math.round(hpB); p.bonusSt = Math.round(stB);
     p.maxHp = Math.round(BASE_HP + (p.blessHp || 0) + hpB);
     p.maxSt = Math.round(BASE_ST + (p.blessSt || 0) + stB);
     p.hp = Math.min(p.hp, p.maxHp); p.stamina = Math.min(p.stamina, p.maxSt);

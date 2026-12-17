@@ -2461,3 +2461,12 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - `bonusAnchor(key)` antaa bonuskuvakkeiden paikat.
 - `ui.js`: `bonusIcons(p)` korvaa `foodSlots`in. `#food` on poistettu, ja tilalle tuli CSS `#vitals .bonus`.
 - Testi (`hud.cjs`): lakka nostaa maxSt:n 60 → 90, paisti maxHp:n 50 → 80, nälkä 40 → 58 → 98; sieni hylätään täydellä vatsalla. Kuvissa palkit pitenevät, ja kuvakkeet ovat palkkien perässä.
+
+### v0.65.1 — yhtenäiset palkit, bonusosa palkin sisällä
+- `hud.js`:
+  - `ROWS.fd` on samankokoinen kuin muut (r 11, korkeus 15, x 20–140). `VW` 142, `VH` 71.
+  - `rowLen` ja palkin pituuden muutos on poistettu.
+  - `bonusZone(R, b, f)` piirtää bonusosan putken pikseleihin ennen `pixelize`a: kultainen lovi kohdassa b = pohja/maksimi, kultaiset reunaviivat ylä- ja alalaidassa ja kultainen hohde tyhjässä osassa.
+  - Maksimi liukuu yhä (dt · 4), joten lovi liikkuu pehmeästi.
+  - `BONUS_ICON` = 17 yksikköä kaikille kuvakkeille.
+- `main.js` laskee `bonusHp` ja `bonusSt`, ja `ui.bars` välittää niistä pohjan `vitalsUpdate`lle.

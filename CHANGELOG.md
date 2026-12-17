@@ -2,6 +2,12 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.65.1] — 2026-12-17
+### Muutettu
+- HUDin palkit ovat taas yhtenäiset:
+  - Kaikki kolme palkkia (elinvoima, kestävyys, nälkä) ovat aina saman mittaisia ja paksuisia, ja niiden pyöreät soljet ovat samankokoisia. Bonuskuvakkeet ovat keskenään samankokoisia.
+  - Ruokabonus ei enää pidennä palkkia. Se näkyy palkin loppuosana: kultareunainen bonusosa, jonka alussa on kultainen lovi. Ilman ruokaa palkki on täynnä. Syödessä bonusosa avautuu pehmeästi ja täyttyy palautumisen myötä. Kun bonus loppuu, osa sulkeutuu.
+
 ## [0.65.0] — 2026-12-17
 ### Muutettu
 - Ruoka- ja elinvoimasysteemi on tehty uusiksi (suunniteltu yhdessä):

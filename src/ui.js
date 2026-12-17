@@ -87,7 +87,7 @@ export class UI {
   bars(p) {
     const now = performance.now(), dt = Math.min(0.1, (now - this.lastT) / 1000);
     this.lastT = now;
-    this.hud.vitalsUpdate(p.hp, p.maxHp, p.stamina, p.maxSt, p.hunger ?? 100, dt);
+    this.hud.vitalsUpdate(p.hp, p.maxHp, p.stamina, p.maxSt, p.hunger ?? 100, dt, p.maxHp - (p.bonusHp || 0), p.maxSt - (p.bonusSt || 0));
     this.bonusIcons(p);
   }
   // pikavalikko = repun paikat 0–7

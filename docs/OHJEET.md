@@ -477,3 +477,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     - Elinvoima ilman ruokaa 50, ja palkki on silloin täynnä. Ruoka pidentää palkkia fyysisesti eikä jätä sitä vajaaksi; sama kestävyydelle.
     - Marjat antavat kestävyysbonuksen, paisti elinvoimabonuksen, ja sieni parantaa heti.
     - Kolmas bonus ("nälkä ei tule niin helposti") on paistin ominaisuus: paisti sulaa hitaasti. Märkyys poistuu nuotion valossa (lisätään myöhemmin).
+213. On typerää, että palkit ovat nyt eri mittaisia. Uusi nälkäpalkki on ohuempi kuin muut, ja pyöreät ikonit ovat aivan erikokoisia. Ratkaistaan palkkihomma niin, etteivät ne ole eri mittaisia.
+    - Valinta: bonusosa palkin sisällä. Palkit ovat aina saman mittaisia, ja ruokabonus näkyy palkin lopussa kultareunaisena osana, jonka alussa on lovi.

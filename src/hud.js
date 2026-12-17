@@ -423,19 +423,17 @@ function tube(u, v, ax, ay, bx, by, r0, r1) {
 const sdPolyLocal = (x, y, P) => sdPoly(x, y, P);
 
 // ---------- asettelu (yksiköissä) ----------
-// Elinvoima- ja kestävyyspalkin pituus seuraa enimmäisarvoa (ruokabonus pidentää palkkia, ei vajaata palkkia
-// ilman ruokaa). Nälkäpalkki on kiinteän mittainen ja ohuempi.
+// Kolme samanmittaista ja -paksuista palkkia. Ruokabonus näkyy palkin loppuosana (kultareunainen bonusosa,
+// lovi sen alussa): ilman ruokaa palkki on täynnä, syödessä bonusosa ilmestyy ja täyttyy palautumisen myötä.
 const FR = 3.2;      // puukehyksen paksuus
 const CAP = 9;       // lautanauhapäädyn leveys
-const PER_PT = 1.4;  // putken pituus yksikköä / piste
 const ROWS = {
   hp: { cy: 12, r: 11, x0: 20, x1: 140, y0: 4.5, y1: 19.5 },
   st: { cy: 35, r: 11, x0: 20, x1: 140, y0: 27.5, y1: 42.5 },
-  fd: { cy: 53.5, r: 8, x0: 17, x1: 100, y0: 48, y1: 59 },
+  fd: { cy: 58, r: 11, x0: 20, x1: 140, y0: 50.5, y1: 65.5 },
 };
-const rowLen = (mx) => 20 + FR + mx * PER_PT + CAP;
-ROWS.fd.x1 = rowLen(50);
-const VW = 230, VH = 66;
+const VW = 142, VH = 71;
+const BONUS_ICON = 17;   // bonuskuvakkeen halkaisija yksiköissä (kaikki samankokoisia)
 const MED_X = 10.5;  // soljen keskipisteen x
 const NPER = 48;     // nesteen kohinan jakso yksiköissä
 const SLOT = 22, SLOT_STEP = 25, ICON = 18;   // pikavalikon ruutu, ruutujen väli ja ikonin koko
@@ -492,7 +490,7 @@ export class PixelHud {
   // ruokabonuksen kuvakkeen paikka (CSS-px #vitals-laatikon vasemmasta yläkulmasta): sen palkin perään, jota bonus pidentää
   bonusAnchor(key) {
     const R = ROWS[key], P = this.PV;
-    return { x: (R.x1 + 1.5) * P, y: R.cy * P, s: (R.y1 - R.y0) * P };
+    return { x: (R.x1 + 1.5) * P, y: R.cy * P, s: BONUS_ICON * P };
   }
 
   // staattinen pohja: kierukkanauha, puukehykset, lautanauhapäädyt, soljet
@@ -511,7 +509,7 @@ export class PixelHud {
     });
     for (const [key, R] of Object.entries(ROWS)) {
       this.frame(b, R, key === 'hp' ? 3 : key === 'st' ? 11 : 7);
-      this.medallion(b, key === 'fd' ? MED_X - 0.5 : MED_X, R.cy, R.r, key);
+      this.medallion(b, MED_X, R.cy, R.r, key);
     }
     pixelize(b.d, b.w, 0, 0, b.w, b.h, true);
     b.flush();
@@ -593,24 +591,21 @@ export class PixelHud {
   }
 
   // elinvoima ja kestävyys; dt animaatioihin (vahingon viive, kuplat, kiilto, heikon elinvoiman syke)
-  vitalsUpdate(hp, maxHp, st, maxSt, hunger, dt) {
+  // baseHp/baseSt = enimmäisarvo ilman ruokabonusta (bonusosan alku)
+  vitalsUpdate(hp, maxHp, st, maxSt, hunger, dt, baseHp = maxHp, baseSt = maxSt) {
     this.t += dt; this.acc += dt;
-    // palkin pituus liukuu kohti uutta enimmäisarvoa (syödessä palkki kasvaa näkyvästi)
+    // enimmäisarvo liukuu (bonusosa avautuu ja haihtuu pehmeästi, lovi liikkuu)
     this.mHp ??= maxHp; this.mSt ??= maxSt;
     this.mHp += (maxHp - this.mHp) * Math.min(1, dt * 4); if (Math.abs(maxHp - this.mHp) < 0.3) this.mHp = maxHp;
     this.mSt += (maxSt - this.mSt) * Math.min(1, dt * 4); if (Math.abs(maxSt - this.mSt) < 0.3) this.mSt = maxSt;
-    const lh = rowLen(this.mHp), ls = rowLen(this.mSt);
-    if (Math.abs(lh - ROWS.hp.x1) > 0.4 || Math.abs(ls - ROWS.st.x1) > 0.4 || !this.base) {
-      ROWS.hp.x1 = Math.min(VW - 1, lh); ROWS.st.x1 = Math.min(VW - 1, ls);
-      this.buildBase(); this.placeNum(); this.vKey = '';
-    }
+    const bh = clamp(baseHp / this.mHp), bs = clamp(baseSt / this.mSt);
     const fh = clamp(hp / this.mHp), fs = clamp(st / this.mSt), ff = clamp(hunger / 100);
     if (fh < this.prevHp - 1e-4) this.lagT = 0.55;
     this.prevHp = fh;
     if (this.lag < fh) this.lag = fh;
     if ((this.lagT -= dt) <= 0) this.lag += (fh - this.lag) * Math.min(1, dt * 3.5);
     // piirretään enintään ~30 kertaa sekunnissa (pinnan aaltoilu ja kiilto liikkuvat hitaasti)
-    const key = `${Math.ceil(hp)}|${fh.toFixed(3)}|${fs.toFixed(3)}|${ff.toFixed(3)}|${this.lag.toFixed(3)}`;
+    const key = `${Math.ceil(hp)}|${bh.toFixed(3)}|${bs.toFixed(3)}|${fh.toFixed(3)}|${fs.toFixed(3)}|${ff.toFixed(3)}|${this.lag.toFixed(3)}`;
     if (this.acc < 1 / 30 && key === this.vKey) return;
     this.acc = 0; this.vKey = key;
     const p = this.v;
@@ -620,6 +615,7 @@ export class PixelHud {
     this.fill(ROWS.st, fs, fs, [[78, 40, 6], [150, 86, 14], [214, 144, 36], [246, 202, 92], [255, 240, 196]], 0, true);
     const hl = hunger < 25 ? 0.5 + 0.5 * Math.sin(this.t * 5) : 0;   // nälkäisenä palkki sykkii
     this.fill(ROWS.fd, ff, ff, [[40, 20, 8], [98, 52, 20], [154, 92, 40], [204, 140, 72], [240, 204, 150]], hl, false);
+    this.bonusZone(ROWS.hp, bh, fh); this.bonusZone(ROWS.st, bs, fs);
     for (const R of [ROWS.hp, ROWS.st, ROWS.fd]) pixelize(p.d, p.w, Math.floor((R.x0 + FR) * this.PV), Math.floor((R.y0 + FR) * this.PV), Math.ceil((R.x1 - CAP) * this.PV), Math.ceil((R.y1 - FR) * this.PV), false);
     p.flush();
     const g = p.g, P = this.PV, R = ROWS.hp;
@@ -632,6 +628,22 @@ export class PixelHud {
       gr.addColorStop(0, `rgba(255,60,40,${0.45 * low})`); gr.addColorStop(1, 'rgba(255,60,40,0)');
       g.fillStyle = gr; g.fillRect(0, 0, 22 * P, 24 * P);
       g.globalCompositeOperation = 'source-over';
+    }
+  }
+
+  // bonusosa putken lopussa (b = bonuksen alku osuutena): lovi alussa, kultainen reunaviiva ylä- ja alalaidassa
+  // ja tyhjässä osassa lämmin kultainen hohde, ettei bonusosa näytä tavalliselta vajaalta palkilta
+  bonusZone(R, b, f) {
+    if (b > 0.995) return;
+    const P = this.PV, d = this.v.d, W = this.v.w;
+    const x0 = R.x0 + FR, x1 = R.x1 - CAP, y0 = R.y0 + FR, y1 = R.y1 - FR, xb = x0 + (x1 - x0) * b, xf = x0 + (x1 - x0) * f;
+    const px0 = Math.floor(xb * P), px1 = Math.ceil(x1 * P), py0 = Math.floor(y0 * P), py1 = Math.ceil(y1 * P), line = Math.max(1, Math.round(P));
+    const tw = 0.5 + 0.5 * Math.sin(this.t * 2.2);
+    for (let y = py0; y < py1; y++) for (let x = px0; x < px1; x++) {
+      const o = (y * W + x) * 4, u = (x + 0.5) / P, edge = y < py0 + line || y >= py1 - line;
+      if (x < px0 + line) { d[o] = 255; d[o + 1] = 222; d[o + 2] = 130; continue; }   // kultainen lovi
+      if (edge) { const k = 0.85 + 0.15 * tw; d[o] = 250 * k; d[o + 1] = 206 * k; d[o + 2] = 104 * k; continue; }
+      if (u > xf) { d[o] = d[o] * 0.45 + 96 * 0.55; d[o + 1] = d[o + 1] * 0.45 + 66 * 0.55; d[o + 2] = d[o + 2] * 0.45 + 24 * 0.55; }   // tyhjä bonusosa: kultainen hohde
     }
   }
 
