@@ -471,3 +471,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 208. Sarajan logoteksti PNG-muodossa promoja varten.
 209. Latausnäytössä pyörivä ikoni kuvana perusasennossa, ja mikä fontti pelissä on käytössä.
 210. Pane muistiin ja Sarajan GitHubiin: leveämpi kuva on Sarajan virallinen banneri, ja neliönmuotoinen on pelin ikoni työpöydälle, kun pelistä joskus tehdään asennettava sovellus.
+211. Kirveen käyttö ja nyrkkeily kuluttavat liian vähän kestävyyttä, se riittää lähes ikuisesti. Punnitse, paljonko mikäkin vie: esim. suojaaminen ei vie, ennen kuin joku lyö sinua, nyrkkeily vie jonkin verran ja kirveellä huitominen paljon. Kirveellä lyödessä ja nyrkkeillessä ukko saisi olla vähän "raskaampi": jalat aavistuksen leveämmässä asennossa ja polvet hieman joustossa, etteivät jalat ole aina tikkusuorina. Tarkista myös, että ruokasysteemi toimii niin, että mitä enemmän syö, sitä enemmän kestävyyttä tulee kaiken kaikkiaan.

@@ -2,6 +2,18 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.64.0] — 2026-12-17
+### Muutettu
+- Kestävyys kuluu nyt toiminnan raskauden mukaan:
+  - Kirveen huitaisu vie 18 (ennen 8). Ilman ruokaa jaksaa noin 3–4 iskua putkeen, täysillä marjavatsoilla noin 6–7.
+  - Nyrkkilyönti vie 7 (ennen 3), eli noin 8 lyöntiä putkeen ilman ruokaa.
+  - Suojaaminen ei vie kestävyyttä, vain siihen osuvat iskut (14 kpl). Suojassa kestävyys palautuu puolella nopeudella; ennen se ei palautunut lainkaan.
+  - Kestävyys palautuu 18/s (ennen 22/s). Kirveen iskun jälkeen palautuminen alkaa 1,3 s, lyönnin jälkeen 1 s kuluttua.
+- Lyödessä (nyrkit ja kirves) ukko seisoo raskaammin: jalat hieman haarassa, vasen jalka aavistuksen edessä ja polvet joustossa, eivät tikkusuorina.
+
+### Tarkistettu
+- Ruokajärjestelmä toimii: jokainen syöty ruoka (enintään 3 kerrallaan) nostaa enimmäiskestävyyttä perustason 60 päälle, esim. kolme lakkaa +60 → 120. Vaikutus hiipuu ruoan loppupuoliskolla.
+
 ## [0.63.0] — 2026-12-17
 ### Korjattu
 - Kun ukko lyö vasemman olan yli (isku vasemmalta oikealle), käsi ei enää väänny mutkalle. Isku on nyt oikean olan iskun peilikuva:

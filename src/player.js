@@ -8,7 +8,7 @@ import { swimBody, swimLimbs, swimSurge, swimDepth, wipeFace } from './swim.js';
 import { fightBody, fightArms, fists, bones, punchDrive, twistSplit, PUNCH_T, PUNCH_HIT, PUNCH_RATE } from './fight.js';
 import { makeAxe, attachTool, restoreTools, swingBody, swingArms, swingDrive, swingDip, swingPhase, SWING_T, SWING_HIT } from './axe.js';
 // Kirves on raskas työkalu: heilautus 1,5 s / 1,2 = 1,25 s, ja yksi isku vie 8 kestävyyttä (nyrkki 3).
-const SWING_RATE = 1.2, SWING_ST = 8;
+const SWING_RATE = 1.2, SWING_ST = 18, PUNCH_ST = 7;   // kestävyyden hinta: kirveen huitaisu raskas, nyrkkilyönti kohtalainen
 
 // Pikavalikon esineet, joilla lyödään heilauttamalla (muuten nyrkit); vasara ja jousi ovat omia toimintojaan
 import { makeClub } from './club.js';
@@ -250,7 +250,8 @@ function applyRun(rp, root, w, ph) {
 // spine }; sekoitetaan nykyiseen asentoon painolla w. Jalat ja kädet rakennetaan lepoasennosta.
 const AB_AXIS = [0, 0, 1];
 const GUARD_HOLD = 0.3;   // s: nyrkkeilyasento pysyy iskun jälkeen vain hetken ja häipyy sitten
-const STANCE_AB = 0.12, STANCE_DIP = 0.06;   // suojan haara-asento: reiden sivukulma (rad) ja polvijousto (m)
+const STANCE_AB = 0.12, STANCE_DIP = 0.06;
+const FIGHT_AB = 0.1, FIGHT_DIP = 0.055;   // lyödessä (nyrkit ja kirves): jalat hieman haarassa ja polvet joustossa   // suojan haara-asento: reiden sivukulma (rad) ja polvijousto (m)
 function applyPose(rp, root, w, P) {
   const B = rp.runBones, cur = B.map((b) => b && b.quaternion.clone());
   const rot = (i, ang, ax = 1, ay = 0, az = 0) => { if (B[i]) rotateBoneAboutSide(B[i], root, ang, ax, ay, az); };
@@ -516,9 +517,9 @@ export class Player {
   }
 
   startPunch(fx, fz, game) {
-    if (this.stamina < 3) return;
+    if (this.stamina < PUNCH_ST) return;
     this.punch = { t: 0, side: Math.random() < 0.5 ? 0 : 1, hit: false };   // kumpi käsi iskee: 50/50
-    this.stamina -= 3; this.stDelay = 0.8; this.fightT = PUNCH_T / PUNCH_RATE + GUARD_HOLD;
+    this.stamina -= PUNCH_ST; this.stDelay = 1; this.fightT = PUNCH_T / PUNCH_RATE + GUARD_HOLD;
     this.swingDir = Math.atan2(fx, fz);
     if (this.sneak) this.setSneak(false);
     game.sfx.swish();
@@ -595,7 +596,6 @@ export class Player {
     this.blocking = !!((input.rmb && (input.locked || input.noLock)) || input.down('Block')) && held !== 'vasara' && !this.swimming && this.alive
       && !(this.knockT > 0) && !(this.blockBreak > 0) && this.stamina > 0 && !game.invOpen && !game.buildOpen && !game.mapOpen
       && this.swingT < 0;   // heilautus viedään loppuun ennen suojaa
-    if (this.blocking) { this.stDelay = Math.max(this.stDelay || 0, 0.5); }
     const sprinting = input.down('ShiftLeft') && len > 0 && this.stamina > 0 && !this.swimming && !this.blocking;
     if (sprinting && !this.punch) this.fightT = 0;   // juostessa kädet laskeutuvat asennosta
     if (sprinting) { speed = 6.2; this.stamina -= 18 * dt; this.stDelay = 1; if (this.sneak) this.setSneak(false); }
@@ -689,7 +689,7 @@ export class Player {
     if (!atkHeld) this.atkTired = false;
     const atkWant = (input.consume('Attack') || atkHeld) && !this.atkTired;
     if (this.unarmed && !this.swimming && this.swingT < 0 && !this.blocking && !this.punch && atkWant) {
-      if (this.stamina >= 3) this.startPunch(fx, fz, game); else this.atkTired = true;
+      if (this.stamina >= PUNCH_ST) this.startPunch(fx, fz, game); else this.atkTired = true;
     }
     if (this.punch && (this.swimming || this.knockT > 0 || !this.alive)) this.punch = null;
     {
@@ -709,7 +709,7 @@ export class Player {
       else {
         this.swingT = 0; this.hitDone = false; this.turnHold = 0; this.turnV = 0;
         this.swingMir = Math.random() < 0.5;   // vaihtelua: isku oikean tai vasemman olan yli
-        this.stamina -= SWING_ST; this.stDelay = 1;
+        this.stamina -= SWING_ST; this.stDelay = 1.3;
         this.swingDir = Math.atan2(fx, fz);   // käännytään lyöntisuuntaan nostovaiheen aikana (ei hetkessä)
         game.sfx.swish();
       }
@@ -816,7 +816,8 @@ export class Player {
     // Kestävyys ja elinvoima
     if (this.stDelay > 0) this.stDelay -= dt;
     else {
-      let regen = 22;
+      let regen = 18;
+      if (this.blocking) regen *= 0.5;   // suojassa kestävyys ei kulu (vain osumat vievät), mutta palautuu hitaammin
       if (this.wetT > 0) regen *= 0.85;   // märkänä epämukava olo: kestävyys palautuu hieman hitaammin
       if (game.blessed.has('tapio') && game.biome === 2) regen *= 1.5;
       this.stamina += regen * dt;
@@ -1037,16 +1038,19 @@ export class Player {
     const shift = amp * drv * fgw;
     m.inner.position.z = shift;
     if (fgw > 0.01) {
-      const L = rp.leg, hipH = L.H0 - 0.025;
+      // raskas, tukeva asento: jalat hieman haarassa (reidet sivuille), vasen jalka aavistuksen edessä, polvet joustossa
+      const L = rp.leg, hipH = L.H0 - FIGHT_DIP;
       const leg = [0, 1].map((sd) => {
         const heel = sd === ps ? Math.max(0, drv) : 0;
-        const [th, kn] = legIK(L, -shift / Math.max(fgw, 0.01), 0.04 * heel, hipH);
-        return [th, kn, 0.45 * heel];
+        const [th, kn] = legIK(L, -shift / Math.max(fgw, 0.01) + (sd ? -0.05 : 0.06), 0.04 * heel, hipH);
+        return [th, kn, 0.45 * heel, FIGHT_AB];
       });
       applyPose(rp, m.root, fgw, { leg });
+      if (rp.runBones[2]) rotateBoneAboutSide(rp.runBones[2], m.root, -FIGHT_AB * fgw, 0, 0, 1);
+      if (rp.runBones[5]) rotateBoneAboutSide(rp.runBones[5], m.root, FIGHT_AB * fgw, 0, 0, 1);
       // kantapään kierto ulospäin (päkiä paikallaan)
       if (ps >= 0 && drv > 0.01) { const fb = rp.runBones[ps ? 5 : 2]; if (fb) rotateBoneAboutSide(fb, m.root, (ps ? -1 : 1) * 0.35 * drv * fgw, 0, 1, 0); }
-      dip += 0.025 * fgw;
+      dip += FIGHT_DIP * fgw;
     }
     if (this.swingT >= 0) dip += swingDip(this.swingT) * iw * legFree;   // polvet notkahtavat iskussa
     const stW = (rp.blockW || 0) * iw * legFree;

@@ -2433,3 +2433,9 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - peilattu isku: ranne enintään 26° sivulle ja −26° ylös, kyynärpäät osumassa 123° / 173°, oikea kyynärpää alhaalla ja ulkona;
   - tavallinen isku: ranteet rajoissa, varsi osumassa (0,78; 0,18; −0,6);
   - kirves ei osu vartaloon kummassakaan iskussa.
+
+### v0.64.0 — kestävyyden tasapaino ja raskaampi lyöntiasento
+- `player.js`: `SWING_ST` 8 → 18, uusi `PUNCH_ST` = 7 (ennen kovakoodattu 3). Palautumisen viive: kirves 1 → 1,3 s, lyönti 0,8 → 1 s. Palautuminen 22 → 18/s.
+- Suojan jatkuva `stDelay ≥ 0,5` poistettu; suojassa palautuminen kerrotaan 0,5:llä. Osuma suojaan vie edelleen 14.
+- Jalat lyönnissä ja iskussa (`fgw`-asento): `FIGHT_AB` = 0,1 rad reiden sivukulma (nilkka kumoaa, kuten suoja-asennossa), `FIGHT_DIP` = 0,055 m (ennen 0,025), porrastus vasen +0,06 / oikea −0,05 m.
+- Ruoka (`main.js` `updateFood`): `maxSt = BASE_ST (60) + siunaukset + Σ F.st · foodFactor`, 3 paikkaa, sama ruoka voi olla useassa paikassa. Toimii, ei muutoksia.
