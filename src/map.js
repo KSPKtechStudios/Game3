@@ -5,23 +5,21 @@
 // aallonharjat, rannoilla musteviiva ja korkeuskäyrät 8 m välein. Alue piirtyy sitä mukaa kuin pelaaja kulkee
 // (näkösäde noin 60 m).
 //
-// Tuntematon alue on paljasta pergamenttia, jolle muinaisten karttojen tapaan on piirretty koristeita. Ne eivät ole
-// sattumaa: jokainen koriste vastaa sitä, mitä kohdassa oikeasti on. Merellä on aaltoja ja joskus tursas, metsissä
-// kuusia, lehdoissa koivuja, tuntureilla vuoria, soilla ruokoja, niityillä heinätupsuja ja seitojen lähellä
-// riimukivi. Koristeet sijoitetaan ruudukkoon, jonka tiheys riippuu zoomista. Paikat ovat kiinteät (hajautus), ja
-// koriste katoaa, kun kohta on tutkittu.
+// Tuntematon alue on paljasta pergamenttia ilman merkintöjä. Pelaaja on pieni nuoli katseen suuntaan.
 //
 // Omat karttamerkit: oikea napsautus, kaksoisnapsautus tai pitkä painallus luo merkin. Merkille valitaan muoto
-// (10 pikselikuvaa), väri (valmiit tai oma värivalitsin) ja nimi. Merkkiluettelo sivussa: napsautus keskittää.
+// (10 riimua), väri (valmiit tai oma värivalitsin) ja nimi. Merkit näkyvät kartalla nimineen.
 import { BIOME, WORLD_RADIUS } from './terrain.js';
 import { artSprite, ART_SIZE, compassRose } from './mapart.js';
 import { Canvas } from './hud.js';
 import { panel, rule, closeBtn } from './invui.js';
+import { buttonArt, burntEdge, scrollRoll, Embers } from './mapui.js';
 
 const CELL = 6;                                    // m / kartan solu
 const N = Math.ceil(WORLD_RADIUS * 2 / CELL);      // 2000 x 2000 solua
 const REVEAL = 62;                                 // näkösäde (m)
 const FX = N * 2, FCELL = CELL / 2, TILE = 500, NT = Math.ceil(FX / TILE);   // piirtotarkkuus 3 m, 500 px ruuduissa
+const CLOSE_T = 0.3;                               // sulkemisanimaation kesto (s)
 const OLD_CELL = 12, OLD_N = Math.ceil(WORLD_RADIUS * 2 / OLD_CELL);
 
 // ---------- karttamerkit: pikselikuvat (x = täyttö merkin värillä, k = muste, w = kiilto) ----------
@@ -110,7 +108,6 @@ export class GameMap {
     this.view = { x: 0, z: 0, zoom: 0.5 };   // keskipiste maailmassa, CSS-pikseliä / m
     this.revealT = 0;
     this.queue = [];                          // ladatut mutta vielä piirtämättömät solut
-    this.deco = new Map();
     this.build();
   }
 
@@ -118,7 +115,7 @@ export class GameMap {
   key() { return 'saraja-kartta2-' + this.g.world.seed; }
   load(markers) {
     this.markers = Array.isArray(markers) ? markers.filter((m) => m && isFinite(m.x)).map((m) => ({ ...m, type: OLD_TYPES[m.type] || (MARKS[m.type] ? m.type : 'risti') })) : [];
-    this.fog.fill(0); this.tiles.fill(null); this.queue = []; this.deco.clear();
+    this.fog.fill(0); this.tiles.fill(null); this.queue = [];
     const decode = (s, len, put) => {
       const b = atob(s); let i = 0, o = 0;
       while (i + 2 < b.length && o < len) {
@@ -246,9 +243,9 @@ export class GameMap {
   build() {
     const root = this.root = document.createElement('div');
     root.id = 'map'; root.className = 'hidden';
-    root.innerHTML = `<canvas class="mc"></canvas><div class="mttl">Kartta</div><div class="mx" title="Sulje (M)"></div>
-      <div class="mbtns"><button data-a="in" title="Lähemmäs">+</button><button data-a="out" title="Kauemmas">−</button><button data-a="me" title="Keskitä itseesi">◎</button><button data-a="list" class="mlb" title="Merkit">☰</button></div>
-      <div class="mlist"><div class="mlh">Karttamerkit</div><div class="mli"></div></div>
+    root.innerHTML = `<canvas class="mc"></canvas><div class="mx" title="Sulje (M)"></div>
+      <div class="mbtns"><button data-a="in" title="Lähemmäs">+</button><button data-a="out" title="Kauemmas">−</button><button data-a="me" title="Keskitä itseesi">◎</button></div>
+      <canvas class="mfx"></canvas>
       <div class="mcoord"></div>
       <div class="mhint">Vedä: siirrä · rulla: zoomaa · oikea napsautus tai kaksoisnapsautus: uusi merkki · napsauta merkkiä: muokkaa</div>
       <div class="mpop hidden"><div class="mph">Karttamerkki</div><input class="mname" maxlength="24" placeholder="Merkin nimi">
@@ -259,8 +256,9 @@ export class GameMap {
     document.body.appendChild(root);
     this.cv = root.querySelector('.mc'); this.c2 = this.cv.getContext('2d');
     this.pop = root.querySelector('.mpop');
-    this.list = root.querySelector('.mlist'); this.listItems = root.querySelector('.mli');
-    this.coord = root.querySelector('.mcoord'); this.hint = root.querySelector('.mhint'); this.ttl = root.querySelector('.mttl'); this.xbtn = root.querySelector('.mx'); this.btns = root.querySelector('.mbtns');
+    this.fx = new Embers(root.querySelector('.mfx'));
+    root.querySelectorAll('.mbtns button').forEach((b) => b.prepend(document.createElement('canvas')));
+    this.coord = root.querySelector('.mcoord'); this.hint = root.querySelector('.mhint'); this.xbtn = root.querySelector('.mx'); this.btns = root.querySelector('.mbtns');
     this.xbtn.addEventListener('click', () => this.g.toggleMap(false));
     addEventListener('resize', () => { if (this.open) this.resize(); });
     this.paper = this.makePaper();
@@ -269,7 +267,6 @@ export class GameMap {
       if (a === 'in') this.zoomAt(this.R.w / 2, this.R.h / 2, 1.5);
       if (a === 'out') this.zoomAt(this.R.w / 2, this.R.h / 2, 1 / 1.5);
       if (a === 'me') { const p = this.g.player.pos; this.view.x = p.x; this.view.z = p.z; }
-      if (a === 'list') this.list.classList.toggle('hidden');
       this.g.sfx.uiSound('klikkaus', 0.18);
     }));
     // panorointi ja zoomaus (hiiri ja kosketus)
@@ -345,12 +342,22 @@ export class GameMap {
     return this.c2.createPattern(c, 'repeat');
   }
 
+  // Avaus: rulla aukeaa (unroll). Sulkeminen: sisältö häipyy ja lehti kääritään nopeasti takaisin keskelle
+  // rulliksi, ja ikkuna himmenee samalla; vasta sitten näkymä piilotetaan.
   show(v) {
-    this.open = v;
-    this.root.classList.toggle('hidden', !v);
+    clearTimeout(this.closeT);
     this.pop.classList.add('hidden');
-    if (v) { const p = this.g.player.pos; this.view.x = p.x; this.view.z = p.z; this.resize(); this.renderList(); this.draw(); }
-    else this.saveFog();
+    if (v) {
+      this.open = true; this.closing = 0;
+      this.root.classList.remove('hidden', 'closing');
+      const p = this.g.player.pos; this.view.x = p.x; this.view.z = p.z; this.openT = performance.now(); this.resize(); this.draw();
+      return;
+    }
+    if (!this.open) return;
+    this.open = false; this.closing = performance.now();
+    this.root.classList.add('closing');
+    this.saveFog();
+    this.closeT = setTimeout(() => { this.closing = 0; this.root.classList.add('hidden'); this.root.classList.remove('closing'); }, CLOSE_T * 1000);
   }
   // Asettelu kuten repussa: näkymä 480 x 270 yksikköä, yksi taidepikseli = yksi CSS-pikseli. Vasemmalla karttalehti
   // pronssikehyksessä, oikealla merkkipaneeli, ylhäällä otsikko hannunvaakunaviivalla ja sulkemisnappi.
@@ -358,10 +365,9 @@ export class GameMap {
     const UW = 480, UH = 270;
     const cw = Math.floor(Math.min(innerWidth * 0.98, innerHeight * 0.98 * UW / UH)), sc = cw / UW, ch = Math.round(UH * sc);
     const ox = Math.round((innerWidth - cw) / 2), oy = Math.round((innerHeight - ch) / 2);
-    const side = innerWidth < 700 ? 0 : 1;   // kapealla ruudulla merkkiluettelo kartan päällä
-    const MV = { x0: 10, y0: 26, x1: side ? 352 : 470, y1: 262 }, SP = { x0: 360, y0: 26, x1: 470, y1: 262 };
+    const MV = { x0: 10, y0: 26, x1: 470, y1: 262 };
     const px = (u) => Math.round(u * sc);
-    this.sc = sc; this.UI = { MV, SP, side };
+    this.sc = sc; this.UI = { MV };
     this.R = { x: ox + px(MV.x0 + 3), y: oy + px(MV.y0 + 3), w: px(MV.x1 - MV.x0 - 6), h: px(MV.y1 - MV.y0 - 6) };
     const dpr = Math.min(2, devicePixelRatio || 1);
     this.dpr = dpr;
@@ -373,22 +379,26 @@ export class GameMap {
     Object.assign(bg.c.style, { left: ox + 'px', top: oy + 'px', width: cw + 'px', height: ch + 'px' });
     const run = (it) => { for (const _ of it); };
     run(panel(bg, sc, MV, true, false));
-    if (side) run(panel(bg, sc, SP));
     run(rule(bg, sc, 60, 420, 18, 0, true));
     run(closeBtn(bg, sc, UW - 16, 11));
-    bg.flush();
     const at = (el, x, y, w, h) => Object.assign(el.style, { left: ox + px(x) + 'px', top: oy + px(y) + 'px', width: w != null ? px(w) + 'px' : '', height: h != null ? px(h) + 'px' : '' });
-    at(this.ttl, 140, 2, 200, 12); this.ttl.style.fontSize = Math.max(13, 6.2 * sc) + 'px';
     at(this.xbtn, UW - 27, 0, 22, 22);
     const fs = Math.max(11, 4.4 * sc) + 'px';
     this.root.style.setProperty('--mf', fs); this.root.style.setProperty('--mfh', Math.max(12, 5.2 * sc) + 'px');
-    this.root.classList.toggle('narrow', !side);
-    if (!side && this._side !== 0) this.list.classList.add('hidden');
-    if (side) this.list.classList.remove('hidden');
-    this._side = side;
-    if (side) { at(this.list, SP.x0 + 6, SP.y0 + 6, SP.x1 - SP.x0 - 12, SP.y1 - SP.y0 - 12); this.list.classList.remove('float'); }
-    else { Object.assign(this.list.style, { left: this.R.x + this.R.w - 210 + 'px', top: this.R.y + 44 + 'px', width: '200px', height: '' }); this.list.classList.add('float'); }
-    Object.assign(this.btns.style, { left: this.R.x + this.R.w - 44 + 'px', top: this.R.y + 8 + 'px' });
+    bg.flush();
+    // napit pikselitaiteena
+    const bs = Math.max(26, Math.round(12 * sc));
+    this.btns.querySelectorAll('button').forEach((b) => {
+      const cv = b.querySelector('canvas'), art = buttonArt(b.dataset.a, bs, sc);
+      cv.width = cv.height = bs; cv.getContext('2d').drawImage(art, 0, 0);
+      Object.assign(b.style, { width: bs + 'px', height: bs + 'px' });
+    });
+    // karttalehden reunat, paperirulla ja kipinät (taidepikseli = ep CSS-pikseliä)
+    const ep = this.ep = Math.max(2, Math.round(sc * 0.66));
+    this.edge = burntEdge(Math.ceil(this.R.w / ep), Math.ceil(this.R.h / ep), this.g.world.seed % 97);
+    this.roll = scrollRoll(18, Math.ceil(this.R.h / ep));
+    this.fx.size(innerWidth, innerHeight, ep);
+    Object.assign(this.btns.style, { left: this.R.x + this.R.w - Math.max(26, Math.round(12 * sc)) - px(4) + 'px', top: this.R.y + px(4) + 'px' });
     Object.assign(this.coord.style, { left: '', right: innerWidth - this.R.x - this.R.w + 12 + 'px', top: this.R.y + this.R.h - 24 + 'px' });
     this.hint.style.display = innerHeight < 560 ? 'none' : '';
     Object.assign(this.hint.style, { left: this.R.x + this.R.w / 2 + 'px', top: oy + ch - px(7) + 'px' });
@@ -416,7 +426,20 @@ export class GameMap {
     const inp = this.pop.querySelector('.mname'); inp.value = m.name || '';
     this.pop.querySelector('[data-x="del"]').style.display = m.isNew ? 'none' : '';
     this.syncPop();
+    requestAnimationFrame(() => this.popBg());
     setTimeout(() => inp.focus(), 30);
+  }
+  // muokkausikkunan tausta: sama savupaneeli pronssikehyksin kuin repussa
+  popBg() {
+    const w = this.pop.offsetWidth, h = this.pop.offsetHeight, PV = this.sc || 2;
+    if (!w || (this.popKey === w + 'x' + h + 'x' + PV)) return;
+    this.popKey = w + 'x' + h + 'x' + PV;
+    let b = this.popCv;
+    if (!b) { b = this.popCv = new Canvas(); b.c.className = 'mpbg'; this.pop.prepend(b.c); }
+    b.size(w, h);
+    const e = 1 / PV;
+    for (const _ of panel(b, PV, { x0: 4 * e, y0: 4 * e, x1: (w - 4) * e, y1: (h - 4) * e }));
+    b.flush();
   }
   syncPop() {
     this.pop.querySelectorAll('.mtypes button').forEach((b) => {
@@ -439,97 +462,26 @@ export class GameMap {
       this.g.sfx.uiSound('klikkaus', 0.24);
     } else if (a === 'del' && this.curRef) this.markers = this.markers.filter((x) => x !== this.curRef);
     this.pop.classList.add('hidden');
-    this.renderList();
     this.g.save();
   }
-  renderList() {
-    const el = this.listItems, p = this.g.player.pos;
-    el.replaceChildren();
-    if (!this.markers.length) { el.innerHTML = '<div class="mle">Ei merkkejä. Oikea napsautus tai kaksoisnapsautus kartalla lisää merkin.</div>'; return; }
-    const ms = [...this.markers].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
-    for (const m of ms) {
-      const row = document.createElement('div'); row.className = 'mlr';
-      const cv = document.createElement('canvas'); cv.width = cv.height = 26;
-      drawMark(cv.getContext('2d'), m.type, m.color, 12, 12, 2);
-      const d = Math.hypot(m.x - p.x, m.z - p.z);
-      row.append(cv);
-      const t = document.createElement('span'); t.className = 'n'; t.textContent = m.name || MARK_NAMES[m.type]; row.append(t);
-      const ds = document.createElement('span'); ds.className = 'd'; ds.textContent = d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d) + ' m'; row.append(ds);
-      row.addEventListener('click', () => { this.view.x = m.x; this.view.z = m.z; this.g.sfx.uiSound('klikkaus', 0.18); });
-      el.append(row);
-    }
-  }
-
-  // ---------- koristeet ----------
-  // Koristeruudukko: ruutu (m) valitaan niin, että koristeiden väli ruudulla on vähintään noin 110 px. Paikka ja
-  // muunnelma tulevat hajautuksesta (pysyvät paikallaan), aihe kohdan korkeudesta ja biomista.
-  decoAt(S, i, j) {
-    const id = S + '|' + i + '|' + j;
-    let d = this.deco.get(id);
-    if (d !== undefined) return d;
-    const T = this.g.world.terrain, r = hash2(i * 7 + S, j * 13 - S);
-    const x = (i + 0.2 + hash2(i, j + S) * 0.6) * S, z = (j + 0.2 + hash2(i + S, j) * 0.6) * S;
-    d = null;
-    if (Math.hypot(x, z) < WORLD_RADIUS + 1800 && r > 0.15) {
-      const h = Math.hypot(x, z) > WORLD_RADIUS - 60 ? -20 : T.height(x, z), b = h < 0 ? -1 : T.biome(x, z, h), q = hash2(j * 3 + S, i * 5);
-      let kind = null;
-      if (h < -5) kind = q > 0.93 ? 'tursas' : q > 0.88 ? 'serpent' : q > 0.82 ? 'whale' : q > 0.74 ? 'ship' : 'waves';
-      else if (h < 0) kind = 'waves';
-      else if (b === BIOME.TUNTURI) kind = 'mountain';
-      else if (b === BIOME.HAVU || b === BIOME.AARNI) kind = q > 0.9 ? 'elk' : 'spruce';
-      else if (b === BIOME.LEHTO) kind = 'birch';
-      else if (b === BIOME.SUO) kind = 'reeds';
-      else if (b === BIOME.NIITTY) kind = 'grass';
-      if (kind) d = { x, z, kind, v: (q * 3) | 0, flip: hash2(i, j * 7) < 0.5, snow: kind === 'mountain' && h > 40 };
-    }
-    this.deco.set(id, d);
-    if (this.deco.size > 6000) this.deco.clear();
-    return d;
-  }
-  art(g, kind, v, sx, sy, alpha, flip = false, snow = false) {
-    const sc = this.artScale, spr = artSprite(kind, v, sc * this.dpr, snow), [W, H] = ART_SIZE[kind];
+  // löydetyn seidan riimukivi (kaiverruskuva mapart.js:stä)
+  art(g, kind, v, sx, sy, alpha) {
+    const sc = this.artScale, spr = artSprite(kind, v, sc * this.dpr), [W, H] = ART_SIZE[kind];
     g.globalAlpha = alpha;
-    if (flip) { g.save(); g.translate(Math.round(sx), 0); g.scale(-1, 1); g.drawImage(spr, Math.round(-W * sc / 2), Math.round(sy - H * sc), W * sc, H * sc); g.restore(); }
-    else g.drawImage(spr, Math.round(sx - W * sc / 2), Math.round(sy - H * sc), W * sc, H * sc);
-  }
-  drawDeco(g, W, H) {
-    const z = this.view.zoom;
-    let S = 100; while (S * z < 90) S *= 2;
-    const w0 = this.toWorld(-90, -90), w1 = this.toWorld(W + 90, H + 90);
-    g.imageSmoothingEnabled = true;
-    g.globalCompositeOperation = 'multiply';
-    for (let j = Math.floor(w0.z / S); j <= Math.floor(w1.z / S); j++) for (let i = Math.floor(w0.x / S); i <= Math.floor(w1.x / S); i++) {
-      const d = this.decoAt(S, i, j);
-      if (!d || this.isKnown(d.x, d.z) || this.isKnown(d.x + 30, d.z) || this.isKnown(d.x - 30, d.z)) continue;
-      const p = this.toScreen(d.x, d.z);
-      this.art(g, d.kind, d.v, p.x, p.y, d.kind === 'waves' || d.kind === 'grass' ? 0.42 : 0.66, d.flip, d.snow);
-    }
-    // seitojen riimukivet: vihje noin 60 m tarkkuudella, kunnes seita on löydetty
-    for (const s of this.g.world.seitas || []) {
-      if (this.isKnown(s.x, s.z)) continue;
-      const ox = (hash2(s.x | 0, 1) - 0.5) * 120, oz = (hash2(s.z | 0, 2) - 0.5) * 120, p = this.toScreen(s.x + ox, s.z + oz);
-      if (p.x < -60 || p.y < -60 || p.x > W + 60 || p.y > H + 60) continue;
-      this.art(g, 'rune', 0, p.x, p.y + 12, 0.72);
-    }
-    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.drawImage(spr, Math.round(sx - W * sc / 2), Math.round(sy - H * sc), W * sc, H * sc);
   }
 
   // ---------- piirto ----------
   draw() {
-    if (!this.open) return;
+    if (!this.open && !this.closing) return;
     for (const T of this.tiles) if (T && T.dirty) { T.ctx.putImageData(T.data, 0, 0); T.dirty = false; }
     const g = this.c2, dpr = this.dpr, W = this.R.w, H = this.R.h, z = this.view.zoom, P = this.P;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.artScale = 1.25;
     // pergamentti ja koristeet tuntemattomalle alueelle
+    const cr = Math.max(26, Math.min(44, H * 0.11)), rc = { x: cr + 30, y: H - cr - 34 };   // tuuliruusun paikka
     const pw = this.toScreen(0, 0);
     g.save(); g.translate(Math.round(pw.x % 512), Math.round(pw.y % 512)); g.fillStyle = this.paper; g.fillRect(-512, -512, W + 1024, H + 1024); g.restore();
-    // suuntaviivat tuuliruususta yli kartan (kuten vanhoissa merikartoissa)
-    const cr = Math.max(26, Math.min(44, H * 0.11)), rc = { x: cr + 30, y: H - cr - 34 };
-    g.save(); g.strokeStyle = 'rgba(58,40,22,.16)'; g.lineWidth = 0.8; g.beginPath();
-    for (let k = 0; k < 32; k++) { const a = k * Math.PI / 16; g.moveTo(rc.x, rc.y); g.lineTo(rc.x + Math.sin(a) * 3000, rc.y - Math.cos(a) * 3000); }
-    g.stroke(); g.restore();
-    this.drawDeco(g, W, H);
     // paljastettu maasto ruuduittain: lähellä pikselit näkyvät terävinä
     const tsz = TILE * FCELL * z;
     g.imageSmoothingEnabled = z * FCELL < 1.2;
@@ -540,16 +492,7 @@ export class GameMap {
       g.drawImage(T.cv, p.x, p.y, tsz + 0.5, tsz + 0.5);
     }
     g.imageSmoothingEnabled = true;
-    // maailman reuna (meren raja)
-    const wr = WORLD_RADIUS * z, c0 = this.toScreen(0, 0);
-    g.beginPath(); g.arc(c0.x, c0.y, wr, 0, Math.PI * 2); g.lineWidth = 1.5; g.strokeStyle = 'rgba(59,42,24,.45)'; g.setLineDash([5, 5]); g.stroke(); g.setLineDash([]);
-    // ruudukko (100 m, 500 m tai 1 km)
-    const step = z > 0.6 ? 100 : z > 0.12 ? 500 : 1000;
-    g.strokeStyle = 'rgba(60, 46, 30, 0.1)'; g.lineWidth = 1; g.beginPath();
-    const w0 = this.toWorld(0, 0), w1 = this.toWorld(W, H);
-    for (let x = Math.ceil(w0.x / step) * step; x < w1.x; x += step) { const s = Math.round(this.toScreen(x, 0).x) + 0.5; g.moveTo(s, 0); g.lineTo(s, H); }
-    for (let q = Math.ceil(w0.z / step) * step; q < w1.z; q += step) { const s = Math.round(this.toScreen(0, q).y) + 0.5; g.moveTo(0, s); g.lineTo(W, s); }
-    g.stroke();
+    const step = z > 0.6 ? 100 : z > 0.12 ? 500 : 1000;   // mittakaavan pituus
     // nuotiot ja löydetyt seidat
     for (const f of this.g.campfires.list) {
       if (!this.isKnown(f.x, f.z)) continue;
@@ -569,31 +512,20 @@ export class GameMap {
       drawMark(g, m.type, m.color, p.x, p.y, P + (m === hov ? 1 : 0));
       if (m.name && z > 0.1) this.label(g, m.name, p.x, p.y + 6.5 * P + 10, '#2a1e12');
     }
-    // pelaaja: kaiverrettu kompassineula kuten tuuliruusun sakara. Edessä hento näkökeila, keskellä pronssirengas
-    // ja ympärillä hitaasti laajeneva sykäys, joten oman paikan löytää heti mutta merkki pysyy kartan tyylissä.
-    const pl = this.g.player, pp = this.toScreen(pl.pos.x, pl.pos.z), S = 1 + Math.min(0.5, z * 0.25);
-    g.save(); g.translate(pp.x, pp.y);
-    const ph = (performance.now() / 1600) % 1;
-    g.strokeStyle = `rgba(120, 36, 18, ${0.45 * (1 - ph)})`; g.lineWidth = 1.4;
-    g.beginPath(); g.arc(0, 0, (9 + ph * 16) * S, 0, Math.PI * 2); g.stroke();
-    g.rotate(-pl.facing + Math.PI);
-    const cone = g.createRadialGradient(0, 0, 4 * S, 0, 0, 46 * S);
-    cone.addColorStop(0, 'rgba(120, 40, 20, 0.22)'); cone.addColorStop(1, 'rgba(120, 40, 20, 0)');
-    g.fillStyle = cone; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 46 * S, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42); g.closePath(); g.fill();
-    const L = 19 * S, T = 8 * S, Wd = 6.5 * S;   // kärki, häntä, puolileveys
-    g.lineJoin = 'round';
-    g.shadowColor = 'rgba(30, 16, 6, 0.45)'; g.shadowBlur = 3; g.shadowOffsetY = 1;
-    g.fillStyle = '#a3321c'; g.beginPath(); g.moveTo(0, -L); g.lineTo(-Wd, 0); g.lineTo(0, T); g.closePath(); g.fill();
-    g.shadowColor = 'transparent';
-    g.fillStyle = '#d98a5c'; g.beginPath(); g.moveTo(0, -L); g.lineTo(Wd, 0); g.lineTo(0, T); g.closePath(); g.fill();
-    g.strokeStyle = '#2a170a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, -L); g.lineTo(-Wd, 0); g.lineTo(0, T); g.lineTo(Wd, 0); g.closePath(); g.moveTo(0, -L); g.lineTo(0, T); g.stroke();
-    g.fillStyle = '#c8944e'; g.beginPath(); g.arc(0, 0, 3 * S, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#2a170a'; g.lineWidth = 1; g.stroke();
-    g.restore();
+    this.drawPlayer(g, z);
     // reunojen vanhentuma, tuuliruusu, kehys
-    const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.78);
-    vg.addColorStop(0, 'rgba(90, 58, 24, 0)'); vg.addColorStop(1, 'rgba(90, 58, 24, 0.38)');
+    // kynttilänvalo: lämmin valokeila lepattaa hiljaa, reunat tummuvat sen mukana
+    const tt = performance.now() / 1000, fl = Math.sin(tt * 6.1) * 0.5 + Math.sin(tt * 13.7 + 1.3) * 0.3 + Math.sin(tt * 2.3 + 0.4) * 0.2;
+    const vg = g.createRadialGradient(W * 0.42, H * 0.4, Math.min(W, H) * (0.36 + fl * 0.01), W / 2, H / 2, Math.max(W, H) * 0.8);
+    vg.addColorStop(0, 'rgba(90, 58, 24, 0)'); vg.addColorStop(1, `rgba(70, 40, 16, ${0.42 + fl * 0.035})`);
     g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    const lg = g.createRadialGradient(W * 0.42, H * 0.4, 0, W * 0.42, H * 0.4, Math.max(W, H) * 0.55);
+    lg.addColorStop(0, `rgba(255, 196, 120, ${0.09 + fl * 0.02})`); lg.addColorStop(1, 'rgba(255, 196, 120, 0)');
+    g.globalCompositeOperation = 'screen'; g.fillStyle = lg; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+    // kärventyneet reunat pikseleinä
+    g.imageSmoothingEnabled = false;
+    if (this.edge) g.drawImage(this.edge, 0, 0, this.edge.width * this.ep, this.edge.height * this.ep);
+    g.imageSmoothingEnabled = true;
     g.globalAlpha = 0.9; compassRose(g, rc.x, rc.y, cr); g.globalAlpha = 1;
     // mittakaava: kaiverrettu tanko
     const sl = Math.round(step * z), sx = rc.x + cr + 22, sy = H - 22;
@@ -607,6 +539,62 @@ export class GameMap {
       const w = this.toWorld(this.mouse.x, this.mouse.y);
       this.coord.textContent = `${Math.round(w.x)}, ${Math.round(-w.z)}` + (this.isKnown(w.x, w.z) ? '' : ' · tutkimaton');
     } else this.coord.textContent = '';
+    this.unroll(g, W, H);
+    this.fx.step();
+  }
+  // Avautuminen: karttalehti aukeaa keskeltä kahdeksi paperirullaksi, jotka kiertyvät auki reunoille, ja sisältö
+  // (maasto, koristeet, merkit) häivytetään tyhjältä pergamentilta esiin heti perään. Sulkiessa sama käänteisenä ja
+  // nopeampana: sisältö häipyy ja rullat kelautuvat kiihtyen takaisin keskelle.
+  unroll(g, W, H) {
+    const now = performance.now(), sm = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+    let p, cf, ra;
+    if (this.closing) {
+      const tc = (now - this.closing) / 1000 / CLOSE_T, q = Math.min(1, Math.max(0, (tc - 0.12) / 0.88));
+      cf = 1 - sm(tc / 0.3); ra = sm(tc / 0.18); p = 1 - q * q;
+    } else {
+      const t = (now - (this.openT || 0)) / 1000, T1 = 0.55, F0 = 0.4, F1 = 0.85;
+      if (t >= F1 + 0.05) return;
+      const u = Math.min(1, t / T1);
+      p = 1 - (1 - u) ** 3; cf = sm((t - F0) / (F1 - F0)); ra = u < 1 ? 1 : 1 - Math.min(1, (t - T1) / 0.15);
+    }
+    if (cf < 1) {   // tyhjä pergamentti sisällön päälle
+      const pw = this.toScreen(0, 0);
+      g.save(); g.globalAlpha = 1 - cf;
+      g.translate(Math.round(pw.x % 512), Math.round(pw.y % 512)); g.fillStyle = this.paper; g.fillRect(-512, -512, W + 1024, H + 1024);
+      g.restore();
+      g.save(); g.globalAlpha = 1 - cf; g.imageSmoothingEnabled = false;
+      if (this.edge) g.drawImage(this.edge, 0, 0, this.edge.width * this.ep, this.edge.height * this.ep);
+      g.restore();
+    }
+    const ep = this.ep, R = this.roll;
+    const n = Math.max(7, Math.round(18 - 9 * p)), rw = n * ep;   // rulla ohenee, kun paperia aukeaa
+    const cx = W / 2, hw = Math.max(rw, (W / 2 + rw) * p);
+    g.clearRect(0, 0, Math.max(0, cx - hw), H); g.clearRect(Math.min(W, cx + hw), 0, W, H);
+    if (ra <= 0) return;
+    g.save(); g.globalAlpha = ra; g.imageSmoothingEnabled = false;
+    for (const sd of [-1, 1]) {
+      const ex = cx + sd * hw, x = Math.round(sd < 0 ? ex - rw / 2 : ex - rw / 2);
+      // varjo paperille rullan vieressä
+      const sh = g.createLinearGradient(ex, 0, ex - sd * 26, 0);
+      sh.addColorStop(0, 'rgba(40,22,8,.45)'); sh.addColorStop(1, 'rgba(40,22,8,0)');
+      g.fillStyle = sh; g.fillRect(sd < 0 ? ex : ex - 26, 0, 26, H);
+      g.drawImage(R, 0, 0, R.width, R.height, x, 0, rw, R.height * ep);
+    }
+    g.restore();
+  }
+  // Pelaaja: pieni perusnuoli (navigointiosoitin) katseen suuntaan, vaalea reunus erottaa sen kaikilta pohjilta.
+  drawPlayer(g, z) {
+    const pl = this.g.player, pp = this.toScreen(pl.pos.x, pl.pos.z), S = 1 + Math.min(0.4, z * 0.2);
+    const L = 10 * S, Wd = 7 * S, T = 7 * S, N = 2.5 * S;   // kärki, puolileveys, takakulmat, lovi
+    g.save(); g.translate(Math.round(pp.x), Math.round(pp.y)); g.rotate(-pl.facing + Math.PI);
+    g.beginPath(); g.moveTo(0, -L); g.lineTo(Wd, T); g.lineTo(0, N); g.lineTo(-Wd, T); g.closePath();
+    g.lineJoin = 'round';
+    g.shadowColor = 'rgba(20, 10, 4, 0.5)'; g.shadowBlur = 3; g.shadowOffsetY = 1;
+    g.strokeStyle = '#f4e8cc'; g.lineWidth = 3.5; g.stroke();
+    g.shadowColor = 'transparent';
+    g.fillStyle = '#9c2a14'; g.fill();
+    g.strokeStyle = '#2a140a'; g.lineWidth = 1; g.stroke();
+    g.restore();
   }
   label(g, txt, x, y, col) {
     g.font = "600 12px 'Cinzel', Georgia, serif"; g.textAlign = 'center'; g.textBaseline = 'middle';

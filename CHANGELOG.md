@@ -2,6 +2,125 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.64.0] — 2026-12-17
+### Muutettu
+- Kestävyys kuluu nyt toiminnan raskauden mukaan:
+  - Kirveen huitaisu vie 18 (ennen 8). Ilman ruokaa jaksaa noin 3–4 iskua putkeen, täysillä marjavatsoilla noin 6–7.
+  - Nyrkkilyönti vie 7 (ennen 3), eli noin 8 lyöntiä putkeen ilman ruokaa.
+  - Suojaaminen ei vie kestävyyttä, vain siihen osuvat iskut (14 kpl). Suojassa kestävyys palautuu puolella nopeudella; ennen se ei palautunut lainkaan.
+  - Kestävyys palautuu 18/s (ennen 22/s). Kirveen iskun jälkeen palautuminen alkaa 1,3 s, lyönnin jälkeen 1 s kuluttua.
+- Lyödessä (nyrkit ja kirves) ukko seisoo raskaammin: jalat hieman haarassa, vasen jalka aavistuksen edessä ja polvet joustossa, eivät tikkusuorina.
+
+### Tarkistettu
+- Ruokajärjestelmä toimii: jokainen syöty ruoka (enintään 3 kerrallaan) nostaa enimmäiskestävyyttä perustason 60 päälle, esim. kolme lakkaa +60 → 120. Vaikutus hiipuu ruoan loppupuoliskolla.
+
+## [0.63.0] — 2026-12-17
+### Korjattu
+- Kun ukko lyö vasemman olan yli (isku vasemmalta oikealle), käsi ei enää väänny mutkalle. Isku on nyt oikean olan iskun peilikuva:
+  - Kirves pysyy koko ajan oikeassa kädessä. Ennen se vaihtoi kättä kahdesti (oikeasta vasempaan ja takaisin), ja vaihdoissa oikean käden kierto lukittiin kirveeseen: puraisussa oikea olkavarsi nousi vaakaan kasvojen eteen, ja ranne taittui 38°. Nyt oikea käsi on peilatussa iskussa alempana varressa ja saa kiertyä varren ympäri luontevaan asentoon. Kirves pysyy silti iskun asennossa.
+  - Vartalon kierto peilataan kunnolla. Kirves oikeassa kädessä hartialinja on valmiiksi hieman vinossa, joten peilatussa osumassa vasen olka oli vain 4 cm edempänä, kun tavallisessa iskussa oikea on 12 cm edempänä. Nyt vasen olka on 13 cm edempänä.
+  - Iskun loppuosassa olkavarsi ei nouse vaakaan, kun alempana olevan kyynärpään voi laskea alas ja ulos.
+  - Osuman ja puraisun avainasennoissa varsi osoittaa loivemmin alas, joten kirves ei peilatussa iskussa sukella maahan.
+- Käden kierron haku varren ympäri ottaa huomioon myös kyynärvarren kierron.
+
+### Lisätty
+- Kansio `assets/brand/`: Sarajan virallinen banneri, pelin ikoni (työpöytäikoni tulevaa asennettavaa sovellusta varten), kivilogo PNG:nä, latausnäytön solmuikoni pikselitaiteena, PNG:nä ja SVG:nä sekä fonttitiedot (`LUEMINUT.md`).
+
+## [0.62.0] — 2026-12-17
+### Lisätty
+- Kun hiiren vasenta pitää pohjassa, iskut toistuvat perätysten niin kauan kuin kestävyyttä riittää. Toimii nyrkeillä ja kaikilla heilautettavilla työkaluilla (kirves, nuija, keihäs, soihtu). Iskut eivät muodosta komboa, vaan jokainen on tavallinen isku. Kun kestävyys loppuu, nappi pitää päästää ylös ennen seuraavaa iskusarjaa. Kosketusohjauksessa pohjassa pito toimi jo ennestään.
+
+### Muutettu
+- Kirveen ja muiden työkalujen heilautus on 20 % nopeampi: 1,5 s → 1,25 s. Kirves on silti raskas puunhakkuutyökalu. Se käy taisteluunkin, mutta se on hidas ja vie iskua kohden 8 kestävyyttä (ennen 6, nyrkki 3). Täydellä kestävyydellä kirveellä jaksaa noin 12 iskua putkeen.
+
+## [0.61.0] — 2026-12-17
+### Korjattu
+- Kädet eivät enää mene solmuun kirveeniskussa:
+  - Kirveen varsi oli kädessä tasan kohtisuorassa kyynärvarteen nähden. Oikeassa vasaraotteessa varsi kulkee vinosti kämmenen poikki etusormen tyvestä kämmenen ulkosyrjälle, joten nyt varsi on kallistettu 17° sormien suuntaan. Ennen ranteen olisi pitänyt taipua osumassa noin 54° sivulle, mikä on mahdotonta. Ranteen raja esti sen, ja käsivarret kiertyivät solmuun.
+  - Osumassa ote on 15 cm kauempana edessä, joten molemmat käsivarret ojentuvat kohti vartta kuten oikeassa hakkuussa. Ennen vasen käsi oli lantion vieressä ja vasen kyynärpää 77° koukussa sivulle, ja oikea kyynärpää nousi olkapään korkeudelle.
+  - Ylempi käsi liukuu iskussa alemman viereen (kätten väli 12 cm → 7 cm).
+  - Rinta kiertyy osumassa vähemmän vasemmalle, joten vasen olkapää ei jää taakse ja molemmat kädet ylettyvät eteen.
+  - Kyynärpää olkapään tasolla tai sen yläpuolella on kolme kertaa kalliimpi vaihtoehto käsivarren ratkaisussa.
+
+## [0.60.0] — 2026-12-17
+### Lisätty
+- Kirveenisku tulee nyt satunnaisesti joko oikean tai vasemman olan yli (50/50 joka iskulla). Peilatussa iskussa ylempi käsi liukuu varressa ja kirves siirtyy pehmeästi kädestä toiseen, ilman nykäystä.
+
+### Korjattu
+- Ranne ei enää taitu luonnottomasti:
+  - Ranteella on nyt anatomiset rajat suunnittain: sivutaivutus pikkusormen puolelle enintään 30° ja peukalon puolelle 15°, ojennus 45° ja koukistus 57°. Ennen ylemmän käden ranne taittui osumassa 35–41° sivulle.
+  - Nostoasento on käännetty olan yli lähes vaakatasoon (155°), joten ranne on nostossa lähes suorana (sivutaivutus noin 13°, ennen 32–40°).
+  - Alempi käsi valitsee otteensa kierron oikealla käsivarren ratkaisulla niin, että ranne taipuu mahdollisimman vähän.
+  - Molemmat nyrkit pysyvät varressa koko iskun ajan; ennen vasen käsi irtosi osumassa varresta.
+  - Iskun jälkeinen palautus kulkee käsivarsien ratkaisun kautta lepoasentoon, joten ristissä ollut oikea käsi ei enää kulje vartalon läpi eikä varsi pyörähdä.
+
+## [0.59.0] — 2026-12-16
+### Korjattu
+- Kirveenisku on rakennettu uudelleen mittausten pohjalta. Kädet eivät enää mene vartalon tai pään läpi, ja nivelet taipuvat luonnollisesti:
+  - Vartalon kierto oli väärin päin: nostossa rinta kääntyi 32° vasemmalle, vaikka sen piti kääntyä oikealle. Siksi kädet päätyivät kasvojen eteen. Nyt rinta kiertyy nostossa oikealle ja iskussa vasemmalle.
+  - Nostossa vasen kyynärpää oli rintakehän sisällä, ja käsivarsi upposi vartaloon jopa 19 cm. Käsivarret ratkaistaan nyt vartalon muodon mukaan (pää, kaula, rinta, vatsa ja lantio mitattu hahmon mallista), ja kyynärpää valitaan niin, ettei olka- tai kyynärvarsi mene vartalon läpi. Jäljellä on enintään noin 5 cm kosketus, kun olkavarsi painuu rintaa vasten.
+  - Kyynärvarsi joutui osumassa kiertymään jopa 155°, mikä on ihmiselle mahdotonta (raja noin 80°). Nyt kierto tulee olkapäästä kuten oikeasti, ja kyynärvarsi kiertyy noin 60°.
+  - Kirves kulkee yhdessä tasaisessa, 45° kallistetussa iskutasossa: oikean olan takaa ylhäältä eteen vasemmalle. Ennen taso oli lähes pystysuora ja puolivälin asento oli sen ulkopuolella, joten kirves kulki mutkitellen. Osumassa varsi osoittaa vaakasuoraan runkoa kohti, ja terä osuu vasemmalle alaviistoon.
+  - Vasen käsi saa kiertyä varren ympäri vapaasti, joten ranne ei taitu sen takia, että käsi olisi pakotettu oikean käden peilikuvaksi.
+  - Ranteen sivutaivutus on enintään noin 30° (ennen 52°).
+  - Kyynärpää ei nykäise asennosta toiseen: valintaa hienosäädetään kulmien välissä, ja suunnan muutoksella on pieni kustannus.
+
+## [0.58.0] — 2026-12-16
+### Muutettu
+- Kirveenisku on suunniteltu kokonaan uudelleen vinoksi puunhakkuuiskuksi:
+  - Kirves nousee oikean olan taakse pään sivulle, ei enää pään yli. Kädet pysyvät koko liikkeen ajan pään edessä tai sivulla ja hartioiden alapuolella, joten ne eivät enää kulje pään läpi.
+  - Isku tulee ylhäältä oikealta vinosti alas eteen ja vasemmalle rungon korkeudelle. Osumassa kädet ovat edessä vyötärön korkeudella, ja varsi osoittaa eteen.
+  - Vartalo kiertyy nostossa oikealle ja iskussa vasemmalle, ja terä on koko ajan iskun suuntaan, eikä se voi kääntyä toisin päin kesken liikkeen.
+  - Ranteella on hieman enemmän liikkumavaraa (noin 43°), jotta varsi pysyy iskussa linjassa käsivarsien kanssa eikä käänny ylös kasvoja kohti.
+- Repun ja pikavalikon esinekuvakkeet ovat nyt sileitä 3D-renderöintejä esineiden omista malleista:
+  - Malli renderöidään reunanpehmennyksellä kolminkertaisella tarkkuudella ja pienennetään laadukkaasti.
+  - Kuvake piirretään näytön todellisella pikselitiheydellä.
+  - Pikselöinti ja musta ääriviiva on poistettu.
+
+## [0.57.0] — 2026-12-16
+### Muutettu
+- Kartta:
+  - Pergamentilta on poistettu kaikki koristepiirrokset (merieläimet, puut, vuoret yms.), seitojen riimuvihjeet, tuuliruusun suuntaviivat, ruudukko ja maailman reunan katkoviiva. Tuuliruusu ja mittakaava jäivät.
+  - Pelaajan merkki on pieni, perinteinen navigointinuoli katseen suuntaan: punaruskea täyttö, vaalea reunus ja tumma ääriviiva.
+- Nyrkkilyönti on noin 15 % hitaampi (koko lyönti 0,52 s, ennen 0,44 s), ja nyrkkeilyasento pysyy sen mukaisesti hieman pidempään.
+### Korjattu
+- Kirveeniskussa ranteet ja olkapäät eivät enää veny:
+  - Kyynärvarren kierto jaetaan tasaisesti kyynärpäästä ranteeseen (35 % kyynärvarteen, keskivarteen yhteensä 65 %, loput käteen). Ennen 80 % meni kyynärpäähän, ja iho kiertyi siinä jopa 95°.
+  - Ranteen taivutus on enintään noin 35° (ennen 54°, ja raja oli käytössä lähes koko iskun ajan).
+  - Osumassa ja puraisussa kädet ovat lähempänä vartaloa. Kädet eivät enää ojennu täysin suoriksi ristiin, mikä venytti hartioita, vaan kyynärpäät jäävät hieman koukkuun.
+  - Olkapäiden nosto ja eteentyöntö iskussa on maltillisempi.
+
+## [0.56.0] — 2026-12-16
+### Muutettu
+- Karttaikkuna on yksinkertaisempi:
+  - Oikean reunan sivupaneeli on poistettu (merkkiluettelo, Tutkittu, Seidat ja Selite), ja karttalehti vie nyt koko leveyden. Merkit näkyvät kartalla nimineen, ja niitä muokataan napsauttamalla kuten ennenkin.
+  - Otsikko "Kartta" ja SARAJA-nauha on poistettu.
+- Pergamentin piirroksia on noin kolmannes vähemmän.
+- Pelaajan merkki on pikselitaiteinen pään ja hartioiden siluetti (tukka, punertava parta) vaalealla, pronssireunaisella kiekolla. Kiekon takana hehkuu Google Mapsin tapaan lämmin valokeila siihen suuntaan, johon pelaaja katsoo. Ympärillä on hento hehku ja hidas sykäys.
+### Lisätty
+- Sulkemisanimaatio (0,3 s): kartan sisältö häipyy, ja lehti kelautuu kiihtyen takaisin keskelle kahdeksi rullaksi, samalla kun ikkuna himmenee. Kun kartta on sulkeutumassa, M avaa sen heti uudelleen.
+
+## [0.55.1] — 2026-12-16
+### Korjattu
+- Kartan avaaminen (M) ei enää laita peliä tauolle. Kartta vapauttaa hiiren osoittimen, ja peli luuli sitä tauon pyynnöksi. Sama korjaus koskee rakennusvalikkoa.
+
+## [0.55.0] — 2026-12-16
+### Lisätty
+- Kartta aukeaa vanhana paperirullana: kun painat M, karttalehti avautuu keskeltä kahdeksi pergamenttirullaksi, jotka kiertyvät auki kohti kehyksen reunoja (noin 0,55 s). Heti perään kartan sisältö häivytetään tyhjältä pergamentilta esiin nopeasti mutta pehmeästi. Rullat ovat pikselitaidetta, ja niiden päissä on tervatut puunupit.
+- Sivupaneelissa on merkkiluettelon alla uusia osioita:
+  - Tutkittu: pronssinen palkki ja prosenttiluku siitä, kuinka suuren osan saaresta olet nähnyt.
+  - Seidat: viisi seitakiveä, joista herätetyissä on punamultainen hahmo, sekä luku herätetyistä.
+  - Selite: maastojen pikselitaiteiset ruudut nimineen (havumetsä, aarnimetsä, lehto, niitty, suo, tunturi, ranta ja vesi).
+- Tunnelma:
+  - Karttalehden reunat ovat kärventyneet ja tummuneet pikseleittäin, ja paperissa on harvakseltaan ruostetäpliä.
+  - Kartan yllä lepattaa hiljaa lämmin kynttilänvalo.
+  - Ruudun alareunasta nousee hehkuvia kipinöitä ja ilmassa leijuu pölyä.
+  - Taustan alareunassa on hento tulen hehku.
+- Kartan vasemmassa yläkulmassa on pergamenttinauha, jossa lukee SARAJA.
+### Muutettu
+- Zoomaus- ja keskityspainikkeet ovat pikselitaiteisia pronssilaattoja kuten repussa. Ne syttyvät hieman, kun osoitin on niiden päällä.
+- Karttamerkin muokkausikkunalla on sama savupaneeli ja pronssikehys kuin repulla.
+
 ## [0.54.1] — 2026-12-16
 ### Muutettu
 - Pelaajan merkki kartalla on nyt kaiverretun kompassineulan näköinen, kuten tuuliruusun sakara: toinen puoli tumman punamullan värinen, toinen vaaleampi, ja keskellä pronssinen niitti. Edessä on hento näkökeila katseen suuntaan, ja ympärillä laajenee hidas sykäys, josta oman paikan löytää helposti. Neula kasvaa hieman lähelle zoomattaessa.

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 
 export const PUNCH_T = 0.44;    // yhden lyönnin kesto (s): isku, hetken pito ja rauhallisempi palautus
 export const PUNCH_HIT = 0.15;  // osumahetki: käsi lähes suorana
+export const PUNCH_RATE = 0.85; // lyönnin toistonopeus: koko liike (isku, pito ja palautus) noin 15 % hitaammin
 
 const _H = new THREE.Vector3(), _SL = new THREE.Vector3(), _SR = new THREE.Vector3(), _T = new THREE.Vector3();
 const _F = new THREE.Vector3(), _U = new THREE.Vector3(0, 1, 0), _side = new THREE.Vector3(), _pole = new THREE.Vector3();

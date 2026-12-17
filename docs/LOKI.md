@@ -2276,3 +2276,166 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - keskellä pronssiniitti `#c8944e`.
 - Näkökeila: radiaaligradientti ±0,42 rad, 46·S, alfa 0,22.
 - Sykäys: 1,6 s jakso, säde 9 → 25·S.
+
+## v0.55.0 — kartan tunnelma ja paperirulla
+- Uusi `mapui.js`:
+  - `buttonArt`: pronssireunainen savulaatta ja 7 x 7 merkki (`in`, `out`, `me`, `list`);
+  - `burntEdge`: kärventyneet reunat ja ruostetäplät, piirretään `ep`-kertaisena;
+  - `ribbon`: otsikkonauha (pääskynpyrstöpäät ja taitteet);
+  - `scrollRoll`: paperirulla puunuppeineen;
+  - `swatch`: selitteen maastoruutu;
+  - `Embers`: kipinät ja pöly kankaalla `.mfx`, joka on koko ruudun kokoinen ja `pointer-events:none`.
+- Taidepikseli `ep = max(2, round(sc · 0,66))` CSS-pikseliä.
+- `GameMap.unroll()` piirretään `draw()`-funktion lopussa:
+  - rullat avautuvat 0,55 s (ease-out-kuutio), ja rullan leveys kapenee 18 → 9 taidepikseliä;
+  - sisältö häivytetään 0,4–0,85 s välillä peittämällä se tyhjällä pergamentilla ja reunakuvalla, jonka alfa on `1 − smoothstep`;
+  - avaamattoman osan alue tyhjennetään `clearRect`-kutsulla, jolloin kehyksen läpi näkyy himmennetty maailma.
+- Sivupaneelin uudet osiot piirretään `bg`-kankaalle aina avattaessa (`sidePanel`):
+  - `rule`-viivat y = 129, 152 ja 183;
+  - `bar` ja sen täyttö;
+  - viisi `stone`-kiveä (vienti lisätty `invui.js`:ään);
+  - `explored` lasketaan joka toisesta solusta saaren ympyrän sisältä.
+- Kynttilänvalo: vinjetin alfa 0,42 ± 0,035 ja `screen`-valokeila 0,09 ± 0,02, kolmen siniaallon lepatus.
+
+## v0.56.0 — kartta kevyemmäksi, sulkemisanimaatio, pelaajan siluetti
+- Sivupaneeli, merkkiluettelo (`renderList`), `stats()`, `sidePanel()`, otsikko `.mttl` ja nauha poistettu, samoin `mapui.js`:n `ribbon` ja `swatch`. Karttalehti on nyt `MV = (10, 26)–(470, 262)`.
+- Koristeista piirretään ruudut, joilla `r > 0,45` (ennen 0,15).
+- Sulkeminen:
+  - `show(false)` asettaa `closing`-aikaleiman ja luokan `.closing` (CSS `mapOut`), ja piilotus tehdään vasta `CLOSE_T = 0,3 s` jälkeen;
+  - `main.js` piirtää kartan myös, kun `map.closing` on asetettu;
+  - `unroll()` laskee sulkiessa `cf = 1 − smoothstep(tc / 0,3)`, rullien alfan `smoothstep(tc / 0,18)` ja avautuman `p = 1 − q²`, kun `q = (tc − 0,12) / 0,88`.
+- `drawPlayer()`:
+  - kiekko `Rd = 14·S`; `PLAYER_BUST` on 13 x 14 pikseliä, pikselikoko `max(2, round(1,5·S))`, ja siluetti rajataan kiekon sisään;
+  - keila on radiaaligradientti ±0,5 rad ja `66·S` pitkä, ja sen sisällä on kirkkaampi ydin ±0,175 rad.
+
+## v0.57.0 — kartta pelkistetyksi, kirveeniskun venymät ja lyönnin tahti
+- Kartta:
+  - poistettu `decoAt`, `drawDeco`, seitojen riimuvihjeet, suuntaviivat, ruudukko ja reunan katkoviiva;
+  - `art()` on jäljellä vain löydetyn seidan riimukiveä varten;
+  - `drawPlayer` on nyt nuoli: kärki `10·S`, puolileveys `7·S`, lovi `2,5·S`, kun `S = 1 + min(0,4; zoom · 0,2)`.
+- Kirveeniskun mittaus (luiden paikallinen kierto lepoasentoon nähden, testiselain):
+  - Ennen: `lowerarm_r` kiertyi −82…+96° ja vaihtoi suuntaa iskun aikana. Ranteen taivutus oli 54–61° eli rajalla koko ajan. Käsivarret olivat osumassa täysin suorina (kahvan keskikohta 0,55 m hartioista, eli koko käden ulottuma).
+  - `placeArm`: kyynärvarteen `LO_TW = 0,35`, kiertoluuhun `MID_TW = 0,3`, ja ranteen rajan vertailuasennossa on kierto `(1 − LO_TW)·θ`. `WRIST_MAX` 0,95 → 0,6 rad.
+  - Avainasennot: osuma `c` (0,4; −0,34; 0) → (0,35; −0,29; 0) ja puraisu (0,33; −0,44; −0,02) → (0,3; −0,36; −0,02).
+  - `clavicle`: nosto · 0,6 / 0,5 ja eteentyöntö · 0,45.
+  - Jälkeen: kyynärpään kierto −38…+11°.
+- Lyönti: `PUNCH_RATE = 0,85` (`P.t += dt · 0,85`, ja `fightT` jaetaan sillä).
+
+## v0.58.0 — vino puunhakkuuisku ja sileät 3D-kuvakkeet
+- Kirveenisku (`axe.js`):
+  - Syy pään läpi meneviin käsiin: nostoasennon `c` oli (−0,02; 0,36; 0,17), eli suoraan pään yläpuolella, ja noston kaari kulki kasvojen edestä.
+  - Uudet avainasennot (`c` ja `h` [eteen, ylös, oikealle]):
+    - valmius (0,3; −0,26; 0,06) / (0,45; 0,85; 0,25);
+    - nosto (0,14; 0,05; 0,27) / (−0,55; 0,55; 0,62);
+    - puoliväli (0,3; −0,05; 0,23) / (0,05; 0,35; 0,94);
+    - osuma (0,42; −0,38; −0,02) / (0,85; 0; −0,52);
+    - puraisu (0,4; −0,44; −0,08) / (0,62; −0,12; −0,78).
+  - Terän suunta: iskutason normaali `N = h(nosto) × h(osuma)`, ja terä on `N × varsi`. Tämä korvaa sivuakseliin perustuvan terän ja sen etumerkin käännön.
+  - `swingPhase`:
+    - nosto: lean −0,06 ja coil 0,45;
+    - isku: lean −0,09 → 0,24 ja coil 0,49 → −0,3;
+    - puraisu: coil −0,35.
+  - `WRIST_MAX` 0,6 → 0,75.
+  - Mitattu kirveen varsi osumassa (eteen, ylös, oikealle): ennen (0,5; 0,84; 0,21) eli ylös kasvoja kohti, jälkeen (0,87; 0,45; −0,21).
+  - Kädet ovat osumassa 0,45 m pään alapuolella (ennen 0,3 m).
+- Kuvakkeet:
+  - `itemicons.js` renderöi koolla `min(512, 3n)` (`antialias`, `premultipliedAlpha: false`) ja pienentää puolittaen `imageSmoothingQuality = 'high'`. Puolikas tarkkuus, lähin naapuri -suurennus, alfan kynnystys ja musta ääriviiva on poistettu.
+  - `invui.iconCv` käyttää `devicePixelRatio`-arvoa (enintään 3).
+  - CSS `#inv canvas.ic` on `image-rendering: auto`.
+
+## v0.59.0 — kirveenisku mittausten pohjalta
+- Mittaustyökalu (testiselain):
+  - Hahmon skinnatun verkon vartalopisteet ja normaalit lasketaan jokaisessa kuvassa (luut hip, spine_01–03, neck, head, jaw, upperleg).
+  - Käsivarsien ja kirveen näytepisteiden tunkeutuma lasketaan 8 lähimmän pisteen normaaleista. Olkavarren säde on 5 cm, kyynärvarren 4,2 cm.
+  - Lisäksi mitataan kyynärpään ja ranteen kulmat, ranteen raja-arvon ylitys, kyynärvarren kierto, varren ja terän suunta sekä vartalon kierto.
+- Löydökset ennen korjausta:
+  - Vasen käsivarsi upposi nostossa rintaan 19 cm (kyynärpää rintakehän keskellä).
+  - Oikea kyynärpää taittui 20°:een.
+  - Vasen ranne oli koko ajan rajalla.
+  - `swingBody` käänsi rintaa väärään suuntaan: coil +0,49 tarkoitti 32° vasemmalle.
+  - Iskutaso oli 60° kallellaan, ja puolivälin asento oli 0,48 tason ulkopuolella.
+  - Oikean käden kiertotarve osumassa oli 115–155°, ja ranteen jäännöskulma 80–100°.
+- Korjaukset (`axe.js`):
+  - `swingBody`: `tw = −coil`.
+  - Vartalon malli `TORSO`:
+    - elliptinen sylinteri lantion luusta kaulan luuhun (puolisyvyys 0,10–0,16, puolileveys 0,12–0,20);
+    - poikkileikkauksen kierto liukuu lantion suunnasta rinnan suuntaan;
+    - pää on ellipsoidi (0,13 / 0,15 / 0,10).
+  - `makeHull` ja `hullPen` laskevat tunkeutuman, ja kahvan keskikohta työnnetään ulos, jos ote osuisi vartaloon.
+  - `swivel`: kyynärpään kiertokulman kustannus 10° välein. Kustannus koostuu tunkeutumasta² · 2500, ranteen taivutuksesta yli 25° · 2,2, poikkeamasta luontevasta suunnasta (alas ja ulos) · 0,6 ja kyynärpään noususta olkapään tasolle · 10.
+  - `placeArm` ratkaisee käsivarren oikeasti jokaiselle ehdokkaalle, joka on enintään 1,2 parhaasta, ja lisää kyynärvarren todellisen kierron (`twistOf`): `max(0, |θ| − 1)² · 3 + 0,12·|θ|`. Lisäksi muutos edelliseen kuvaan maksaa 0,8 · (1 − cos), ja valinta hienosäädetään paraabelilla.
+  - Vasemman käden kierto varren ympäri: rystyset poispäin vasemmasta olkapäästä, enintään ±1,2 rad.
+  - Avainasennot 45° iskutasossa: nosto 135°, puoliväli 80°, osuma −10° ja puraisu −25°. Osuman `c` on (0,30; −0,28; −0,10) ja puraisun (0,27; −0,34; −0,15).
+  - Kyynärpoikkeama `dev` on enintään 0,55 rad (ennen 0,9).
+- Tulos 0,02 s välein koko heilautuksen ajan:
+  - tunkeutuma enintään 5,0 cm (oikea) ja 4,1 cm (vasen), molemmat olkavarren kosketus rintaan;
+  - oikea kyynärpää nostossa 52° ja osumassa 136–173°;
+  - kyynärvarren kierto osumassa noin 60°;
+  - varsi osumassa (0,96; 0,08; −0,26) eteen ja vasemmalle vaakasuoraan;
+  - ei yksittäisiä kyynärpään hyppyjä.
+
+## 0.60.0 — ranne ja peilattu kirveenisku
+- Mittaus ennen (0.59): oikean ranteen kyynärpoikkeama nostossa 32–40°, vasen käsi irtosi varresta osumassa, palautuksen slerp vei ristissä olevan oikean käden vartalon läpi (tunkeutuma 18 cm, varsi pyörähti 1,34 s kohdalla).
+- Korjaukset (`axe.js`):
+  - Avainasennot: nosto 155° iskutasossa (h −0,83; 0,39; 0,39), osuma −22°, puraisu −35°, uusi lepoavain (`fixed`, ei peilata).
+  - `bendCost` (rajat: kyynär 0,44, värttinä −0,21, koukistus 0,7, ojennus −0,6) ja `residualCost` ehdokkaiden kustannukseen `placeArm`issa.
+  - Otteen korjaus: enintään 2 kierrosta, jotta nyrkki pysyy varressa.
+  - Alemman käden vapaa kierto ψ haetaan oikealla IK:lla (−1,4…1,4, hienosäätö ±0,1), muutosnopeus enintään 6 rad/s.
+  - Palautus IK:lla lepoavaimeen, oikealla ja vasemmalla omat painot (wR, wL).
+  - `clampWrist`: lopullinen ranne rajataan anatomisiin rajoihin (kyynär 30°, värttinä 15°, ojennus 45°, koukistus 57°) pienimmällä kierrolla.
+  - Peilaus: `swingMir` arvotaan iskun alussa; `swingBody` kääntää kierron, `pose` peilaa sivukoordinaatin. Peilatussa iskussa vasen käsi kantaa kirvestä SW_SWAP–BITE, vaihto sekoitetaan 0,1 s aikana (`placeTools`), ja oikea käsi liukuu 0,12 alemmas varressa.
+- Tulos 0,05 s välein:
+  - normaali isku: ranteen poikkeama enintään 30°, ojennus enintään 43°, tunkeutuma enintään 4,8 cm;
+  - peilattu isku: ranteen poikkeama enintään 30°, ojennus enintään 43°, tunkeutuma enintään 5,8 cm (olkavarsi rintaa vasten palautuksessa);
+  - lähikuvissa molemmat kädet varressa koko iskun ajan.
+
+## 0.61.0 — kädet solmussa osumassa
+- Mittaus ennen (0,9 s): vasen ranne pään suhteen [0,05 eteen; −0,42; −0,24], vasen kyynärpää 77° ja sivulla −0,40; oikea kyynärpää 124° olkapään korkeudella (−0,22 vs. −0,19). Oikean kyynärvarren ja varren välinen kulma 36°, eli ranteen olisi pitänyt taipua noin 54°. `clampWrist` (30°) kallisti varren ylös tai IK valitsi kyynärpään ylös.
+- Korjaukset (`axe.js`):
+  - `GRIP_TILT = 0,3`: työkalun akselit `tf`/`tk` käden akseleista; kiinnitys (`AXE_BASIS`), `handQ`, `placeTools` ja alemman käden ote käyttävät niitä. Ranteen mittaukset käyttävät edelleen anatomisia akseleita.
+  - Osuma c (0,42; −0,33; 0,03), puraisu c (0,40; −0,38; −0,01).
+  - Kätten väli `gap` 0,12 → 0,07 välillä p 1,5…1,95; myös peilatun iskun otteen liukuma ja kirveen siirto käyttävät sitä.
+  - Kierto osumassa −0,3 → −0,15, puraisussa −0,2, palautuksen alussa −0,2.
+  - `swivel`: kyynärpää olkapään tasolla `hi · 30` (ennen 10).
+- Tulos 0,05 s välein:
+  - normaali isku osumassa (0,95–1,15 s): kyynärpäät 173° / 147–154°, varsi (0,97; 0,02; −0,25) eli lähes vaakasuoraan eteen;
+  - peilattu isku: kyynärpäät 119–124° / 173°;
+  - kirves ei osu vartaloon kertaakaan; ranteen poikkeama enintään 30°;
+  - kuvissa molemmat käsivarret ojentuvat eteen ja kohtaavat varressa.
+
+## 0.62.0 — pohjassa pidetty isku ja nopeampi heilautus
+- `input.js`: `lmb` = hiiren vasen pohjassa (asetetaan, kun lukitus on päällä; nollataan mouseupissa ja blurissa).
+- `player.js`:
+  - `atkHeld = input.lmb || input.down('Attack')` (kosketus), `atkWant = (consume || atkHeld) && !atkTired`.
+  - Jos kestävyys ei riitä iskuun, asetetaan `atkTired`; se nollautuu vasta, kun nappi päästetään ylös.
+  - Heilautus vaatii `SWING_ITEMS`-esineen, joten jousi ja vasara eivät käynnistä heilautusta pidosta.
+  - `SWING_RATE = 1,2`: animaation aika kulkee nopeammin, joten mitatut asennot säilyvät ennallaan.
+  - `SWING_ST = 8`.
+- `inventory.js`: työkalujen iskunopeus (tietoruutu) 1,25 s.
+- Testi (headless):
+  - kirves, kestävyys 17: kaksi iskua perätysten, jonka jälkeen kestävyys ei riittänyt;
+  - nyrkit: viisi lyöntiä, kestävyys 17 → 2.
+
+## 0.63.0 — peilattu isku
+- Mittaus ennen (peilattu, 1,05–1,2 s): oikea (alempi) kyynärpää olkapään tasolla, ranne −38°.
+  - Olkalinja: oikea olka −0,07 eteen, vasen −0,03; tavallisessa iskussa oikea +0,01 ja vasen −0,11.
+  - Kyynärvarren kierto alas suunnatulla kyynärpäällä: oikea 2,07 rad, kun tavallisen iskun vasemmalla 1,32 rad.
+- Korjaukset (`axe.js`):
+  - `swingBody(…, facing)`: peilatussa iskussa mitataan olkalinjan kulma a0 ennen kiertoa, ja kiertoon lisätään −2·a0 (rajattu ±0,25 rad).
+  - Kirvestä kantaa aina oikea käsi; käden vaihdot ja `SW_SWAP` poistettu.
+    - Peilatussa iskussa oikean käden ote on välin `gap` verran alempana, ja vasen on ylempänä (`gap·(2·mw − 1)`).
+    - Oikean käden kierto varren ympäri (`rollSearch`, luonteva kyynärpää) kompensoidaan kirveen kiinnityksessä (`placeTools` roll).
+    - `corr` pitää kirveen iskun asennossa, vaikka ranteen raja kääntäisi kättä.
+  - Kierron haku: kyynärvarren kierron kustannus mukaan, hakualue ±3 rad.
+  - `swivel`: `hi2 = low · max(0, E.y − S.y + 0,2) · 12`.
+  - Osuman `h` on (0,9; −0,2; −0,38) ja puraisun (0,84; −0,3; −0,45).
+- Tulos 0,05 s välein:
+  - peilattu isku: ranne enintään 26° sivulle ja −26° ylös, kyynärpäät osumassa 123° / 173°, oikea kyynärpää alhaalla ja ulkona;
+  - tavallinen isku: ranteet rajoissa, varsi osumassa (0,78; 0,18; −0,6);
+  - kirves ei osu vartaloon kummassakaan iskussa.
+
+### v0.64.0 — kestävyyden tasapaino ja raskaampi lyöntiasento
+- `player.js`: `SWING_ST` 8 → 18, uusi `PUNCH_ST` = 7 (ennen kovakoodattu 3). Palautumisen viive: kirves 1 → 1,3 s, lyönti 0,8 → 1 s. Palautuminen 22 → 18/s.
+- Suojan jatkuva `stDelay ≥ 0,5` poistettu; suojassa palautuminen kerrotaan 0,5:llä. Osuma suojaan vie edelleen 14.
+- Jalat lyönnissä ja iskussa (`fgw`-asento): `FIGHT_AB` = 0,1 rad reiden sivukulma (nilkka kumoaa, kuten suoja-asennossa), `FIGHT_DIP` = 0,055 m (ennen 0,025), porrastus vasen +0,06 / oikea −0,05 m.
+- Ruoka (`main.js` `updateFood`): `maxSt = BASE_ST (60) + siunaukset + Σ F.st · foodFactor`, 3 paikkaa, sama ruoka voi olla useassa paikassa. Toimii, ei muutoksia.

@@ -1,7 +1,7 @@
 // Esineiden kuvakkeet renderöidään esineiden omista 3D-malleista (ei piirrettyjä pikselikuvia).
-// Pieni oma WebGL-piirtäjä renderöi mallin matalalla resoluutiolla (noin puolet näyttökoosta), ja kuva
-// suurennetaan lähimmän naapurin menetelmällä. Lisäksi kuvan ympärille tulee tumma ääriviiva, jolloin kuvake
-// sopii pikselitaidekäyttöliittymään. Tulokset välimuistissa (avain + koko).
+// Pieni oma WebGL-piirtäjä renderöi mallin kolminkertaisella tarkkuudella reunanpehmennyksen kanssa, ja kuva
+// pienennetään pehmeästi näytön tarkkuuteen: kuvake näyttää aidolta 3D-renderöinniltä eikä pikselitaiteelta.
+// Varjon lisää kutsuja (pikavalikko ja reppu). Tulokset välimuistissa (avain + koko).
 //
 // Kirves ja nuija käyttävät pelin omia malleja (axe.js, club.js). Muut esineet on koottu tässä yksinkertaisista
 // low poly -muodoista, joiden tahkoilla on oma väri (litteä varjostus, kiinteä hajautus eikä satunnaisuutta).
@@ -187,12 +187,12 @@ const POSE = {
 };
 
 // ohuet pitkät esineet paksunnetaan kuvakkeessa, muuten ne jäisivät yhden pikselin viivoiksi
-const THICK = { keihas: 2.2, puunuoli: 2.6 };
+const THICK = { keihas: 1.5, puunuoli: 1.7 };
 
 let R = null, scene, cam, holder;
 function setup() {
   const cv = document.createElement('canvas');
-  R = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false, preserveDrawingBuffer: true });
+  R = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, preserveDrawingBuffer: true, premultipliedAlpha: false });
   R.setClearColor(0x000000, 0);
   scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xfff2dc, 0x3a3226, 1.6));
@@ -212,7 +212,7 @@ export function itemIcon(k, n) {
   const id = k + '|' + n;
   if (cache.has(id)) return cache.get(id);
   if (!R) setup();
-  const r = Math.max(18, Math.min(48, Math.round(n / 2)));   // taidepikselit
+  const r = Math.min(512, n * 3);   // ylinäytteistys: renderöidään kolminkertaisena ja pienennetään pehmeästi
   const obj = MODELS[k]();
   const [rx, ry, rz] = POSE[k] || [0.35, 0.6, 0];
   obj.rotation.set(rx, ry, rz, 'ZXY');
@@ -224,25 +224,20 @@ export function itemIcon(k, n) {
   _box.setFromObject(obj, true);
   _box.getSize(_sz); _box.getCenter(_ctr);
   pivot.position.sub(_ctr);
-  const ext = Math.max(_sz.x, _sz.y, _sz.z * 0.4) * 0.56;
+  const ext = Math.max(_sz.x, _sz.y, _sz.z * 0.4) * 0.54;
   cam.left = -ext; cam.right = ext; cam.top = ext; cam.bottom = -ext; cam.updateProjectionMatrix();
   R.setSize(r, r, false);
   R.render(scene, cam);
   holder.remove(pivot);
-  // pieni kuva -> ääriviiva -> suurennos
-  const src = document.createElement('canvas'); src.width = src.height = r;
-  const sg = src.getContext('2d'); sg.drawImage(R.domElement, 0, 0);
-  const im = sg.getImageData(0, 0, r, r), d = im.data, A = (x, y) => (x < 0 || y < 0 || x >= r || y >= r ? 0 : d[(y * r + x) * 4 + 3]);
-  const out = new Uint8ClampedArray(d);
-  for (let y = 0; y < r; y++) for (let x = 0; x < r; x++) {
-    const i = (y * r + x) * 4;
-    if (d[i + 3] > 100) { out[i + 3] = 255; continue; }
-    out[i + 3] = 0;
-    if (A(x - 1, y) > 100 || A(x + 1, y) > 100 || A(x, y - 1) > 100 || A(x, y + 1) > 100) { out[i] = 22; out[i + 1] = 14; out[i + 2] = 8; out[i + 3] = 235; }
+  // pienennys kahdessa portaassa (r -> puolet -> n), jolloin reunat pehmenevät siististi
+  let src = R.domElement, w = r;
+  while (w / 2 >= n * 1.4) {
+    const h = document.createElement('canvas'); h.width = h.height = Math.round(w / 2);
+    const hg = h.getContext('2d'); hg.imageSmoothingQuality = 'high'; hg.drawImage(src, 0, 0, h.width, h.height);
+    src = h; w = h.width;
   }
-  sg.putImageData(new ImageData(out, r, r), 0, 0);
   const c = document.createElement('canvas'); c.width = c.height = n;
-  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.drawImage(src, 0, 0, n, n);
   cache.set(id, c);
   return c;
