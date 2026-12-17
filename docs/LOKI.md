@@ -2373,3 +2373,18 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - kyynärvarren kierto osumassa noin 60°;
   - varsi osumassa (0,96; 0,08; −0,26) eteen ja vasemmalle vaakasuoraan;
   - ei yksittäisiä kyynärpään hyppyjä.
+
+## 0.60.0 — ranne ja peilattu kirveenisku
+- Mittaus ennen (0.59): oikean ranteen kyynärpoikkeama nostossa 32–40°, vasen käsi irtosi varresta osumassa, palautuksen slerp vei ristissä olevan oikean käden vartalon läpi (tunkeutuma 18 cm, varsi pyörähti 1,34 s kohdalla).
+- Korjaukset (`axe.js`):
+  - Avainasennot: nosto 155° iskutasossa (h −0,83; 0,39; 0,39), osuma −22°, puraisu −35°, uusi lepoavain (`fixed`, ei peilata).
+  - `bendCost` (rajat: kyynär 0,44, värttinä −0,21, koukistus 0,7, ojennus −0,6) ja `residualCost` ehdokkaiden kustannukseen `placeArm`issa.
+  - Otteen korjaus: enintään 2 kierrosta, jotta nyrkki pysyy varressa.
+  - Alemman käden vapaa kierto ψ haetaan oikealla IK:lla (−1,4…1,4, hienosäätö ±0,1), muutosnopeus enintään 6 rad/s.
+  - Palautus IK:lla lepoavaimeen, oikealla ja vasemmalla omat painot (wR, wL).
+  - `clampWrist`: lopullinen ranne rajataan anatomisiin rajoihin (kyynär 30°, värttinä 15°, ojennus 45°, koukistus 57°) pienimmällä kierrolla.
+  - Peilaus: `swingMir` arvotaan iskun alussa; `swingBody` kääntää kierron, `pose` peilaa sivukoordinaatin. Peilatussa iskussa vasen käsi kantaa kirvestä SW_SWAP–BITE, vaihto sekoitetaan 0,1 s aikana (`placeTools`), ja oikea käsi liukuu 0,12 alemmas varressa.
+- Tulos 0,05 s välein:
+  - normaali isku: ranteen poikkeama enintään 30°, ojennus enintään 43°, tunkeutuma enintään 4,8 cm;
+  - peilattu isku: ranteen poikkeama enintään 30°, ojennus enintään 43°, tunkeutuma enintään 5,8 cm (olkavarsi rintaa vasten palautuksessa);
+  - lähikuvissa molemmat kädet varressa koko iskun ajan.

@@ -6,7 +6,7 @@ import { playerModel, playerRP } from './models.js';
 import { wetU, wetify } from './wet.js';
 import { swimBody, swimLimbs, swimSurge, swimDepth, wipeFace } from './swim.js';
 import { fightBody, fightArms, fists, bones, punchDrive, twistSplit, PUNCH_T, PUNCH_HIT, PUNCH_RATE } from './fight.js';
-import { makeAxe, attachTool, swingBody, swingArms, swingDrive, swingDip, swingPhase, SWING_T, SWING_HIT } from './axe.js';
+import { makeAxe, attachTool, restoreTools, swingBody, swingArms, swingDrive, swingDip, swingPhase, SWING_T, SWING_HIT } from './axe.js';
 
 // Pikavalikon esineet, joilla lyödään heilauttamalla (muuten nyrkit); vasara ja jousi ovat omia toimintojaan
 import { makeClub } from './club.js';
@@ -698,6 +698,7 @@ export class Player {
     if (!this.unarmed && this.swingT < 0 && !this.swimming && !this.blocking && !this.punch && input.consume('Attack')) {
       if (this.stamina >= 6) {
         this.swingT = 0; this.hitDone = false; this.turnHold = 0; this.turnV = 0;
+        this.swingMir = Math.random() < 0.5;   // vaihtelua: isku oikean tai vasemman olan yli
         this.stamina -= 6; this.stDelay = 1;
         this.swingDir = Math.atan2(fx, fz);   // käännytään lyöntisuuntaan nostovaiheen aikana (ei hetkessä)
         game.sfx.swish();
@@ -1281,11 +1282,11 @@ export class Player {
     // Kirveen (ja muiden varrellisten) heilautus: vartalo, oikea käsi kaarella ja vasen tasapainona (src/axe.js)
     if (this.swingT >= 0 && dry > 0.01) {
       m.root.updateMatrixWorld(true);
-      swingBody(rp, rot, this.swingT);
+      swingBody(rp, rot, this.swingT, this.swingMir);
       m.root.updateMatrixWorld(true);
       bones(rp);   // käsien ja pään luut haetaan kerran
-      swingArms(rp, this.facing, this.swingT, rp.fHand?.[1], rp.fHand?.[0]);
-    }
+      swingArms(rp, this.facing, this.swingT, rp.fHand?.[1], rp.fHand?.[0], this.swingMir);
+    } else restoreTools(rp);   // keskeytynyt peilattu isku: kirves takaisin oikeaan käteen
     // Esine kädessä: kirves näkyy oikeassa kädessä, ja oikea käsi puristaa vartta
     const held = this.heldItem;
     const tool = SWING_ITEMS.includes(held) && !this.swimming;
@@ -1294,7 +1295,7 @@ export class Player {
     if (mk && !rp.tools?.[held]) { let h = null; rp.model.traverse((o) => { if (!h && o.isBone && o.name.endsWith('_hand_r')) h = o; }); if (h) attachTool(rp, h, held, mk); }
     if (rp.tools) for (const k in rp.tools) rp.tools[k].visible = k === held && !this.swimming;
     const fw = Math.max(rp.guardW, rp.blockW * 0.85) * dry;
-    const sw = this.swingT >= 0 && !this.swimming ? swingPhase(this.swingT).w : 0;   // heilautuksessa myös vasen puristaa vartta
+    const sw = this.swingT >= 0 && !this.swimming ? swingPhase(this.swingT).wL : 0;   // heilautuksessa myös vasen puristaa vartta (päästää irti palautuksessa)
     fists(rp, [Math.max(fw, sw), Math.max(fw, sm(rp.holdP) * 0.9)]);
     // olkapään iho ei kierry ohueksi, kun käsiä ohjataan IK:lla (nyrkkeily, suoja, heilautus)
     twistSplit(rp, Math.max(sw, (rp.guardW || 0) * dry, (rp.blockW || 0) * dry, this.punch ? 1 : 0));

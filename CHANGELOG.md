@@ -2,6 +2,18 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.60.0] — 2026-12-17
+### Lisätty
+- Kirveenisku tulee nyt satunnaisesti joko oikean tai vasemman olan yli (50/50 joka iskulla). Peilatussa iskussa ylempi käsi liukuu varressa ja kirves siirtyy pehmeästi kädestä toiseen, ilman nykäystä.
+
+### Korjattu
+- Ranne ei enää taitu luonnottomasti:
+  - Ranteella on nyt anatomiset rajat suunnittain: sivutaivutus pikkusormen puolelle enintään 30° ja peukalon puolelle 15°, ojennus 45° ja koukistus 57°. Ennen ylemmän käden ranne taittui osumassa 35–41° sivulle.
+  - Nostoasento on käännetty olan yli lähes vaakatasoon (155°), joten ranne on nostossa lähes suorana (sivutaivutus noin 13°, ennen 32–40°).
+  - Alempi käsi valitsee otteensa kierron oikealla käsivarren ratkaisulla niin, että ranne taipuu mahdollisimman vähän.
+  - Molemmat nyrkit pysyvät varressa koko iskun ajan; ennen vasen käsi irtosi osumassa varresta.
+  - Iskun jälkeinen palautus kulkee käsivarsien ratkaisun kautta lepoasentoon, joten ristissä ollut oikea käsi ei enää kulje vartalon läpi eikä varsi pyörähdä.
+
 ## [0.59.0] — 2026-12-16
 ### Korjattu
 - Kirveenisku on rakennettu uudelleen mittausten pohjalta. Kädet eivät enää mene vartalon tai pään läpi, ja nivelet taipuvat luonnollisesti:
