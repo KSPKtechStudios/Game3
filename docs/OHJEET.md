@@ -467,3 +467,7 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 204. Nyt alkaa olla oikein. Ainoa enää, että käsi tai ranne taittuu jotenkin luonnottomasti. Vaihtelun vuoksi kirveellä hakatessa puoli saisi vaihtua satunnaisesti, eli huitaiseeko ukko vasemmalta vai oikealta olalta, ettei se ole niin tympeän näköinen.
 205. Vieläkin kädet menevät aivan solmuun lyödessä, miksi?
 206. Kirveen huitaisua voisi hieman nopeuttaa. Kirves on nimenomaan puunhakkuutyökalu: se soveltuu taisteluunkin, mutta on hidas. Kaikkiin työkaluihin ja nyrkkiin: kun hiiren vasenta pitää pohjassa, lyöntejä tulee perätysten niin kauan kuin kestävyys riittää (ei kombotusta, vain lyöntiliike perätysten). Joillekin aseille tulee myöhemmin kombotus.
+207. Kun hahmo lyö vasemmalta oikealle, käsi vääntyy luonnottomasti aivan mutkalle, vaikka oikeanpuoleisessa iskussa kaikki toimii hyvin. Korjaa se.
+208. Sarajan logoteksti PNG-muodossa promoja varten.
+209. Latausnäytössä pyörivä ikoni kuvana perusasennossa, ja mikä fontti pelissä on käytössä.
+210. Pane muistiin ja Sarajan GitHubiin: leveämpi kuva on Sarajan virallinen banneri, ja neliönmuotoinen on pelin ikoni työpöydälle, kun pelistä joskus tehdään asennettava sovellus.

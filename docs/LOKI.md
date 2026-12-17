@@ -2415,3 +2415,21 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - Testi (headless):
   - kirves, kestävyys 17: kaksi iskua perätysten, jonka jälkeen kestävyys ei riittänyt;
   - nyrkit: viisi lyöntiä, kestävyys 17 → 2.
+
+## 0.63.0 — peilattu isku
+- Mittaus ennen (peilattu, 1,05–1,2 s): oikea (alempi) kyynärpää olkapään tasolla, ranne −38°.
+  - Olkalinja: oikea olka −0,07 eteen, vasen −0,03; tavallisessa iskussa oikea +0,01 ja vasen −0,11.
+  - Kyynärvarren kierto alas suunnatulla kyynärpäällä: oikea 2,07 rad, kun tavallisen iskun vasemmalla 1,32 rad.
+- Korjaukset (`axe.js`):
+  - `swingBody(…, facing)`: peilatussa iskussa mitataan olkalinjan kulma a0 ennen kiertoa, ja kiertoon lisätään −2·a0 (rajattu ±0,25 rad).
+  - Kirvestä kantaa aina oikea käsi; käden vaihdot ja `SW_SWAP` poistettu.
+    - Peilatussa iskussa oikean käden ote on välin `gap` verran alempana, ja vasen on ylempänä (`gap·(2·mw − 1)`).
+    - Oikean käden kierto varren ympäri (`rollSearch`, luonteva kyynärpää) kompensoidaan kirveen kiinnityksessä (`placeTools` roll).
+    - `corr` pitää kirveen iskun asennossa, vaikka ranteen raja kääntäisi kättä.
+  - Kierron haku: kyynärvarren kierron kustannus mukaan, hakualue ±3 rad.
+  - `swivel`: `hi2 = low · max(0, E.y − S.y + 0,2) · 12`.
+  - Osuman `h` on (0,9; −0,2; −0,38) ja puraisun (0,84; −0,3; −0,45).
+- Tulos 0,05 s välein:
+  - peilattu isku: ranne enintään 26° sivulle ja −26° ylös, kyynärpäät osumassa 123° / 173°, oikea kyynärpää alhaalla ja ulkona;
+  - tavallinen isku: ranteet rajoissa, varsi osumassa (0,78; 0,18; −0,6);
+  - kirves ei osu vartaloon kummassakaan iskussa.

@@ -2,6 +2,18 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.63.0] — 2026-12-17
+### Korjattu
+- Kun ukko lyö vasemman olan yli (isku vasemmalta oikealle), käsi ei enää väänny mutkalle. Isku on nyt oikean olan iskun peilikuva:
+  - Kirves pysyy koko ajan oikeassa kädessä. Ennen se vaihtoi kättä kahdesti (oikeasta vasempaan ja takaisin), ja vaihdoissa oikean käden kierto lukittiin kirveeseen: puraisussa oikea olkavarsi nousi vaakaan kasvojen eteen, ja ranne taittui 38°. Nyt oikea käsi on peilatussa iskussa alempana varressa ja saa kiertyä varren ympäri luontevaan asentoon. Kirves pysyy silti iskun asennossa.
+  - Vartalon kierto peilataan kunnolla. Kirves oikeassa kädessä hartialinja on valmiiksi hieman vinossa, joten peilatussa osumassa vasen olka oli vain 4 cm edempänä, kun tavallisessa iskussa oikea on 12 cm edempänä. Nyt vasen olka on 13 cm edempänä.
+  - Iskun loppuosassa olkavarsi ei nouse vaakaan, kun alempana olevan kyynärpään voi laskea alas ja ulos.
+  - Osuman ja puraisun avainasennoissa varsi osoittaa loivemmin alas, joten kirves ei peilatussa iskussa sukella maahan.
+- Käden kierron haku varren ympäri ottaa huomioon myös kyynärvarren kierron.
+
+### Lisätty
+- Kansio `assets/brand/`: Sarajan virallinen banneri, pelin ikoni (työpöytäikoni tulevaa asennettavaa sovellusta varten), kivilogo PNG:nä, latausnäytön solmuikoni pikselitaiteena, PNG:nä ja SVG:nä sekä fonttitiedot (`LUEMINUT.md`).
+
 ## [0.62.0] — 2026-12-17
 ### Lisätty
 - Kun hiiren vasenta pitää pohjassa, iskut toistuvat perätysten niin kauan kuin kestävyyttä riittää. Toimii nyrkeillä ja kaikilla heilautettavilla työkaluilla (kirves, nuija, keihäs, soihtu). Iskut eivät muodosta komboa, vaan jokainen on tavallinen isku. Kun kestävyys loppuu, nappi pitää päästää ylös ennen seuraavaa iskusarjaa. Kosketusohjauksessa pohjassa pito toimi jo ennestään.

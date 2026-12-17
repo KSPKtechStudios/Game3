@@ -1292,7 +1292,7 @@ export class Player {
     // Kirveen (ja muiden varrellisten) heilautus: vartalo, oikea käsi kaarella ja vasen tasapainona (src/axe.js)
     if (this.swingT >= 0 && dry > 0.01) {
       m.root.updateMatrixWorld(true);
-      swingBody(rp, rot, this.swingT, this.swingMir);
+      swingBody(rp, rot, this.swingT, this.swingMir, this.facing);
       m.root.updateMatrixWorld(true);
       bones(rp);   // käsien ja pään luut haetaan kerran
       swingArms(rp, this.facing, this.swingT, rp.fHand?.[1], rp.fHand?.[0], this.swingMir);
