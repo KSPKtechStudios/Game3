@@ -2470,3 +2470,6 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Maksimi liukuu yhä (dt · 4), joten lovi liikkuu pehmeästi.
   - `BONUS_ICON` = 17 yksikköä kaikille kuvakkeille.
 - `main.js` laskee `bonusHp` ja `bonusSt`, ja `ui.bars` välittää niistä pohjan `vitalsUpdate`lle.
+
+### v0.65.2 — devtools
+- `devtools.js`: esineen anto (`select` + määrä), kaikki ruoat, työkalut ja esineet, repun tyhjennys, nälän asetus ja bonusten poisto. Vanha `dv-res` iteroi `Inventory`-olion kenttiä, nyt se lisää `kind === Materiaali` -esineet. Testattu selaimessa.

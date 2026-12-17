@@ -479,3 +479,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     - Kolmas bonus ("nälkä ei tule niin helposti") on paistin ominaisuus: paisti sulaa hitaasti. Märkyys poistuu nuotion valossa (lisätään myöhemmin).
 213. On typerää, että palkit ovat nyt eri mittaisia. Uusi nälkäpalkki on ohuempi kuin muut, ja pyöreät ikonit ovat aivan erikokoisia. Ratkaistaan palkkihomma niin, etteivät ne ole eri mittaisia.
     - Valinta: bonusosa palkin sisällä. Palkit ovat aina saman mittaisia, ja ruokabonus näkyy palkin lopussa kultareunaisena osana, jonka alussa on lovi.
+214. Laajenna devtoolseja niin, että saan kaikki esineet ja ruoat itselleni yms., niin testaaminen helpottuu.

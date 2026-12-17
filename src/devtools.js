@@ -2,6 +2,8 @@
 // teleporttaus, seidat, hiidet ja suorituskykytiedot.
 import { BIOME } from './terrain.js';
 import { PRESETS } from './weather.js';
+import { ITEMS, WEAPONS } from './inventory.js';
+import { FOODS } from './food.js';
 
 const BIOMES = [['Niitty', BIOME.NIITTY], ['Havumetsä', BIOME.HAVU], ['Aarnimetsä', BIOME.AARNI], ['Suo', BIOME.SUO], ['Tunturi', BIOME.TUNTURI], ['Ranta', BIOME.RANTA], ['Koivulehto', BIOME.LEHTO]];
 
@@ -31,7 +33,11 @@ export class DevTools {
         <label><input type="checkbox" id="dv-god"> Kuolemattomuus (+ loputon kestävyys)</label>
         <label><input type="checkbox" id="dv-fly"> Lentotila (välilyönti ylös, Ctrl alas)</label>
         <label><input type="checkbox" id="dv-speed"> Nopeus 3×</label>
-        <div class="row"><button id="dv-heal">Paranna</button><button id="dv-res">+20 kaikkea</button></div>
+        <div class="row"><button id="dv-heal">Paranna</button><button id="dv-res">+20 materiaaleja</button></div>
+        <div class="row"><select id="dv-item">${Object.keys(ITEMS).map((k) => `<option value="${k}">${ITEMS[k].name}</option>`).join('')}</select>
+          <input id="dv-n" type="number" min="1" max="999" value="10" style="width:52px"> <button id="dv-give">Anna</button></div>
+        <div class="row"><button id="dv-foods">Kaikki ruoat</button><button id="dv-tools">Kaikki työkalut</button><button id="dv-all">Kaikki esineet</button><button id="dv-empty">Tyhjennä reppu</button></div>
+        <div class="row">Nälkä: <button data-h="100">Täysi</button><button data-h="50">50</button><button data-h="20">20</button><button data-h="0">Tyhjä</button><button id="dv-nobuff">Poista bonukset</button></div>
       </section>
       <section><h4>Sää</h4>
         <div class="row" id="dv-weather"><button data-w="auto">Auto</button>${Object.entries(PRESETS).map(([k, p]) => `<button data-w="${k}">${p.name}</button>`).join('')}</div>
@@ -56,7 +62,15 @@ export class DevTools {
     $('dv-fly').onchange = (e) => { this.fly = e.target.checked; };
     $('dv-speed').onchange = (e) => { this.speed = e.target.checked ? 3 : 1; };
     $('dv-heal').onclick = () => { const p = game.player; p.hp = p.maxHp; p.stamina = p.maxSt; };
-    $('dv-res').onclick = () => { for (const k in game.inv) game.inv[k] += 20; };
+    const give = (k, n) => { game.inv.add(k, n ?? ITEMS[k].stack ?? 1); game.ui.inv(game.inv); };
+    $('dv-res').onclick = () => { for (const k of Object.keys(ITEMS)) if (ITEMS[k].kind === 'Materiaali') give(k, 20); };
+    $('dv-give').onclick = () => give($('dv-item').value, Math.max(1, parseInt($('dv-n').value, 10) || 1));
+    $('dv-foods').onclick = () => Object.keys(FOODS).forEach((k) => ITEMS[k] && give(k, 10));
+    $('dv-tools').onclick = () => Object.keys(ITEMS).forEach((k) => (WEAPONS[k] || ['jousi', 'vasara', 'soihtu'].includes(k)) && give(k, 1) || (k === 'puunuoli' && give(k, 50)));
+    $('dv-all').onclick = () => Object.keys(ITEMS).forEach((k) => give(k, Math.min(10, ITEMS[k].stack || 1)));
+    $('dv-empty').onclick = () => { game.inv.slots.fill(null); game.inv.changed?.(); game.ui.inv(game.inv); };
+    el.querySelectorAll('[data-h]').forEach((b) => b.onclick = () => { game.player.hunger = parseFloat(b.dataset.h); game.updateFood(0); });
+    $('dv-nobuff').onclick = () => { game.player.buffs = {}; game.player.slowT = 0; game.updateFood(0); };
     el.querySelectorAll('[data-w]').forEach((b) => b.onclick = () => { game.weather.set(b.dataset.w); this.mark('[data-w]', b); });
     const wind = $('dv-wind');
     wind.oninput = () => { this.windOverride = Math.max(0, parseFloat(wind.value)); $('dv-windv').textContent = this.windOverride.toFixed(2); };

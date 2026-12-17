@@ -2,6 +2,14 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.65.2] — 2026-12-17
+### Lisätty
+- Kehittäjätyökaluihin (F2) testausapuja:
+  - Esineen valinta, määrä ja Anna-painike.
+  - Painikkeet: Kaikki ruoat, Kaikki työkalut, Kaikki esineet, Tyhjennä reppu.
+  - Nälän asetus (täysi / 50 / 20 / tyhjä) ja ruokabonusten poisto.
+- Korjattu: "+20 materiaaleja" lisää taas materiaalit reppuun.
+
 ## [0.65.1] — 2026-12-17
 ### Muutettu
 - HUDin palkit ovat taas yhtenäiset:
