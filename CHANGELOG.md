@@ -2,6 +2,15 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.61.0] — 2026-12-17
+### Korjattu
+- Kädet eivät enää mene solmuun kirveeniskussa:
+  - Kirveen varsi oli kädessä tasan kohtisuorassa kyynärvarteen nähden. Oikeassa vasaraotteessa varsi kulkee vinosti kämmenen poikki etusormen tyvestä kämmenen ulkosyrjälle, joten nyt varsi on kallistettu 17° sormien suuntaan. Ennen ranteen olisi pitänyt taipua osumassa noin 54° sivulle, mikä on mahdotonta. Ranteen raja esti sen, ja käsivarret kiertyivät solmuun.
+  - Osumassa ote on 15 cm kauempana edessä, joten molemmat käsivarret ojentuvat kohti vartta kuten oikeassa hakkuussa. Ennen vasen käsi oli lantion vieressä ja vasen kyynärpää 77° koukussa sivulle, ja oikea kyynärpää nousi olkapään korkeudelle.
+  - Ylempi käsi liukuu iskussa alemman viereen (kätten väli 12 cm → 7 cm).
+  - Rinta kiertyy osumassa vähemmän vasemmalle, joten vasen olkapää ei jää taakse ja molemmat kädet ylettyvät eteen.
+  - Kyynärpää olkapään tasolla tai sen yläpuolella on kolme kertaa kalliimpi vaihtoehto käsivarren ratkaisussa.
+
 ## [0.60.0] — 2026-12-17
 ### Lisätty
 - Kirveenisku tulee nyt satunnaisesti joko oikean tai vasemman olan yli (50/50 joka iskulla). Peilatussa iskussa ylempi käsi liukuu varressa ja kirves siirtyy pehmeästi kädestä toiseen, ilman nykäystä.

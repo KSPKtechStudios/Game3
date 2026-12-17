@@ -465,3 +465,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 202. Miksi kädet menevät heti pään läpi ja taittuvat miten sattuu? Tee nyt kunnon kirveenhakkuuanimaatiot. Ja miksei repussa ja pikavalikossa ole kirveellä ja esineillä ikonina 3D-renderöityä mallia, kun halusin niin? Nehän näyttävät pikselitaiteelta, ei näin.
 203. Animaatio on luonnoton, ja kädet taipuvat oudosti sekä lävistävät kehon. Nyt tarkkuutta, oikeasti.
 204. Nyt alkaa olla oikein. Ainoa enää, että käsi tai ranne taittuu jotenkin luonnottomasti. Vaihtelun vuoksi kirveellä hakatessa puoli saisi vaihtua satunnaisesti, eli huitaiseeko ukko vasemmalta vai oikealta olalta, ettei se ole niin tympeän näköinen.
+205. Vieläkin kädet menevät aivan solmuun lyödessä, miksi?

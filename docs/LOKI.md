@@ -2388,3 +2388,17 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - normaali isku: ranteen poikkeama enintään 30°, ojennus enintään 43°, tunkeutuma enintään 4,8 cm;
   - peilattu isku: ranteen poikkeama enintään 30°, ojennus enintään 43°, tunkeutuma enintään 5,8 cm (olkavarsi rintaa vasten palautuksessa);
   - lähikuvissa molemmat kädet varressa koko iskun ajan.
+
+## 0.61.0 — kädet solmussa osumassa
+- Mittaus ennen (0,9 s): vasen ranne pään suhteen [0,05 eteen; −0,42; −0,24], vasen kyynärpää 77° ja sivulla −0,40; oikea kyynärpää 124° olkapään korkeudella (−0,22 vs. −0,19). Oikean kyynärvarren ja varren välinen kulma 36°, eli ranteen olisi pitänyt taipua noin 54°. `clampWrist` (30°) kallisti varren ylös tai IK valitsi kyynärpään ylös.
+- Korjaukset (`axe.js`):
+  - `GRIP_TILT = 0,3`: työkalun akselit `tf`/`tk` käden akseleista; kiinnitys (`AXE_BASIS`), `handQ`, `placeTools` ja alemman käden ote käyttävät niitä. Ranteen mittaukset käyttävät edelleen anatomisia akseleita.
+  - Osuma c (0,42; −0,33; 0,03), puraisu c (0,40; −0,38; −0,01).
+  - Kätten väli `gap` 0,12 → 0,07 välillä p 1,5…1,95; myös peilatun iskun otteen liukuma ja kirveen siirto käyttävät sitä.
+  - Kierto osumassa −0,3 → −0,15, puraisussa −0,2, palautuksen alussa −0,2.
+  - `swivel`: kyynärpää olkapään tasolla `hi · 30` (ennen 10).
+- Tulos 0,05 s välein:
+  - normaali isku osumassa (0,95–1,15 s): kyynärpäät 173° / 147–154°, varsi (0,97; 0,02; −0,25) eli lähes vaakasuoraan eteen;
+  - peilattu isku: kyynärpäät 119–124° / 173°;
+  - kirves ei osu vartaloon kertaakaan; ranteen poikkeama enintään 30°;
+  - kuvissa molemmat käsivarret ojentuvat eteen ja kohtaavat varressa.
