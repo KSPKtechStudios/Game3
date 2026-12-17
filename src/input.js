@@ -20,16 +20,16 @@ export class Input {
       if (['Space', 'Tab'].includes(e.code)) e.preventDefault();
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('blur', () => this.keys.clear());
+    addEventListener('blur', () => { this.keys.clear(); this.lmb = false; });
     canvas.addEventListener('mousedown', (e) => {
       game.sfx.init();
       if (e.button === 0 && game.state === 'play') {
         if (!this.locked && !this.noLock) this.requestLock();
-        else this.pressed.add('Attack');
+        else { this.pressed.add('Attack'); this.lmb = true; }   // pohjassa pidetty: lyönnit toistuvat
       }
       if (e.button === 2) { this.rmb = true; if (game.state === 'play' && (this.locked || this.noLock)) this.pressed.add('Attack2'); }
     });
-    addEventListener('mouseup', (e) => { if (e.button === 2) this.rmb = false; });
+    addEventListener('mouseup', (e) => { if (e.button === 2) this.rmb = false; if (e.button === 0) this.lmb = false; });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => {
       if (this.locked || this.rmb) { this.mouseDX += e.movementX || 0; this.mouseDY += e.movementY || 0; }

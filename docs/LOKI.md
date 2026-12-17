@@ -2402,3 +2402,16 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - peilattu isku: kyynärpäät 119–124° / 173°;
   - kirves ei osu vartaloon kertaakaan; ranteen poikkeama enintään 30°;
   - kuvissa molemmat käsivarret ojentuvat eteen ja kohtaavat varressa.
+
+## 0.62.0 — pohjassa pidetty isku ja nopeampi heilautus
+- `input.js`: `lmb` = hiiren vasen pohjassa (asetetaan, kun lukitus on päällä; nollataan mouseupissa ja blurissa).
+- `player.js`:
+  - `atkHeld = input.lmb || input.down('Attack')` (kosketus), `atkWant = (consume || atkHeld) && !atkTired`.
+  - Jos kestävyys ei riitä iskuun, asetetaan `atkTired`; se nollautuu vasta, kun nappi päästetään ylös.
+  - Heilautus vaatii `SWING_ITEMS`-esineen, joten jousi ja vasara eivät käynnistä heilautusta pidosta.
+  - `SWING_RATE = 1,2`: animaation aika kulkee nopeammin, joten mitatut asennot säilyvät ennallaan.
+  - `SWING_ST = 8`.
+- `inventory.js`: työkalujen iskunopeus (tietoruutu) 1,25 s.
+- Testi (headless):
+  - kirves, kestävyys 17: kaksi iskua perätysten, jonka jälkeen kestävyys ei riittänyt;
+  - nyrkit: viisi lyöntiä, kestävyys 17 → 2.

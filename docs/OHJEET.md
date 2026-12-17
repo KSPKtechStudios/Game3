@@ -466,3 +466,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 203. Animaatio on luonnoton, ja kädet taipuvat oudosti sekä lävistävät kehon. Nyt tarkkuutta, oikeasti.
 204. Nyt alkaa olla oikein. Ainoa enää, että käsi tai ranne taittuu jotenkin luonnottomasti. Vaihtelun vuoksi kirveellä hakatessa puoli saisi vaihtua satunnaisesti, eli huitaiseeko ukko vasemmalta vai oikealta olalta, ettei se ole niin tympeän näköinen.
 205. Vieläkin kädet menevät aivan solmuun lyödessä, miksi?
+206. Kirveen huitaisua voisi hieman nopeuttaa. Kirves on nimenomaan puunhakkuutyökalu: se soveltuu taisteluunkin, mutta on hidas. Kaikkiin työkaluihin ja nyrkkiin: kun hiiren vasenta pitää pohjassa, lyöntejä tulee perätysten niin kauan kuin kestävyys riittää (ei kombotusta, vain lyöntiliike perätysten). Joillekin aseille tulee myöhemmin kombotus.

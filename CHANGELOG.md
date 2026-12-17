@@ -2,6 +2,13 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.62.0] — 2026-12-17
+### Lisätty
+- Kun hiiren vasenta pitää pohjassa, iskut toistuvat perätysten niin kauan kuin kestävyyttä riittää. Toimii nyrkeillä ja kaikilla heilautettavilla työkaluilla (kirves, nuija, keihäs, soihtu). Iskut eivät muodosta komboa, vaan jokainen on tavallinen isku. Kun kestävyys loppuu, nappi pitää päästää ylös ennen seuraavaa iskusarjaa. Kosketusohjauksessa pohjassa pito toimi jo ennestään.
+
+### Muutettu
+- Kirveen ja muiden työkalujen heilautus on 20 % nopeampi: 1,5 s → 1,25 s. Kirves on silti raskas puunhakkuutyökalu. Se käy taisteluunkin, mutta se on hidas ja vie iskua kohden 8 kestävyyttä (ennen 6, nyrkki 3). Täydellä kestävyydellä kirveellä jaksaa noin 12 iskua putkeen.
+
 ## [0.61.0] — 2026-12-17
 ### Korjattu
 - Kädet eivät enää mene solmuun kirveeniskussa:

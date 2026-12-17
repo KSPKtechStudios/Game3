@@ -7,6 +7,8 @@ import { wetU, wetify } from './wet.js';
 import { swimBody, swimLimbs, swimSurge, swimDepth, wipeFace } from './swim.js';
 import { fightBody, fightArms, fists, bones, punchDrive, twistSplit, PUNCH_T, PUNCH_HIT, PUNCH_RATE } from './fight.js';
 import { makeAxe, attachTool, restoreTools, swingBody, swingArms, swingDrive, swingDip, swingPhase, SWING_T, SWING_HIT } from './axe.js';
+// Kirves on raskas työkalu: heilautus 1,5 s / 1,2 = 1,25 s, ja yksi isku vie 8 kestävyyttä (nyrkki 3).
+const SWING_RATE = 1.2, SWING_ST = 8;
 
 // Pikavalikon esineet, joilla lyödään heilauttamalla (muuten nyrkit); vasara ja jousi ovat omia toimintojaan
 import { makeClub } from './club.js';
@@ -681,7 +683,14 @@ export class Player {
     // Nyrkit (ei heilautettavaa työkalua kädessä): nopea suora, käsi arvotaan joka iskulle. Kesken lyönnin painallus ei
     // jonota uutta. Suojassa ei lyödä. Hahmo kääntyy kameran suuntaan lyönnin alussa nopeasti.
     // Aloitettu lyönti viedään loppuun, vaikka esine vaihtuisi kesken (ei nykäystä); uidessa ja kaatuessa se katkeaa.
-    if (this.unarmed && !this.swimming && this.swingT < 0 && !this.blocking && !this.punch && input.consume('Attack')) this.startPunch(fx, fz, game);   // yksi painallus = yksi isku
+    // Hiiren vasen pohjassa: iskut toistuvat perätysten (ei kombo), kunnes kestävyys loppuu. Kun kestävyys loppuu,
+    // nappi pitää päästää ylös ennen seuraavaa sarjaa, ettei hahmo huitaise aina heti kun kestävyyttä palautuu.
+    const atkHeld = !!(input.lmb || (input.down && input.down('Attack')));
+    if (!atkHeld) this.atkTired = false;
+    const atkWant = (input.consume('Attack') || atkHeld) && !this.atkTired;
+    if (this.unarmed && !this.swimming && this.swingT < 0 && !this.blocking && !this.punch && atkWant) {
+      if (this.stamina >= 3) this.startPunch(fx, fz, game); else this.atkTired = true;
+    }
     if (this.punch && (this.swimming || this.knockT > 0 || !this.alive)) this.punch = null;
     {
       if (this.punch) {
@@ -695,11 +704,12 @@ export class Player {
     if (this.fightT > 0) this.fightT -= dt;
 
     // Hyökkäys / kirveen isku
-    if (!this.unarmed && this.swingT < 0 && !this.swimming && !this.blocking && !this.punch && input.consume('Attack')) {
-      if (this.stamina >= 6) {
+    if (!this.unarmed && this.swingT < 0 && !this.swimming && !this.blocking && !this.punch && SWING_ITEMS.includes(this.heldItem) && atkWant) {
+      if (this.stamina < SWING_ST) this.atkTired = true;
+      else {
         this.swingT = 0; this.hitDone = false; this.turnHold = 0; this.turnV = 0;
         this.swingMir = Math.random() < 0.5;   // vaihtelua: isku oikean tai vasemman olan yli
-        this.stamina -= 6; this.stDelay = 1;
+        this.stamina -= SWING_ST; this.stDelay = 1;
         this.swingDir = Math.atan2(fx, fz);   // käännytään lyöntisuuntaan nostovaiheen aikana (ei hetkessä)
         game.sfx.swish();
       }
@@ -718,8 +728,8 @@ export class Player {
       this.swingTurn = dA - step;                 // jäljellä oleva käännös: ylävartalo kiertyy sitä kohti
       const turning = Math.abs(dA - step) > 0.45 && this.swingT < 0.04 && (this.turnHold = (this.turnHold || 0) + dt) < 0.35;
       if (!turning) {
-        if (this.swingT + dt > SWING_HIT && this.swingT <= SWING_HIT) this.facing = this.swingDir;   // osumahetkellä suunta täsmälleen
-        this.swingT += dt;
+        if (this.swingT + dt * SWING_RATE > SWING_HIT && this.swingT <= SWING_HIT) this.facing = this.swingDir;   // osumahetkellä suunta täsmälleen
+        this.swingT += dt * SWING_RATE;
       }
       if (!this.hitDone && this.swingT > SWING_HIT) { this.hitDone = true; game.resolveSwing(); }
       if (this.swingT > SWING_T || this.swimming || this.knockT > 0) this.swingT = -1;
