@@ -7,14 +7,14 @@ export const INV_N = 32;
 export const ITEMS = {
   puu: { tag: 'Kaiken rakentamisen alku.', kind: 'Materiaali', name: 'Puu', stack: 50, desc: 'Kaadetuista puista. Rakennus- ja polttoainetta.' },
   kivi: { tag: 'Kova, raskas ja joka paikassa.', kind: 'Materiaali', name: 'Kivi', stack: 50, desc: 'Louhittua kiveä työkalujen teriin ja nuotiokehään.' },
-  mustikka: { tag: 'Siniset sormet ja kevyt askel.', kind: 'Ruoka', name: 'Mustikka', stack: 30, desc: 'Marjat antavat etenkin kestävyyttä. +10 elinvoimaa, +16 kestävyyttä, 5 min.' },
-  vadelma: { tag: 'Makea palkinto piikkien keskeltä.', kind: 'Ruoka', name: 'Vadelma', stack: 30, desc: 'Villivadelmat koivulehdosta. +12 elinvoimaa, +14 kestävyyttä, 6 min.' },
-  lakka: { tag: 'Suon kultaa, harvinaista herkkua.', kind: 'Ruoka', name: 'Lakka', stack: 30, desc: 'Suon kulta. +16 elinvoimaa, +20 kestävyyttä, 8 min.' },
-  paisti: { tag: 'Nuotion lämpö vatsan pohjalla.', kind: 'Ruoka', name: 'Paisti', stack: 20, desc: 'Nuotiolla paistettu liha. +30 elinvoimaa, +10 kestävyyttä, 15 min.' },
+  mustikka: { tag: 'Siniset sormet ja kevyt askel.', kind: 'Ruoka', name: 'Mustikka', stack: 30, desc: 'Kevyt välipala. Pidentää kestävyyspalkkia +15 neljäksi minuutiksi.' },
+  vadelma: { tag: 'Makea palkinto piikkien keskeltä.', kind: 'Ruoka', name: 'Vadelma', stack: 30, desc: 'Villivadelmat koivulehdosta. Pidentää kestävyyspalkkia +15 neljäksi minuutiksi.' },
+  lakka: { tag: 'Suon kultaa, harvinaista herkkua.', kind: 'Ruoka', name: 'Lakka', stack: 30, desc: 'Suon kulta. Pidentää kestävyyspalkkia +30 neljäksi minuutiksi.' },
+  paisti: { tag: 'Nuotion lämpö vatsan pohjalla.', kind: 'Ruoka', name: 'Paisti', stack: 20, desc: 'Nuotiolla paistettu liha. Täyttää vatsan, pidentää elinvoimapalkkia +30 neljäksi minuutiksi ja sulaa hitaasti.' },
   raakaliha: { tag: 'Ei vielä ruokaa. Tuli tekee siitä sellaista.', kind: 'Materiaali', name: 'Raaka liha', stack: 20, desc: 'Paista nuotiolla (E nuotion vieressä) ennen syömistä.' },
   nahka: { tag: 'Lämmin, sitkeä ja aina tarpeen.', kind: 'Materiaali', name: 'Nahka', stack: 20, desc: 'Saaliseläimen nahka. Jousen jänteisiin ja vaatteisiin.' },
   luu: { tag: 'Mikään saaliista ei mene hukkaan.', kind: 'Materiaali', name: 'Luu', stack: 30, desc: 'Luusta tehdään kärkiä ja työkaluja.' },
-  sieni: { tag: 'Tunne sienesi ennen kuin syöt.', kind: 'Ruoka', name: 'Sieni', stack: 30, desc: 'Metsän sieniä. +8 elinvoimaa, +8 kestävyyttä, 4 min.' },
+  sieni: { tag: 'Tunne sienesi ennen kuin syöt.', kind: 'Ruoka', name: 'Sieni', stack: 30, desc: 'Metsän sieniä. Parantaa heti 15 elinvoimaa.' },
   tuohi: { tag: 'Syttyy märkänäkin.', kind: 'Materiaali', name: 'Tuohi', stack: 40, desc: 'Koivun kuorta. Sytyke, katteet ja soihdut.' },
   pihka: { tag: 'Puun kultainen veri.', kind: 'Materiaali', name: 'Pihka', stack: 30, desc: 'Havupuun pihkaa. Palaa kauan: soihtuihin ja liimaksi.' },
   soihtu: { tag: 'Pieni tuli pitää pimeän loitolla.', kind: 'Työkalu', name: 'Soihtu', stack: 1, desc: 'Tuohella ja pihkalla palava soihtu. Valaisee kädessä yön pimeyttä.' },
@@ -50,7 +50,11 @@ export function itemStats(k, foods, arrowDmg) {
     out.push(['Hyökkäys', arrowDmg + ' / nuoli', arrowDmg / 30], ['Vahinko hiisiin', '20 / nuoli', 20 / 30], ['Kantama', 'pitkä', 1], ['Ammukset', 'puunuolet', null]);
   } else if (foods[k]) {
     const f = foods[k];
-    out.push(['Elinvoima', '+' + f.hp, f.hp / 30], ['Kestävyys', '+' + f.st, f.st / 30], ['Kesto', Math.round(f.dur / 60) + ' min', f.dur / 900]);
+    out.push(['Kylläisyys', '+' + f.fill, f.fill / 40]);
+    if (f.st) out.push(['Kestävyysbonus', '+' + f.st + ' (4 min)', f.st / 30]);
+    if (f.hp) out.push(['Elinvoimabonus', '+' + f.hp + ' (4 min)', f.hp / 30]);
+    if (f.heal) out.push(['Parantaa', '+' + f.heal, f.heal / 30]);
+    if (f.slow) out.push(['Sulaa hitaasti', Math.round(f.slow / 60) + ' min', null]);
   }
   if (k === 'soihtu') out.push(['Valo', 'kädessä', null]);
   const it = ITEMS[k];

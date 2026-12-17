@@ -4,6 +4,7 @@ import { WATER_LEVEL, WORLD_RADIUS, smooth } from './terrain.js';
 import { PLAYER_TEX } from './textures.js';
 import { playerModel, playerRP } from './models.js';
 import { wetU, wetify } from './wet.js';
+import { hpRegen, stRegenMul } from './food.js';
 import { swimBody, swimLimbs, swimSurge, swimDepth, wipeFace } from './swim.js';
 import { fightBody, fightArms, fists, bones, punchDrive, twistSplit, PUNCH_T, PUNCH_HIT, PUNCH_RATE } from './fight.js';
 import { makeAxe, attachTool, restoreTools, swingBody, swingArms, swingDrive, swingDip, swingPhase, SWING_T, SWING_HIT } from './axe.js';
@@ -517,13 +518,16 @@ export class Player {
   }
 
   startPunch(fx, fz, game) {
-    if (this.stamina < PUNCH_ST) return;
+    if (this.stamina < PUNCH_ST * this.weak()) return;
     this.punch = { t: 0, side: Math.random() < 0.5 ? 0 : 1, hit: false };   // kumpi käsi iskee: 50/50
-    this.stamina -= PUNCH_ST; this.stDelay = 1; this.fightT = PUNCH_T / PUNCH_RATE + GUARD_HOLD;
+    this.stamina -= PUNCH_ST * this.weak(); this.stDelay = 1; this.fightT = PUNCH_T / PUNCH_RATE + GUARD_HOLD;
     this.swingDir = Math.atan2(fx, fz);
     if (this.sneak) this.setSneak(false);
     game.sfx.swish();
   }
+
+  // tyhjällä vatsalla juoksu ja iskut vievät 25 % enemmän kestävyyttä
+  weak() { return (this.hunger ?? 100) <= 0 ? 1.25 : 1; }
 
   // from = hyökkääjän paikka: suojassa edestä tuleva isku vaimenee neljännekseen ja vie kestävyyttä; hahmo säpsähtää
   damage(amount, game, from = null) {
@@ -559,6 +563,7 @@ export class Player {
     let mx = fx * iz + rx * ix, mz = fz * iz + rz * ix;
     if (this.knockT > 0) { mx = 0; mz = 0; }
     const len = Math.hypot(mx, mz);
+    this.moving = len > 0.05;
     if (len > 0) { mx /= len; mz /= len; }
 
     // pitkästä pudotuksesta maassa makaaminen: ei liikettä ennen kuin ukko on noussut ylös
@@ -597,15 +602,16 @@ export class Player {
       && !(this.knockT > 0) && !(this.blockBreak > 0) && this.stamina > 0 && !game.invOpen && !game.buildOpen && !game.mapOpen
       && this.swingT < 0;   // heilautus viedään loppuun ennen suojaa
     const sprinting = input.down('ShiftLeft') && len > 0 && this.stamina > 0 && !this.swimming && !this.blocking;
+    this.sprinting = sprinting;
     if (sprinting && !this.punch) this.fightT = 0;   // juostessa kädet laskeutuvat asennosta
-    if (sprinting) { speed = 6.2; this.stamina -= 18 * dt; this.stDelay = 1; if (this.sneak) this.setSneak(false); }
+    if (sprinting) { speed = 6.2; this.stamina -= 18 * this.weak() * dt; this.stDelay = 1; if (this.sneak) this.setSneak(false); }
     if (this.swimming && this.sneak) this.setSneak(false);
     if (this.sneak) speed = 1.0;                  // hiipiessä hiljaa ja hitaasti (noin 1,7 askelta/s)
     if (this.swimming) {
       // Rintauinnin vauhti sykkii vedon mukana: potkun jälkeen nopein liuku, joka hidastuu; käsien sisäveto antaa
       // toisen työnnön; jalkojen palautuksessa (polvet koukkuun) vauhti melkein pysähtyy. Ei tasaista liukumista.
       speed = (ahti ? 5 : 2.3) * swimSurge(this.model?.rp);
-      if (!ahti && len > 0) { this.stamina -= 6 * dt; this.stDelay = 1; }
+      if (!ahti && len > 0) { this.stamina -= 6 * this.weak() * dt; this.stDelay = 1; }
     }
     speed *= analog * (this.bogSlow ?? 1);   // suolla rimmessä kahlataan hitaasti
     if (this.swingT >= 0) speed *= 0.5;
@@ -689,7 +695,7 @@ export class Player {
     if (!atkHeld) this.atkTired = false;
     const atkWant = (input.consume('Attack') || atkHeld) && !this.atkTired;
     if (this.unarmed && !this.swimming && this.swingT < 0 && !this.blocking && !this.punch && atkWant) {
-      if (this.stamina >= PUNCH_ST) this.startPunch(fx, fz, game); else this.atkTired = true;
+      if (this.stamina >= PUNCH_ST * this.weak()) this.startPunch(fx, fz, game); else this.atkTired = true;
     }
     if (this.punch && (this.swimming || this.knockT > 0 || !this.alive)) this.punch = null;
     {
@@ -705,11 +711,11 @@ export class Player {
 
     // Hyökkäys / kirveen isku
     if (!this.unarmed && this.swingT < 0 && !this.swimming && !this.blocking && !this.punch && SWING_ITEMS.includes(this.heldItem) && atkWant) {
-      if (this.stamina < SWING_ST) this.atkTired = true;
+      if (this.stamina < SWING_ST * this.weak()) this.atkTired = true;
       else {
         this.swingT = 0; this.hitDone = false; this.turnHold = 0; this.turnV = 0;
         this.swingMir = Math.random() < 0.5;   // vaihtelua: isku oikean tai vasemman olan yli
-        this.stamina -= SWING_ST; this.stDelay = 1.3;
+        this.stamina -= SWING_ST * this.weak(); this.stDelay = 1.3;
         this.swingDir = Math.atan2(fx, fz);   // käännytään lyöntisuuntaan nostovaiheen aikana (ei hetkessä)
         game.sfx.swish();
       }
@@ -817,7 +823,8 @@ export class Player {
     if (this.stDelay > 0) this.stDelay -= dt;
     else {
       let regen = 18;
-      if (this.blocking) regen *= 0.5;   // suojassa kestävyys ei kulu (vain osumat vievät), mutta palautuu hitaammin
+      if (this.blocking) regen *= 0.5;
+      regen *= stRegenMul(this.hunger ?? 100);   // nälkäisenä hitaammin, tyhjällä vatsalla puolella nopeudella   // suojassa kestävyys ei kulu (vain osumat vievät), mutta palautuu hitaammin
       if (this.wetT > 0) regen *= 0.85;   // märkänä epämukava olo: kestävyys palautuu hieman hitaammin
       if (game.blessed.has('tapio') && game.biome === 2) regen *= 1.5;
       this.stamina += regen * dt;
@@ -828,7 +835,9 @@ export class Player {
       this.drownT = (this.drownT ?? 0.6) + dt;
       if (this.drownT >= 1) { this.drownT = 0; this.damage(5, game); }
     } else this.drownT = 0.6;
-    if (this.lastHurt > 6) this.hp += (0.8 + (this.foodRegen || 0)) * dt;
+    if (this.lastHurt > 6) this.hp += hpRegen(this.hunger ?? 100) * dt;   // kylläisenä paranee, nälkäisenä ei
+    // nälän kulutus: juoksu ja uinti 1,6×, taistelu 1,3×, paikallaan 0,6×
+    this.hungerMul = this.sprinting || (this.swimming && this.moving) ? 1.6 : (this.swingT >= 0 || this.punch || this.blocking) ? 1.3 : this.moving ? 1 : 0.6;
     // märkä iho ja vaatteet kiiltävät (heikkenee kuivuessa)
     if (playerRP?.mats) { wetify(playerRP.mats); wetU.uWet.value = Math.min(1, (this.wetT || 0) / 60); wetU.uWT.value = this.time; wetU.uLegW.value = Math.min(1, (this.legWetT || 0) / 40); wetU.uLine.value = this.wetLine || 0; wetU.uFeet.value = this.pos.y; }   // märkä pinta: norot, pisarat, tummuus
     this.hp = Math.min(this.maxHp, this.hp);

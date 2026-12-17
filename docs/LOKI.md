@@ -2439,3 +2439,25 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - Suojan jatkuva `stDelay ≥ 0,5` poistettu; suojassa palautuminen kerrotaan 0,5:llä. Osuma suojaan vie edelleen 14.
 - Jalat lyönnissä ja iskussa (`fgw`-asento): `FIGHT_AB` = 0,1 rad reiden sivukulma (nilkka kumoaa, kuten suoja-asennossa), `FIGHT_DIP` = 0,055 m (ennen 0,025), porrastus vasen +0,06 / oikea −0,05 m.
 - Ruoka (`main.js` `updateFood`): `maxSt = BASE_ST (60) + siunaukset + Σ F.st · foodFactor`, 3 paikkaa, sama ruoka voi olla useassa paikassa. Toimii, ei muutoksia.
+
+### v0.65.0 — ruoka- ja elinvoimasysteemin uudistus
+- `food.js`:
+  - `FOODS` = { fill, st | hp | heal, slow }.
+  - `BASE_HP` 50, `BASE_ST` 60, `BONUS_T` 240 s, `HUNGER_T` 1200 s, `HUNGRY` 25.
+  - `hpRegen(h) = 1,5 · clamp((h − 15) / 70)`, `stRegenMul(h) = 0,5 + 0,5 · clamp(h / 25)`.
+- `main.js`:
+  - `updateFood`: nälkä −100/1200 · `hungerMul` · (paisti ? 0,5 : 1) / s; bonusten ajastus; `maxHp`/`maxSt` = pohja + siunaus + bonus.
+  - `eatItem`: ei syödä, jos nälkä ≥ 97; heti-parannus `heal + fill · 0,25`.
+  - Tallennus: `hunger`, `buffs`, `slowT` (vanha `food` ohitetaan).
+  - Kuollessa bonukset nollataan ja nälkä on vähintään 50.
+- `player.js`:
+  - `hungerMul`: juoksu tai uinti 1,6, taistelu tai suoja 1,3, liike 1, paikallaan 0,6.
+  - `weak()` = 1,25 tyhjällä vatsalla; kerroin sprinttiin, uintiin, lyöntiin ja kirveeseen.
+  - Vanha `foodRegen` ja tasainen 0,8/s on korvattu `hpRegen`illa.
+- `hud.js`:
+  - `ROWS.fd` (ohuempi rivi, ruisreikäleipäsolki); kierukkanauha siirretty nälkäpalkin alle.
+  - Palkin pituus on `rowLen(max) = 20 + FR + max · 1,4 + CAP`. Näytetty maksimi liukuu (dt · 4), ja pohja rakennetaan uudelleen, kun pituus muuttuu yli 0,4 yksikköä.
+  - Kankaan leveys `VW` = 230.
+  - `bonusAnchor(key)` antaa bonuskuvakkeiden paikat.
+- `ui.js`: `bonusIcons(p)` korvaa `foodSlots`in. `#food` on poistettu, ja tilalle tuli CSS `#vitals .bonus`.
+- Testi (`hud.cjs`): lakka nostaa maxSt:n 60 → 90, paisti maxHp:n 50 → 80, nälkä 40 → 58 → 98; sieni hylätään täydellä vatsalla. Kuvissa palkit pitenevät, ja kuvakkeet ovat palkkien perässä.

@@ -664,7 +664,7 @@ export class InvUI {
   updStats() {
     const p = this.g.player;
     if (!p) return;
-    this.txt(this.stats, `Elinvoima ${Math.ceil(p.hp)} / ${p.maxHp}   ·   Kestävyys ${Math.ceil(p.stamina)} / ${p.maxSt}`, 's', C.dim);
+    this.txt(this.stats, `Elinvoima ${Math.ceil(p.hp)} / ${p.maxHp}   ·   Kestävyys ${Math.ceil(p.stamina)} / ${p.maxSt}   ·   Kylläisyys ${Math.ceil(p.hunger ?? 100)} / 100`, 's', C.dim);
   }
   frame(dt) {
     this.statT = (this.statT || 0) - dt;

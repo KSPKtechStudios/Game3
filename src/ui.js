@@ -1,4 +1,6 @@
-import { FOODS } from './food.js';
+import { FOODS, BONUS_T } from './food.js';
+import { ITEMS } from './inventory.js';
+const ITEMS_NAME = (k) => ITEMS[k]?.name || k;
 // HUD ja valikot (DOM-pohjainen käyttöliittymä).
 import { setLabel } from './menu.js';
 import { MENU_VOL } from './audio.js';
@@ -85,7 +87,8 @@ export class UI {
   bars(p) {
     const now = performance.now(), dt = Math.min(0.1, (now - this.lastT) / 1000);
     this.lastT = now;
-    this.hud.vitalsUpdate(p.hp, p.maxHp, p.stamina, p.maxSt, dt);
+    this.hud.vitalsUpdate(p.hp, p.maxHp, p.stamina, p.maxSt, p.hunger ?? 100, dt);
+    this.bonusIcons(p);
   }
   // pikavalikko = repun paikat 0–7
   inv(inv) {
@@ -100,30 +103,30 @@ export class UI {
     const k = this.g.inv.slots[i]?.k;
     if (user && k && FOODS[k]) this.g.eatItem(k, i);
   }
-  // Ruokapaikat elinvoimapalkin yläpuolella: kuvake ja alareunassa hiipuva palkki (punertaa, kun loppumassa)
-  foodSlots(list) {
-    let el = this.$('food');
-    if (!el) return;
-    const key = list.map((f) => f.k + ':' + Math.round(f.t / f.dur * 40)).join('|') + '|' + list.length;
-    if (el._k === key) return;
-    el._k = key;
+  // Ruokabonukset: kuvake sen palkin perässä, jota bonus pidentää (kestävyys tai elinvoima); kehä = jäljellä oleva aika
+  food(p) { this.foodP = p; }
+  bonusIcons(p) {
     const v = this.$('vitals');
-    if (v && document.body.classList.contains('touch')) { const r = v.getBoundingClientRect(); Object.assign(el.style, { top: (r.bottom + 4) + 'px', bottom: 'auto', left: (r.left + 4) + 'px' }); }
-    else if (v) el.style.bottom = (14 + v.offsetHeight + 4) + 'px';
-    if (!el.children.length) el.innerHTML = Array.from({ length: 3 }, () => '<div class="fd"><canvas width="28" height="28"></canvas><i></i></div>').join('');
-    [...el.children].forEach((d, j) => {
-      const f = list[j], cv = d.querySelector('canvas'), g = cv.getContext('2d');
-      if (cv._k !== (f?.k || '')) {
-        cv._k = f?.k || '';
-        g.clearRect(0, 0, 28, 28);
-        if (f) g.drawImage(this.invui.iconImg(f.k, 28), 0, 0);   // piirretään 28 px, näytetään 22 px
+    if (!v || !this.hud.bonusAnchor) return;
+    this.bonusEl ||= {};
+    for (const sd of ['hp', 'st']) {
+      const b = p.buffs?.[sd];
+      let el = this.bonusEl[sd];
+      if (!el) {
+        el = this.bonusEl[sd] = document.createElement('div'); el.className = 'bonus';
+        el.innerHTML = '<i></i><canvas width="28" height="28"></canvas>'; v.appendChild(el);
       }
-      const r = f ? f.t / f.dur : 0;
-      d.classList.toggle('on', !!f);
-      d.classList.toggle('low', !!f && r < 0.2);
-      d.querySelector('i').style.setProperty('--p', (r * 100).toFixed(1));
-      d.title = f ? `${f.k}: ${Math.ceil(f.t / 60)} min jäljellä` : 'Tyhjä ruokapaikka';
-    });
+      el.style.display = b ? '' : 'none';
+      if (!b) continue;
+      const A = this.hud.bonusAnchor(sd), sz = Math.round(A.s + 4), pos = `${A.x.toFixed(0)}|${A.y.toFixed(0)}|${sz}`;
+      if (el._pos !== pos) { el._pos = pos; Object.assign(el.style, { left: A.x.toFixed(0) + 'px', top: A.y.toFixed(0) + 'px', width: sz + 'px', height: sz + 'px' }); }
+      const cv = el.querySelector('canvas');
+      if (cv._k !== b.k) { cv._k = b.k; const g = cv.getContext('2d'); g.clearRect(0, 0, 28, 28); g.drawImage(this.invui.iconImg(b.k, 28), 0, 0); }
+      const r = Math.max(0, b.t / BONUS_T);
+      el.querySelector('i').style.setProperty('--p', (r * 100).toFixed(1));
+      el.classList.toggle('low', r < 0.15);
+      el.title = `${ITEMS_NAME(b.k)}: ${Math.ceil(b.t / 60)} min jäljellä`;
+    }
   }
   selectedItem() { return this.g.inv.slots[this.sel]?.k || null; }
   prompt(text) {

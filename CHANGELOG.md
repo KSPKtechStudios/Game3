@@ -2,6 +2,25 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.65.0] — 2026-12-17
+### Muutettu
+- Ruoka- ja elinvoimasysteemi on tehty uusiksi (suunniteltu yhdessä):
+  - **Nälkäpalkki:** uusi kolmas palkki kestävyyden alla, ruisreikäleipäsolki päädyssä.
+    - Asteikko on 0–100. Palkki hupenee noin 20 minuutissa: juoksu ja uinti kuluttavat 1,6×, taistelu 1,3× ja paikallaan olo 0,6× nopeudella.
+    - Syöminen täyttää palkkia: mustikka ja vadelma +12, lakka +18, sieni +10, paisti +40. Täyteen vatsaan ei mahdu.
+  - **Elinvoima:** pohja on 50 ja kestävyyden pohja 60. Ilman ruokaa palkit ovat täynnä.
+  - **Ruokabonukset pidentävät palkkia fyysisesti.** Bonus kestää 4 minuuttia, ja kumpaakin lajia on kerrallaan yksi (uusi korvaa vanhan):
+    - Marjat pidentävät kestävyyspalkkia: mustikka ja vadelma +15, lakka +30.
+    - Paisti pidentää elinvoimapalkkia +30 (Mielikin siunauksella +37). Lisäksi se sulaa hitaasti: nälkä kasvaa sen jälkeen 4 minuuttia puolella nopeudella.
+    - Sieni parantaa heti 15.
+    - Bonuksen kuvake näkyy sen palkin perässä, jota se pidentää. Ohut kehä kertoo jäljellä olevan ajan.
+  - **Paraneminen:** elinvoima palautuu, kun sinuun ei ole osuttu 6 sekuntiin. Täydellä vatsalla noin 1,5/s, puolella noin 0,8/s, alle 15 % ei lainkaan. Syöminen antaa lisäksi pienen heti-parannuksen.
+  - **Nälkäisenä heikkous:**
+    - Alle 25 %: nälkäpalkki sykkii, ja tulee ilmoitus.
+    - Tyhjällä vatsalla kestävyys palautuu puolella nopeudella, ja juoksu, uinti ja iskut vievät 25 % enemmän kestävyyttä.
+    - Nälkään ei kuole.
+- Vanhat kolme ruokapaikkaa ja niiden irrallinen kuvakerivi on poistettu.
+
 ## [0.64.0] — 2026-12-17
 ### Muutettu
 - Kestävyys kuluu nyt toiminnan raskauden mukaan:

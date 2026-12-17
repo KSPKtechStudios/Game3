@@ -1,12 +1,22 @@
-// Syöminen: kolme ruokapaikkaa. Jokainen ruoka nostaa enimmäiselinvoimaa ja -kestävyyttä määräajaksi; vaikutus
-// pysyy täytenä puoleen väliin ja hiipuu sitten (loppuvaiheessa noin kolmannes). Samaa ruokaa saa syödä useaan paikkaan.
-// Ilman ruokaa jää vain perustaso.
+// Syöminen (v0.65): nälkä + ruokabonukset.
+// - Nälkä 0–100 hupenee noin 20 minuutissa (juoksu/uinti ja taistelu kuluttavat nopeammin, paikallaan olo hitaammin).
+//   Kylläisenä elinvoima palautuu, nälkäisenä ei; tyhjällä vatsalla kestävyys palautuu puolella nopeudella ja
+//   juoksu sekä iskut vievät 25 % enemmän kestävyyttä. Nälkään ei kuole.
+// - Bonuksia on kaksi lajia: kestävyys (marjat) ja elinvoima (paisti). Kumpaakin yksi kerrallaan, uusi korvaa vanhan.
+//   Bonus pidentää palkkia: enimmäisarvo nousee eikä palkki näytä vajaalta ilman ruokaa.
+// - Paisti sulaa hitaasti: sen jälkeen nälkä kasvaa puolella nopeudella muutaman minuutin.
 export const FOODS = {
-  mustikka: { hp: 10, st: 16, dur: 300, name: 'mustikoita' },
-  vadelma: { hp: 12, st: 14, dur: 360, name: 'vadelmia' },
-  lakka: { hp: 16, st: 20, dur: 480, name: 'lakkoja' },
-  paisti: { hp: 30, st: 10, dur: 900, name: 'paistia' },
-  sieni: { hp: 8, st: 8, dur: 240, name: 'sieniä' },
+  mustikka: { fill: 12, st: 15, name: 'mustikoita' },
+  vadelma: { fill: 12, st: 15, name: 'vadelmia' },
+  lakka: { fill: 18, st: 30, name: 'lakkoja' },
+  paisti: { fill: 40, hp: 30, slow: 240, name: 'paistia' },
+  sieni: { fill: 10, heal: 15, name: 'sieniä' },
 };
-export const BASE_HP = 40, BASE_ST = 60, FOOD_SLOTS = 3;
-export const foodFactor = (f) => { const r = f.t / f.dur; return r > 0.5 ? 1 : 0.35 + 1.3 * r; };
+export const BASE_HP = 50, BASE_ST = 60;
+export const BONUS_T = 240;          // bonuksen kesto (s), täysi koko ajan
+export const HUNGER_T = 1200;        // täydestä tyhjään perustahdilla (s)
+export const HUNGRY = 25;            // tästä alaspäin "nälkäinen"
+// elinvoiman palautuminen (/s) kylläisyyden mukaan: täysi ~1,5, puolikas ~0,8, alle 15 ei lainkaan
+export const hpRegen = (h) => 1.5 * Math.max(0, Math.min(1, (h - 15) / 70));
+// kestävyyden palautumiskerroin: alle 25 laskee kohti puolta
+export const stRegenMul = (h) => 0.5 + 0.5 * Math.max(0, Math.min(1, h / HUNGRY));
