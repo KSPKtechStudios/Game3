@@ -501,3 +501,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     - "Tee 1 heti."
 222. Kelopuilla ei ole omaa puutyyppiä, vaan kelot antavat kaadettaessa ydinpuuta (näin oli jo).
 223. Yhdestä puusta pitää saada enemmän materiaalia. Suuresta hongasta ja kuusesta saa paljon puuta, pienistä puista aika vähän, mutta puun hankkiminen ei saa mennä hankalaksi. Esim. isosta männystä 15 puupalaa, tervalepästä 4 tai 5 vaihdellen, kitukasvuisesta suopuusta yksi. Kun kaataa koivun tai männyn, ydin- tai jalopuun lisäksi saa muutaman palan tavallista puuta.
+224. Puu ei saa hävitä kahdesta iskusta, vaan jokaiselle puulle järkevä kestävyys. Pienimmät suopuut kaatuvat kivikirveellä parista iskusta, muita saa hakata useaan kertaan. Pelkillä nyrkeillä ei voi hakata puuta, paitsi taimia ja pieniä suopuita: alkupelissä puuta saa ennen kirvestä vain keräämällä risuja ja hakkaamalla taimia nyrkein. Isoja puita voi nyrkittää, mutta vahinko on niin pieni, ettei niitä käytännössä saa kaatumaan.

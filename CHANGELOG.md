@@ -2,6 +2,20 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.76.0] — 2026-12-18
+### Muutettu
+- **Puilla on järkevät kestopisteet.** Kivikirveellä kaatamiseen tarvitaan:
+  - taimi 1, kitukasvuinen suomänty ja suokelo 2;
+  - nuori koivu ja kataja 2, lahopuu ja kanto 3;
+  - tervaleppä ja hieskoivu 4, koivu 5;
+  - kuusi ja mänty 6, haarakoivu 7, aarnikuusi 9 iskua.
+  - Paremman kirveen puut: konkelo 5, kelo 7 ja honka 10 iskua.
+- **Nyrkein ei kaadeta puuta.** Poikkeuksena ovat taimet ja pienet suopuut (suomänty, suokelo), jotka kaatuvat nyrkilläkin parista kolmesta iskusta.
+  - Isoon puuhun nyrkki (ja muut välineet kuin kirves) tekee vain naarmun.
+  - Koskematon puu toipuu 30 sekunnissa, joten sitä ei saa käytännössä koskaan kaatumaan.
+  - Ilmoitus: "Nyrkein ei puuta kaadeta. Tarvitset kirveen; taimia ja risuja saa ilmankin."
+- Alkupelissä puuta saa ennen kirvestä siis vain risuista maasta ja hakkaamalla taimia nyrkein.
+
 ## [0.75.0] — 2026-12-18
 ### Muutettu
 - **Puista saa paljon enemmän puuta**, ja määrä riippuu puun koosta:

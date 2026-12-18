@@ -2593,3 +2593,18 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - `world.js`: `drop = [esine, vähintään, enintään]` (vanha muoto `[esine, n]` antaa n–n+1, kivet). `extra = [esine, vähintään, enintään, todennäköisyys, taso0, taso1]`.
 - `main.js`: saaliit kerätään esineittäin yhteen ennen `gain`-kutsua.
 - Testi `tier.cjs`: mänty 13, kuusi 11, koivu 6, tervaleppä 4; honka kimpoaa edelleen.
+
+### v0.76.0 — Puiden kestopisteet ja nyrkki
+- `world.js`:
+  - Uudet `hp`-arvot (kivikirves 2 / isku).
+  - `soft: true` taimelle, suomännylle ja pokkelolle (suokelo).
+- `inventory.js`: `WEAPONS.kivikirves.axe = true`.
+- `main.js resolveSwing`:
+  - Isku vahingoittaa vain, jos väline on kirves tai puu on pehmeä; muuten puu ottaa 0,02 vahinkoa.
+  - `it.hitT`: yli 30 s koskematon puu palautuu täyteen kestoon.
+  - Ilmoitus enintään 6 s välein.
+  - Tason tarkistus (kimpoaminen) vain kirveelle.
+- Testi `tier.cjs`:
+  - nyrkki: kuusi 12 → 11,8 kymmenestä iskusta, taimi kaatui 2 iskulla;
+  - kivikirves: kuusi 6, koivu 5, tervaleppä 4 ja suomänty 2 iskua;
+  - honka nyrkillä vain naarmu.

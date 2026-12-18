@@ -587,12 +587,18 @@ class Game {
     }
     if (!best) return;
     const def = TYPES[best.type];
-    if ((def.tier || 1) > (W.tier || 1)) {   // kova puu: kivikauden terä kimpoaa
+    if (W.axe && (def.tier || 1) > (W.tier || 1)) {   // kova puu: kivikauden terä kimpoaa
       this.sfx.stone(); this.particles.emit(best.x, Math.max(best.y, p.pos.y) + 1, best.z, 5, 0xd8d0b8, { speed: 2, up: 2 });
       if (!(this.hardT > performance.now())) { this.hardT = performance.now() + 4000; this.ui.toast(`Terä kimpoaa kovasta ${best.type === 'honka' ? 'hongasta' : 'kelosta'}. Tarvitset paremman kirveen.`, 'bad'); }
       return;
     }
-    best.hp -= def.rock ? W.mine : W.chop;   // kirves kaataa puuta, vasara louhii kiveä tehokkaammin
+    // kirves kaataa puuta, vasara louhii kiveä; nyrkki ja muut välineet kaatavat vain pehmeät taimet ja suopuut,
+    // isoon puuhun ne tekevät naarmun. Koskematon puu toipuu 30 sekunnissa.
+    const now = performance.now();
+    if (!def.rock && best.hitT && now - best.hitT > 30000) best.hp = def.hp;
+    best.hitT = now;
+    best.hp -= def.rock ? W.mine : (W.axe || def.soft) ? W.chop : 0.02;
+    if (!def.rock && !W.axe && !def.soft && !(this.fistT > now)) { this.fistT = now + 6000; this.ui.toast('Nyrkein ei puuta kaadeta. Tarvitset kirveen; taimia ja risuja saa ilmankin.'); }
     const hy = Math.max(best.y, p.pos.y) + 1;
     if (!def.rock) { this.sfx.chop(); this.particles.emit(best.x, hy, best.z, 8, 0xc9a26b, { speed: 3, up: 3 }); }
     else { this.sfx.stone(); this.particles.emit(best.x, hy - 0.4, best.z, 8, 0x8a8a86, { speed: 3, up: 3 }); }
