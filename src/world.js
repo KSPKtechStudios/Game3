@@ -19,7 +19,7 @@ const LOG = { half: 3.5, axisY: 0.3, rad: 0.36, taper: 0.25 };      // puolipitu
 // drop = [esine, vähintään, enintään] (pelkkä määrä: +0–1 satunnaisesti), extra = [[esine, vähintään, enintään,
 // todennäköisyys, kirveen vähimmäistaso, enimmäistaso], ...]. Määrät puun koon mukaan: iso kuusi tai mänty ~12,
 // aarnikuusi ja honka 15–20, koivu 6–8, tervaleppä 4–5, nuoret ja kitukasvuiset suopuut 1–3. tier = kaatoon vaadittu kirveen taso (kovat puut: 2 = rautakausi).
-// hp = kestopisteet (kivikirves 2 / isku): pienet 1–2 iskua, tervaleppä 4, koivu 5, kuusi ja mänty 6, aarnikuusi 9.
+// hp = kestopisteet (kivikirves 2 / isku): pienet 2 iskua, tervaleppä 4, koivu 5, kuusi ja mänty 6, aarnikuusi 9.
 // soft = pehmeä taimi tai kitukasvuinen suopuu: kaatuu nyrkilläkin. Muihin nyrkki ja muut kuin kirveet
 // tekevät vain naarmun (0,02), ja koskematon puu toipuu 30 s:ssa.
 // Puulaadut: männyn sydänpuu (honka, kelo, mänty paremmalla kirveellä) -> ydinpuu; muu -> tavallinen puu.
@@ -48,7 +48,7 @@ export const TYPES = {
   pikkukivi: { geo: 'pebble', mats: ['shoreRock'], r: 0, sink: 0.02, pick: ['kivi', 1], near: 1 },
   lakka: { geo: 'lakka', mats: ['cloudberryStem', 'cloudberryLeaves', 'berryOrange'], r: 0, pick: ['lakka', 2], near: 2 },
   // Aarnimetsän elämää (Blender-mallit)
-  taimi: { geo: 'taimi', lod: 'taimiLod', mats: ['bark', 'spruceCards'], r: 0.12, hp: 2, soft: true, drop: ['puu', 1, 1] },
+  taimi: { geo: 'taimi', lod: 'taimiLod', mats: ['bark', 'spruceCards'], r: 0.12, hp: 3, soft: true, drop: ['puu', 1, 1] },
   kelo: { geo: 'kelo', mats: ['keloBark'], r: 0.3, hp: 14, drop: ['ydinpuu', 5, 7], extra: [['puu', 2, 3, 1]], tier: 2, tree: true, top: 13 },
   konkelo: { geo: 'kelo', mats: ['keloBark'], r: 0.3, hp: 10, drop: ['ydinpuu', 4, 5], extra: [['puu', 1, 2, 1]], tier: 2, lean: true },
   kanto: { geo: 'stump', mats: ['mossBark', 'stumpTop', 'moss'], r: 0.4, hp: 6, drop: ['puu', 1, 2] },

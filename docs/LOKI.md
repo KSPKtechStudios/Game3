@@ -2608,3 +2608,6 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - nyrkki: kuusi 12 → 11,8 kymmenestä iskusta, taimi kaatui 2 iskulla;
   - kivikirves: kuusi 6, koivu 5, tervaleppä 4 ja suomänty 2 iskua;
   - honka nyrkillä vain naarmu.
+
+### v0.76.1
+- `world.js`: taimen `hp` 2 → 3 (kivikirves 2 iskua, nyrkki 3).
