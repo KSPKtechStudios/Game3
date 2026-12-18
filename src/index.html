@@ -266,7 +266,7 @@
   #bld [data-f] { font-size:var(--fn); } #bld [data-f="b"] { font-size:var(--fb); font-family:'Cinzel',Georgia,serif; font-weight:700; letter-spacing:.04em; }
   #bld [data-f="t"] { font-size:var(--ft); font-family:'Cinzel',Georgia,serif; font-weight:600; letter-spacing:.08em; }
   #bld [data-f="s"] { font-size:var(--fs); font-weight:600; }
-  #bld .ttl, #bld .close, #bld .cats > *, #bld .slot, #bld .det, #bld .hint, #bld button.mk, #bld button.set, #bld .sethd { position:absolute; }
+  #bld .ttl, #bld .close, #bld .cats > *, #bld .slot, #bld .det, #bld .hint, #bld button.mk, #bld button.set { position:absolute; }
   #bld button.set { padding:0 9px; border:0; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:space-between; font-family:inherit; color:#b9a888; }
   #bld button.set b { color:#8f8068; font-weight:600; } #bld button.set.on b { color:#f0d8a8; }
   #bld button.set:hover { background:rgba(255,236,200,.1); }
@@ -295,6 +295,20 @@
   #bld .det .bneed { display:flex; justify-content:space-between; gap:8px; }
   #bld .det .bneed b { color:#d5c3a3; font-weight:normal; }
   #bld canvas.pop { animation:invPop .32s ease-out; }
+  /* Rakentaminen: välilehdet kuvakkeineen, tekninen kortti (mittapiirros, taulukko), kansanuskomus alareunassa */
+  #bld .bcat { gap:.45em; }
+  #bld .bcat canvas { position:static; filter:drop-shadow(0 1px 1px rgba(0,0,0,.7)); opacity:.75; }
+  #bld .bcat.on canvas { opacity:1; }
+  #bld .det .nm { text-align:center; } #bld .det .sub { text-align:center; letter-spacing:.14em; text-transform:uppercase; margin-top:2px; }
+  #bld .det canvas.plan { display:block; position:relative; box-shadow:0 0 0 1px rgba(30,18,8,.9); }
+  #bld .det .spec { display:flex; flex-direction:column; gap:3px; }
+  #bld .det .srow { display:flex; justify-content:space-between; align-items:center; gap:6px; color:#a8977c; border-bottom:1px dotted rgba(168,151,124,.22); padding-bottom:2px; }
+  #bld .det .srow b { color:#e4d6bc; font-weight:600; display:flex; align-items:center; gap:6px; }
+  #bld .pips { display:inline-flex; gap:2px; } #bld .pips u { display:block; width:.42em; height:.7em; background:rgba(0,0,0,.5); box-shadow:inset 0 0 0 1px rgba(176,132,72,.35); }
+  #bld .pips u.on { background:#c99a52; box-shadow:inset 0 0 0 1px #e8c88e; }
+  #bld .det .nt { letter-spacing:.1em; text-transform:uppercase; }
+  #bld .hint { text-align:center; font-style:italic; }
+  #bld .hint .ornament { display:inline-block; width:.5em; height:.5em; margin:0 .9em .1em; transform:rotate(45deg); box-shadow:inset 0 0 0 1px #b8823e; }
   #bld .det { line-height:1.25; }
   #bld button.mk { padding:0; border:0; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; font-family:inherit; }
   #bld button.mk:hover { background:rgba(255,236,200,.1); }
@@ -547,7 +561,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.70.0</div>
+  <div class="ver">versio 0.71.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">

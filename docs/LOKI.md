@@ -2531,3 +2531,10 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - lattia maastoon, lattian kylkeen viereen, seinät lattian reunoille, seinä seinän päälle, lattia seinän yläreunaan;
   - ulokkeen kantavuus 0,625 → 0,425 → 0,225 → 0,025 → ei tukea;
   - alemman seinän purku romahduttaa 5 palaa.
+
+### v0.71.0 — Rakentaminen-valikko
+- `buildui.js` kirjoitettu uusiksi:
+  - Asettelu: välilehdet (TAB), palaruudukko 4 × 2 (GRID), työkalurivi (TOOL) ja tekninen kortti (DET).
+  - Mittapiirros `planOf(id)`: mallin laatikoiden 8 kulmaa (`geometry.boundingBox`, `matrixWorld`) ja 12 särmää projisoidaan ortografisesti edestä (x–y) ja ylhäältä (x–z). Piirto tuohipohjalle (lenttisellit, vinjetti) laitteen tarkkuudella; mittaviivat ja -luvut.
+  - Ruutujen kehykset piirretään vain valitun osaston paloille (`bgCat`).
+- `building.js`: uudet nimet ja kuvaukset, `BUILD_CATS` (Sisusta, Piha) ja `BUILD_LORE` (8 uskomusta).

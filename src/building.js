@@ -2,26 +2,37 @@
 // esineiden kuvakkeet (hud.js iconPainter): fn(u, v, e) -> [r, g, b, alfa] tai null.
 import { clamp, mixc, fbm, woodCol } from './hud.js';
 
-export const BUILD_CATS = ['Perustus', 'Seinät', 'Katto', 'Kalusteet', 'Pihalle'];
+export const BUILD_CATS = ['Perustus', 'Seinät', 'Katto', 'Sisusta', 'Piha'];
+// snap: miten pala kiinnittyy ruudukkoon (näytetään rakennusvalikon teknisissä tiedoissa)
 export const PIECES = [
-  { id: 'lattia', cat: 0, name: 'Puulattia', cost: { puu: 2 }, desc: 'Lankkulattia 2 × 2 m. Pohja kaikelle muulle.' },
-  { id: 'kivilattia', cat: 0, name: 'Kivilattia', cost: { kivi: 3 }, desc: 'Kivetty lattia 2 × 2 m. Ei pala, kestää kosteutta.' },
-  { id: 'portaat', cat: 0, name: 'Portaat', cost: { puu: 3 }, desc: 'Puuportaat kerrokselta toiselle.' },
-  { id: 'pylvas', cat: 0, name: 'Tukipylväs', cost: { puu: 2 }, desc: 'Pystyhirsi, 2 m. Kantaa katon ja ylemmät kerrokset.' },
-  { id: 'palkki', cat: 0, name: 'Hirsipalkki', cost: { puu: 1 }, desc: 'Vaakahirsi, 2 m. Sitoo pylväät yhteen.' },
-  { id: 'seina', cat: 1, name: 'Hirsiseinä', cost: { puu: 2 }, desc: 'Seinä 2 × 2 m, hirret salvottu nurkista.' },
-  { id: 'ikkuna', cat: 1, name: 'Ikkunaseinä', cost: { puu: 2 }, desc: 'Seinä, jossa pieni luukullinen ikkuna.' },
-  { id: 'ovi', cat: 1, name: 'Puuovi', cost: { puu: 4 }, desc: 'Lankkuovi, joka avautuu ja sulkeutuu.' },
-  { id: 'kiviseina', cat: 1, name: 'Kiviseinä', cost: { kivi: 4 }, desc: 'Ladottu kiviseinä. Raskas ja kestävä.' },
-  { id: 'katto', cat: 2, name: 'Tuohikatto', cost: { puu: 2 }, desc: 'Viisto kattopala 2 × 2 m, tuohilla ja turpeella.' },
-  { id: 'harja', cat: 2, name: 'Kattoharja', cost: { puu: 2 }, desc: 'Katon harja kahden lappeen väliin.' },
-  { id: 'tyopenkki', cat: 3, name: 'Työpenkki', cost: { puu: 10 }, desc: 'Höyläpenkki: avaa uudet työkalut ja rakennuspalat.' },
-  { id: 'arkku', cat: 3, name: 'Arkku', cost: { puu: 10 }, desc: 'Puuarkku tavaroiden säilytykseen.' },
-  { id: 'vuode', cat: 3, name: 'Makuulava', cost: { puu: 8 }, desc: 'Olkipatja puulavalla: herätyspaikka kuoleman jälkeen.' },
+  { id: 'lattia', cat: 0, name: 'Lankkulattia', cost: { puu: 2 }, desc: 'Halkaistuista lankuista veistetty lattia. Pohja kaikelle muulle.' },
+  { id: 'kivilattia', cat: 0, name: 'Kiveys', cost: { kivi: 3 }, desc: 'Litteistä kivistä ladottu permanto. Ei lahoa eikä pala.' },
+  { id: 'portaat', cat: 0, name: 'Portaat', cost: { puu: 3 }, desc: 'Veistetyt askelmat kerrokselta toiselle.' },
+  { id: 'pylvas', cat: 0, name: 'Tukipylväs', cost: { puu: 2 }, desc: 'Pystyyn veistetty hirsi. Kantaa orret, katon ja ylemmät kerrokset.' },
+  { id: 'palkki', cat: 0, name: 'Orsi', cost: { puu: 1 }, desc: 'Vaakahirsi pylväiden välille. Orret sitovat rungon yhteen.' },
+  { id: 'seina', cat: 1, name: 'Hirsiseinä', cost: { puu: 2 }, desc: 'Nurkista salvottu hirsikerta. Raot tilkitään sammaleella.' },
+  { id: 'ikkuna', cat: 1, name: 'Akkunaseinä', cost: { puu: 2 }, desc: 'Hirsiseinä, jossa pieni luukullinen akkuna valolle ja savulle.' },
+  { id: 'ovi', cat: 1, name: 'Lankkuovi', cost: { puu: 4 }, desc: 'Saranoitu lankkuovi. Kynnyksen yli ei paha pääse.' },
+  { id: 'kiviseina', cat: 1, name: 'Kivimuuri', cost: { kivi: 4 }, desc: 'Ladottu kivimuuri. Raskas, tulenkestävä ja vahva.' },
+  { id: 'katto', cat: 2, name: 'Turvekatto', cost: { puu: 2 }, desc: 'Tuohella ja turpeella katettu lape. Pitää sateen ja lämmön.' },
+  { id: 'harja', cat: 2, name: 'Harjahirsi', cost: { puu: 2 }, desc: 'Katon harja kahden lappeen väliin.' },
+  { id: 'tyopenkki', cat: 3, name: 'Höyläpenkki', cost: { puu: 10 }, desc: 'Puusepän penkki: avaa uudet työkalut ja rakennuspalat.' },
+  { id: 'arkku', cat: 3, name: 'Kirstu', cost: { puu: 10 }, desc: 'Raudoitettu puukirstu tavaroiden säilytykseen.' },
+  { id: 'vuode', cat: 3, name: 'Laveri', cost: { puu: 8 }, desc: 'Olkipatja puulavalla. Herätyspaikka kuoleman jälkeen.' },
   { id: 'nuotio', cat: 4, name: 'Nuotio', cost: { puu: 5, kivi: 3 }, desc: 'Kivikehä ja tuli: lämpöä, valoa ja suoja hiisiltä.' },
-  { id: 'aita', cat: 4, name: 'Riukuaita', cost: { puu: 1 }, desc: 'Matala riukuaita pihan rajaksi.' },
+  { id: 'aita', cat: 4, name: 'Riukuaita', cost: { puu: 1 }, desc: 'Vinoista riu\'uista punottu aita pihan rajaksi.' },
 ];
-
+// Vanhan kansan rakentamisuskomuksia (vaihtuvat rakennusvalikon alareunassa)
+export const BUILD_LORE = [
+  'Nurkkakiven alle pantiin hopearaha, jotta talon onni pysyisi.',
+  'Talon haltija asettuu taloon, kun ensimmäinen tuli sytytetään liesiin.',
+  'Hirret kaadettiin talvella vanhalla kuulla: silloin puu ei halkeile eikä lahoa.',
+  'Kynnyksen alle haudattiin teräsesine, ettei paha pääse sisään.',
+  'Uuteen tupaan vietiin ensin leipä, suola ja kissa.',
+  'Ukkosen kaatamaa puuta ei pantu seinään, ettei salama löytäisi taloa.',
+  'Harjannostajaisissa juotiin harjakaiset, jotta talo seisoisi pystyssä.',
+  'Oma tupa, oma lupa.',
+];
 const edge = (sd, e) => clamp(0.5 - sd / e);
 const plank = (u, v, vertical, seed = 1) => woodCol(vertical ? v * 4 : u * 4, vertical ? u * 1.2 : v * 1.2, seed).map((x) => x * 1.35);
 const stone = (u, v, seed = 0) => {

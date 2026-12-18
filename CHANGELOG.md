@@ -2,6 +2,20 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.71.0] — 2026-12-18
+### Muutettu
+- Rakennusvalikko on uudistettu "insinöörimäiseksi" pelin muiden valikoiden tyyliin:
+  - Valikon nimi on nyt **Rakentaminen**.
+  - Osastot ovat välilehtinä kuvakkeineen: Perustus, Seinät, Katto, Sisusta ja Piha.
+  - **Tekninen kortti** valitulle palalle:
+    - mittapiirros tuohelle edestä ja ylhäältä, mittaviivat ja mitat metreinä sekä 0,5 m:n piirustusruudukko;
+    - taulukossa mitat, kiinnitys (ruudun keskelle, reunalle, kulmaan tai vapaa) sekä kantavuus ylöspäin ja ulokkeena pykälämittareina;
+    - tarvittavat aineet.
+  - Rakennusasetukset (ruudukko, kiertoaskel, kantavuusvärit) ovat työkalurivinä palojen alla.
+  - Alareunassa vaihtuu vanhan kansan rakentamisuskomus, esimerkiksi "Nurkkakiven alle pantiin hopearaha, jotta talon onni pysyisi."
+  - Valikko avautuu viimeksi valitun palan kohdalta, ja painikkeessa lukee "Rakenna".
+- Palojen nimet ja kuvaukset on muutettu perinteisemmiksi: Lankkulattia, Kiveys, Orsi, Akkunaseinä, Lankkuovi, Kivimuuri, Turvekatto, Harjahirsi, Höyläpenkki, Kirstu ja Laveri.
+
 ## [0.70.0] — 2026-12-18
 ### Muutettu
 - Rakentamisen tuntuma ja fysiikka on tehty uusiksi:
