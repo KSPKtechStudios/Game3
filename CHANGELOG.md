@@ -2,6 +2,16 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.75.0] — 2026-12-18
+### Muutettu
+- **Puista saa paljon enemmän puuta**, ja määrä riippuu puun koosta:
+  - Aarnikuusi 16–20, iso kuusi 10–13 ja iso mänty 12–15 (paremmalla kirveellä 4–6 ydinpuuta ja 8–10 puuta).
+  - Honka 8–10 ydinpuuta ja 6–8 puuta. Kelo 5–7 ydinpuuta ja 2–3 puuta, konkelo 4–5 ydinpuuta ja 1–2 puuta (molemmat paremmalla kirveellä).
+  - Haarakoivu 9–12, koivu 6–8 ja hieskoivu 5–7.
+  - Tervaleppä 4–5, nuori koivu 2–3, lahopuu 2–3, kanto ja kataja 1–2.
+  - Taimi ja kitukasvuinen suomänty 1.
+- Saman puun saaliit lasketaan yhteen yhdeksi ilmoitukseksi (esim. "+14 puuta").
+
 ## [0.74.0] — 2026-12-18
 ### Muutettu
 - **Kirveillä on taso.** Kivikirves ja nyrkki ovat tasoa 1.

@@ -499,3 +499,5 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     4. lahoaminen ja tervanpoltto;
     5. tekstuurit ja mallit.
     - "Tee 1 heti."
+222. Kelopuilla ei ole omaa puutyyppiä, vaan kelot antavat kaadettaessa ydinpuuta (näin oli jo).
+223. Yhdestä puusta pitää saada enemmän materiaalia. Suuresta hongasta ja kuusesta saa paljon puuta, pienistä puista aika vähän, mutta puun hankkiminen ei saa mennä hankalaksi. Esim. isosta männystä 15 puupalaa, tervalepästä 4 tai 5 vaihdellen, kitukasvuisesta suopuusta yksi. Kun kaataa koivun tai männyn, ydin- tai jalopuun lisäksi saa muutaman palan tavallista puuta.

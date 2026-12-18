@@ -598,10 +598,11 @@ class Game {
     else { this.sfx.stone(); this.particles.emit(best.x, hy - 0.4, best.z, 8, 0x8a8a86, { speed: 3, up: 3 }); }
     if (best.hp <= 0) {
       this.world.removeItem(best);
-      const [k, n] = def.drop;
-      const amount = n + (Math.random() < 0.5 ? 1 : 0);
-      this.gain(k, amount);
-      for (const [xk, xn, ch, t0 = 0, t1 = 9] of def.extra || []) if ((W.tier || 1) >= t0 && (W.tier || 1) <= t1 && Math.random() < ch) this.gain(xk, xn);
+      const roll = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+      const [k, n, nMax] = def.drop, tier = W.tier || 1;
+      const got = { [k]: nMax == null ? n + (Math.random() < 0.5 ? 1 : 0) : roll(n, nMax) };
+      for (const [xk, lo, hi, ch, t0 = 0, t1 = 9] of def.extra || []) if (tier >= t0 && tier <= t1 && Math.random() < ch) got[xk] = (got[xk] || 0) + roll(lo, hi);
+      for (const [gk, gn] of Object.entries(got)) this.gain(gk, gn);
       // koivusta tuohta, havupuusta joskus pihkaa
       if (def.birch) this.gain('tuohi', 1 + (Math.random() < 0.5 ? 1 : 0));
       else if (def.tree && ['kuusi', 'manty', 'honka', 'aarnikuusi', 'suomanty'].includes(best.type) && Math.random() < 0.55) this.gain('pihka', 1);

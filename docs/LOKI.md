@@ -2588,3 +2588,8 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - honka ja kelo eivät kaadu kivikirveellä (kesto säilyy, ilmoitus näkyy);
   - mänty antaa 3–4 puuta ilman ydinpuuta;
   - Höyläpenkki veisti 7 puusta ja 2 tuohesta 2 jalopuuta ja antoi sitten puutosilmoituksen.
+
+### v0.75.0 — Puun määrät koon mukaan
+- `world.js`: `drop = [esine, vähintään, enintään]` (vanha muoto `[esine, n]` antaa n–n+1, kivet). `extra = [esine, vähintään, enintään, todennäköisyys, taso0, taso1]`.
+- `main.js`: saaliit kerätään esineittäin yhteen ennen `gain`-kutsua.
+- Testi `tier.cjs`: mänty 13, kuusi 11, koivu 6, tervaleppä 4; honka kimpoaa edelleen.
