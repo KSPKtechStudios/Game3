@@ -2634,3 +2634,15 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Pikasiirto kivi → kirstuun ja raahaus kirstusta reppuun.
   - Tallennus/lataus säilyttää sisällön ja Ota kaikki tyhjentää kirstun.
   - Suljettu kirstu palauttaa tavallisen repun.
+
+### v0.78.0 — Kirstu päällekkäin ja pinon jakaminen
+- `invui.js`:
+  - Kirstutilan paneelit KT (kirstu 8 × 3) ja KB (reppu 8 × 3 + pikavalikko).
+  - Laskurit ovat otsikkorivillä, ja Ota kaikki on pieni nappi (CB) yläkulmassa.
+  - Käsi (`hand`): `takeToHand`, `dropHand` (vasen kaikki / oikea yksi / vaihto) ja `returnHand` (sulku tai kirstun vaihto palauttaa lähtöruutuun, sitten reppuun ja kirstuun).
+  - Määrävalitsin `.qty` (`openQty` / `qtyTake`).
+  - `setChest` palauttaa käden ennen `ext`-vaihtoa.
+- Testi `chest2.cjs` (oikeat hiiritapahtumat):
+  - oikea kirstun 10 puun päällä → käteen 5, vasen tyhjään → 5;
+  - Ctrl 13/50 → käteen 13, oikea → 1 kirstuun;
+  - sulku palauttaa 12 lähtöruutuun.

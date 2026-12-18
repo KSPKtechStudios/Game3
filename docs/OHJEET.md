@@ -505,3 +505,4 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
 225. Taimen kestoa ylös, niin että siihenkin menee kivikirveellä 2 iskua. Ideoita, mitä vielä tehtäisiin.
 226. Arkulle käyttöliittymä samaan tyyliin kuin muut ikkunat ja fiksu paikkamäärä, jotta siitä on hyötyä.
     - "Ei siihen yhteyteen, vaan oma ikkuna, kun avaa kirstun!"
+227. Kirstunäkymässä reppu- ja kirstuikkunat päällekkäin. Talleta kaikki- ja Ota kaikki -nappeja ei tarvita, kun pikasiirto hoituu Shiftillä. Hiiren oikea ottaa automaattisesti puolet, ja Ctrl + hiiren vasen on manuaalinen: saa valita, montako kappaletta ottaa. Ota kaikki -toiminnolle kuitenkin oma pieni nappi jossain nurkassa.

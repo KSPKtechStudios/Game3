@@ -2,6 +2,18 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.78.0] — 2026-12-18
+### Muutettu
+- **Kirstun ikkunassa kirstu ja reppu ovat päällekkäin:** ylhäällä kirstu (8 × 3), alla reppu (8 × 3) ja pikavalikko.
+- Isot "Ota kaikki"- ja "Talleta samat" -napit poistettiin. Pikasiirto hoituu Shift+napsautuksella, ja kirstun oikeassa yläkulmassa on pieni **Ota kaikki** -nappi.
+### Lisätty
+- **Pinon jakaminen** (kirstussa ja repussa):
+  - **Hiiren oikea** ottaa puolet pinosta käteen.
+  - **Ctrl + vasen** avaa määrävalitsimen (liukusäädin ja Ota).
+  - Kädessä oleva pino pudotetaan vasemmalla. Oikea pudottaa yhden kerrallaan, ja eri esineen päällä vasen vaihtaa paikkaa.
+  - Ikkunan sulkeminen palauttaa käden sisällön.
+  - Repussa hiiren oikea syö ruoan kuten ennenkin. Muiden esineiden päällä se jakaa pinon.
+
 ## [0.77.0] — 2026-12-18
 ### Lisätty
 - **Kirstun säilytys.** Kirstu avautuu E:llä omaan ikkunaansa repun tyyliin:

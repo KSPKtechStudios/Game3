@@ -334,6 +334,12 @@
   #inv .bagn { text-align:right; pointer-events:none; }
   #inv .hint { pointer-events:none; }
   #inv button.mk.cb { position:absolute; }
+  #inv .qty { display:none; align-items:center; gap:6px; padding:3px 6px; box-sizing:border-box; z-index:5;
+    background:linear-gradient(#2a1c10,#1a1008); border:1px solid #8a6436; box-shadow:0 2px 8px rgba(0,0,0,.7); }
+  #inv .qty.on { display:flex; }
+  #inv .qty input { flex:1; min-width:0; accent-color:#c89450; }
+  #inv .qty .qn { min-width:2.2em; text-align:right; }
+  #inv .qty button.mk { position:static; flex:none; padding:0 8px; height:100%; border:1px solid #8a6436; }
   #inv .chtip { pointer-events:none; text-align:center; line-height:1.35; }
   #inv .stats { text-align:center; }
   #inv .tab.close { border-radius:50%; }
@@ -569,7 +575,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.77.0</div>
+  <div class="ver">versio 0.78.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">
