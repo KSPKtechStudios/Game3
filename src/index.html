@@ -266,7 +266,12 @@
   #bld [data-f] { font-size:var(--fn); } #bld [data-f="b"] { font-size:var(--fb); font-family:'Cinzel',Georgia,serif; font-weight:700; letter-spacing:.04em; }
   #bld [data-f="t"] { font-size:var(--ft); font-family:'Cinzel',Georgia,serif; font-weight:600; letter-spacing:.08em; }
   #bld [data-f="s"] { font-size:var(--fs); font-weight:600; }
-  #bld .ttl, #bld .close, #bld .cats > *, #bld .slot, #bld .det, #bld .hint, #bld button.mk, #bld button.snap { position:absolute; }
+  #bld .ttl, #bld .close, #bld .cats > *, #bld .slot, #bld .det, #bld .hint, #bld button.mk, #bld button.set, #bld .sethd { position:absolute; }
+  #bld button.set { padding:0 9px; border:0; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:space-between; font-family:inherit; color:#b9a888; }
+  #bld button.set b { color:#8f8068; font-weight:600; } #bld button.set.on b { color:#f0d8a8; }
+  #bld button.set:hover { background:rgba(255,236,200,.1); }
+  #bld .bcard { text-align:center; } #bld .bcard .bn, #bld .bcard .bc { text-align:center; }
+  #bld .bcard.poor canvas { filter:grayscale(.7) brightness(.7) drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
   #bld .ttl { display:flex; align-items:center; justify-content:center; }
   #bld .close { cursor:pointer; }
   #bld .slot { cursor:pointer; } #bld .slot canvas { position:absolute; filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
@@ -278,7 +283,6 @@
   #bld .bcat { display:flex; align-items:center; justify-content:center; letter-spacing:.04em; }
   #bld .bcat:hover, #bld .bcard:hover { background:rgba(255,236,200,.08); }
   #bld .bcat.on { color:#f0d8a8; background:rgba(214,170,96,.12); box-shadow:inset 0 0 0 1px #b8823e; }
-  #bld .bcard { text-align:left; }
   #bld .bcard.off { display:none; }
   #bld .bcard.sel { background:rgba(214,170,96,.14); box-shadow:inset 0 0 0 1px #d6b27a, inset 0 0 0 2px rgba(0,0,0,.65); }
   #bld .bcard canvas { position:absolute; filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
@@ -343,6 +347,24 @@
   .chip { font-size:12px; font-weight:bold; padding:3px 8px; background:rgba(12,14,20,.8); border:2px solid; letter-spacing:.1em; }
   #prompt { position:absolute; left:50%; top:62%; transform:translateX(-50%); padding:7px 14px; font-size:14px; font-weight:bold; }
   #prompt b { color:var(--gold); }
+  /* rakennus-HUD: valittu pala, kierto, napsautus, kantavuus, hinta ja ohjeet (oikea alakulma) */
+  #bhud { position:absolute; right:18px; bottom:18px; width:300px; font-family:'EB Garamond',Georgia,serif; padding:10px 12px 9px; pointer-events:none; color:#efe4c8; font-size:13px;
+    background:linear-gradient(rgba(26,18,11,.86), rgba(14,10,7,.86)); border:1px solid rgba(176,132,72,.55); box-shadow:inset 0 0 0 1px rgba(0,0,0,.6), 0 3px 10px rgba(0,0,0,.5); text-shadow:0 1px 1px #000; }
+  #bhud.hidden { display:none; }
+  #bhud .bh-top { display:flex; gap:10px; align-items:baseline; }
+  #bhud .bh-top b { font-family:'Cinzel',Georgia,serif; font-size:15px; letter-spacing:.05em; color:#f3d79a; flex:1; }
+  #bhud .bh-top span { font-size:12px; color:#cdbb94; padding:1px 6px; border:1px solid rgba(176,132,72,.4); }
+  #bhud .bh-stab { display:flex; align-items:center; gap:8px; margin-top:7px; font-size:12px; color:#cdbb94; }
+  #bhud .bh-stab .bar { flex:1; height:7px; background:rgba(0,0,0,.55); box-shadow:inset 0 0 0 1px rgba(176,132,72,.35); }
+  #bhud .bh-stab .bar i { display:block; height:100%; }
+  #bhud .bh-stab b { width:40px; text-align:right; }
+  #bhud .bh-cost { margin-top:6px; display:flex; gap:10px; flex-wrap:wrap; font-size:12px; }
+  #bhud .bh-cost .ok { color:#b9d98a; } #bhud .bh-cost .no { color:#e48a6a; } #bhud .bh-cost i { color:#9a8a6c; font-style:normal; }
+  #bhud .bh-bad { margin-top:6px; color:#f09070; font-weight:bold; font-size:12px; }
+  #bhud .bh-keys { margin-top:8px; padding-top:6px; border-top:1px solid rgba(176,132,72,.3); display:flex; flex-wrap:wrap; gap:3px 10px; font-size:11px; color:#a8977a; }
+  #bhud .bh-keys b { color:#e8cf94; }
+  body.inv-open #bhud, body.touch #bhud .bh-keys { display:none; }
+  body.touch #bhud { right:auto; left:50%; transform:translateX(-50%); bottom:auto; top:8px; width:260px; font-size:12px; }
   #toasts { display:none; }   /* tiedotteet poistettu (ohje 136) */
   /* näppäinvihjeet: toiminto pienellä, näppäin tummassa laatikossa, jotta se erottuu heti */
   #help { position:absolute; right:18px; bottom:18px; display:flex; flex-direction:column; align-items:flex-end; gap:5px; pointer-events:none;
@@ -484,6 +506,7 @@
   <div id="info"></div>
   <div id="blessings"></div>
   <div id="prompt" class="panel" style="display:none"></div>
+  <div id="bhud" class="hidden"></div>
   <div id="toasts"></div>
   <div id="status"></div>
   <div id="effects"></div>
@@ -524,7 +547,7 @@
     </nav>
     <p class="intro" id="intro"></p>
   </div>
-  <div class="ver">versio 0.69.0</div>
+  <div class="ver">versio 0.70.0</div>
 </div>
 <div id="ach" class="hidden"><div class="ach-icon"></div><div class="ach-text"><div class="ach-k">Saavutus avattu</div><div class="ach-name"></div><div class="ach-desc"></div></div></div>
 <div id="bye" class="hidden">

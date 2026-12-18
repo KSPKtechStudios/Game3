@@ -2506,3 +2506,28 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - `src/builds.js`: lisättiin ruudukkonapsautuksen päälle/pois (vapaa vaakasuuntainen sijoitus), rakennuskappaleiden tukiketjun tarkistus, materiaalikohtaiset korkeusrajat, yläpuolisen kuorman vaikutus ja kahden tuen vaatimus katoille sekä korotetuille lattioille. Estetty sijoitus näkyy punaisena. Tukiosan poistaminen romahduttaa siitä riippuvat epävakaat osat ja palauttaa materiaalit.
 - `src/buildui.js` ja `src/index.html`: ruudukkonapsautuksen painike sekä suunta- ja kantavuuspalautteet; versio 0.69.0. Uusia materiaaleja tai assetteja ei lisätty.
 - Tarkistus: lähdekoodin syntaksitarkistus, rakenteellisen tuennan simulaatio ja `npm run build`.
+
+### v0.70.0 — rakentamisen uudistus (Codexin v0.67–0.69 päälle)
+- `builds.js`:
+  - Kierto tallennetaan asteina; tallennuksen 7. kenttä on 1, ja vanhat tallennukset muunnetaan (`rot · 90`).
+  - `boxesOf` laskee vinon kierron ympäröivän laatikon.
+  - `snap` käyttää osuman normaalia (`aim` palauttaa `n`):
+    - kyselypiste `P + n · 0,08`;
+    - yläpinta: y = P.y; alapinta: y = P.y − korkeus;
+    - sivupinta: sama laji → `hit.y`, lattian reuna → lattian yläpinta, muuten lähempi taso;
+    - seinä valitsee lähimmän ruudun reunan (`rot` 0/90 + 180, jos oma kierto ≥ 180);
+    - maaston osuma tarkennetaan puolitushaulla.
+  - Kantavuus (`computeStab`): maadoitettu pala (maasto ≥ y − 0,35 jossain kohtaa jalanjälkeä) = 1. Arvo levitetään Dijkstralla, suurin arvo ensin. Liitos `link`: 'v' (yläpinta ≈ alapinta ja vaakapäällekkäisyys), muuten 'h'. LOSS: puu 0,125 / 0,2, kivi 0,05 / 0,4. Pala ≤ 0 → romahtaa.
+  - `stabAt` laskee haamun arvon naapureista.
+  - `occupied`: päällekkäisyys yli 30 % pienemmän palan tilavuudesta (katoille ympäröivä laatikko).
+  - Kantavuusvärit: emissiiviset materiaalikopiot (`tintMat`, välimuistissa); `applyTint` vaihtaa ne, kun vasara on kädessä.
+  - Animaatiot: asetus 0,2 s:n ponnahdus; romahdus = putoaminen 0,9 s, kierto ja pölypilvi.
+  - Asetukset tallentuvat avaimeen `localStorage['saraja-build']`.
+  - `showHud` päivittää rakennus-HUDia (`#bhud`).
+- `input.js`: Shift + rulla → `builds.cycle`.
+- `main.js`: näppäinvihjeet piilotetaan, kun pala on valittu (HUD näyttää ne).
+- `buildui.js`: uusi asettelu (välilehdet, 4 × 2 kuvakeruutua, tiedot ja asetukset).
+- Testi (`bt.cjs`), kaikki odotetusti:
+  - lattia maastoon, lattian kylkeen viereen, seinät lattian reunoille, seinä seinän päälle, lattia seinän yläreunaan;
+  - ulokkeen kantavuus 0,625 → 0,425 → 0,225 → 0,025 → ei tukea;
+  - alemman seinän purku romahduttaa 5 palaa.

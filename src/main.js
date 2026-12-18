@@ -927,10 +927,8 @@ class Game {
     const K = [];
     const buildTool = !this.invOpen && !this.buildOpen && !this.mapOpen && this.ui.selectedItem() === 'vasara';
     if (buildTool) {
-      K.push([this.buildSel ? 'Sijoita rakennusosa' : 'Valitse rakennusosa', 'LMB']);
-      K.push(['Kierrä', 'RULLA']);
-      if (this.buildSel) { K.push(['Kierrä myös', 'R']); K.push(['Pura pala', 'X']); }
-      K.push(['Rakennusvalikko', 'RMB']);
+      // valitun palan ohjeet näkyvät rakennus-HUDissa (builds.showHud)
+      if (!this.buildSel) { K.push(['Valitse rakennusosa', 'LMB']); K.push(['Rakennusvalikko', 'RMB']); }
     } else {
       K.push([focus?.kind === 'chop' ? 'Kaada' : focus?.kind === 'mine' ? 'Louhi' : 'Lyö', 'LMB']);
       if (!p.swimming) K.push(['Suojaa', 'RMB']);

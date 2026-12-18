@@ -48,7 +48,7 @@ export class Input {
       const steps = Math.trunc(this.wheelRemainder[lane] / 80);
       if (!steps) { e.preventDefault(); return; }
       this.wheelRemainder[lane] -= steps * 80;
-      if (buildMode) game.builds?.rotate(steps);
+      if (buildMode) { if (e.shiftKey) game.builds?.cycle(steps); else game.builds?.rotate(steps); }
       else this.wheel = Math.max(-8, Math.min(8, this.wheel + steps));
       e.preventDefault();
     }, { passive: false });

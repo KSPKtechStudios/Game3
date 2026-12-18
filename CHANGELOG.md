@@ -2,6 +2,36 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.70.0] — 2026-12-18
+### Muutettu
+- Rakentamisen tuntuma ja fysiikka on tehty uusiksi:
+  - **Napsautus lukee tähdätyn pinnan:**
+    - Tähtää palan yläpintaan, niin uusi pala menee sen päälle (esim. seinä seinän päälle tai lattia seinien päälle).
+    - Tähtää palan kylkeen, niin uusi pala menee viereen samaan tasoon (esim. lattiaa jatketaan reunasta).
+    - Seinän kylkeen tähdätty lattia nousee seinän yläreunan tasoon.
+  - Seinä valitsee itse lähimmän ruudun reunan kumpaan tahansa suuntaan. Kierto vaihtaa vain puolta, esimerkiksi oven aukeamissuunnan.
+  - Haamu liukuu pehmeästi napsautuskohdasta toiseen. Asetettu pala ponnahtaa paikalleen.
+  - **Asetukset (rakennusvalikko, muistetaan):**
+    - ruudukkonapsautus päälle tai pois;
+    - kiertoaskel 90°, 45° tai 15° (rakenneosat ruudukossa aina 90°);
+    - kantavuusvärit näkyvissä tai piilossa.
+  - **Ohjaus:**
+    - Ctrl pohjassa: vapaa sijoitus ilman ruudukkoa.
+    - Shift + rulla: seuraava tai edellinen pala samasta osastosta.
+  - **Kantavuus Valheimin tapaan:**
+    - Maahan tukeutuva pala kantaa 100 %, ja jokainen liitos heikentää tukea.
+    - Puu kantaa 8 palaa ylöspäin ja 5 palaa ulokkeena. Kivi kantaa 20 palaa ylöspäin mutta vain 2 ulokkeena.
+    - Tuettomaksi jäävää palaa ei voi asettaa.
+    - Kun vasara on kädessä, palat ja haamu värjäytyvät: sininen on vahva, vihreä hyvä, keltainen heikko ja punainen lähes romahtava.
+    - Kun tuki puretaan, tuettomat palat putoavat ja hajoavat pölypilveen, ja niiden aineet palautuvat.
+  - **Päällekkäisyys:** samaan paikkaan ei voi asettaa palaa toisen sisään. Nurkkaliitokset ja seinän pään pylväät sallitaan.
+  - **Rakennus-HUD oikeassa alakulmassa:** valittu pala, kierto, napsautustila, kantavuuspalkki, hinta (sekä se, paljonko aineita on mukana), estävä syy ja ohjaimet.
+  - **Rakennusvalikko:**
+    - Osastot ovat välilehtinä ylhäällä, ja palat isoina kuvakeruutuina.
+    - Sijoitusvinkki ja kantavuustiedot näkyvät valitun palan kohdalla.
+    - Rakennusasetukset ovat omana osionaan.
+    - Ruutu harmaantuu, jos aineet eivät riitä.
+
 ## [0.69.0] — 2026-12-17
 ### Korjattu
 - Rakennuskierto käsitellään suoraan näppäin- ja rullatapahtumasta, joten se ei katoa pelisilmukan input-nollauksessa. R ja kosketusohjauksen kääntöpainike käyttävät samaa kiertoa.

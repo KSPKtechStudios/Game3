@@ -1,10 +1,15 @@
-// Rakentaminen: valitun palan haamu kameran keskisäteen osumakohtaan, kohdistus 2 m:n ruudukkoon (lattiat ruutujen
-// keskelle, seinät ruutujen reunoille, pylväät kulmiin), kääntö 90° (R), asetus hiiren vasemmalla, purku X:llä.
-// Pohjan korkeus: korkein maasto tai olemassa olevan palan yläpinta palan kohdalla (seinät pinoutuvat ja nousevat
-// lattioiden päälle). Törmäykset: palat ovat akselinsuuntaisia laatikoita (kääntö 90°), joiden päällä voi kävellä
+// Rakentaminen (v0.70): valitun palan haamu kameran keskisäteen osumakohtaan.
+// - Napsautus lukee tähdätyn pinnan: palan päälle (yläpinta), viereen samaan tasoon (sivupinta) tai maastoon.
+//   2 m:n ruudukko: lattiat ruutujen keskelle, seinät lähimmälle ruudun reunalle (suunta valitaan itse), pylväät
+//   kulmiin, kalusteet 0,5 m:n ruudukkoon. Ctrl pohjassa: vapaa sijoitus ilman ruudukkoa.
+// - Kierto rullalla (90°, 45° tai 15° askel; rakenneosat ruudukossa aina 90°), Shift + rulla vaihtaa palaa.
+// - Kantavuus: ks. LOSS. Haamu ja (asetuksesta) kaikki palat värjätään kantavuuden mukaan; tuen purku romahduttaa
+//   tuettomat palat (putoamisanimaatio, aineet palautuvat).
+// Törmäykset: palat ovat akselinsuuntaisia laatikoita (vino kierto -> ympäröivä laatikko), joiden päällä voi kävellä
 // ja joiden läpi ei pääse (askel enintään 0,55 m, joten portaat nousevat).
 import * as THREE from 'three';
 import { PIECES } from './building.js';
+import { ITEMS } from './inventory.js';
 import { makeFireStones } from './models.js';
 
 const G = 2;                 // ruudukko (m)
@@ -12,7 +17,13 @@ const STEP_UP = 0.55;
 const REACH = 9;             // asetusmatka pelaajasta (m)
 const STRUCTURAL = new Set(['lattia', 'kivilattia', 'portaat', 'pylvas', 'palkki', 'seina', 'ikkuna', 'ovi', 'kiviseina', 'katto', 'harja', 'aita']);
 const STONE = new Set(['kivilattia', 'kiviseina']);
-const WOOD_LIMIT = 8, STONE_LIMIT = 14, LOAD_PER_PART = 0.35;
+// Kantavuus (Valheimin tapaan): maahan tukeutuva pala = 100 %. Tuki heikkenee jokaisessa liitoksessa: pystysuunnassa
+// (pala toisen päällä) vähän, sivusuunnassa (uloke) paljon. Kivi kantaa pystyyn pitkälle mutta huonosti ulokkeena.
+const LOSS = { wood: { v: 0.125, h: 0.2 }, stone: { v: 0.05, h: 0.4 } };
+const ROT_STEPS = [90, 45, 15];
+// kantavuuden värit: sininen (vahva) -> vihreä -> keltainen -> punainen (heikko)
+const STAB_COL = [[0.75, 0x6ab4ff], [0.5, 0x86d860], [0.25, 0xe8c64a], [0, 0xe0703a]];
+export const stabColor = (s) => (STAB_COL.find(([t]) => s >= t) || STAB_COL[3])[1];
 
 // ---------- pikselitekstuurit ----------
 function tex(draw, n = 32) {
@@ -99,21 +110,27 @@ export const BP = {
 export class BuildSystem {
   constructor(game) {
     this.g = game; this.scene = game.scene; this.T = game.world.terrain;
-    this.M = makeMats();
-    this.list = []; this.supportCache = new Map(); this.rot = 0; this.snapEnabled = true; this.ghost = null; this.ghostId = null;
-    this.ghostMat = new THREE.MeshBasicMaterial({ color: 0x9ce07a, transparent: true, opacity: 0.45, depthWrite: false });
-    this.badMat = new THREE.MeshBasicMaterial({ color: 0xe0705a, transparent: true, opacity: 0.45, depthWrite: false });
-    this.ray = new THREE.Raycaster();
+    this.M = makeMats(); this.tints = new Map();
+    this.list = []; this.rot = 0; this.ghost = null; this.ghostId = null;
+    const st = (() => { try { return JSON.parse(localStorage.getItem('saraja-build') || '{}'); } catch { return {}; } })();
+    this.snapEnabled = st.snap ?? true; this.rotStep = ROT_STEPS.includes(st.step) ? st.step : 90; this.showStab = st.stab ?? true;
+    this.ghostMat = new THREE.MeshBasicMaterial({ color: 0x86d860, transparent: true, opacity: 0.5, depthWrite: false });
+    this.badMat = new THREE.MeshBasicMaterial({ color: 0xe0503a, transparent: true, opacity: 0.45, depthWrite: false });
+    this.anims = []; this.falling = []; this.stab = new Map(); this.dirty = true; this.tinted = false; this.t = 0;
+    this.hud = document.getElementById('bhud');
   }
+  saveSettings() { try { localStorage.setItem('saraja-build', JSON.stringify({ snap: this.snapEnabled, step: this.rotStep, stab: this.showStab })); } catch { /* ei tilaa */ } }
+  setSnap(v) { this.snapEnabled = v; this.saveSettings(); }
+  setStep(v) { this.rotStep = v; this.saveSettings(); }
+  setShowStab(v) { this.showStab = v; this.saveSettings(); this.applyTint(this.tinted); }
 
-  // ---------- tallennus ----------
-  toJSON() { return this.list.map((b) => [b.id, +b.x.toFixed(2), +b.y.toFixed(3), +b.z.toFixed(2), b.rot, b.open ? 1 : 0]); }
+  // ---------- tallennus: kierto asteina (7. kenttä = 1); vanhat tallennukset 90°:n askelina ----------
+  toJSON() { return this.list.map((b) => [b.id, +b.x.toFixed(2), +b.y.toFixed(3), +b.z.toFixed(2), b.rot, b.open ? 1 : 0, 1]); }
   load(arr) {
     this.clear();
-    for (const a of arr || []) if (BP[a[0]]) this.add(a[0], a[1], a[2], a[3], a[4], !!a[5]);
-    this.supportCache.clear();
+    for (const a of arr || []) if (BP[a[0]]) this.add(a[0], a[1], a[2], a[3], a[6] ? a[4] : a[4] * 90, !!a[5], false);
   }
-  clear() { for (const b of this.list) this.scene.remove(b.obj); this.list = []; this.supportCache.clear(); }
+  clear() { for (const b of this.list) this.scene.remove(b.obj); this.list = []; this.dirty = true; }
 
   // ---------- palat ----------
   build(id) {
@@ -125,31 +142,46 @@ export class BuildSystem {
       hinge.add(box(0.06, 0.06, 0.04, this.M.iron, 0.68, 0.9, 0.06));
       o.add(hinge); o.userData.hinge = hinge;
     }
+    o.traverse((m) => { if (m.isMesh) m.userData.base = m.material; });
     return o;
   }
-  add(id, x, y, z, rot, open = false) {
+  add(id, x, y, z, rot, open = false, pop = true) {
     const obj = this.build(id);
-    obj.position.set(x, y, z); obj.rotation.y = rot * Math.PI / 2;
+    obj.position.set(x, y, z); obj.rotation.y = rot * Math.PI / 180;
     this.scene.add(obj);
     const b = { id, x, y, z, rot, obj, open };
     if (obj.userData.hinge) obj.userData.hinge.rotation.y = open ? -1.5 : 0;
     b.boxes = this.boxesOf(b);
-    this.list.push(b);
-    this.supportCache.clear();
+    this.list.push(b); this.dirty = true;
+    if (pop) { obj.scale.setScalar(0.86); this.anims.push({ b, t: 0 }); }
     return b;
   }
+  // rakenneosat ruudukossa käännetään aina 90°, muut valitulla askeleella
+  stepFor(id) { return this.snapEnabled && STRUCTURAL.has(id) && BP[id]?.kind !== 'item' ? 90 : this.rotStep; }
   rotate(steps = 1) {
     if (!Number.isFinite(steps) || !steps) return;
-    this.rot = ((this.rot + Math.trunc(steps)) % 4 + 4) % 4;
-    this.g.ui?.prompt(`Rakennussuunta ${this.rot * 90}°`);
+    const step = this.stepFor(this.g.buildSel);
+    this.rot = (((Math.round(this.rot / step) + Math.trunc(steps)) * step) % 360 + 360) % 360;
+    this.g.sfx.uiSound?.('naps', 0.25);
   }
-  // paikalliset laatikot maailmaan (kääntö 90°:n monikerroin -> akselinsuuntaiset)
+  // Shift + rulla: seuraava / edellinen pala samasta osastosta
+  cycle(steps) {
+    const cur = PIECES.find((p) => p.id === this.g.buildSel); if (!cur) return;
+    const same = PIECES.filter((p) => p.cat === cur.cat), i = same.indexOf(cur);
+    this.g.buildSel = same[((i + Math.sign(steps)) % same.length + same.length) % same.length].id;
+    this.g.sfx.uiSound?.('naps', 0.3);
+  }
+  // paikalliset laatikot maailmaan: kierretyn laatikon ympäröivä akselinsuuntainen laatikko
   boxesOf(b) {
-    const bp = BP[b.id], out = [], c = [1, 0, -1, 0][b.rot & 3], s = [0, 1, 0, -1][b.rot & 3];
+    const bp = BP[b.id], out = [], a = b.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
     const cols = [...bp.cols, ...(bp.leaf && !b.open ? bp.leaf : [])];
     for (const [x0, y0, z0, x1, y1, z1] of cols) {
-      const pts = [[x0, z0], [x1, z1]].map(([x, z]) => [x * c + z * s, -x * s + z * c]);
-      out.push({ x0: b.x + Math.min(pts[0][0], pts[1][0]), x1: b.x + Math.max(pts[0][0], pts[1][0]), z0: b.z + Math.min(pts[0][1], pts[1][1]), z1: b.z + Math.max(pts[0][1], pts[1][1]), y0: b.y + y0, y1: b.y + y1 });
+      let ax = Infinity, bx = -Infinity, az = Infinity, bz = -Infinity;
+      for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) {
+        const wx = x * c + z * s, wz = -x * s + z * c;
+        ax = Math.min(ax, wx); bx = Math.max(bx, wx); az = Math.min(az, wz); bz = Math.max(bz, wz);
+      }
+      out.push({ x0: b.x + ax, x1: b.x + bx, z0: b.z + az, z1: b.z + bz, y0: b.y + y0, y1: b.y + y1 });
     }
     return out;
   }
@@ -164,7 +196,6 @@ export class BuildSystem {
       const onTopZone = pos.x > B.x0 - 0.15 && pos.x < B.x1 + 0.15 && pos.z > B.z0 - 0.15 && pos.z < B.z1 + 0.15;
       if (feetY >= B.y1 - STEP_UP && onTopZone) { top = Math.max(top, B.y1); continue; }   // päälle / askel ylös
       if (feetY + 1.7 < B.y0 || feetY >= B.y1 - 0.02) continue;                             // alla tai yllä
-      // seinä: ulos lyhintä tietä x- tai z-suunnassa
       const px = Math.min(pos.x - (B.x0 - rad), (B.x1 + rad) - pos.x), pz = Math.min(pos.z - (B.z0 - rad), (B.z1 + rad) - pos.z);
       if (px < pz) pos.x = pos.x - (B.x0 - rad) < (B.x1 + rad) - pos.x ? B.x0 - rad : B.x1 + rad;
       else pos.z = pos.z - (B.z0 - rad) < (B.z1 + rad) - pos.z ? B.z0 - rad : B.z1 + rad;
@@ -176,13 +207,12 @@ export class BuildSystem {
   aim() {
     const cam = this.g.camera, o = cam.position.clone(), d = new THREE.Vector3(); cam.getWorldDirection(d);
     const p = this.g.player.pos;
-    // osuma paloihin (säde vs. laatikko) ja maastoon (askelittain)
     let best = Infinity, hitB = null, nrm = null;
-    for (const b of this.near(p.x, p.z, REACH + 6)) for (const B of b.boxes.length ? b.boxes : [{ x0: b.x - 1, x1: b.x + 1, y0: b.y, y1: b.y + 1, z0: b.z - 1, z1: b.z + 1 }]) {
+    for (const b of this.near(p.x, p.z, REACH + 6)) for (const B of b.boxes.length ? b.boxes : [this.extentBox(b)]) {
       const t = rayBox(o, d, B);
       if (t && t.t < best) { best = t.t; hitB = b; nrm = t.n; }
     }
-    let hitFire = null;
+    let hitFire = false;
     for (const fire of this.g.campfires.list) {
       if (Math.hypot(fire.x - p.x, fire.z - p.z) > REACH + 2) continue;
       const t = rayBox(o, d, { x0: fire.x - 0.8, x1: fire.x + 0.8, y0: fire.y, y1: fire.y + 1.1, z0: fire.z - 0.8, z1: fire.z + 0.8 });
@@ -191,161 +221,256 @@ export class BuildSystem {
     let tT = Infinity;
     for (let t = 0.5; t < 30; t += 0.25) {
       const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;
-      if (y < this.T.height(x, z)) { tT = t; break; }
+      if (y < this.T.height(x, z)) {   // tarkennus puolitushaulla
+        let lo = t - 0.25, hi = t;
+        for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (o.y + d.y * m < this.T.height(o.x + d.x * m, o.z + d.z * m)) hi = m; else lo = m; }
+        tT = hi; break;
+      }
     }
     const t = Math.min(best, tT);
     if (!isFinite(t)) return null;
     const P = o.clone().addScaledVector(d, t);
     if (Math.hypot(P.x - p.x, P.z - p.z) > REACH) return null;
-    return { P, b: t === best ? hitB : null, n: t === best ? nrm : null, fire: t === best && hitFire };
+    const onB = t === best;
+    return { P, d, b: onB ? hitB : null, n: onB ? nrm : null, fire: onB && hitFire };
   }
+  extentBox(b) { const E = this.extent(b.id, b.x, b.y, b.z, b.rot); return { x0: E.x0, x1: E.x1, z0: E.z0, z1: E.z1, y0: b.y, y1: E.top }; }
 
-  // haamun paikka palalle id: ruudukko, kääntö ja pohjan korkeus
+  // haamun paikka palalle id: tähdätty pinta, ruudukko, kierto ja pohjan korkeus
   snap(id, A) {
-    const bp = BP[id], P = A.P, r = this.rot & 3;
+    const bp = BP[id], free = !this.snapEnabled || this.g.input?.down('ControlLeft') || this.g.input?.down('ControlRight');
+    const n = A.n, hit = A.b && !A.b.fire ? A.b : null, P = A.P;
+    // kyselypiste hieman irti tähdätystä pinnasta (sivupinta -> viereinen ruutu; yläpinta -> katsesuuntaan)
+    const Q = P.clone();
+    if (n) Q.x += n[0] * 0.08, Q.y += n[1] * 0.08, Q.z += n[2] * 0.08;
+    let rot = this.rot;
+    const structural = STRUCTURAL.has(id) && bp.kind !== 'item';
+    if (!free && structural) rot = Math.round(rot / 90) * 90 % 360;
     let x, z;
-    if (!this.snapEnabled) { x = P.x; z = P.z; }
-    else if (bp.kind === 'floor') { x = Math.floor(P.x / G) * G + G / 2; z = Math.floor(P.z / G) * G + G / 2; }
+    if (free) { x = Q.x; z = Q.z; }
+    else if (bp.kind === 'floor') { x = Math.floor(Q.x / G) * G + G / 2; z = Math.floor(Q.z / G) * G + G / 2; }
     else if (bp.kind === 'wall') {
-      if (r % 2 === 0) { x = Math.floor(P.x / G) * G + G / 2; z = Math.round(P.z / G) * G; }
-      else { x = Math.round(P.x / G) * G; z = Math.floor(P.z / G) * G + G / 2; }
-    } else if (bp.kind === 'post') { x = Math.round(P.x / G) * G; z = Math.round(P.z / G) * G; }
-    else { x = Math.round(P.x * 2) / 2; z = Math.round(P.z * 2) / 2; }
-    // pohja: korkein maasto palan alla tai olemassa olevan palan yläpinta (ei ylempää kuin osumakohta + 0,4)
-    const tmp = { id, x, y: 0, z, rot: r };
-    const fp = this.boxesOf(tmp);
-    const ext = fp.length ? fp.reduce((a, B) => ({ x0: Math.min(a.x0, B.x0), x1: Math.max(a.x1, B.x1), z0: Math.min(a.z0, B.z0), z1: Math.max(a.z1, B.z1) }), { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 }) : { x0: x - 1, x1: x + 1, z0: z - 1, z1: z + 1 };
-    let y = -Infinity;
-    for (const [qx, qz] of [[ext.x0, ext.z0], [ext.x1, ext.z0], [ext.x0, ext.z1], [ext.x1, ext.z1], [x, z]]) y = Math.max(y, this.T.height(qx, qz));
-    for (const b of this.near(x, z, 2)) for (const B of b.boxes) {
-      if (B.x1 <= ext.x0 + 0.05 || B.x0 >= ext.x1 - 0.05 || B.z1 <= ext.z0 + 0.05 || B.z0 >= ext.z1 - 0.05) continue;
-      if (B.y1 <= P.y + 0.4) y = Math.max(y, B.y1);
+      // lähin ruudun reuna kumpaan tahansa suuntaan; oma kierto valitsee vain puolen (esim. oven aukeamissuunta)
+      const dz = Math.abs(Q.z / G - Math.round(Q.z / G)), dx = Math.abs(Q.x / G - Math.round(Q.x / G));
+      const flip = rot >= 180 ? 180 : 0;
+      if (dz <= dx) { x = Math.floor(Q.x / G) * G + G / 2; z = Math.round(Q.z / G) * G; rot = flip; }
+      else { x = Math.round(Q.x / G) * G; z = Math.floor(Q.z / G) * G + G / 2; rot = 90 + flip; }
+    } else if (bp.kind === 'post') { x = Math.round(Q.x / G) * G; z = Math.round(Q.z / G) * G; }
+    else { x = Math.round(Q.x * 2) / 2; z = Math.round(Q.z * 2) / 2; }
+    const S = { id, x, y: 0, z, rot };
+    const E = this.extent(id, x, 0, z, rot), h = this.heightOf(id);
+    let y;
+    if (hit && n && n[1] > 0.5) y = P.y;                                   // päälle
+    else if (hit && n && n[1] < -0.5) y = P.y - h;                         // alle (riippuva palkki)
+    else if (hit) {                                                        // viereen
+      const hk = BP[hit.id]?.kind, top = this.extent(hit.id, hit.x, hit.y, hit.z, hit.rot).top;
+      if (hk === bp.kind) y = hit.y;                                       // lattia lattian viereen, seinä seinän viereen
+      else if (hk === 'floor') y = top;                                    // seinä / pylväs lattian reunalle
+      else y = Math.abs(P.y - hit.y) < Math.abs(P.y - top) ? hit.y : top;  // lähempi taso: alareuna tai yläreuna
+    } else {
+      // maasto: korkein kohta palan alla, tai alla olevan palan yläpinta
+      y = -Infinity;
+      for (const [qx, qz] of [[E.x0, E.z0], [E.x1, E.z0], [E.x0, E.z1], [E.x1, E.z1], [x, z]]) y = Math.max(y, this.T.height(qx, qz));
+      for (const b of this.near(x, z, 2)) for (const B of b.boxes) {
+        if (B.x1 <= E.x0 + 0.05 || B.x0 >= E.x1 - 0.05 || B.z1 <= E.z0 + 0.05 || B.z0 >= E.z1 - 0.05) continue;
+        if (B.y1 <= P.y + 0.4) y = Math.max(y, B.y1);
+      }
     }
-    // katto: seinien yläreunaan (korkein palan alla oleva seinä)
+    // katto: seinien / pylväiden yläreunaan
     if (id === 'katto' || id === 'harja') for (const b of this.near(x, z, 2)) if (BP[b.id].kind === 'wall' || BP[b.id].kind === 'post') for (const B of b.boxes) {
       if (B.x1 < x - 1.05 || B.x0 > x + 1.05 || B.z1 < z - 1.05 || B.z0 > z + 1.05) continue;
-      if (B.y1 <= P.y + 1.2) y = Math.max(y, B.y1);
+      if (B.y1 <= y + 1.2 && B.y1 >= y - 0.3) y = Math.max(y, B.y1);
     }
-    return { x, y, z, rot: r };
+    S.y = y;
+    return S;
   }
 
   canAfford(id) {
     const pc = PIECES.find((p) => p.id === id);
     return !pc || Object.entries(pc.cost).every(([k, n]) => this.g.inv.count(k) >= n);
   }
+  // fyysinen päällekkäisyys: yli 30 % pienemmän palan tilavuudesta (nurkkaliitokset ja pylväät seinän päässä sallitaan)
   occupied(id, S) {
-    if (id === 'nuotio' && this.g.campfires.list.some((f) => Math.hypot(f.x - S.x, f.z - S.z) < 1.1)) return true;
-    const kind = BP[id]?.kind;
-    // Estä samaan ruutuun korvaavan palan asetus sekä fyysinen päällekkäisyys myös,
-    // kun ruudukkonapsautus on pois päältä.
-    const E = this.extent(id, S.x, S.y, S.z, S.rot);
-    return this.list.some((b) => {
-      if (BP[b.id]?.kind !== kind) return false;
-      const P = this.extent(b.id, b.x, b.y, b.z, b.rot);
-      const ox = Math.min(E.x1, P.x1) - Math.max(E.x0, P.x0), oz = Math.min(E.z1, P.z1) - Math.max(E.z0, P.z0);
-      const oy = Math.min(E.top, P.top) - Math.max(S.y, b.y);
-      return ox > 0.05 && oz > 0.05 && oy > 0.05;
-    });
+    if (id === 'nuotio') return this.g.campfires.list.some((f) => Math.hypot(f.x - S.x, f.z - S.z) < 1.1);
+    const A = this.solid(id, S.x, S.y, S.z, S.rot), vA = vol(A);
+    for (const b of this.near(S.x, S.z, 3)) {
+      const B = this.solid(b.id, b.x, b.y, b.z, b.rot), vB = vol(B);
+      let ov = 0;
+      for (const a of A) for (const q of B) ov += Math.max(0, Math.min(a.x1, q.x1) - Math.max(a.x0, q.x0)) * Math.max(0, Math.min(a.y1, q.y1) - Math.max(a.y0, q.y0)) * Math.max(0, Math.min(a.z1, q.z1) - Math.max(a.z0, q.z0));
+      if (ov > 0.3 * Math.min(vA, vB) + 1e-4) return b;
+    }
+    return null;
   }
-
+  // laatikot päällekkäisyystestiin (katoille ympäröivä laatikko)
+  solid(id, x, y, z, rot) {
+    const bx = this.boxesOf({ id, x, y, z, rot });
+    if (bx.length) return bx;
+    const E = this.extent(id, x, y, z, rot); return [{ x0: E.x0, x1: E.x1, z0: E.z0, z1: E.z1, y0: y, y1: E.top }];
+  }
   heightOf(id) {
     if (id === 'katto' || id === 'harja') return 1;
     const boxes = BP[id]?.cols || [];
     return Math.max(0.25, ...boxes.map((b) => b[4]));
   }
-  rootLimit(id) { return STONE.has(id) ? STONE_LIMIT : WOOD_LIMIT; }
   extent(id, x, y, z, rot) {
-    const b = { id, x, y, z, rot }, boxes = this.boxesOf(b);
+    const boxes = this.boxesOf({ id, x, y, z, rot });
     if (!boxes.length) return { x0: x - 1, x1: x + 1, z0: z - 1, z1: z + 1, top: y + this.heightOf(id) };
     return boxes.reduce((e, q) => ({ x0: Math.min(e.x0, q.x0), x1: Math.max(e.x1, q.x1), z0: Math.min(e.z0, q.z0), z1: Math.max(e.z1, q.z1), top: Math.max(e.top, q.y1) }), { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity, top: -Infinity });
   }
-  supportParents(id, x, y, z, rot, pool = this.list) {
-    const E = this.extent(id, x, y, z, rot), roof = id === 'katto' || id === 'harja';
-    return pool.filter((b) => {
-      if (!STRUCTURAL.has(b.id)) return false;
-      const P = this.extent(b.id, b.x, b.y, b.z, b.rot);
-      const overlap = Math.min(E.x1, P.x1) - Math.max(E.x0, P.x0) > 0.08 && Math.min(E.z1, P.z1) - Math.max(E.z0, P.z0) > 0.08;
-      if (Math.abs(P.top - y) <= 0.32 && overlap) return true;
-      return roof && ['seina', 'ikkuna', 'ovi', 'kiviseina', 'pylvas', 'palkki'].includes(b.id) &&
-        Math.abs(b.x - x) <= 1.55 && Math.abs(b.z - z) <= 1.55 && P.top >= y - 0.3 && P.top <= y + 1.25;
-    });
+
+  // ---------- kantavuus ----------
+  mat(id) { return STONE.has(id) ? LOSS.stone : LOSS.wood; }
+  grounded(id, x, y, z, rot) {
+    const E = this.extent(id, x, y, z, rot);
+    for (const [qx, qz] of [[E.x0 + 0.1, E.z0 + 0.1], [E.x1 - 0.1, E.z0 + 0.1], [E.x0 + 0.1, E.z1 - 0.1], [E.x1 - 0.1, E.z1 - 0.1], [x, z]]) if (this.T.height(qx, qz) >= y - 0.35) return true;
+    return false;
   }
-  supportLimit(b, visiting = new Set()) {
-    if (!STRUCTURAL.has(b.id)) return -Infinity;
-    if (this.supportCache.has(b)) return this.supportCache.get(b);
-    const ground = this.T.height(b.x, b.z), roof = b.id === 'katto' || b.id === 'harja';
-    const carried = this.list.filter((child) => child !== b && this.supportParents(child.id, child.x, child.y, child.z, child.rot).includes(b)).length;
-    const loadPenalty = carried * LOAD_PER_PART;
-    if (!roof && b.y <= ground + 0.32) { const limit = ground + this.rootLimit(b.id) - loadPenalty; this.supportCache.set(b, limit); return limit; }
-    if (visiting.has(b)) return -Infinity;
-    visiting.add(b);
-    const parents = this.supportParents(b.id, b.x, b.y, b.z, b.rot).filter((p) => p !== b);
-    const minSupports = roof || b.id === 'lattia' || b.id === 'kivilattia' ? 2 : 1;
-    if (parents.length < minSupports) { visiting.delete(b); this.supportCache.set(b, -Infinity); return -Infinity; }
-    let limit = -Infinity;
-    for (const p of parents) limit = Math.max(limit, this.supportLimit(p, visiting));
-    visiting.delete(b);
-    limit -= loadPenalty; this.supportCache.set(b, limit); return limit;
+  // liitos: null (ei kosketa), 'v' (tuki suoraan alla) tai 'h' (sivuliitos / riippuva)
+  link(child, parent) {
+    const C = child, P = parent, g = 0.07;
+    const ox = Math.min(C.x1, P.x1) - Math.max(C.x0, P.x0), oz = Math.min(C.z1, P.z1) - Math.max(C.z0, P.z0), oy = Math.min(C.top, P.top) - Math.max(C.y, P.y);
+    if (ox < -g || oz < -g || oy < -g) return null;
+    if (Math.abs(P.top - C.y) < 0.3 && ox > 0.05 && oz > 0.05) return 'v';
+    return 'h';
   }
-  supportAt(id, S) {
-    if (!STRUCTURAL.has(id)) return { ok: true, reason: 'Paikka vapaa', limit: Infinity };
-    const roof = id === 'katto' || id === 'harja', ground = this.T.height(S.x, S.z);
-    let limit = -Infinity;
-    if (!roof && S.y <= ground + 0.32) limit = ground + this.rootLimit(id);
-    else {
-      const parents = this.supportParents(id, S.x, S.y, S.z, S.rot);
-      const minSupports = roof || id === 'lattia' || id === 'kivilattia' ? 2 : 1;
-      if (parents.length < minSupports) return { ok: false, reason: `${roof ? 'Katto' : 'Lattia'} tarvitsee vähintään kaksi kantavaa tukea` };
-      for (const p of parents) limit = Math.max(limit, this.supportLimit(p));
-    }
-    if (!Number.isFinite(limit)) return { ok: false, reason: 'Osa tarvitsee perustuksen tai kantavan tuen' };
-    const top = S.y + this.heightOf(id);
-    if (top > limit + 0.05) return { ok: false, reason: `Tuki ylikuormittuu · kantoraja ${Math.max(0, limit - ground).toFixed(1)} m` };
-    return { ok: true, reason: `Kantavuus ${Math.max(0, limit - top).toFixed(1)} m jäljellä`, limit };
-  }
-  collapseUnstable() {
-    const collapsed = [];
-    let changed = true;
-    while (changed) {
-      changed = false;
-      const unstable = this.list.filter((b) => STRUCTURAL.has(b.id) && this.supportLimit(b) < this.extent(b.id, b.x, b.y, b.z, b.rot).top - 0.05);
-      if (unstable.length) {
-        changed = true;
-        for (const b of unstable) { this.scene.remove(b.obj); this.list = this.list.filter((q) => q !== b); collapsed.push(b); }
-        this.supportCache.clear();
+  ext(b) { const E = this.extent(b.id, b.x, b.y, b.z, b.rot); E.y = b.y; return E; }
+  // kaikkien palojen kantavuus: maasta alkava "paras polku" (Dijkstra, suurin arvo)
+  computeStab() {
+    this.dirty = false; this.stab.clear();
+    const nodes = this.list.filter((b) => STRUCTURAL.has(b.id)), E = new Map(nodes.map((b) => [b, this.ext(b)]));
+    const open = [];
+    for (const b of nodes) if (this.grounded(b.id, b.x, b.y, b.z, b.rot)) { this.stab.set(b, 1); open.push(b); }
+    while (open.length) {
+      let bi = 0; for (let i = 1; i < open.length; i++) if (this.stab.get(open[i]) > this.stab.get(open[bi])) bi = i;
+      const p = open.splice(bi, 1)[0], sp = this.stab.get(p), Ep = E.get(p);
+      for (const c of nodes) {
+        if (c === p || Math.abs(c.x - p.x) > 4.5 || Math.abs(c.z - p.z) > 4.5) continue;
+        const l = this.link(E.get(c), Ep); if (!l) continue;
+        const s = sp - this.mat(c.id)[l];
+        if (s > (this.stab.get(c) ?? 0) + 1e-6) { this.stab.set(c, s); open.push(c); }
       }
     }
-    return collapsed;
+  }
+  stabOf(b) { if (this.dirty) this.computeStab(); return STRUCTURAL.has(b.id) ? (this.stab.get(b) ?? 0) : 1; }
+  // haamun kantavuus nykyisessä rakennelmassa
+  stabAt(id, S) {
+    if (!STRUCTURAL.has(id)) return 1;
+    if (this.grounded(id, S.x, S.y, S.z, S.rot)) return 1;
+    if (this.dirty) this.computeStab();
+    const C = this.extent(id, S.x, S.y, S.z, S.rot); C.y = S.y;
+    let best = 0;
+    for (const b of this.near(S.x, S.z, 3)) {
+      if (!STRUCTURAL.has(b.id)) continue;
+      const l = this.link(C, this.ext(b)); if (!l) continue;
+      best = Math.max(best, (this.stab.get(b) ?? 0) - this.mat(id)[l]);
+    }
+    return best;
+  }
+  collapseUnstable() {
+    this.computeStab();
+    const fallen = this.list.filter((b) => STRUCTURAL.has(b.id) && (this.stab.get(b) ?? 0) <= 0.001);
+    for (const b of fallen) {
+      this.list = this.list.filter((q) => q !== b);
+      this.falling.push({ b, t: 0, vy: 0, spin: (Math.random() - 0.5) * 3, tilt: (Math.random() - 0.5) * 2 });
+    }
+    if (fallen.length) this.dirty = true;
+    return fallen;
   }
 
-  // ---------- joka ruutu: haamu ja toiminnot (vasara valittuna ja pala valittuna) ----------
+  // kantavuusvärit palojen materiaaleihin (vasara kädessä ja asetus päällä)
+  tintMat(base, col) {
+    const k = base.uuid + col;
+    if (!this.tints.has(k)) { const m = base.clone(); m.emissive = new THREE.Color(col); m.emissiveIntensity = 0.2; m.color = base.color.clone().lerp(new THREE.Color(col), 0.12); this.tints.set(k, m); }
+    return this.tints.get(k);
+  }
+  applyTint(on) {
+    on = on && this.showStab;
+    this.tinted = on;
+    for (const b of this.list) {
+      const col = on && STRUCTURAL.has(b.id) ? stabColor(this.stabOf(b)) : null;
+      if (b.tint === col) continue;
+      b.tint = col;
+      b.obj.traverse((m) => { if (m.isMesh && m.userData.base) m.material = col == null ? m.userData.base : this.tintMat(m.userData.base, col); });
+    }
+  }
+
+  // ---------- animaatiot: asetus (pieni ponnahdus) ja romahdus (putoaa, kiertyy ja katoaa pölypilveen) ----------
+  tick(dt) {
+    this.t += dt;
+    for (const a of this.anims) { a.t += dt; const u = Math.min(1, a.t / 0.2), k = 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2); a.b.obj.scale.setScalar(0.86 + 0.14 * k); }
+    this.anims = this.anims.filter((a) => a.t < 0.2 || (a.b.obj.scale.setScalar(1), false));
+    for (const f of this.falling) {
+      f.t += dt; f.vy -= 14 * dt;
+      const o = f.b.obj; o.position.y += f.vy * dt; o.rotation.y += f.spin * dt; o.rotation.z += f.tilt * dt;
+      if (f.t > 0.9) { this.scene.remove(o); this.g.particles.emit(o.position.x, o.position.y + 0.6, o.position.z, 16, 0x9c8a6c, { speed: 3, up: 1.5, life: 1.2 }); }
+    }
+    if (this.falling.some((f) => f.t > 0.9)) this.g.sfx.chop();
+    this.falling = this.falling.filter((f) => f.t <= 0.9);
+  }
+
+  // ---------- joka ruutu: haamu, HUD ja toiminnot (vasara valittuna ja pala valittuna) ----------
   update(dt, inp, active) {
+    this.tick(dt);
+    const hammer = active || this.g.ui.selectedItem?.() === 'vasara';
+    this.applyTint(hammer && !this.g.invOpen);
     const id = this.g.buildSel;
-    if (!active || !id) { this.hideGhost(); return false; }
+    if (!active || !id) { this.hideGhost(); this.showHud(null); return false; }
+    this.g.ui.prompt('');
     const A = this.aim();
-    if (!A) { this.hideGhost(); this.g.ui.prompt(`${this.name(id)} · suunta ${this.rot * 90}° · rulla/R kiertää · X purkaa · oikea avaa valikon`); if (inp.consume('KeyX')) this.removeAimed(); return true; }
+    if (!A) { this.hideGhost(); this.showHud({ id, msg: 'Liian kaukana: tähtää lähemmäs', bad: true }); if (inp.consume('KeyX')) this.removeAimed(); return true; }
     const S = this.snap(id, A);
-    if (this.ghostId !== id) { this.hideGhost(); this.ghost = this.build(id); this.ghost.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; } }); this.ghostId = id; this.scene.add(this.ghost); }
-    const affordable = this.canAfford(id), alreadyPlaced = this.occupied(id, S), support = this.supportAt(id, S), ok = affordable && !alreadyPlaced && support.ok;
+    if (this.ghostId !== id) {
+      this.hideGhost(); this.ghost = this.build(id); this.ghostId = id; this.scene.add(this.ghost);
+      this.ghost.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; m.renderOrder = 5; } });
+      this.ghost.position.set(S.x, S.y, S.z);
+    }
+    const affordable = this.canAfford(id), occ = this.occupied(id, S), st = this.stabAt(id, S);
+    const water = id !== 'nuotio' ? false : this.T.height(S.x, S.z) < 0.3;
+    const ok = affordable && !occ && st > 0.001 && !water;
+    // haamu: kantavuuden väri, hento syke; liukuu napsautuskohtaan
+    this.ghostMat.color.setHex(stabColor(st)); this.ghostMat.opacity = 0.42 + 0.1 * Math.sin(this.t * 5);
     this.ghost.traverse((m) => { if (m.isMesh) m.material = ok ? this.ghostMat : this.badMat; });
-    this.ghost.position.set(S.x, S.y, S.z); this.ghost.rotation.y = S.rot * Math.PI / 2; this.ghost.visible = true;
+    const gp = this.ghost.position, far = Math.hypot(gp.x - S.x, gp.y - S.y, gp.z - S.z) > 3, k = far ? 1 : Math.min(1, dt * 28);
+    gp.x += (S.x - gp.x) * k; gp.y += (S.y - gp.y) * k; gp.z += (S.z - gp.z) * k;
+    const ry = S.rot * Math.PI / 180; let dr = ry - this.ghost.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+    this.ghost.rotation.y += dr * Math.min(1, dt * 22); this.ghost.visible = true;
     const pc = PIECES.find((p) => p.id === id);
-    const cost = Object.entries(pc.cost).map(([k, n]) => `${n} ${k}`).join(', ');
-    const status = !affordable ? ' · <b>EI RIITTÄVÄSTI AINEITA</b>' : alreadyPlaced ? ' · <b>RUUTU ON JO KÄYTÖSSÄ</b>' : !support.ok ? ` · <b>${support.reason.toUpperCase()}</b>` : ` · <b>${support.reason.toUpperCase()}</b>`;
-    this.g.ui.prompt(`<b>[Vasen]</b> aseta ${pc.name}${status} · suunta ${S.rot * 90}° · <b>[Rulla]</b> / <b>[R]</b> kierrä · <b>[X]</b> pura · <b>[Oikea]</b> valikko`);
+    const reason = !affordable ? 'Aineet eivät riitä' : occ ? `Paikalla on jo ${this.name(occ.id).toLowerCase()}` : water ? 'Ei veteen' : st <= 0.001 ? 'Ei tukea: rakenna maasta tai kantavan palan viereen' : null;
+    this.showHud({ id, S, st, reason, aimed: A.b && !A.b.fire ? A.b : null });
     if (inp.consume('Attack')) {
-      if (!ok) this.g.ui.toast(!affordable ? `Aineet eivät riitä: ${cost}.` : alreadyPlaced ? 'Tämä rakennusruutu on jo käytössä.' : support.reason, 'bad');
+      if (!ok) { this.g.ui.toast(reason, 'bad'); this.g.sfx.uiSound?.('naps', 0.4); }
       else {
-        for (const [k, n] of Object.entries(pc.cost)) this.g.inv.remove(k, n);
+        for (const [k2, n2] of Object.entries(pc.cost)) this.g.inv.remove(k2, n2);
         if (id === 'nuotio') { this.g.campfires.add(S.x, S.z); this.g.respawn = { x: S.x, z: S.z }; this.g.sfx.fire(); }
         else { this.add(id, S.x, S.y, S.z, S.rot); this.g.sfx.chop(); }
-        this.g.particles.emit(S.x, S.y + 0.5, S.z, 10, 0xc9a26b, { speed: 2, up: 2 });
+        this.g.particles.emit(S.x, S.y + 0.3, S.z, 14, 0xc9a26b, { speed: 2.2, up: 1.6 });
         this.g.ui.inv(this.g.inv); this.g.save();
       }
     }
     if (inp.consume('KeyX')) this.removeAimed();
     return true;
   }
+
+  // rakennus-HUD: valittu pala, kierto, napsautus, kantavuus, hinta ja ohjeet
+  showHud(o) {
+    const el = this.hud; if (!el) return;
+    if (!o) { if (!el.classList.contains('hidden')) el.classList.add('hidden'); this.hudKey = ''; return; }
+    const pc = PIECES.find((p) => p.id === o.id), inv = this.g.inv;
+    const free = !this.snapEnabled || this.g.input?.down('ControlLeft');
+    const pct = o.st != null ? Math.round(o.st * 100) : null;
+    const cost = Object.entries(pc.cost).map(([k, n]) => { const h = inv.count(k); return `<span class="${h >= n ? 'ok' : 'no'}">${n} ${ITEMS[k]?.name || k} <i>(${h})</i></span>`; }).join(' ');
+    const status = o.reason || o.msg;
+    const key = [o.id, o.S?.rot ?? this.rot, free, pct, status, cost, o.aimed?.id].join('|');
+    if (key === this.hudKey) return;
+    this.hudKey = key; el.classList.remove('hidden');
+    const col = pct == null ? '#aaa' : '#' + stabColor(o.st).toString(16).padStart(6, '0');
+    el.innerHTML = `<div class="bh-top"><b>${pc.name}</b><span>${Math.round(o.S?.rot ?? this.rot)}°</span><span>${free ? 'Vapaa' : 'Ruudukko'}</span></div>
+      ${pct != null && STRUCTURAL.has(o.id) ? `<div class="bh-stab"><span>Kantavuus</span><div class="bar"><i style="width:${Math.max(0, pct)}%;background:${col}"></i></div><b style="color:${col}">${Math.max(0, pct)} %</b></div>` : ''}
+      <div class="bh-cost">${cost}</div>
+      ${status ? `<div class="bh-bad">${status}</div>` : ''}
+      <div class="bh-keys"><span><b>Vasen</b> aseta</span><span><b>Rulla</b> kierrä</span><span><b>Shift+rulla</b> vaihda</span><span><b>Ctrl</b> vapaa</span><span><b>X</b> pura${o.aimed ? ' ' + this.name(o.aimed.id).toLowerCase() : ''}</span><span><b>Oikea</b> valikko</span></div>`;
+  }
+
   removeAimed() {
     const A = this.aim();
     if (!A || !A.b) { this.g.ui.toast('Tähtää purettavaan palaan.', 'bad'); return; }
@@ -359,17 +484,14 @@ export class BuildSystem {
       this.g.ui.inv(this.g.inv); this.g.ui.toast('Nuotio purettu. Aineet palautettiin.', 'good'); this.g.sfx.chop(); this.g.save();
       return;
     }
-    this.scene.remove(b.obj); this.list = this.list.filter((q) => q !== b); this.supportCache.clear();
+    this.list = this.list.filter((q) => q !== b); this.dirty = true;
+    this.falling.push({ b, t: 0.5, vy: -1, spin: 0, tilt: 0.6 });   // purettu pala kaatuu lyhyesti ja hajoaa
     const pc = PIECES.find((p) => p.id === b.id);
     for (const [k, n] of Object.entries(pc?.cost || {})) this.g.gain(k, n);
     const collapsed = this.collapseUnstable();
-    for (const fallen of collapsed) {
-      const piece = PIECES.find((p) => p.id === fallen.id);
-      for (const [k, n] of Object.entries(piece?.cost || {})) this.g.gain(k, n);
-    }
+    for (const fallen of collapsed) for (const [k, n] of Object.entries(PIECES.find((p) => p.id === fallen.id)?.cost || {})) this.g.gain(k, n);
     this.g.ui.inv(this.g.inv);
-    const fallMsg = collapsed.length ? ` ${collapsed.length} tuentansa menettänyttä osaa romahti.` : '';
-    this.g.ui.toast(`${pc?.name || 'Rakennuspala'} purettu. Aineet palautettiin.${fallMsg}`, collapsed.length ? 'bad' : 'good');
+    this.g.ui.toast(`${pc?.name || 'Rakennuspala'} purettu.${collapsed.length ? ` ${collapsed.length} tuen menettänyttä palaa romahti.` : ''} Aineet palautettiin.`, collapsed.length ? 'bad' : 'good');
     this.g.sfx.chop(); this.g.save();
   }
   hideGhost() { if (this.ghost) this.ghost.visible = false; }
@@ -396,6 +518,7 @@ export class BuildSystem {
 }
 
 // säde vs. akselinsuuntainen laatikko: { t, n } tai null
+const vol = (L) => L.reduce((v, q) => v + (q.x1 - q.x0) * (q.y1 - q.y0) * (q.z1 - q.z0), 0);
 function rayBox(o, d, B) {
   let t0 = 0, t1 = Infinity, n = null;
   for (const [a, lo, hi, nn] of [['x', B.x0, B.x1, [1, 0, 0]], ['y', B.y0, B.y1, [0, 1, 0]], ['z', B.z0, B.z1, [0, 0, 1]]]) {
