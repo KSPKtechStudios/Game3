@@ -37,7 +37,7 @@ export const PIECES = [
   { id: 'kiviseina', cat: 1, name: 'Kivimuuri', cost: { kivi: 4 }, desc: 'Raskas latoa, mutta seisoo vielä lastenlastenkin aikaan.', spec: { kanto: 2000, saa: 5, luja: 5, ika: 'Vuosisatoja' } },
   { id: 'katto', cat: 2, name: 'Turvekatto', cost: { puu: 2 }, desc: 'Tuohi ja turve pitävät sateen ulkona ja lämmön sisällä.', spec: { kanto: 120, saa: 4, luja: 1, ika: 'Kohtalainen' } },
   { id: 'harja', cat: 2, name: 'Harjahirsi', cost: { puu: 2 }, desc: 'Kun harjahirsi nousee, on aika juoda harjakaiset.', spec: { kanto: 150, saa: 4, luja: 1, ika: 'Kohtalainen' } },
-  { id: 'tyopenkki', cat: 3, name: 'Höyläpenkki', cost: { jalopuu: 4, puu: 6 }, desc: 'Puusepän penkki koivun lujasta jalopuusta: avaa uudet työkalut ja rakennuspalat.', spec: { saa: 1, luja: 3, ika: 'Pitkä' } },
+  { id: 'tyopenkki', cat: 3, name: 'Höyläpenkki', cost: { puu: 10 }, desc: 'Puusepän penkki. Täällä koivusta veistetään jalopuuta (E), ja myöhemmin se avaa uudet työkalut.', spec: { saa: 1, luja: 3, ika: 'Pitkä' } },
   { id: 'arkku', cat: 3, name: 'Kirstu', cost: { jalopuu: 3, puu: 5 }, desc: 'Raudoitettu jalopuukirstu tavaroiden säilytykseen. Visainen kansi on isännän ylpeys.', spec: { saa: 2, luja: 3, ika: 'Pitkä' } },
   { id: 'vuode', cat: 3, name: 'Laveri', cost: { puu: 8 }, desc: 'Olkipatja puulavalla. Täältä herätään, kun Tuoni päästää takaisin.', spec: { saa: 1, luja: 2, ika: 'Kohtalainen' } },
   { id: 'nuotio', cat: 4, name: 'Nuotio', cost: { puu: 5, kivi: 3 }, desc: 'Kivikehä ja tuli: lämpöä, valoa ja suoja hiisiltä.', spec: { saa: 3, luja: 4, ika: 'Pitkä' } },

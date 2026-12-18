@@ -16,23 +16,24 @@ const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const STUMP = { R: 0.33, top: 0.6, step: 0.2 };                       // katkaisupinnan säde ja korkeus mallin tyvestä; askel kannolle
 const LOG = { half: 3.5, axisY: 0.3, rad: 0.36, taper: 0.25 };      // puolipituus, keskilinjan korkeus, tyven säde, kapeneminen latvaan
 
-// drop = [esine, määrä] (+0–1 satunnaisesti), extra = [[esine, määrä, todennäköisyys], ...]. Puulaadut (v0.73):
-// männyn sydänpuu (honka, kelo, osin mänty) -> ydinpuu; täysikasvuinen koivu -> jalopuu; muu (kuusi, leppä,
-// taimet, risut, lahopuu, nuoret puut) -> tavallinen puu.
+// drop = [esine, määrä] (+0–1 satunnaisesti), extra = [[esine, määrä, todennäköisyys, kirveen vähimmäistaso,
+// enimmäistaso], ...], tier = kaatoon vaadittu kirveen taso (kovat puut: 2 = rautakausi).
+// Puulaadut: männyn sydänpuu (honka, kelo, mänty paremmalla kirveellä) -> ydinpuu; muu -> tavallinen puu.
+// Jalopuu veistetään Höyläpenkillä (koivun puu ja tuohi).
 export const TYPES = {
   kuusi: { geo: 'spruce', lod: 'spruceLod', mats: ['bark', 'spruceCards'], r: 0.42, hp: 4, drop: ['puu', 3], tree: true, top: 12 },
-  koivu: { geo: 'birch', lod: 'birchLod', mats: ['birchBark', 'birchLeaves'], r: 0.28, hp: 3, drop: ['puu', 2], extra: [['jalopuu', 1, 0.5]], tree: true, top: 9, birch: true },
+  koivu: { geo: 'birch', lod: 'birchLod', mats: ['birchBark', 'birchLeaves'], r: 0.28, hp: 3, drop: ['puu', 2], tree: true, top: 9, birch: true },
   // koivun muunnelmat: hieskoivu (oksat ylöspäin, tiheä latvus) ja kaksirunkoinen koivu
-  hieskoivu: { geo: 'birchH', lod: 'birchHLod', mats: ['birchBark', 'birchLeaves'], r: 0.26, hp: 3, drop: ['puu', 2], extra: [['jalopuu', 1, 0.35]], tree: true, top: 8, birch: true },
-  haarakoivu: { geo: 'birchK', lod: 'birchKLod', mats: ['birchBark', 'birchLeaves'], r: 0.36, hp: 4, drop: ['puu', 2], extra: [['jalopuu', 1, 1], ['jalopuu', 1, 0.5]], tree: true, top: 9, birch: true },
+  hieskoivu: { geo: 'birchH', lod: 'birchHLod', mats: ['birchBark', 'birchLeaves'], r: 0.26, hp: 3, drop: ['puu', 2], tree: true, top: 8, birch: true },
+  haarakoivu: { geo: 'birchK', lod: 'birchKLod', mats: ['birchBark', 'birchLeaves'], r: 0.36, hp: 4, drop: ['puu', 3], tree: true, top: 9, birch: true },
   // Koivulehto: ohut nuori koivu, tervaleppä ja pajupuska rannoilla, villivadelma aluskasvina
   ohutkoivu: { geo: 'ohutkoivu', lod: 'ohutkoivuLod', mats: ['birchBark', 'birchLeaves'], r: 0.14, hp: 2, drop: ['puu', 1], tree: true, top: 8, birch: true },
   tervaleppa: { geo: 'tervaleppa', lod: 'tervaleppaLod', mats: ['alderBark', 'alderLeaves'], r: 0.3, hp: 3, drop: ['puu', 2], tree: true, top: 8, dark: true },
   horsma: { geo: 'horsma', mats: ['horsmaStem', 'horsmaLeaf', 'horsmaFlower'], r: 0, sink: 0, near: 2 },   // maitohorsma: heilahtaa läpi kuljettaessa
   pajupuska: { geo: 'pajupuska', mats: ['bigShrubBirchBark', 'bigBushLeaves'], r: 0, near: 2 },
   vadelma: { geo: 'vadelma', mats: ['bigShrubBark', 'bigBushLeaves', 'berryRed'], r: 0, pick: ['vadelma', 3], near: 2 },
-  manty: { geo: 'pine', lod: 'pineLod', mats: ['pineBark', 'pineTufts'], r: 0.36, hp: 4, drop: ['puu', 2], extra: [['ydinpuu', 1, 0.5]], tree: true, top: 11 },
-  honka: { geo: 'honka', lod: 'honkaLod', mats: ['pineBark', 'pineTufts'], r: 0.55, hp: 6, drop: ['ydinpuu', 3], extra: [['puu', 2, 1]], tree: true, top: 28 },
+  manty: { geo: 'pine', lod: 'pineLod', mats: ['pineBark', 'pineTufts'], r: 0.36, hp: 4, drop: ['puu', 2], extra: [['puu', 1, 0.5, 1, 1], ['ydinpuu', 1, 0.5, 2]], tree: true, top: 11 },
+  honka: { geo: 'honka', lod: 'honkaLod', mats: ['pineBark', 'pineTufts'], r: 0.55, hp: 6, drop: ['ydinpuu', 3], extra: [['puu', 2, 1]], tier: 2, tree: true, top: 28 },
   aarnikuusi: { geo: 'bigSpruce', lod: 'bigSpruceLod', mats: ['bark', 'spruceCards', 'naava'], r: 0.6, hp: 6, drop: ['puu', 5], tree: true, top: 26 },
   lahopuu: { geo: 'log', mats: ['mossBark', 'stumpTop', 'moss'], r: 0, hp: 3, drop: ['puu', 2], log: true },
   kivi: { geo: 'rock', mats: ['rock'], r: 0.85, hp: 4, drop: ['kivi', 2], rock: true },
@@ -44,8 +45,8 @@ export const TYPES = {
   lakka: { geo: 'lakka', mats: ['cloudberryStem', 'cloudberryLeaves', 'berryOrange'], r: 0, pick: ['lakka', 2], near: 2 },
   // Aarnimetsän elämää (Blender-mallit)
   taimi: { geo: 'taimi', lod: 'taimiLod', mats: ['bark', 'spruceCards'], r: 0.12, hp: 1, drop: ['puu', 1] },
-  kelo: { geo: 'kelo', mats: ['keloBark'], r: 0.3, hp: 4, drop: ['ydinpuu', 3], extra: [['puu', 1, 1]], tree: true, top: 13 },
-  konkelo: { geo: 'kelo', mats: ['keloBark'], r: 0.3, hp: 3, drop: ['ydinpuu', 2], lean: true },
+  kelo: { geo: 'kelo', mats: ['keloBark'], r: 0.3, hp: 4, drop: ['ydinpuu', 3], extra: [['puu', 1, 1]], tier: 2, tree: true, top: 13 },
+  konkelo: { geo: 'kelo', mats: ['keloBark'], r: 0.3, hp: 3, drop: ['ydinpuu', 2], tier: 2, lean: true },
   kanto: { geo: 'stump', mats: ['mossBark', 'stumpTop', 'moss'], r: 0.4, hp: 2, drop: ['puu', 1] },
   juurakko: { geo: 'rootplate', mats: ['mossBark', 'soil'], r: 1.1 },
   keko: { geo: 'anthill', mats: ['anthill', 'anthillTwig'], r: 0.6, sink: 0.04 },   // helma liukuu maahan
@@ -55,7 +56,7 @@ export const TYPES = {
   kataja: { geo: 'kataja', mats: ['shrubBark', 'needles'], r: 0, hp: 2, drop: ['puu', 1], near: 2 },
   pensas: { geo: 'pensas', mats: ['shrubBirchBark', 'bushLeaves'], r: 0, near: 2 },
   // Suo
-  suomanty: { geo: 'suomanty', lod: 'suomantyLod', mats: ['bogPineBark', 'bogPineTufts'], r: 0.2, hp: 3, drop: ['puu', 2], extra: [['ydinpuu', 1, 0.3]], tree: true, top: 6 },
+  suomanty: { geo: 'suomanty', lod: 'suomantyLod', mats: ['bogPineBark', 'bogPineTufts'], r: 0.2, hp: 3, drop: ['puu', 2], extra: [['ydinpuu', 1, 0.3, 2]], tree: true, top: 6 },
   tupas: { geo: 'tupas', mats: ['moss', 'sedge'], r: 0, wet: true, sink: 0.05, near: 1 },   // saratuppaat myös matalassa vedessä
   varpu: { geo: 'varpu', mats: ['bogShrub'], r: 0, sink: 0.04, near: 1 },
   lumme: { geo: 'lilypads', mats: ['lily'], r: 0, float: true },

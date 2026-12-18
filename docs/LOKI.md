@@ -2575,3 +2575,16 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 - Testi `wood.cjs`:
   - Kirves syntyi jalopuusta ja ydinpuusta ilman tavallista puuta.
   - Kantavuus 9 pylvään pinossa: tavallinen 1,00 → 0,02 → 0 (9. pylväs ei pysy), honka 1,00 → 0,36.
+
+### v0.74.0 — Työkalutasot ja puiden lukitus
+- `inventory.js`: `WEAPONS[x].tier`; kivikauden välineet ovat tasoa 1.
+- `world.js`:
+  - `TYPES[x].tier`: honka, kelo ja konkelo ovat tasoa 2.
+  - `extra`-alkiossa on valinnainen vähimmäis- ja enimmäistaso: mänty antaa tasolla 1 lisäpuuta (50 %) ja tasolla 2+ ydinpuuta (50 %).
+  - Koivujen jalopuusaalis poistettiin.
+- `main.js resolveSwing`: liian kova puu kimmottaa iskun (kivi-ääni, kipinät, ilmoitus enintään 4 s välein) eikä vähennä kestoa.
+- `builds.js`: Höyläpenkin `use` → `carve()`: 3 puuta ja 1 tuohi antavat 1 jalopuun. Toimintokehote: "Veistä jalopuuta (3 puuta + tuohi)".
+- Testi `tier.cjs`:
+  - honka ja kelo eivät kaadu kivikirveellä (kesto säilyy, ilmoitus näkyy);
+  - mänty antaa 3–4 puuta ilman ydinpuuta;
+  - Höyläpenkki veisti 7 puusta ja 2 tuohesta 2 jalopuuta ja antoi sitten puutosilmoituksen.

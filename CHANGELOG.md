@@ -2,6 +2,15 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.74.0] — 2026-12-18
+### Muutettu
+- **Kirveillä on taso.** Kivikirves ja nyrkki ovat tasoa 1.
+  - Kova honka, kelo ja konkelo vaativat tason 2 kirveen, joka tulee rautakaudella. Kivikirveen terä kimpoaa ("Terä kimpoaa kovasta hongasta. Tarvitset paremman kirveen."), joten ydinpuuta ei saa enää alkupelissä.
+  - Mänty antaa kivikirveellä vain tavallista puuta (2–4). Paremmalla kirveellä siitä saa joskus ydinpuuta. Suomännyn ydinpuu vaatii samoin paremman kirveen.
+- **Jalopuuta ei enää saa kaatamalla.** Se veistetään **Höyläpenkillä**: E penkin vieressä, 3 puuta ja 1 tuohi antavat 1 jalopuun. Tuohi kertoo, että puu on koivua.
+- **Höyläpenkki** tehdään taas pelkästä puusta (10), joten se on alkupelin ensimmäinen etappi. Kirstu vaatii yhä jalopuuta.
+- Haarakoivusta saa nyt 3–4 puuta.
+
 ## [0.73.0] — 2026-12-18
 ### Lisätty
 - **Puulaadut.** Kaikki puu ei ole enää samaa. Laadut perustuvat todellisten puulajien lahonkestävyyteen (EN 350):

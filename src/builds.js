@@ -526,9 +526,19 @@ export class BuildSystem {
       b.open = !b.open; b.obj.userData.hinge.rotation.y = b.open ? -1.5 : 0; b.boxes = this.boxesOf(b);
       this.g.sfx.chop(); this.g.save();
     } else if (b.id === 'vuode') { this.g.respawn = { x: b.x, z: b.z }; this.g.ui.toast('Makuulava on nyt herätyspaikkasi.', 'good'); this.g.save(); }
-    else this.g.ui.toast(b.id === 'arkku' ? 'Arkun säilytys tulee pian.' : 'Työpenkin valmistus tulee pian.');
+    else if (b.id === 'tyopenkki') this.carve();
+    else this.g.ui.toast('Arkun säilytys tulee pian.');
   }
-  label(b) { return b.id === 'ovi' ? (b.open ? 'Sulje ovi' : 'Avaa ovi') : b.id === 'vuode' ? 'Aseta herätyspaikka' : b.id === 'arkku' ? 'Arkku' : 'Työpenkki'; }
+  // Höyläpenkki: koivun puusta (3 puuta, tuohi kertoo puun koivuksi) veistetään 1 jalopuu
+  carve() {
+    const inv = this.g.inv, P = 3;
+    if (inv.count('puu') < P || inv.count('tuohi') < 1) {
+      this.g.ui.toast(`Jalopuun veistoon tarvitaan ${P} puuta ja 1 tuohi koivusta (sinulla ${inv.count('puu')} ja ${inv.count('tuohi')}).`, 'bad'); return;
+    }
+    inv.remove('puu', P); inv.remove('tuohi', 1); this.g.gain('jalopuu', 1); this.g.ui.inv(inv);
+    this.g.sfx.chop(); this.g.save();
+  }
+  label(b) { return b.id === 'ovi' ? (b.open ? 'Sulje ovi' : 'Avaa ovi') : b.id === 'vuode' ? 'Aseta herätyspaikka' : b.id === 'arkku' ? 'Arkku' : 'Veistä jalopuuta (3 puuta + tuohi)'; }
 }
 
 // säde vs. akselinsuuntainen laatikko: { t, n } tai null

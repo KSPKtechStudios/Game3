@@ -6,8 +6,8 @@ export const INV_N = 32;
 
 export const ITEMS = {
   puu: { tag: 'Kaiken rakentamisen alku.', kind: 'Materiaali', name: 'Puu', stack: 50, desc: 'Kuusta, leppää, risuja ja nuorta puuta. Pehmeää ja lahoaa ulkona pian: kelpaa alkuun, polttopuuksi ja työkalujen varsiin.' },
-  ydinpuu: { tag: 'Petäjän punainen sydän.', kind: 'Materiaali', name: 'Ydinpuu', stack: 30, desc: 'Vanhan hongan ja kelon pihkainen sydänpuu. Lujaa ja lahoa kestävää: kunnon hirsirakenteisiin.' },
-  jalopuu: { tag: 'Tiivistä, sitkeää ja kaunista.', kind: 'Materiaali', name: 'Jalopuu', stack: 30, desc: 'Täysikasvuisen koivun tiivis ja luja puu. Hienoihin työkaluihin, huonekaluihin ja koristeisiin; ulkona se lahoaa.' },
+  ydinpuu: { tag: 'Petäjän punainen sydän.', kind: 'Materiaali', name: 'Ydinpuu', stack: 30, desc: 'Vanhan hongan ja kelon pihkainen sydänpuu. Lujaa ja lahoa kestävää: kunnon hirsirakenteisiin. Kova puu vaatii paremman kirveen kuin kivikirveen.' },
+  jalopuu: { tag: 'Tiivistä, sitkeää ja kaunista.', kind: 'Materiaali', name: 'Jalopuu', stack: 30, desc: 'Koivusta Höyläpenkillä veistetty tiivis ja luja puu (3 puuta ja 1 tuohi). Hienoihin työkaluihin, huonekaluihin ja koristeisiin; ulkona se lahoaa.' },
   kivi: { tag: 'Kova, raskas ja joka paikassa.', kind: 'Materiaali', name: 'Kivi', stack: 50, desc: 'Louhittua kiveä työkalujen teriin ja nuotiokehään.' },
   mustikka: { tag: 'Siniset sormet ja kevyt askel.', kind: 'Ruoka', name: 'Mustikka', stack: 30, desc: 'Kevyt välipala. Pidentää kestävyyspalkkia +15 neljäksi minuutiksi.' },
   vadelma: { tag: 'Makea palkinto piikkien keskeltä.', kind: 'Ruoka', name: 'Vadelma', stack: 30, desc: 'Villivadelmat koivulehdosta. Pidentää kestävyyspalkkia +15 neljäksi minuutiksi.' },
@@ -30,10 +30,11 @@ export const ITEMS = {
 
 // Aseiden ja työkalujen arvot (main.js käyttää näitä osumissa; tietoruutu näyttää ne).
 // dmg = vahinko eläimiin, foe = vahinko hiisiin, reach = ulottuvuus (m), chop/mine = puunkaadon / louhinnan teho
-// (iskun vähentämät kestopisteet), t = iskun kesto (s).
+// (iskun vähentämät kestopisteet), t = iskun kesto (s), tier = työkalutaso: kovat puut (honka, kelo) vaativat
+// tason 2 kirveen (rautakausi, tulossa). Kivikauden välineet ovat tasoa 1.
 export const WEAPONS = {
-  _nyrkki: { dmg: 6, foe: 9, reach: 2.4, chop: 1, mine: 1, t: 0.55 },
-  kivikirves: { dmg: 14, foe: 25, reach: 2.4, chop: 2, mine: 1, t: 1.25 },
+  _nyrkki: { dmg: 6, foe: 9, reach: 2.4, chop: 1, mine: 1, t: 0.55, tier: 1 },
+  kivikirves: { dmg: 14, foe: 25, reach: 2.4, chop: 2, mine: 1, t: 1.25, tier: 1 },
   nuija: { dmg: 18, foe: 25, reach: 2.4, chop: 1, mine: 1, t: 1.25 },
   keihas: { dmg: 26, foe: 25, reach: 3.3, chop: 1, mine: 1, t: 1.25 },
   soihtu: { dmg: 6, foe: 25, reach: 2.4, chop: 1, mine: 1, t: 1.25 },

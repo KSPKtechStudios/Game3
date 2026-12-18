@@ -492,3 +492,10 @@ mitä on pyydetty. Uusimmat merkinnät ovat alimpana.
     - Myöhemmin (ei vielä): puuosat voi tervata, mikä pidentää niiden elinkaarta.
 220. Pohja eri puutyypeille (tekstuurit ja mallit saavat vielä olla yksinkertaisia). Perus- ja eu-kestävät puut ovat "paskapuuta", joka ei kestä kauaa; tervalla kyllästämällä lahoamista voi ehkä vähän estää. Oikein vanhoista petäjistä saa kunnon tukevaa puuta, josta tulevaisuudessa tehdään kunnon hirsiseiniä ja muita rakenteita. Tervaleppä, risut sekä kuusen, koivun ja männyn taimet antavat alkupelin pehmeää ja märkänevää puuta. Selvitä netistä puulajien todellinen kestävyys; entä koivu, eikö sen puu ole aika hyvää?
     - Valinnat: kolme laatua: Puu (perus, lyhyt elinkaari, ei kanna suuria rakennelmia eikä näytä erikoiselta), Ydinpuu (kestävä, kunnon hirsirakenteet) ja Jalopuu (hienoihin työkaluihin, huonekaluihin, koristeellisiin puuosiin ja seiniin). Palat vaativat tietyn puun. Askartelussa mikä puu vain käy. Lahoaminen tehdään myöhemmin tervauksen kanssa.
+221. Missä järjestyksessä hommat tehdään? Parempia puutyyppejä ei varmaan saisi olla heti alkupelissä, mutta parempia työkaluja ei vielä ole. Ehdotettu järjestys:
+    1. työkalutasot ja puiden lukitus;
+    2. rautakausi: suomalmi, hiilimiilu, ahjo, rautakirves ja puukko;
+    3. hirsirakentaminen ydinpuusta;
+    4. lahoaminen ja tervanpoltto;
+    5. tekstuurit ja mallit.
+    - "Tee 1 heti."

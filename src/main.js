@@ -587,6 +587,11 @@ class Game {
     }
     if (!best) return;
     const def = TYPES[best.type];
+    if ((def.tier || 1) > (W.tier || 1)) {   // kova puu: kivikauden terä kimpoaa
+      this.sfx.stone(); this.particles.emit(best.x, Math.max(best.y, p.pos.y) + 1, best.z, 5, 0xd8d0b8, { speed: 2, up: 2 });
+      if (!(this.hardT > performance.now())) { this.hardT = performance.now() + 4000; this.ui.toast(`Terä kimpoaa kovasta ${best.type === 'honka' ? 'hongasta' : 'kelosta'}. Tarvitset paremman kirveen.`, 'bad'); }
+      return;
+    }
     best.hp -= def.rock ? W.mine : W.chop;   // kirves kaataa puuta, vasara louhii kiveä tehokkaammin
     const hy = Math.max(best.y, p.pos.y) + 1;
     if (!def.rock) { this.sfx.chop(); this.particles.emit(best.x, hy, best.z, 8, 0xc9a26b, { speed: 3, up: 3 }); }
@@ -596,7 +601,7 @@ class Game {
       const [k, n] = def.drop;
       const amount = n + (Math.random() < 0.5 ? 1 : 0);
       this.gain(k, amount);
-      for (const [xk, xn, ch] of def.extra || []) if (Math.random() < ch) this.gain(xk, xn);
+      for (const [xk, xn, ch, t0 = 0, t1 = 9] of def.extra || []) if ((W.tier || 1) >= t0 && (W.tier || 1) <= t1 && Math.random() < ch) this.gain(xk, xn);
       // koivusta tuohta, havupuusta joskus pihkaa
       if (def.birch) this.gain('tuohi', 1 + (Math.random() < 0.5 ? 1 : 0));
       else if (def.tree && ['kuusi', 'manty', 'honka', 'aarnikuusi', 'suomanty'].includes(best.type) && Math.random() < 0.55) this.gain('pihka', 1);
