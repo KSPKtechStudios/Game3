@@ -2,6 +2,16 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.77.0] — 2026-12-18
+### Lisätty
+- **Kirstun säilytys.** Kirstu avautuu E:llä omaan ikkunaansa repun tyyliin:
+  - vasemmalla **Kirstu: 24 paikkaa** (8 × 3), eli kokonainen repullinen tavaraa (reppu 24 + pikavalikko 8);
+  - oikealla oma reppu ja pikavalikko.
+  - Tavaraa siirretään raahaamalla, napsauttamalla tai Shift+napsautuksella. Numeronäppäimet vievät pikavalikkoon.
+  - **Ota kaikki** siirtää kirstun sisällön reppuun.
+  - **Talleta samat** vie kirstuun repun tavarat, joita kirstussa jo on (pikavalikko jää koskematta).
+  - Sisältö tallentuu peliin. Täyttä kirstua ei voi purkaa: "Tyhjennä kirstu ennen purkamista."
+
 ## [0.76.1] — 2026-12-18
 ### Muutettu
 - Taimi kestää enemmän: kivikirveellä se kaatuu kahdella iskulla, nyrkillä kolmella.

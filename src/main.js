@@ -382,9 +382,16 @@ class Game {
     else if (this.state === 'play' && !this.paused && !this.input.noLock) this.input.requestLock();
   }
 
+  // Kirstu aukeaa repun yhteyteen (valmistuspaneelin paikalle); repun sulkeminen sulkee kirstun
+  openChest(b) {
+    if (this.state !== 'play' || this.paused) return;
+    this.ui.invui.setChest(b); this.ui.invui.page = 0;
+    if (!this.invOpen) this.toggleInventory(true); else this.ui.invui.setPage(0);
+  }
   toggleInventory(v) {
     const open = v ?? !this.invOpen;
     if (open && (this.state !== 'play' || this.paused)) return;
+    if (!open && this.ui.invui.chest) { this.ui.invui.setChest(null); this.save(); }
     if (open !== this.invOpen) this.sfx.uiSound(open ? 'reppuAuki' : 'reppuKiinni', open ? MENU_VOL.bagOpen : MENU_VOL.bagClose);
     this.invOpen = open;
     this.ui.invui.show(open);

@@ -3,6 +3,7 @@
 
 export const HOTBAR_N = 8;
 export const INV_N = 32;
+export const CHEST_N = 24;   // kirstu: kokonainen repullinen (6 × 4)
 
 export const ITEMS = {
   puu: { tag: 'Kaiken rakentamisen alku.', kind: 'Materiaali', name: 'Puu', stack: 50, desc: 'Kuusta, leppää, risuja ja nuorta puuta. Pehmeää ja lahoaa ulkona pian: kelpaa alkuun, polttopuuksi ja työkalujen varsiin.' },
@@ -87,6 +88,7 @@ export class Inventory {
     this.slots = new Array(INV_N).fill(null);
     this.found = new Set();   // löydetyt materiaalit ja esineet (Löydöt-sivu, reseptien avautuminen)
     this.ver = 0;   // kasvaa jokaisesta muutoksesta (käyttöliittymä piirtää uudelleen)
+    this.ext = null;   // avoimen kirstun paikat: indeksit INV_N.. viittaavat niihin (siirrot, pikasiirto)
   }
 
   changed() { this.ver++; }
@@ -162,35 +164,39 @@ export class Inventory {
 
   // siirto paikasta a paikkaan b: tyhjään siirtyy, samaan esineeseen pinoutuu, muuten vaihtaa paikkaa.
   // Palauttaa paikat, joihin tuli muutos.
+  at(i) { return i < INV_N ? this.slots[i] : this.ext?.[i - INV_N] ?? null; }
+  put(i, v) { if (i < INV_N) this.slots[i] = v; else if (this.ext) this.ext[i - INV_N] = v; }
   move(a, b) {
-    if (a === b) return [];
-    const A = this.slots[a], B = this.slots[b];
+    if (a === b || (!this.ext && Math.max(a, b) >= INV_N)) return [];
+    const A = this.at(a), B = this.at(b);
     if (!A) return [];
     if (B && B.k === A.k) {
       const max = ITEMS[A.k]?.stack || 1, m = Math.min(A.n, max - B.n);
-      if (m <= 0) { this.slots[a] = B; this.slots[b] = A; }
-      else { B.n += m; A.n -= m; if (A.n <= 0) this.slots[a] = null; }
-    } else { this.slots[a] = B; this.slots[b] = A; }
+      if (m <= 0) { this.put(a, B); this.put(b, A); }
+      else { B.n += m; A.n -= m; if (A.n <= 0) this.put(a, null); }
+    } else { this.put(a, B); this.put(b, A); }
     this.changed();
     return [a, b];
   }
 
   // pikasiirto pikavalikon ja repun välillä (Shift+klikkaus); palauttaa paikat, joihin esine meni
+  // kirstu auki: reppu <-> kirstu; muuten pikavalikko <-> reppu
   quick(i) {
-    const s = this.slots[i];
+    const s = this.at(i);
     if (!s) return [];
-    const target = i < HOTBAR_N ? [...Array(INV_N - HOTBAR_N).keys()].map((x) => x + HOTBAR_N) : [...Array(HOTBAR_N).keys()];
+    const bagIdx = [...Array(INV_N - HOTBAR_N).keys()].map((x) => x + HOTBAR_N), hbIdx = [...Array(HOTBAR_N).keys()];
+    const target = this.ext ? (i >= INV_N ? [...bagIdx, ...hbIdx] : this.ext.map((_, j) => INV_N + j)) : i < HOTBAR_N ? bagIdx : hbIdx;
     const max = ITEMS[s.k]?.stack || 1, hit = [];
     for (const j of target) {
-      const t = this.slots[j];
+      const t = this.at(j);
       if (s.n <= 0) break;
       if (t && t.k === s.k && t.n < max) { const m = Math.min(s.n, max - t.n); t.n += m; s.n -= m; hit.push(j); }
     }
     for (const j of target) {
       if (s.n <= 0) break;
-      if (!this.slots[j]) { this.slots[j] = { k: s.k, n: s.n }; s.n = 0; hit.push(j); }
+      if (!this.at(j)) { this.put(j, { k: s.k, n: s.n }); s.n = 0; hit.push(j); }
     }
-    if (s.n <= 0) this.slots[i] = null;
+    if (s.n <= 0) this.put(i, null);
     if (hit.length) this.changed();
     return hit;
   }

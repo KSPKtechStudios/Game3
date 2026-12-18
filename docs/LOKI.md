@@ -2611,3 +2611,26 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
 
 ### v0.76.1
 - `world.js`: taimen `hp` 2 → 3 (kivikirves 2 iskua, nyrkki 3).
+
+### v0.77.0 — Kirstu
+- `inventory.js`:
+  - `CHEST_N = 24`.
+  - `ext`: avoimen kirstun paikat; indeksit INV_N.. osoittavat niihin (`at`, `put`).
+  - `move` toimii säiliöiden välillä.
+  - `quick`: kirstu auki → reppu ↔ kirstu (kirstusta repun paikkoihin, sitten pikavalikkoon).
+- `invui.js`:
+  - Kirstutila (`setChest`, `placeMode`): välilehdet, hahmo, tiedot ja valmistus piilotetaan.
+  - Paneelit KL (kirstu 8 × 3) ja KR (reppu 6 × 4 + pikavalikko 8). `pageKey` sisältää tilan.
+  - Painikkeet ja `chestAll(0 | 1)`.
+  - `holeRect` ei piirrä hahmoa kirstutilassa.
+- `builds.js`:
+  - `b.items` arkulle.
+  - Tallennuksen 8. kenttä on sisältö.
+  - `use` → `g.openChest(b)`.
+  - Täyden kirstun purku estetään.
+- `main.js`: `openChest`; repun sulkeminen sulkee kirstun ja tallentaa.
+- Testi `chest.cjs`:
+  - Talleta samat: puu 80 → kirstuun.
+  - Pikasiirto kivi → kirstuun ja raahaus kirstusta reppuun.
+  - Tallennus/lataus säilyttää sisällön ja Ota kaikki tyhjentää kirstun.
+  - Suljettu kirstu palauttaa tavallisen repun.
