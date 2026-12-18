@@ -596,6 +596,7 @@ class Game {
       const [k, n] = def.drop;
       const amount = n + (Math.random() < 0.5 ? 1 : 0);
       this.gain(k, amount);
+      for (const [xk, xn, ch] of def.extra || []) if (Math.random() < ch) this.gain(xk, xn);
       // koivusta tuohta, havupuusta joskus pihkaa
       if (def.birch) this.gain('tuohi', 1 + (Math.random() < 0.5 ? 1 : 0));
       else if (def.tree && ['kuusi', 'manty', 'honka', 'aarnikuusi', 'suomanty'].includes(best.type) && Math.random() < 0.55) this.gain('pihka', 1);

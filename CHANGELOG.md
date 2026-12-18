@@ -2,6 +2,24 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.73.0] — 2026-12-18
+### Lisätty
+- **Puulaadut.** Kaikki puu ei ole enää samaa. Laadut perustuvat todellisten puulajien lahonkestävyyteen (EN 350):
+  - **Puu:** kuusi, tervaleppä, taimet, risut, lahopuu, nuoret puut ja suurin osa tavallisesta männystä. Pehmeää, lahoaa ulkona pian ja kantaa vähiten. Hyvää alkuun, polttopuuksi ja varsiin.
+  - **Ydinpuu:** männyn pihkainen sydänpuu, kotimaisista puista ainoa luontaisesti lahoa kestävä. Sitä saa vanhasta hongasta (3–4) ja kelosta tai konkelosta (2–4). Tavallisesta männystä saa joskus yhden, suomännystä harvemmin.
+  - **Jalopuu:** täysikasvuisen koivun tiivis, luja ja sitkeä puu. Sitä käytetään hienoihin työkaluihin, huonekaluihin ja koristeisiin, mutta ulkona se lahoaa. Haarakoivusta saa aina, koivusta usein ja hieskoivusta joskus.
+- Uudet ydinpuupalat käyttävät samaa mallia punertavana:
+  - **Honkapylväs** (2 ydinpuuta): kantaa 12 kerrosta ylöspäin ja 6 palaa ulokkeena; tavallinen pylväs kantaa 7 ja 4.
+  - **Honkaorsi** (1 ydinpuu).
+  - **Honkahirsiseinä** (3 ydinpuuta).
+- Puulaaduilla on omat kuvakkeet: punainen ydinpuuhalko ja valkokuorinen koivuhalko.
+### Muutettu
+- Rakennuspala vaatii oman puulaatunsa. Puulaatu ratkaisee palan kantavuuden ja näkyy teknisessä kortissa.
+- **Höyläpenkki** vaatii nyt 4 jalopuuta ja 6 puuta, **Kirstu** 3 jalopuuta ja 5 puuta. Ne ovat vaaleaa koivua.
+- Tavallisesta puusta tehdyt rakenteet kantavat vähemmän kuin ennen: 7 kerrosta ylöspäin ja 4 palaa ulokkeena (ennen 8 ja 5).
+- Askartelussa (kirves, vasara, jousi, nuolet, soihtu…) kelpaa mikä puu vain. Tavallinen puu kuluu ensin.
+- Lahoaminen ja tervaus tulevat myöhemmin. Sään kesto ja käyttöikä ovat vielä tietoa.
+
 ## [0.72.0] — 2026-12-18
 ### Lisätty
 - Rakentaminen-valikon teknisessä kortissa on pieni valitsin **Mittakuva / 3D**. 3D-näkymässä valittu pala pyörii hitaasti. Valinta muistetaan.

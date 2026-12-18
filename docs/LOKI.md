@@ -2546,3 +2546,32 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - 3D-näkymällä on oma `WebGLRenderer` v3d-canvasilla. Pala tehdään `builds.build(id)`-kutsulla pivotin keskelle, ja kamera sovitetaan laatikon koon mukaan. rAF-silmukka pyörittää palaa nopeudella 0,7 rad/s vain, kun valikko on auki ja 3D valittuna.
   - Spekseissä kantaa ylöspäin ja ulokkeena tulevat `BP`-arvoista.
   - Aineet näytetään vihreänä tai punaisena muodossa [on/tarve] ✔/✘-merkillä.
+
+### v0.73.0 — Puulaadut
+- Tutkimus (EN 350 ja Rakentajain kalenteri / Luke / Svenskt Trä):
+  - Männyn sydänpuu kuuluu luokkaan 3–4. Se on kotimaisista puista ainoa luontaisesti lahoa ja hyönteisiä kestävä.
+  - Kuusi kuuluu luokkaan 4, ja koivu, leppä ja haapa luokkaan 5 (ei kestävä).
+  - Koivu on silti lujaa ja sitkeää, joten se sopii työkaluihin ja huonekaluihin.
+- `inventory.js`:
+  - Uudet esineet `ydinpuu` ja `jalopuu`.
+  - `ANY_WOOD`, `need(k)` ja `takeNeed(k, n, slots)`: reseptin `puu` hyväksyy minkä tahansa puulaadun (järjestys puu → jalopuu → ydinpuu). `hasAll`, `canCraft`, `craft` ja `invui renderNeed` käyttävät niitä.
+- `world.js`: `TYPES[x].extra = [[esine, määrä, todennäköisyys]]` lisäsaaliiksi; `main.js` jakaa ne kaadettaessa.
+  - Honka: ydinpuu 3 (+1 satunnaisesti) ja puu 2.
+  - Kelo: ydinpuu 3–4 ja puu 1.
+  - Konkelo: ydinpuu 2–3.
+  - Mänty: puu 2–3 ja ydinpuu 50 %.
+  - Suomänty: ydinpuu 30 %.
+  - Koivu: jalopuu 50 %; hieskoivu 35 %; haarakoivu 1 + 50 %.
+- `building.js`:
+  - `WOOD` (nimi, v/h-menetys, sävy), `pieceWood(p)` (kallein puulaatu kustannuksista) ja `woodTone`.
+  - Johdetut palat `base`-kentällä: honkapylvas, honkaorsi, honkaseina.
+  - Ikonit sävytetään puulaadun mukaan.
+- `builds.js`:
+  - `BP[id].wood` ja johdannaiset luodaan PIECESistä.
+  - `mat(id)` palauttaa `WOOD`-arvon.
+  - `matsFor(w)` tekee puulaadulle omat lankku- ja hirsitekstuurit (`makeMats(wood)` ja `TONE`).
+- `buildui.js`: kantavuus kerroksina ja paloina lasketaan `WOOD`-arvoista (floor(1/v), floor(1/h)); alarivillä näkyy puulaatu.
+- `hud.js` ja `itemicons.js`: puulaatujen kuvakkeet.
+- Testi `wood.cjs`:
+  - Kirves syntyi jalopuusta ja ydinpuusta ilman tavallista puuta.
+  - Kantavuus 9 pylvään pinossa: tavallinen 1,00 → 0,02 → 0 (9. pylväs ei pysy), honka 1,00 → 0,36.

@@ -3,6 +3,22 @@
 import { clamp, mixc, fbm, woodCol } from './hud.js';
 
 export const BUILD_CATS = ['Perustus', 'Seinät', 'Katto', 'Sisusta', 'Piha'];
+// Puulaadut (v0.73): palan puulaatu = sen kalleimman puuaineen laatu (kivi, jos ei puuta).
+//   v/h = kantavuuden menetys liitosta kohden pysty- ja sivusuunnassa (ks. builds.js), tint = materiaalin sävy.
+//   Pohjana todelliset puulajit (EN 350 -lahonkestävyys): männyn sydänpuu on kotimaisista ainoa luontaisesti
+//   lahoa kestävä; kuusi kestää heikosti; koivu ja leppä lahoavat ulkona nopeasti, mutta koivu on lujaa ja sitkeää.
+export const WOOD = {
+  puu: { name: 'Puu', v: 0.14, h: 0.24, tint: null },
+  ydinpuu: { name: 'Ydinpuu', v: 0.08, h: 0.15, tint: [0.98, 0.7, 0.52] },   // punertava, pihkainen männyn sydänpuu
+  jalopuu: { name: 'Jalopuu', v: 0.1, h: 0.18, tint: [1, 1, 1, 0.6] },          // vaalea, tiivis koivu
+  kivi: { name: 'Kivi', v: 0.05, h: 0.4, tint: null },
+};
+// sävy: [r, g, b] kertoimina, tai neljäs arvo > 0 = sekoitus vaaleaan koivunväriin (jalopuu)
+export const woodTone = (c, t) => t[3] ? c.slice(0, 3).map((x, i) => x + ([238, 216, 176][i] - x) * t[3]) : c.slice(0, 3).map((x, i) => Math.min(255, x * t[i]));
+export function pieceWood(p) {
+  const c = p?.cost || {};
+  return c.ydinpuu ? 'ydinpuu' : c.jalopuu ? 'jalopuu' : c.puu ? 'puu' : c.kivi ? 'kivi' : 'puu';
+}
 // desc: luonnehdinta rakennusvalikon tekniseen korttiin.
 // spec: kanto = kantokyky (kg), saa = sään kesto 1–5, luja = lujuus iskuja vastaan 1–5, ika = käyttöikä.
 //   (Sään kesto ja käyttöikä ovat vielä tietoa; kuluminen ja tervaus tulevat myöhemmin.)
@@ -11,15 +27,18 @@ export const PIECES = [
   { id: 'kivilattia', cat: 0, name: 'Kiveys', cost: { kivi: 3 }, desc: 'Ei lahoa, ei pala eikä narise. Kylmä se on paljaille jaloille.', spec: { kanto: 1500, saa: 5, luja: 4, ika: 'Vuosisatoja' } },
   { id: 'portaat', cat: 0, name: 'Portaat', cost: { puu: 3 }, desc: 'Veistetyt askelmat kerrokselta toiselle. Narisevat, mutta kantavat.', spec: { kanto: 250, saa: 2, luja: 2, ika: 'Kohtalainen' } },
   { id: 'pylvas', cat: 0, name: 'Tukipylväs', cost: { puu: 2 }, desc: 'Puupylväs, joka ajaa asiansa. Turha kuitenkaan odottaa pitkää käyttöikää.', spec: { kanto: 600, saa: 2, luja: 2, ika: 'Lyhyt' } },
-  { id: 'palkki', cat: 0, name: 'Orsi', cost: { puu: 1 }, desc: 'Orsi sitoo pylväät yhteen. Hyvä paikka myös kuivattaa kalaa.', spec: { kanto: 400, saa: 2, luja: 2, ika: 'Kohtalainen' } },
-  { id: 'seina', cat: 1, name: 'Hirsiseinä', cost: { puu: 2 }, desc: 'Nurkista salvottu hirsikerta. Raot tilkitään sammaleella, ja tuuli jää ulos.', spec: { kanto: 500, saa: 3, luja: 3, ika: 'Pitkä' } },
+  { id: 'palkki', cat: 0, name: 'Orsi', cost: { puu: 1 }, desc: 'Orsi sitoo pylväät yhteen. Hyvä paikka myös kuivattaa kalaa.', spec: { kanto: 400, saa: 2, luja: 2, ika: 'Lyhyt' } },
+  { id: 'honkapylvas', base: 'pylvas', cat: 0, name: 'Honkapylväs', cost: { ydinpuu: 2 }, desc: 'Vanhan petäjän pihkainen sydänpuu. Tämä pylväs seisoo vielä, kun rakentaja ei.', spec: { kanto: 1500, saa: 4, luja: 4, ika: 'Pitkä' } },
+  { id: 'honkaorsi', base: 'palkki', cat: 0, name: 'Honkaorsi', cost: { ydinpuu: 1 }, desc: 'Hidaskasvuisesta hongasta veistetty orsi. Ei notku, ei narise.', spec: { kanto: 1000, saa: 4, luja: 4, ika: 'Pitkä' } },
+  { id: 'seina', cat: 1, name: 'Hirsiseinä', cost: { puu: 2 }, desc: 'Nurkista salvottu hirsikerta. Raot tilkitään sammaleella, ja tuuli jää ulos. Alimmat kerrat lahoavat ensin.', spec: { kanto: 500, saa: 2, luja: 3, ika: 'Kohtalainen' } },
+  { id: 'honkaseina', base: 'seina', cat: 1, name: 'Honkahirsiseinä', cost: { ydinpuu: 3 }, desc: 'Kelohongista salvottu seinä. Tällaisia aittoja seisoo vieläkin.', spec: { kanto: 1200, saa: 4, luja: 4, ika: 'Satoja vuosia' } },
   { id: 'ikkuna', cat: 1, name: 'Akkunaseinä', cost: { puu: 2 }, desc: 'Luukullinen akkuna päästää valon sisään ja savun ulos.', spec: { kanto: 350, saa: 2, luja: 2, ika: 'Kohtalainen' } },
   { id: 'ovi', cat: 1, name: 'Lankkuovi', cost: { puu: 4 }, desc: 'Saranoitu lankkuovi. Kynnyksen yli ei paha pääse.', spec: { kanto: 200, saa: 3, luja: 2, ika: 'Kohtalainen' } },
   { id: 'kiviseina', cat: 1, name: 'Kivimuuri', cost: { kivi: 4 }, desc: 'Raskas latoa, mutta seisoo vielä lastenlastenkin aikaan.', spec: { kanto: 2000, saa: 5, luja: 5, ika: 'Vuosisatoja' } },
   { id: 'katto', cat: 2, name: 'Turvekatto', cost: { puu: 2 }, desc: 'Tuohi ja turve pitävät sateen ulkona ja lämmön sisällä.', spec: { kanto: 120, saa: 4, luja: 1, ika: 'Kohtalainen' } },
   { id: 'harja', cat: 2, name: 'Harjahirsi', cost: { puu: 2 }, desc: 'Kun harjahirsi nousee, on aika juoda harjakaiset.', spec: { kanto: 150, saa: 4, luja: 1, ika: 'Kohtalainen' } },
-  { id: 'tyopenkki', cat: 3, name: 'Höyläpenkki', cost: { puu: 10 }, desc: 'Puusepän penkki: avaa uudet työkalut ja rakennuspalat.', spec: { saa: 1, luja: 3, ika: 'Pitkä' } },
-  { id: 'arkku', cat: 3, name: 'Kirstu', cost: { puu: 10 }, desc: 'Raudoitettu puukirstu tavaroiden säilytykseen.', spec: { saa: 2, luja: 3, ika: 'Pitkä' } },
+  { id: 'tyopenkki', cat: 3, name: 'Höyläpenkki', cost: { jalopuu: 4, puu: 6 }, desc: 'Puusepän penkki koivun lujasta jalopuusta: avaa uudet työkalut ja rakennuspalat.', spec: { saa: 1, luja: 3, ika: 'Pitkä' } },
+  { id: 'arkku', cat: 3, name: 'Kirstu', cost: { jalopuu: 3, puu: 5 }, desc: 'Raudoitettu jalopuukirstu tavaroiden säilytykseen. Visainen kansi on isännän ylpeys.', spec: { saa: 2, luja: 3, ika: 'Pitkä' } },
   { id: 'vuode', cat: 3, name: 'Laveri', cost: { puu: 8 }, desc: 'Olkipatja puulavalla. Täältä herätään, kun Tuoni päästää takaisin.', spec: { saa: 1, luja: 2, ika: 'Kohtalainen' } },
   { id: 'nuotio', cat: 4, name: 'Nuotio', cost: { puu: 5, kivi: 3 }, desc: 'Kivikehä ja tuli: lämpöä, valoa ja suoja hiisiltä.', spec: { saa: 3, luja: 4, ika: 'Pitkä' } },
   { id: 'aita', cat: 4, name: 'Riukuaita', cost: { puu: 1 }, desc: 'Vinoista riu\'uista punottu. Pitää lehmät sisällä, hiisiä ei.', spec: { kanto: 50, saa: 2, luja: 1, ika: 'Lyhyt' } },
@@ -45,6 +64,12 @@ const dark = (c, k) => c.map((x) => x * k);
 
 // Kuvakkeiden piirtäjät: suorat muodot, 1 px tumma ääriviiva, valo ylävasemmalta
 export function pieceIcon(id) {
+  const P = PIECES.find((q) => q.id === id), tint = WOOD[pieceWood(P)]?.tint;
+  const f = rawIcon(P?.base || id);
+  if (!tint) return f;
+  return (u, v, e) => { const c = f(u, v, e); return c && c[3] > 0 && !(c[0] < 20 && c[1] < 14) ? [...woodTone(c, tint), c[3]] : c; };
+}
+function rawIcon(id) {
   const box = (u, v, x0, y0, x1, y1) => u >= x0 && u < x1 && v >= y0 && v < y1;
   const outline = (inside, u, v, e, fill) => {
     if (inside(u, v)) return [...fill(u, v), 1];

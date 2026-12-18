@@ -34,4 +34,4 @@ export const GODS = [
   },
 ];
 
-export const ITEM_NAMES = { puu: 'puuta', kivi: 'kiveä', mustikka: 'mustikkaa', lakka: 'lakkaa', vadelma: 'vadelmaa', paisti: 'paistia', raakaliha: 'raakaa lihaa', nahka: 'nahkaa', luu: 'luuta', keihas: 'keihäs', jousi: 'jousi', puunuoli: 'puunuolta', sieni: 'sieniä', tuohi: 'tuohta', pihka: 'pihkaa', soihtu: 'soihtu' };
+export const ITEM_NAMES = { puu: 'puuta', ydinpuu: 'ydinpuuta', jalopuu: 'jalopuuta', kivi: 'kiveä', mustikka: 'mustikkaa', lakka: 'lakkaa', vadelma: 'vadelmaa', paisti: 'paistia', raakaliha: 'raakaa lihaa', nahka: 'nahkaa', luu: 'luuta', keihas: 'keihäs', jousi: 'jousi', puunuoli: 'puunuolta', sieni: 'sieniä', tuohi: 'tuohta', pihka: 'pihkaa', soihtu: 'soihtu' };

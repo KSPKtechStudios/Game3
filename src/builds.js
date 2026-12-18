@@ -3,23 +3,23 @@
 //   2 m:n ruudukko: lattiat ruutujen keskelle, seinät lähimmälle ruudun reunalle (suunta valitaan itse), pylväät
 //   kulmiin, kalusteet 0,5 m:n ruudukkoon. Ctrl pohjassa: vapaa sijoitus ilman ruudukkoa.
 // - Kierto rullalla (90°, 45° tai 15° askel; rakenneosat ruudukossa aina 90°), Shift + rulla vaihtaa palaa.
-// - Kantavuus: ks. LOSS. Haamu ja (asetuksesta) kaikki palat värjätään kantavuuden mukaan; tuen purku romahduttaa
+// - Kantavuus: ks. WOOD (building.js), menetys puulaadun mukaan. Haamu ja (asetuksesta) kaikki palat värjätään kantavuuden mukaan; tuen purku romahduttaa
 //   tuettomat palat (putoamisanimaatio, aineet palautuvat).
 // Törmäykset: palat ovat akselinsuuntaisia laatikoita (vino kierto -> ympäröivä laatikko), joiden päällä voi kävellä
 // ja joiden läpi ei pääse (askel enintään 0,55 m, joten portaat nousevat).
 import * as THREE from 'three';
-import { PIECES } from './building.js';
+import { PIECES, WOOD, pieceWood } from './building.js';
 import { ITEMS } from './inventory.js';
 import { makeFireStones } from './models.js';
 
 const G = 2;                 // ruudukko (m)
 const STEP_UP = 0.55;
 const REACH = 9;             // asetusmatka pelaajasta (m)
-const STRUCTURAL = new Set(['lattia', 'kivilattia', 'portaat', 'pylvas', 'palkki', 'seina', 'ikkuna', 'ovi', 'kiviseina', 'katto', 'harja', 'aita']);
-const STONE = new Set(['kivilattia', 'kiviseina']);
+const STRUCTURAL = new Set(['lattia', 'kivilattia', 'portaat', 'pylvas', 'palkki', 'seina', 'ikkuna', 'ovi', 'kiviseina', 'katto', 'harja', 'aita', 'honkapylvas', 'honkaorsi', 'honkaseina']);
 // Kantavuus (Valheimin tapaan): maahan tukeutuva pala = 100 %. Tuki heikkenee jokaisessa liitoksessa: pystysuunnassa
 // (pala toisen päällä) vähän, sivusuunnassa (uloke) paljon. Kivi kantaa pystyyn pitkälle mutta huonosti ulokkeena.
-const LOSS = { wood: { v: 0.125, h: 0.2 }, stone: { v: 0.05, h: 0.4 } };
+// Menetys riippuu palan puulaadusta (building.js WOOD): puu heikoin, ydinpuu (honka) vahvin puista, kivi kantaa
+// pystyyn pitkälle mutta huonosti ulokkeena.
 const ROT_STEPS = [90, 45, 15];
 // kantavuuden värit: sininen (vahva) -> vihreä -> keltainen -> punainen (heikko)
 const STAB_COL = [[0.75, 0x6ab4ff], [0.5, 0x86d860], [0.25, 0xe8c64a], [0, 0xe0703a]];
@@ -37,19 +37,22 @@ function tex(draw, n = 32) {
   return t;
 }
 const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
-function makeMats() {
+// puulaadun sävy tekstuuriin: ydinpuu punertava männyn sydänpuu, jalopuu vaalea koivu
+const TONE = { ydinpuu: (c) => [c[0] * 1.02, c[1] * 0.7, c[2] * 0.52], jalopuu: (c) => mix(c, [238, 216, 176], 0.6) };
+function makeMats(wood) {
+  const tone = TONE[wood] || ((c) => c);
   const plank = tex((x, y, r) => {   // lankut: 4 lankkua / 32 px, saumat ja syyt
     const row = y >> 3, seam = (y & 7) === 0, k = Math.sin(x * 0.4 + row * 3.1) * 0.06 + r() * 0.08;
     let c = mix([112, 74, 42], [156, 108, 64], 0.4 + k + (row % 2) * 0.15);
     if (seam) c = c.map((q) => q * 0.45);
     if (((x + row * 11) % 32) === 0) c = c.map((q) => q * 0.6);
-    return c;
+    return tone(c);
   });
   const log = tex((x, y, r) => {     // hirret: pyöreä varjostus pystysuunnassa, 4 hirttä / 32 px
     const v = (y & 7) / 7, q = 1 - Math.pow(Math.abs(v - 0.45) * 2, 2) * 0.55;
     let c = mix([92, 60, 34], [150, 104, 60], 0.45 + r() * 0.15 + Math.sin(x * 0.5 + (y >> 3) * 2) * 0.05).map((z) => z * q);
     if ((y & 7) === 7) c = [38, 26, 16];
-    return c;
+    return tone(c);
   });
   const stone = tex((x, y, r) => {
     const row = y >> 3, xo = (x + (row % 2) * 6) % 12, seam = (y & 7) === 0 || xo === 0;
@@ -106,6 +109,8 @@ export const BP = {
   // Nuotio käyttää pelin olemassa olevaa kivikehämallia myös haamun kuvana.
   nuotio: { kind: 'item', make: (M) => [new THREE.Mesh(makeFireStones(), M.stone)], cols: [[-0.7, 0, -0.7, 0.7, 0.5, 0.7]] },
 };
+// Puulaatuversiot (esim. Honkapylväs = Tukipylvään malli ydinpuusta) ja jokaisen palan puulaatu
+for (const p of PIECES) { if (p.base && BP[p.base]) BP[p.id] = { ...BP[p.base] }; if (BP[p.id]) BP[p.id].wood = pieceWood(p); }
 
 export class BuildSystem {
   constructor(game) {
@@ -118,6 +123,14 @@ export class BuildSystem {
     this.badMat = new THREE.MeshBasicMaterial({ color: 0xe0503a, transparent: true, opacity: 0.45, depthWrite: false });
     this.anims = []; this.falling = []; this.stab = new Map(); this.dirty = true; this.tinted = false; this.t = 0;
     this.hud = document.getElementById('bhud');
+  }
+  // puulaadun materiaalit: puu ja hirsi sävytetään (ydinpuu punertava, jalopuu vaalea), muut ennallaan
+  matsFor(w) {
+    const t = WOOD[w]?.tint;
+    if (!t) return this.M;
+    if (!this.mw) this.mw = {};
+    if (!this.mw[w]) { const W = makeMats(w); this.mw[w] = { ...this.M, plank: W.plank, log: W.log }; }
+    return this.mw[w];
   }
   saveSettings() { try { localStorage.setItem('saraja-build', JSON.stringify({ snap: this.snapEnabled, step: this.rotStep, stab: this.showStab })); } catch { /* ei tilaa */ } }
   setSnap(v) { this.snapEnabled = v; this.saveSettings(); }
@@ -135,10 +148,11 @@ export class BuildSystem {
   // ---------- palat ----------
   build(id) {
     const bp = BP[id], o = new THREE.Group();
-    for (const m of bp.make(this.M)) o.add(m);
+    const M = this.matsFor(bp.wood);
+    for (const m of bp.make(M)) o.add(m);
     if (bp.door) {   // ovilehti saranasta (vasen reuna)
       const hinge = new THREE.Group(); hinge.position.set(-0.4, 0, 0);
-      const leaf = box(0.8, 1.64, 0.08, this.M.plank, 0.4, 0.82, 0); hinge.add(leaf);
+      const leaf = box(0.8, 1.64, 0.08, M.plank, 0.4, 0.82, 0); hinge.add(leaf);
       hinge.add(box(0.06, 0.06, 0.04, this.M.iron, 0.68, 0.9, 0.06));
       o.add(hinge); o.userData.hinge = hinge;
     }
@@ -319,7 +333,7 @@ export class BuildSystem {
   }
 
   // ---------- kantavuus ----------
-  mat(id) { return STONE.has(id) ? LOSS.stone : LOSS.wood; }
+  mat(id) { return WOOD[BP[id]?.wood] || WOOD.puu; }
   grounded(id, x, y, z, rot) {
     const E = this.extent(id, x, y, z, rot);
     for (const [qx, qz] of [[E.x0 + 0.1, E.z0 + 0.1], [E.x1 - 0.1, E.z0 + 0.1], [E.x0 + 0.1, E.z1 - 0.1], [E.x1 - 0.1, E.z1 - 0.1], [x, z]]) if (this.T.height(qx, qz) >= y - 0.35) return true;

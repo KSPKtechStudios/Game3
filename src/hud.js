@@ -139,6 +139,9 @@ function boltSDF(x, y) { return sdPoly(x, y, BOLT); }
 // ---------- ikonit (16 yksikköä) ----------
 function iconPainter(key) {
   const edge = (sd, e) => clamp(0.5 - sd / e);   // reunan pehmennys pikselin verran
+  // puulaadut: sama halko sävytettynä (ydinpuu punertava männyn sydänpuu, jalopuu vaalea koivu)
+  const WT = { ydinpuu: (x, i) => Math.min(255, x * [1.02, 0.66, 0.46][i]), jalopuu: (x, i) => x + ([238, 216, 176][i] - x) * 0.55 };
+  if (WT[key]) { const f = iconPainter('puu'), t = WT[key]; return (u, v, e) => { const c = f(u, v, e); return c && [...c.slice(0, 3).map(t), c[3]]; }; }
   if (key === 'puu') return (u, v, e) => {
     // halko: makaava runko (kaarna) ja vuosirenkainen pää oikealla
     const cy = 8.6, r = 3.6, ex = 11.6, rx = 2.4;

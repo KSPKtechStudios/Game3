@@ -66,15 +66,17 @@ const capCol = (side, cap, axis = new THREE.Vector3(0, 1, 0)) => (n) => (Math.ab
 const MODELS = {
   kivikirves: () => makeAxe().clone(),
   nuija: () => makeClub().clone(),
-  puu: () => {
+  puu: (bark = [[92, 66, 42], [70, 50, 32]], end = [214, 176, 118], ring = [176, 132, 82]) => {
     const b = new Build();
-    const bark = [[92, 66, 42], [70, 50, 32]], end = [214, 176, 118], ring = [176, 132, 82];
     for (const [x, y, z, l] of [[-0.06, 0, 0.04, 0.42], [0.07, 0, -0.03, 0.46], [0, 0.1, 0, 0.44]]) {
       const ax = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, 0.25, 0));
       b.add(cyl(0.06, 0.06, l, 8), (n, p, t) => (Math.abs(n.dot(ax)) > 0.85 ? (Math.hypot(p.y - y, p.z - z) < 0.03 ? ring : end) : bark[t % 2]), { m: M(x, y, z, 0, 0.25, Math.PI / 2), jitter: 0.12 });
     }
     return b.mesh();
   },
+  // puulaadut: ydinpuu = punainen pihkainen sydän tummassa männyn kaarnassa, jalopuu = valkokuorinen koivuhalko
+  ydinpuu: () => MODELS.puu([[104, 60, 36], [80, 44, 26]], [196, 112, 66], [150, 70, 38]),
+  jalopuu: () => MODELS.puu([[226, 222, 210], [60, 56, 50]], [236, 214, 170], [206, 182, 138]),
   kivi: () => new Build().add(lumpy(new THREE.IcosahedronGeometry(0.16, 1), 0.3, 3), (n) => (n.y > 0.4 ? [150, 146, 136] : n.y < -0.3 ? [72, 70, 66] : [112, 108, 100]), { m: M(0, 0, 0, 0.3, 0.4, 0, 1.15, 0.8, 1), jitter: 0.18 }).mesh(),
   mustikka: () => {
     const b = new Build();

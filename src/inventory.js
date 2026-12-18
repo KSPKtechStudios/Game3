@@ -5,7 +5,9 @@ export const HOTBAR_N = 8;
 export const INV_N = 32;
 
 export const ITEMS = {
-  puu: { tag: 'Kaiken rakentamisen alku.', kind: 'Materiaali', name: 'Puu', stack: 50, desc: 'Kaadetuista puista. Rakennus- ja polttoainetta.' },
+  puu: { tag: 'Kaiken rakentamisen alku.', kind: 'Materiaali', name: 'Puu', stack: 50, desc: 'Kuusta, leppää, risuja ja nuorta puuta. Pehmeää ja lahoaa ulkona pian: kelpaa alkuun, polttopuuksi ja työkalujen varsiin.' },
+  ydinpuu: { tag: 'Petäjän punainen sydän.', kind: 'Materiaali', name: 'Ydinpuu', stack: 30, desc: 'Vanhan hongan ja kelon pihkainen sydänpuu. Lujaa ja lahoa kestävää: kunnon hirsirakenteisiin.' },
+  jalopuu: { tag: 'Tiivistä, sitkeää ja kaunista.', kind: 'Materiaali', name: 'Jalopuu', stack: 30, desc: 'Täysikasvuisen koivun tiivis ja luja puu. Hienoihin työkaluihin, huonekaluihin ja koristeisiin; ulkona se lahoaa.' },
   kivi: { tag: 'Kova, raskas ja joka paikassa.', kind: 'Materiaali', name: 'Kivi', stack: 50, desc: 'Louhittua kiveä työkalujen teriin ja nuotiokehään.' },
   mustikka: { tag: 'Siniset sormet ja kevyt askel.', kind: 'Ruoka', name: 'Mustikka', stack: 30, desc: 'Kevyt välipala. Pidentää kestävyyspalkkia +15 neljäksi minuutiksi.' },
   vadelma: { tag: 'Makea palkinto piikkien keskeltä.', kind: 'Ruoka', name: 'Vadelma', stack: 30, desc: 'Villivadelmat koivulehdosta. Pidentää kestävyyspalkkia +15 neljäksi minuutiksi.' },
@@ -75,6 +77,7 @@ export const RECIPES = [
   { out: 'soihtu', n: 1, need: { puu: 1, tuohi: 1, pihka: 1 } },
 ];
 
+export const ANY_WOOD = ['puu', 'jalopuu', 'ydinpuu'];
 const ADD_ORDER = Array.from({ length: INV_N }, (_, i) => i);                 // pikavalikko ensin, sitten reppu
 const TAKE_ORDER = [...Array.from({ length: INV_N - HOTBAR_N }, (_, i) => INV_N - 1 - i), ...Array.from({ length: HOTBAR_N }, (_, i) => HOTBAR_N - 1 - i)];
 
@@ -86,6 +89,13 @@ export class Inventory {
   }
 
   changed() { this.ver++; }
+  // Askartelun "puu" = mikä tahansa puu: halvin kuluu ensin (rakennuspalat vaativat oman puulaatunsa: count/remove)
+  need(k) { return k === 'puu' ? ANY_WOOD.reduce((n, w) => n + this.count(w), 0) : this.count(k); }
+  takeNeed(k, n, slots = this.slots) {
+    if (k !== 'puu') return this.remove(k, n, slots);
+    for (const w of ANY_WOOD) { const m = Math.min(n, this.countIn(slots, w)); if (m > 0) { this.remove(w, m, slots); n -= m; } }
+    return n <= 0;
+  }
   count(k) { let n = 0; for (const s of this.slots) if (s && s.k === k) n += s.n; return n; }
 
   // lisää esineitä; palauttaa määrän, joka ei mahtunut
@@ -131,17 +141,17 @@ export class Inventory {
     return true;
   }
 
-  hasAll(need) { return Object.entries(need).every(([k, n]) => this.count(k) >= n); }
+  hasAll(need) { return Object.entries(need).every(([k, n]) => this.need(k) >= n); }
   // voiko reseptin valmistaa: aineet riittävät ja tulos mahtuu, kun aineet on ensin otettu
   canCraft(r) {
     if (!this.hasAll(r.need)) return false;
     const sim = this.slots.map((s) => (s ? { ...s } : null));
-    for (const [k, n] of Object.entries(r.need)) this.remove(k, n, sim);
+    for (const [k, n] of Object.entries(r.need)) this.takeNeed(k, n, sim);
     return this.add(r.out, r.n, sim) === 0;
   }
   craft(r) {
     if (!this.canCraft(r)) return -1;
-    for (const [k, n] of Object.entries(r.need)) this.remove(k, n);
+    for (const [k, n] of Object.entries(r.need)) this.takeNeed(k, n);
     const amount = (s) => (s && s.k === r.out ? s.n : 0);
     const before = this.slots.map(amount);
     this.add(r.out, r.n);

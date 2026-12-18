@@ -587,12 +587,12 @@ export class InvUI {
 
   renderNeed(el, r) {
     const inv = this.inv;
-    const key = Object.entries(r.need).map(([k, n]) => k + n + ':' + inv.count(k)).join() + this.sc;
+    const key = Object.entries(r.need).map(([k, n]) => k + n + ':' + inv.need(k)).join() + this.sc;
     if (el._need === key) return;
     el._need = key; el._t = null;
     el.replaceChildren();
     for (const [k, n] of Object.entries(r.need)) {
-      const have = inv.count(k), row = document.createElement('div');
+      const have = inv.need(k), row = document.createElement('div');
       row.className = 'nd';
       row.innerHTML = '<canvas class="ic"></canvas><span class="a"></span><span class="b"></span>';
       const cv = row.firstChild; this.iconCv(cv, 10);

@@ -3,7 +3,7 @@
 // ja aineet. Alareunassa vaihtuva vanhan kansan rakentamisuskomus. Pikselitaide ja savun/pronssin tyyli kuten
 // pelin muissa valikoissa.
 import * as THREE from 'three';
-import { PIECES, BUILD_CATS, BUILD_LORE, pieceIcon } from './building.js';
+import { PIECES, BUILD_CATS, BUILD_LORE, pieceIcon, WOOD, pieceWood } from './building.js';
 import { BP } from './builds.js';
 import { ITEMS } from './inventory.js';
 import { Canvas, pixelize } from './hud.js';
@@ -21,9 +21,9 @@ const TILE_W = 100, TILE_H = 104, TILE_GAP = 8, TILE_X = GRID.x0 + 9, TILE_Y = G
 const BTN = { x0: DET.x0 + 16, y0: 340, x1: DET.x1 - 16, y1: 366 };
 
 const SNAP_TXT = { floor: 'Ruudun keskelle', wall: 'Ruudun reunalle', post: 'Ruudun kulmaan', item: 'Vapaa · 0,5 m ruudukko' };
-const STONE_IDS = ['kivilattia', 'kiviseina'];
 const NON_STRUCT = ['tyopenkki', 'arkku', 'vuode', 'nuotio'];
-const STAB = { wood: { up: 8, out: 5, mat: 'Puu' }, stone: { up: 20, out: 2, mat: 'Kivi' } };
+// kantavuus kerroksina / ulokepaloina puulaadun menetyksistä (builds.js computeStab)
+const stabOf = (p) => { const w = WOOD[pieceWood(p)]; return { up: Math.floor(1 / w.v + 1e-6), out: Math.floor(1 / w.h + 1e-6), mat: w.name }; };
 const fmt = (v) => v.toFixed(1).replace('.', ',');
 
 // Palan mittapiirros: mallin laatikoiden särmät ortografisesti (edestä x–y, ylhäältä x–z)
@@ -231,10 +231,10 @@ export class BuildUI {
       this.txt(el.querySelector('.bc'), Object.entries(q.cost).map(([k, n]) => `${n} ${ITEMS[k]?.name || k}`).join(' · '), 's', can ? C.dim : C.no);
     });
     // tekninen kortti
-    const D = this.det, bp = BP[p.id], struct = !NON_STRUCT.includes(p.id), S = STAB[STONE_IDS.includes(p.id) ? 'stone' : 'wood'];
+    const D = this.det, bp = BP[p.id], struct = !NON_STRUCT.includes(p.id), S = stabOf(p);
     this.txt(D.nm, p.name, 'b', C.text);
     const P = planOf(p.id), dims = `${fmt(P.hi.x - P.lo.x)} × ${fmt(P.hi.z - P.lo.z)} × ${fmt(P.hi.y - P.lo.y)} m`;
-    this.txt(D.sub, `${BUILD_CATS[p.cat]}  ·  ${struct ? S.mat : 'Kaluste'}  ·  ${dims}`, 's', C.faint);
+    this.txt(D.sub, `${BUILD_CATS[p.cat]}  ·  ${struct ? S.mat : 'Kaluste · ' + S.mat}  ·  ${dims}`, 's', C.faint);
     D.pv.style.marginTop = this.px(5);
     this.drawPlan(p.id);
     D.plan.style.visibility = this.view ? 'hidden' : ''; D.v3d.style.visibility = this.view ? '' : 'hidden';
