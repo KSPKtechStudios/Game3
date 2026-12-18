@@ -2,6 +2,19 @@
 
 Muoto mukailee [Keep a Changelog](https://keepachangelog.com/fi/1.1.0/) -käytäntöä.
 
+## [0.72.0] — 2026-12-18
+### Lisätty
+- Rakentaminen-valikon teknisessä kortissa on pieni valitsin **Mittakuva / 3D**. 3D-näkymässä valittu pala pyörii hitaasti. Valinta muistetaan.
+- Jokaisella palalla on oma kuvaus, esimerkiksi tukipylväs: "Puupylväs, joka ajaa asiansa. Turha kuitenkaan odottaa pitkää käyttöikää."
+- Palojen speksit:
+  - **kantokyky** kiloina ja pykälinä;
+  - **kantaa ylöspäin** (kerroksia ja metrejä) ja **kantaa ulokkeena** (paloja ja metrejä);
+  - **sään kesto**, **lujuus** ja **käyttöikä**.
+  - Kantamattomissa osissa lukee "Ei kantava osa".
+  - Sään kesto ja käyttöikä ovat toistaiseksi vain tietoa. Kuluminen ja tervaus tulevat myöhemmin.
+### Muutettu
+- Tarvittavat aineet näkyvät selvästi: vihreä ✔ ja [52/2], kun ainetta on tarpeeksi, punainen ✘, kun ei ole.
+
 ## [0.71.0] — 2026-12-18
 ### Muutettu
 - Rakennusvalikko on uudistettu "insinöörimäiseksi" pelin muiden valikoiden tyyliin:

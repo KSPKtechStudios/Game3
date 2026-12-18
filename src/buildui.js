@@ -52,14 +52,20 @@ export class BuildUI {
     root.id = 'bld'; root.className = 'hidden';
     root.innerHTML = `<div class="panel"><canvas class="bg"></canvas><div class="ttl"></div><div class="close" title="Sulje (Esc)"></div>
       <div class="cats"></div><div class="pieces"></div>
-      <div class="det"><div class="nm"></div><div class="sub"></div><canvas class="plan"></canvas><div class="ds"></div><div class="spec"></div><div class="nt"></div><div class="need"></div></div>
+      <div class="det"><div class="nm"></div><div class="sub"></div><div class="pv"><canvas class="plan"></canvas><canvas class="v3d"></canvas><div class="vtog"><button data-m="0">Mittakuva</button><button data-m="1">3D</button></div></div><div class="ds"></div><div class="spec"></div><div class="nt"></div><div class="need"></div></div>
       <button class="set"></button><button class="set"></button><button class="set"></button><button class="mk"></button><div class="hint"></div></div>`;
     document.body.appendChild(root);
     const $ = (q) => root.querySelector(q);
     this.bg = new Canvas(); $('canvas.bg').replaceWith(this.bg.c); this.bg.c.className = 'bg';
     this.panel = $('.panel'); this.ttl = $('.ttl'); this.close = $('.close'); this.cats = $('.cats'); this.pieces = $('.pieces');
-    this.det = { el: $('.det'), nm: $('.det .nm'), sub: $('.det .sub'), plan: $('.det .plan'), ds: $('.det .ds'), spec: $('.det .spec'), nt: $('.det .nt'), need: $('.det .need') };
+    this.det = { el: $('.det'), nm: $('.det .nm'), sub: $('.det .sub'), plan: $('.det .plan'), v3d: $('.det .v3d'), pv: $('.det .pv'), ds: $('.det .ds'), spec: $('.det .spec'), nt: $('.det .nt'), need: $('.det .need') };
     this.btn = $('button.mk'); this.hint = $('.hint');
+    // mittakuva / pyörivä 3D-malli (valinta muistetaan)
+    this.view = +(localStorage.getItem('saraja-build-view') || 0);
+    root.querySelectorAll('.vtog button').forEach((b) => b.addEventListener('click', () => {
+      this.view = +b.dataset.m; try { localStorage.setItem('saraja-build-view', this.view); } catch { /* */ }
+      this.snd('klikkaus'); this.render();
+    }));
     this.setBtns = [...root.querySelectorAll('button.set')];
     const B = () => this.g.builds;
     const acts = [() => B().setSnap(!B().snapEnabled), () => B().setStep({ 90: 45, 45: 15, 15: 90 }[B().rotStep]), () => B().setShowStab(!B().showStab)];
@@ -130,6 +136,9 @@ export class BuildUI {
     const pc = this.det.plan, n = Math.round(PLAN.w * sc * Math.min(2, devicePixelRatio || 1));
     pc.width = n; pc.height = Math.round(n * PLAN.h / PLAN.w);
     Object.assign(pc.style, { width: this.px(PLAN.w), height: this.px(PLAN.h) });
+    Object.assign(this.det.pv.style, { width: this.px(PLAN.w), height: this.px(PLAN.h) });
+    Object.assign(this.det.v3d.style, { width: this.px(PLAN.w), height: this.px(PLAN.h) });
+    this.r3d?.setSize(this.px(PLAN.w).replace('px', '') | 0, this.px(PLAN.h).replace('px', '') | 0, false);
     this.place(this.btn, BTN.x0, BTN.y0, BTN.x1 - BTN.x0, BTN.y1 - BTN.y0);
     this.place(this.hint, GRID.x0, DET.y1 + 9, W - GRID.x0 * 2, 16);
     this.paintBg();
@@ -224,20 +233,26 @@ export class BuildUI {
     // tekninen kortti
     const D = this.det, bp = BP[p.id], struct = !NON_STRUCT.includes(p.id), S = STAB[STONE_IDS.includes(p.id) ? 'stone' : 'wood'];
     this.txt(D.nm, p.name, 'b', C.text);
-    this.txt(D.sub, `${BUILD_CATS[p.cat]}  ·  ${struct ? S.mat : 'Kaluste'}`, 's', C.faint);
-    D.plan.style.marginTop = this.px(5);
-    this.drawPlan(p.id);
-    D.ds.style.marginTop = this.px(5); this.txt(D.ds, p.desc, 'n', C.dim);
     const P = planOf(p.id), dims = `${fmt(P.hi.x - P.lo.x)} × ${fmt(P.hi.z - P.lo.z)} × ${fmt(P.hi.y - P.lo.y)} m`;
-    const bar = (v, max) => `<i class="pips">${Array.from({ length: max >= 20 ? 10 : max }, (_, j) => `<u class="${j < (max >= 20 ? v / 2 : v) ? 'on' : ''}"></u>`).join('')}</i>`;
+    this.txt(D.sub, `${BUILD_CATS[p.cat]}  ·  ${struct ? S.mat : 'Kaluste'}  ·  ${dims}`, 's', C.faint);
+    D.pv.style.marginTop = this.px(5);
+    this.drawPlan(p.id);
+    D.plan.style.visibility = this.view ? 'hidden' : ''; D.v3d.style.visibility = this.view ? '' : 'hidden';
+    D.pv.querySelectorAll('.vtog button').forEach((b) => b.classList.toggle('on', +b.dataset.m === this.view));
+    if (this.view) this.start3d(p.id);
+    D.ds.style.marginTop = this.px(5); this.txt(D.ds, p.desc, 'n', C.dim); D.ds.style.fontStyle = 'italic';
+    const sp = p.spec || {};
+    const pips = (v, max = 5) => `<i class="pips">${Array.from({ length: max }, (_, j) => `<u class="${j < v ? 'on' : ''}"></u>`).join('')}</i>`;
     const row = (a, b) => `<div class="srow"><span>${a}</span><b>${b}</b></div>`;
-    D.spec.innerHTML = row('Mitat (l × s × k)', dims) + row('Kiinnitys', SNAP_TXT[bp.kind] || '') +
-      (struct ? row('Kantaa ylöspäin', `${S.up} palaa ${bar(S.up, S.up)}`) + row('Kantaa ulokkeena', `${S.out} palaa ${bar(S.out, 5)}`) : row('Kantavuus', 'Ei kantava osa'));
+    const kg = (v) => v >= 1000 ? `${fmt(v / 1000)} t` : `${v} kg`;
+    D.spec.innerHTML = (struct && sp.kanto ? row('Kantokyky', `${kg(sp.kanto)} ${pips(Math.min(5, Math.ceil(Math.log10(sp.kanto / 30) * 2)))}`) +
+        row('Kantaa ylöspäin', `${S.up} kerrosta · ${S.up * 2} m`) + row('Kantaa ulokkeena', `${S.out} palaa · ${S.out * 2} m`) : row('Kantavuus', 'Ei kantava osa')) +
+      row('Sään kesto', pips(sp.saa || 0)) + row('Lujuus', pips(sp.luja || 0)) + row('Käyttöikä', sp.ika || '–');
     D.spec.dataset.f = 's'; D.spec.style.marginTop = this.px(5);
     D.nt.style.marginTop = this.px(6); this.txt(D.nt, 'Tarvittavat aineet', 's', C.head);
     D.need.innerHTML = Object.entries(p.cost).map(([k, n]) => {
       const have = inv.count(k), ok = have >= n;
-      return `<div class="bneed" data-f="n" style="color:${ok ? C.ok : C.no}"><span>${ITEMS[k]?.name || k}</span><b>${have} / ${n}</b></div>`;
+      return `<div class="bneed" data-f="n" style="color:${ok ? '#8fdc6a' : '#ec5f4a'}"><span>${ok ? '✔' : '✘'} ${ITEMS[k]?.name || k}</span><b>[${have}/${n}]</b></div>`;
     }).join('');
     // työkalurivi
     const opt = (el, label, val, on) => { el.innerHTML = `<span>${label}</span><b>${val}</b>`; el.dataset.f = 's'; el.classList.toggle('on', on); };
@@ -247,6 +262,38 @@ export class BuildUI {
     this.txt(this.btn, 'Rakenna', 't', C.text);
     this.hint.innerHTML = `<span><span class="ornament"></span>${BUILD_LORE[this.lore % BUILD_LORE.length]}<span class="ornament"></span></span>`;
     this.hint.dataset.f = 's'; this.hint.style.color = C.dim;
+  }
+  // pyörivä 3D-malli: oma pieni renderöijä (luodaan ensimmäisellä käyttökerralla), pyörii valikon ollessa auki
+  start3d(id) {
+    const cv = this.det.v3d;
+    if (!this.r3d) {
+      this.r3d = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+      this.r3d.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+      this.r3d.outputColorSpace = THREE.SRGBColorSpace;
+      this.s3d = new THREE.Scene();
+      this.s3d.add(new THREE.HemisphereLight(0xfff1d6, 0x3a2c1e, 1.6));
+      const sun = new THREE.DirectionalLight(0xffe2b0, 2.2); sun.position.set(3, 5, 4); this.s3d.add(sun);
+      this.c3d = new THREE.PerspectiveCamera(30, PLAN.w / PLAN.h, 0.1, 100);
+    }
+    this.r3d.setSize(PLAN.w * this.sc | 0, PLAN.h * this.sc | 0, false);
+    if (this.m3dId !== id) {
+      if (this.m3d) this.s3d.remove(this.m3d);
+      const o = this.g.builds.build(id), box = new THREE.Box3().setFromObject(o), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+      const pivot = new THREE.Group(); o.position.sub(c); pivot.add(o); this.s3d.add(pivot);
+      this.m3d = pivot; this.m3dId = id;
+      // sovitus: pallosäde näkökenttään (fov 30°) pienellä marginaalilla
+      const r = sz.length() / 2, d = r / Math.sin(THREE.MathUtils.degToRad(15)) * 1.05;
+      this.c3d.position.set(0, d * 0.22, d * 0.975); this.c3d.lookAt(0, 0, 0);
+    }
+    if (this.raf) return;
+    let last = performance.now();
+    const loop = (t) => {
+      if (!this.open || !this.view) { this.raf = 0; return; }
+      this.m3d.rotation.y += (t - last) / 1000 * 0.7; last = t;
+      this.r3d.render(this.s3d, this.c3d);
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
   }
   choose() {
     const p = PIECES[this.sel]; this.g.buildSel = p.id; this.snd('klikkaus'); this.g.toggleBuild(false);

@@ -2538,3 +2538,11 @@ Käyttäjän palaute v0.30.9:stä (ohje 81):
   - Mittapiirros `planOf(id)`: mallin laatikoiden 8 kulmaa (`geometry.boundingBox`, `matrixWorld`) ja 12 särmää projisoidaan ortografisesti edestä (x–y) ja ylhäältä (x–z). Piirto tuohipohjalle (lenttisellit, vinjetti) laitteen tarkkuudella; mittaviivat ja -luvut.
   - Ruutujen kehykset piirretään vain valitun osaston paloille (`bgCat`).
 - `building.js`: uudet nimet ja kuvaukset, `BUILD_CATS` (Sisusta, Piha) ja `BUILD_LORE` (8 uskomusta).
+
+### v0.72.0 — 3D-esikatselu ja speksit
+- `building.js`: jokaisella palalla on `desc` ja `spec { kanto (kg), saa 1–5, luja 1–5, ika }`. Kantamattomilla osilla ei ole `kanto`-arvoa.
+- `buildui.js`:
+  - Mittakuva/3D-valitsin, joka tallentuu `localStorage`-avaimeen `saraja-build-view`.
+  - 3D-näkymällä on oma `WebGLRenderer` v3d-canvasilla. Pala tehdään `builds.build(id)`-kutsulla pivotin keskelle, ja kamera sovitetaan laatikon koon mukaan. rAF-silmukka pyörittää palaa nopeudella 0,7 rad/s vain, kun valikko on auki ja 3D valittuna.
+  - Spekseissä kantaa ylöspäin ja ulokkeena tulevat `BP`-arvoista.
+  - Aineet näytetään vihreänä tai punaisena muodossa [on/tarve] ✔/✘-merkillä.
